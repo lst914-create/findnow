@@ -850,20 +850,20 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
     }
 
     if (monthlySaleAvg.size === 0 && monthlyJeonseAvg.size === 0) {
-      // [0초 즉시 렌더링 2차 안전망] 국토부 API 수신 전이라도 마스터 DB 시세(avgPrice, price_max) 기반 기준선 차트 즉시 표출
+      // 국토부 실거래 데이터가 0건인 경우: 가짜 거래를 조작하지 않고 기준 시세 선만 표시 (volume: 0, isReal: false)
       const fallbackPrice = (apt.avgPrice || apt.price_max || apt.price_min || 0);
       const fallbackJeonse = (apt.rent_max || apt.rent_min || (fallbackPrice > 0 ? Math.round(fallbackPrice * 0.55) : 0));
       if (fallbackPrice > 0 || fallbackJeonse > 0) {
         const saleDisplay = fallbackPrice > 0 ? +(fallbackPrice / 10000).toFixed(1) : null;
         const jeonseDisplay = fallbackJeonse > 0 ? +(fallbackJeonse / 10000).toFixed(1) : null;
-        return timeline.map((item, idx) => ({
+        return timeline.map((item) => ({
           date: item.ymKey,
           price: tradeType === "전월세" ? null : saleDisplay,
           jeonsePrice: tradeType === "매매" ? null : jeonseDisplay,
-          volume: idx === timeline.length - 1 ? 1 : 0,
+          volume: 0,
           rentVolume: 0,
-          isReal: idx === timeline.length - 1,
-          isRealJeonse: idx === timeline.length - 1,
+          isReal: false,
+          isRealJeonse: false,
         }));
       }
       return [];

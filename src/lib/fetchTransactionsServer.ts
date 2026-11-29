@@ -300,7 +300,6 @@ export async function fetchTransactionsDirectly(apt: any, months = 36): Promise<
 export async function getTransactionsForApartment(apt: any, months = 36): Promise<{ trades: any[]; rents: any[] }> {
   if (!apt || !apt.name) return { trades: [], rents: [] };
 
-  const region = apt.apiRegion || apt.region || "";
   const district = apt.district || "";
   const aptName = apt.name || "";
 
@@ -312,56 +311,22 @@ export async function getTransactionsForApartment(apt: any, months = 36): Promis
     return { trades: cached.trades, rents: cached.rents };
   }
 
-  // 2. Supabase Storage 사전 수집 캐시 조회 (30~80ms 즉시 반환 — 아실/호갱노노 수준 SSR 즉각 표출)
+  // 2. 오직 Supabase Storage에 이미 축적된 데이터만 즉시 조회 (30~80ms 즉시 반환)
+  // [원칙] 사용자 접속 시 국토부 실시간 API 직접 호출 절대 금지 (밤 12시 배치로만 API 갱신)
   if (apt.id) {
     const stored = await getCachedTransactionsFromStore(apt.id);
     if (stored && (stored.payload.trades.length > 0 || stored.payload.rents.length > 0)) {
-      const storedMonths = stored.payload.months || 36;
-      if (storedMonths >= months && !stored.isStale) {
-        // 신선한 캐시: 즉시 반환
-        serverTransactionsCache.set(cacheKey, {
-          trades: stored.payload.trades,
-          rents: stored.payload.rents,
-          timestamp: nowTime,
-        });
-        return { trades: stored.payload.trades, rents: stored.payload.rents };
-      }
-      // 24시간 이상 된 stale 캐시:
-      // → 기존 데이터 즉시 반환 (로딩 지연 없음) + 백그라운드 갱신 (fire & forget)
-      // → 클라이언트 사이드 /api/transactions 가 최신 데이터 후속 조회하여 화면 갱신
-      executeFetch(apt, months, cacheKey).then(async (res) => {
-        if (apt.id && (res.trades.length > 0 || res.rents.length > 0)) {
-          await saveTransactionsToStore(apt.id, res.trades, res.rents, months);
-          serverTransactionsCache.set(cacheKey, { trades: res.trades, rents: res.rents, timestamp: Date.now() });
-        }
-      }).catch(() => {});
-      // 서버 메모리 캐시는 짧게(5분) 세팅 → 5분 후 다음 SSR 요청도 재조회
       serverTransactionsCache.set(cacheKey, {
         trades: stored.payload.trades,
         rents: stored.payload.rents,
-        timestamp: nowTime - CACHE_TTL_MS + 300000,
+        timestamp: nowTime,
       });
       return { trades: stored.payload.trades, rents: stored.payload.rents };
     }
   }
 
-  // 3. 캐시 미존재 단지: 최대 1.8초 동안 국토부 실거래 수집 대기 (완료 시 SSR HTML에 포함)
-  // 1.8초 초과 시에는 빈 배열로 즉시 반환하고 백그라운드 수집 계속 수행 (클라이언트에서 수신)
-  try {
-    const fetchPromise = executeFetch(apt, months, cacheKey).then(async (res) => {
-      if (apt.id && (res.trades.length > 0 || res.rents.length > 0)) {
-        await saveTransactionsToStore(apt.id, res.trades, res.rents, months);
-      }
-      return res;
-    });
-    const timeoutPromise = new Promise<{ trades: any[]; rents: any[] }>((resolve) =>
-      setTimeout(() => resolve({ trades: [], rents: [] }), 1800)
-    );
-    const result = await Promise.race([fetchPromise, timeoutPromise]);
-    return result;
-  } catch {
-    return { trades: [], rents: [] };
-  }
+  // 수파베이스에 아직 데이터가 없는 단지는 빈 배열 반환 (실시간 API 호출 절대 하지 않음)
+  return { trades: [], rents: [] };
 }
 
 // 공공데이터 API 실제 조회 및 캐시 저장 공통 함수

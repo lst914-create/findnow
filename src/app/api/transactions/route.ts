@@ -1,61 +1,46 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchTransactionsDirectly } from "@/lib/fetchTransactionsServer";
+import { getCachedTransactionsFromStore } from "@/lib/transactionStore";
 import masterApartments from "@/lib/apartments-master.json";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
 
 /**
- * GET /api/transactions?region=서울 강남구&district=대치동&aptName=대치삼성&months=120&jibun=110-1&id=kapt-xxx
+ * GET /api/transactions?aptId=kapt-xxx
  *
- * 국토교통부 실거래가 공개시스템 API를 호출하여 최신 실거래 데이터를 조회합니다.
- * 4중 복합 키 (법정동 + 지번 + 건축년도 + 단지명)를 적용하여 오차 없는 100% 매칭을 보장합니다.
- * months 최대 120개월(10년)까지 지원
+ * [단일 원칙] 상세페이지는 오직 Supabase에 쌓여있는 실거래 데이터만 즉시 조회하여 반환합니다.
+ * 국토부 실시간 API 직접 호출은 전면 차단되며, 오직 밤 12시 정기 배치에서만 API가 동기화됩니다.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const aptId = searchParams.get("aptId") || searchParams.get("id") || "";
-  const region = searchParams.get("region") || "";
-  const district = searchParams.get("district") || "";
   const aptName = searchParams.get("aptName") || "";
-  const jibun = searchParams.get("jibun") || "";
-  const builtYear = parseInt(searchParams.get("builtYear") || searchParams.get("built_year") || "0", 10);
-  const months = Math.min(120, Math.max(6, parseInt(searchParams.get("months") || "60", 10)));
+  const district = searchParams.get("district") || "";
 
-  if (!aptName) {
+  let targetId = aptId;
+  if (!targetId && aptName) {
+    const found = (masterApartments as any[]).find(
+      (a) => a.name === aptName && (!district || a.district === district)
+    );
+    if (found) targetId = found.id;
+  }
+
+  if (!targetId) {
     return NextResponse.json({ trades: [], rents: [] });
   }
 
-  // 마스터 DB에서 단지 정보 보강 (지번, 건축년도, 법정동 고유 식별)
-  const foundApt = (masterApartments as any[]).find(
-    (a) => (aptId && a.id === aptId) || (a.name === aptName && (!district || a.district === district))
-  );
+  // Supabase Storage에 축적된 데이터 즉시 조회
+  const cached = await getCachedTransactionsFromStore(targetId);
+  if (cached && (cached.payload.trades?.length > 0 || cached.payload.rents?.length > 0)) {
+    return NextResponse.json(
+      { trades: cached.payload.trades, rents: cached.payload.rents },
+      {
+        headers: {
+          "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
+      }
+    );
+  }
 
-  const finalJibun = jibun || foundApt?.jibun || "";
-  const finalBuiltYear = builtYear || foundApt?.built_year || 0;
-  const finalDistrict = district || foundApt?.district || "";
-  const finalRegion = region || foundApt?.region || "";
-  const finalUmdNm = foundApt?.umd_nm || "";
-
-  const { trades, rents } = await fetchTransactionsDirectly(
-    {
-      id: aptId || foundApt?.id || aptName,
-      name: aptName,
-      region: finalRegion,
-      district: finalDistrict,
-      umd_nm: finalUmdNm,
-      jibun: finalJibun,
-      built_year: finalBuiltYear,
-    },
-    months
-  );
-
-  return NextResponse.json(
-    { trades, rents },
-    {
-      headers: {
-        "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
-      },
-    }
-  );
+  // Supabase에 데이터가 아직 없는 단지: 실시간 API를 무리하게 호출하지 않고 빈 배열 반환
+  return NextResponse.json({ trades: [], rents: [] });
 }

@@ -257,21 +257,54 @@ export function RedevelopmentSimProReportModal({
           </div>
         </div>
 
-        {/* [D] 신축 희망 평형별(25평 vs 34평 vs 43평) 분담금 & 안전마진 비교표 */}
+        {/* [D] 신축 희망 평형별 분담금 & 안전마진 (모바일: 행 방식 카드 뷰 / PC: 정밀 테이블) */}
         <div className="space-y-3">
           <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
-            <span>📐 신축 희망 평형별 예상 분담금 및 안전마진 견적표</span>
+            <span>📐 신축 희망 평형별 예상 분담금 및 안전마진 견적</span>
           </h4>
 
-          <div className="rounded-2xl border border-slate-800 overflow-hidden bg-slate-900/60">
+          {/* 모바일 뷰: 행 방식 카드 레이아웃 (세로 4줄 쪼개짐 및 말줄임표 완전 해결) */}
+          <div className="sm:hidden space-y-2.5">
+            {result.pyeongOptions.map((opt, idx) => (
+              <div
+                key={idx}
+                className={`p-3.5 rounded-xl border transition-colors ${
+                  targetPyeong === opt.pyeong
+                    ? "bg-purple-950/30 border-purple-500/50 ring-1 ring-purple-500/30"
+                    : "bg-slate-900/80 border-slate-800"
+                }`}
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+                  <div>
+                    <span className="font-black text-white text-sm">{opt.label}</span>
+                    <span className="text-[10px] text-slate-400 block">총 투자금 {fmtWon(opt.totalCost)}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-slate-400 block font-medium">조합원 분양가</span>
+                    <span className="font-extrabold text-slate-200 text-xs">{fmtWon(opt.memberPrice)}</span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-2 text-xs">
+                  <div>
+                    <span className="text-[10px] text-slate-400 block">예상 분담금</span>
+                    <span className={`font-black text-xs ${opt.isRefund ? "text-emerald-400" : "text-rose-400"}`}>
+                      {opt.isRefund ? `환급 -${fmtWon(opt.contributionAmount)}` : `납부 +${fmtWon(opt.contributionAmount)}`}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-slate-400 block">준공 후 예상 마진</span>
+                    <span className="font-black text-purple-300 text-xs">+{fmtWon(opt.safetyMargin)}</span>
+                    <span className="text-[10px] text-emerald-400 font-bold ml-1">(+{opt.marginRate}%)</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* 태블릿/PC 뷰: 가로 정렬 정밀 테이블 */}
+          <div className="hidden sm:block rounded-2xl border border-slate-800 overflow-hidden bg-slate-900/60">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs table-fixed">
-                <colgroup>
-                  <col className="w-[30%] sm:w-[25%]" />
-                  <col className="w-[22%] sm:w-[22%]" />
-                  <col className="w-[24%] sm:w-[25%]" />
-                  <col className="w-[24%] sm:w-[28%]" />
-                </colgroup>
+              <table className="w-full text-left text-xs min-w-[500px]">
                 <thead>
                   <tr className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[11px]">
                     <th className="py-2.5 px-3.5 font-bold whitespace-nowrap">신축 신청 평형</th>
@@ -288,23 +321,23 @@ export function RedevelopmentSimProReportModal({
                         targetPyeong === opt.pyeong ? "bg-purple-950/20 ring-1 ring-inset ring-purple-500/30" : ""
                       }`}
                     >
-                      <td className="py-3 px-3.5 font-bold text-white">
-                        <span className="block truncate">{opt.label}</span>
+                      <td className="py-3 px-3.5 font-bold text-white whitespace-nowrap">
+                        <span className="block">{opt.label}</span>
                         <span className="text-[10px] text-slate-400 font-normal">총 투자 {fmtWon(opt.totalCost)}</span>
                       </td>
-                      <td className="py-3 px-3 text-right font-semibold text-slate-300">
+                      <td className="py-3 px-3 text-right font-semibold text-slate-300 whitespace-nowrap">
                         {fmtWon(opt.memberPrice)}
                       </td>
-                      <td className="py-3 px-3 text-right font-black">
+                      <td className="py-3 px-3 text-right font-black whitespace-nowrap">
                         {opt.isRefund ? (
                           <span className="text-emerald-400">환급 +{fmtWon(opt.contributionAmount)}</span>
                         ) : (
                           <span className="text-rose-400">납부 +{fmtWon(opt.contributionAmount)}</span>
                         )}
                       </td>
-                      <td className="py-3 px-3.5 text-right">
+                      <td className="py-3 px-3.5 text-right whitespace-nowrap">
                         <span className="font-black text-purple-300">+{fmtWon(opt.safetyMargin)}</span>
-                        <span className="block text-[10px] text-emerald-400 font-bold">수익률 +{opt.marginRate}%</span>
+                        <span className="text-[10px] text-emerald-400 font-bold ml-1.5">수익률 +{opt.marginRate}%</span>
                       </td>
                     </tr>
                   ))}

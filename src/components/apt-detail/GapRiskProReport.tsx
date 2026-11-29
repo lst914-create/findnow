@@ -141,23 +141,25 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
             </p>
           </div>
 
-          {/* 우측 3단 지표 카드 */}
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-            <div className="bg-slate-900/90 px-3.5 py-3 rounded-xl border border-amber-500/20 text-center">
-              <div className="text-[10px] text-slate-400 font-semibold">전세가율</div>
-              <div className="text-lg sm:text-xl font-black text-amber-400 mt-0.5">
+          {/* 우측 3단 지표 카드 (모바일 3열 균형 정렬 & 줄바꿈 최적화) */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
+            <div className="bg-slate-900/90 px-2 sm:px-3.5 py-2.5 sm:py-3 rounded-xl border border-amber-500/20 text-center flex flex-col justify-center">
+              <div className="text-[10px] text-slate-400 font-semibold whitespace-nowrap">전세가율</div>
+              <div className="text-base sm:text-xl font-black text-amber-400 mt-0.5 whitespace-nowrap">
                 {result.jeonseRatio}%
               </div>
             </div>
-            <div className="bg-slate-900/90 px-3.5 py-3 rounded-xl border border-blue-500/20 text-center">
-              <div className="text-[10px] text-slate-400 font-semibold">순수 갭</div>
-              <div className="text-lg sm:text-xl font-black text-blue-400 mt-0.5">
-                {fmtWon(result.pureGap)}
+            <div className="bg-slate-900/90 px-2 sm:px-3.5 py-2.5 sm:py-3 rounded-xl border border-blue-500/20 text-center flex flex-col justify-center">
+              <div className="text-[10px] text-slate-400 font-semibold whitespace-nowrap">순수 갭</div>
+              <div className="text-base sm:text-xl font-black text-blue-400 mt-0.5 tracking-tight whitespace-nowrap">
+                {result.pureGap >= 10000
+                  ? `${+(result.pureGap / 10000).toFixed(1)}억`
+                  : fmtWon(result.pureGap)}
               </div>
             </div>
-            <div className="bg-slate-900/90 px-3.5 py-3 rounded-xl border border-emerald-500/20 text-center">
-              <div className="text-[10px] text-slate-400 font-semibold">역전세 방어</div>
-              <div className="text-lg sm:text-xl font-black text-emerald-400 mt-0.5">
+            <div className="bg-slate-900/90 px-2 sm:px-3.5 py-2.5 sm:py-3 rounded-xl border border-emerald-500/20 text-center flex flex-col justify-center">
+              <div className="text-[10px] text-slate-400 font-semibold whitespace-nowrap">역전세 방어</div>
+              <div className="text-base sm:text-xl font-black text-emerald-400 mt-0.5 whitespace-nowrap">
                 {result.defenseScore}<span className="text-xs font-normal text-slate-400">점</span>
               </div>
             </div>

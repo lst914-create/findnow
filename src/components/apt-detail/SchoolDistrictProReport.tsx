@@ -207,21 +207,48 @@ export function SchoolDistrictProReportModal({
           </div>
         </div>
 
-        {/* [D] 학교별 상세 비교 테이블 */}
+        {/* [D] 학교별 상세 비교 테이블 (모바일: 행 방식 카드 뷰 / PC: 정밀 테이블) */}
         <div className="space-y-3">
           <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
-            <span>📋 통학권 학교별 정밀 스펙 비교 테이블</span>
+            <span>📋 통학권 학교별 정밀 스펙 비교</span>
           </h4>
 
-          <div className="rounded-2xl border border-slate-800 overflow-hidden bg-slate-900/60">
+          {/* 모바일 뷰: 행 방식 카드 레이아웃 (말줄임표 및 3줄 쪼개짐 원천 해결) */}
+          <div className="sm:hidden space-y-2.5">
+            {result.schools.map((sch, idx) => (
+              <div key={idx} className="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-bold text-white text-sm truncate">{sch.name}</span>
+                    <span className="text-[10px] text-slate-400 px-1.5 py-0.5 rounded bg-slate-800 whitespace-nowrap shrink-0">
+                      {sch.type} · {sch.establishment}
+                    </span>
+                  </div>
+                  <span className="font-extrabold text-emerald-400 text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 whitespace-nowrap shrink-0">
+                    도보 {sch.walkMinutes}분 ({sch.distanceMeters}m)
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs pt-1.5 border-t border-slate-800/80">
+                  <div className="text-slate-400 text-[11px] whitespace-nowrap">
+                    {sch.achievementRate ? (
+                      <span>학업성취도 <b className="text-blue-400">{sch.achievementRate}%</b> <span className="text-slate-500">(특목 {sch.specialHighRate}%)</span></span>
+                    ) : (
+                      <span className="text-slate-400">초등 교육과정</span>
+                    )}
+                  </div>
+                  <div className="text-right whitespace-nowrap">
+                    <span className="font-bold text-slate-200 text-xs">{sch.rankingTier}</span>
+                    {sch.note && <span className="text-[10px] text-slate-400 ml-1.5">({sch.note})</span>}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* 태블릿/PC 뷰: 가로 정렬 정밀 테이블 */}
+          <div className="hidden sm:block rounded-2xl border border-slate-800 overflow-hidden bg-slate-900/60">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs table-fixed">
-                <colgroup>
-                  <col className="w-[30%] sm:w-[28%]" />
-                  <col className="w-[18%] sm:w-[18%]" />
-                  <col className="w-[24%] sm:w-[24%]" />
-                  <col className="w-[28%] sm:w-[30%]" />
-                </colgroup>
+              <table className="w-full text-left text-xs min-w-[500px]">
                 <thead>
                   <tr className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[11px]">
                     <th className="py-2.5 px-3.5 font-bold whitespace-nowrap">학교명 / 구분</th>
@@ -233,14 +260,14 @@ export function SchoolDistrictProReportModal({
                 <tbody className="divide-y divide-slate-800/80">
                   {result.schools.map((sch, idx) => (
                     <tr key={idx} className="hover:bg-slate-800/40 transition-colors">
-                      <td className="py-3 px-3.5 font-bold text-white">
-                        <span className="block truncate">{sch.name}</span>
+                      <td className="py-3 px-3.5 font-bold text-white whitespace-nowrap">
+                        <span className="block">{sch.name}</span>
                         <span className="text-[10px] text-slate-400 font-normal">{sch.type} · {sch.establishment}</span>
                       </td>
-                      <td className="py-3 px-3 text-center text-emerald-400 font-bold">
+                      <td className="py-3 px-3 text-center text-emerald-400 font-bold whitespace-nowrap">
                         {sch.walkMinutes}분 ({sch.distanceMeters}m)
                       </td>
-                      <td className="py-3 px-3 text-center">
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
                         {sch.achievementRate ? (
                           <>
                             <span className="font-extrabold text-blue-400 block">{sch.achievementRate}%</span>
@@ -250,8 +277,8 @@ export function SchoolDistrictProReportModal({
                           <span className="text-slate-400 text-[11px]">초등 과정</span>
                         )}
                       </td>
-                      <td className="py-3 px-3.5 text-right">
-                        <span className="font-bold text-slate-200 block truncate">{sch.rankingTier}</span>
+                      <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                        <span className="font-bold text-slate-200 block">{sch.rankingTier}</span>
                         <span className="text-[10px] text-slate-400">{sch.note}</span>
                       </td>
                     </tr>

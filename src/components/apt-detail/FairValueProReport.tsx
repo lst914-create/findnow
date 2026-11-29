@@ -121,16 +121,16 @@ export function FairValueProReportModal({ apt, onClose, isInline = false }: Prop
 
         {/* 2. 3단 AI 가치평가 밴드 시각화 */}
         <div className="bg-slate-900/90 rounded-2xl p-5 sm:p-6 border border-slate-800">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div>
               <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 break-keep">
-                3단 매수 가치 밴드 (Price Valuation Range)
+                3단 매수 가치 밴드
               </h4>
               <p className="text-[11px] text-slate-500 mt-0.5 break-keep">
                 전세가 역산 본질가치({fmtWon(result.intrinsicValue)}) 기준 급매·적정·상한선 산출
               </p>
             </div>
-            <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-3 py-1 rounded-full border border-blue-500/20 whitespace-nowrap">
+            <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-3 py-1 rounded-full border border-blue-500/20 whitespace-nowrap self-start sm:self-auto">
               현재가 위치: {result.currentPrice <= result.bargainPrice ? "🟢 급매 바닥권" : result.currentPrice >= result.ceilingPrice ? "🔴 고평가 상한권" : "🟡 적정 밸류 구간"}
             </span>
           </div>

@@ -135,11 +135,11 @@ export function SchoolDistrictProReportModal({
 
         {/* [B] 초·중·고 3단계 학군 파이프라인 카드 */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
               <span>🏫 초·중·고 3단계 연계 학군 파이프라인</span>
             </h4>
-            <span className="text-[11px] text-slate-500">카카오 로컬 인프라 실측 기준</span>
+            <span className="text-[11px] text-slate-500 whitespace-nowrap self-start sm:self-auto">카카오 로컬 인프라 실측 기준</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -333,11 +333,11 @@ export function SchoolDistrictProReportModal({
 
             {/* 2. 자녀 학년별 전입 골든타임 로드맵 */}
             <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-teal-500/30 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-                <div className="text-xs font-bold text-teal-300 flex items-center gap-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-teal-300 flex items-center gap-1.5 break-keep">
                   <span>🎯 학년별 전입 골든타임 로드맵 (자녀 교육 최적 이사 시기)</span>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-400/30 font-semibold">
+                <span className="text-[10px] px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-400/30 font-semibold whitespace-nowrap self-start sm:self-auto">
                   전입 타이밍 수칙
                 </span>
               </div>

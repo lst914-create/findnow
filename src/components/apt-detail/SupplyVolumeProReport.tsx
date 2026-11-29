@@ -490,11 +490,11 @@ export function SupplyVolumeProReportModal({
 
             {/* 2. 임대인 & 매수자 실전 행동 매뉴얼 */}
             <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-cyan-500/30 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-                <div className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-cyan-300 flex items-center gap-1.5 break-keep">
                   <span>🎯 입주 충격기 실전 대응 매뉴얼 (임대인 vs 매수자)</span>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 font-semibold">
+                <span className="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 font-semibold whitespace-nowrap self-start sm:self-auto">
                   공급 대응 수칙
                 </span>
               </div>

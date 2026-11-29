@@ -178,11 +178,11 @@ export function HistoricalPriceProReportModal({
 
         {/* [B] 3대 핵심 시세 사이클 궤적 카드 (Cycle Journey) */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
               <span>📍 3대 핵심 시세 사이클 궤적 (역대 고점 ↔ 바닥 ↔ 현재가)</span>
             </h4>
-            <span className="text-[11px] text-slate-500 font-medium">국토교통부 실체결 기준</span>
+            <span className="text-[11px] text-slate-500 font-medium whitespace-nowrap self-start sm:self-auto">국토교통부 실체결 기준</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -412,11 +412,11 @@ export function HistoricalPriceProReportModal({
 
             {/* 2. 시세 국면별 실전 매수/매도 수칙 */}
             <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-rose-500/30 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-                <div className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-rose-300 flex items-center gap-1.5 break-keep">
                   <span>🎯 사이클 국면별 실전 투자 지침 (3대 행동 원칙)</span>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-400/30 font-semibold">
+                <span className="text-[10px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-400/30 font-semibold whitespace-nowrap self-start sm:self-auto">
                   매매 타이밍 수칙
                 </span>
               </div>

@@ -230,18 +230,18 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
 
         {/* [C] 5개년 전세가율 추이 차트 */}
         <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-white flex items-center gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-white flex items-center gap-1.5 break-keep">
               <span>📈 최근 5개년 매매가·전세가 및 전세가율 밴드 추이</span>
             </span>
-            <div className="flex items-center gap-3 text-[10px]">
-              <span className="flex items-center gap-1 text-blue-400">
+            <div className="flex items-center gap-3 text-[10px] self-start sm:self-auto shrink-0">
+              <span className="flex items-center gap-1 text-blue-400 whitespace-nowrap">
                 <span className="w-2.5 h-0.5 bg-blue-400" /> 매매가(억)
               </span>
-              <span className="flex items-center gap-1 text-emerald-400">
+              <span className="flex items-center gap-1 text-emerald-400 whitespace-nowrap">
                 <span className="w-2.5 h-0.5 bg-emerald-400" /> 전세가(억)
               </span>
-              <span className="flex items-center gap-1 text-amber-400">
+              <span className="flex items-center gap-1 text-amber-400 whitespace-nowrap">
                 <span className="w-2 h-2 rounded bg-amber-400" /> 전세가율(%)
               </span>
             </div>
@@ -271,11 +271,11 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
 
         {/* [D] 하락장 3단계 스트레스 테스트 진단표 */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
               <span>⚠️ 역전세 하락장 3단계 스트레스 테스트 (집주인 준비금 진단)</span>
             </h4>
-            <span className="text-[11px] text-slate-500">2년 뒤 전세 만기 시나리오</span>
+            <span className="text-[11px] text-slate-500 whitespace-nowrap self-start sm:self-auto">2년 뒤 전세 만기 시나리오</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -406,11 +406,11 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
 
             {/* 2. HUG 보증 안전선 검증 & 역전세 방어 매뉴얼 */}
             <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-amber-500/30 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-                <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5 break-keep">
                   <span>🎯 갭투자 리스크 방어 3단계 실전 행동 매뉴얼</span>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30 font-semibold">
+                <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30 font-semibold whitespace-nowrap self-start sm:self-auto">
                   리스크 방어 수칙
                 </span>
               </div>

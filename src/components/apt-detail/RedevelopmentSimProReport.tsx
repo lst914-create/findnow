@@ -350,11 +350,11 @@ export function RedevelopmentSimProReportModal({
 
         {/* [E] 공사비 시나리오별 비례율 및 분담금 민감도 분석표 */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
               <span>🏗️ 평당 공사비 변동에 따른 비례율 & 분담금 민감도 분석표</span>
             </h4>
-            <span className="text-[11px] text-slate-500">신축 {targetPyeong}평 기준</span>
+            <span className="text-[11px] text-slate-500 whitespace-nowrap self-start sm:self-auto">신축 {targetPyeong}평 기준</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -420,11 +420,11 @@ export function RedevelopmentSimProReportModal({
 
             {/* 2. 조합원 분담금 방어 3대 원칙 */}
             <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-purple-500/30 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-                <div className="text-xs font-bold text-purple-300 flex items-center gap-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-purple-300 flex items-center gap-1.5 break-keep">
                   <span>🎯 추가분담금 폭탄 방어 3대 핵심 원칙</span>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-400/30 font-semibold">
+                <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-400/30 font-semibold whitespace-nowrap self-start sm:self-auto">
                   분담금 방어 수칙
                 </span>
               </div>

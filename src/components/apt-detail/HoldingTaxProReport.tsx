@@ -208,11 +208,11 @@ export function HoldingTaxProReportModal({ apt, onClose, isInline = false }: Pro
 
         {/* [C] 부부 공동명의 vs 단독명의 1:1 절세 대조 박스 */}
         <div className="bg-slate-900/80 border border-emerald-500/40 rounded-2xl p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-white flex items-center gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
+            <span className="text-xs font-bold text-white flex items-center gap-1.5 break-keep">
               <span>⚖️ 부부 공동명의(5:5) vs 단독명의 절세 효과 비교</span>
             </span>
-            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">
+            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap self-start sm:self-auto">
               {simulation.jointComparison.recommendation}
             </span>
           </div>
@@ -346,11 +346,11 @@ export function HoldingTaxProReportModal({ apt, onClose, isInline = false }: Pro
 
         {/* [E] 보유 기간별(2년, 5년, 10년) 장특공제율 & 양도소득세 감면 시뮬레이션 */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
               <span>⏳ 보유 기간별 장기보유특별공제 & 양도소득세 감면 혜택</span>
             </h4>
-            <span className="text-[11px] text-slate-500">1주택 12억 초과분 과세 기준</span>
+            <span className="text-[11px] text-slate-500 whitespace-nowrap self-start sm:self-auto">1주택 12억 초과분 과세 기준</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -407,11 +407,11 @@ export function HoldingTaxProReportModal({ apt, onClose, isInline = false }: Pro
 
             {/* 2. 절세 실전 가이드 */}
             <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-emerald-500/30 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-                <div className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-emerald-300 flex items-center gap-1.5 break-keep">
                   <span>🎯 보유세 & 양도세 절세 3대 핵심 실전 수칙</span>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold">
+                <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold whitespace-nowrap self-start sm:self-auto">
                   절세 행동 수칙
                 </span>
               </div>

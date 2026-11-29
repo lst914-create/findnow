@@ -71,6 +71,11 @@ function parseTradeItems(xml: string, isRh = false) {
     const amountStr = item.match(/<dealAmount>([^<]*)<\/dealAmount>/)?.[1]?.replace(/,/g, "").trim() || "";
     const dealAmount = parseInt(amountStr, 10);
 
+    // 실거래 취소(해제) 여부 및 일자 파싱
+    const cdealType = item.match(/<cdealType>([^<]*)<\/cdealType>/)?.[1]?.trim() || "";
+    const cdealDay = item.match(/<cdealDay>([^<]*)<\/cdealDay>/)?.[1]?.trim() || "";
+    const isCanceled = cdealType === "O" || !!cdealDay;
+
     if (aptNm && dealAmount > 0 && excluUseAr > 0) {
       items.push({
         aptNm,
@@ -83,8 +88,55 @@ function parseTradeItems(xml: string, isRh = false) {
         dealYear,
         dealMonth,
         dealDay,
+        cdealType,
+        cdealDay,
+        isCanceled,
         isRight: false,
         isRh,
+      });
+    }
+  }
+  return items;
+}
+
+function parseSilvItems(xml: string) {
+  const items: any[] = [];
+  const itemRegex = /<item>([\s\S]*?)<\/item>/g;
+  let match;
+  while ((match = itemRegex.exec(xml)) !== null) {
+    const item = match[1];
+    const aptNm = (item.match(/<aptNm>([^<]*)<\/aptNm>/)?.[1] || "").trim();
+    const umdNm = item.match(/<umdNm>([^<]*)<\/umdNm>/)?.[1]?.trim() || "";
+    const jibun = item.match(/<jibun>([^<]*)<\/jibun>/)?.[1]?.trim() || "";
+    const excluUseAr = parseFloat(item.match(/<excluUseAr>([^<]*)<\/excluUseAr>/)?.[1] || "0");
+    const floor = parseInt(item.match(/<floor>([^<]*)<\/floor>/)?.[1] || "1", 10);
+    const dealYear = parseInt(item.match(/<dealYear>([^<]*)<\/dealYear>/)?.[1] || "0", 10);
+    const dealMonth = parseInt(item.match(/<dealMonth>([^<]*)<\/dealMonth>/)?.[1] || "0", 10);
+    const dealDay = parseInt(item.match(/<dealDay>([^<]*)<\/dealDay>/)?.[1] || "1", 10);
+    const amountStr = item.match(/<dealAmount>([^<]*)<\/dealAmount>/)?.[1]?.replace(/,/g, "").trim() || "";
+    const dealAmount = parseInt(amountStr, 10);
+
+    const cdealType = item.match(/<cdealType>([^<]*)<\/cdealType>/)?.[1]?.trim() || "";
+    const cdealDay = item.match(/<cdealDay>([^<]*)<\/cdealDay>/)?.[1]?.trim() || "";
+    const isCanceled = cdealType === "O" || !!cdealDay;
+
+    if (aptNm && dealAmount > 0 && excluUseAr > 0) {
+      items.push({
+        aptNm,
+        umdNm,
+        jibun,
+        buildYear: 0,
+        dealAmount,
+        excluUseAr,
+        floor,
+        dealYear,
+        dealMonth,
+        dealDay,
+        cdealType,
+        cdealDay,
+        isCanceled,
+        isRight: true,
+        isRh: false,
       });
     }
   }
@@ -163,10 +215,17 @@ async function syncLawdCode(lawdCode: string, encodedKey: string, months = 36) {
     const results = await Promise.all(
       batch.map(async (ymd) => {
         const tradeUrl = `https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade?serviceKey=${encodedKey}&LAWD_CD=${lawdCode}&DEAL_YMD=${ymd}&numOfRows=2000`;
+        const silvUrl = `https://apis.data.go.kr/1613000/RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade?serviceKey=${encodedKey}&LAWD_CD=${lawdCode}&DEAL_YMD=${ymd}&numOfRows=2000`;
         const rentUrl = `https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataSvcAptRent?serviceKey=${encodedKey}&LAWD_CD=${lawdCode}&DEAL_YMD=${ymd}&numOfRows=2000`;
-        const [tXml, rXml] = await Promise.all([fetchXmlWithRetry(tradeUrl), fetchXmlWithRetry(rentUrl)]);
+        const [tXml, sXml, rXml] = await Promise.all([
+          fetchXmlWithRetry(tradeUrl),
+          fetchXmlWithRetry(silvUrl),
+          fetchXmlWithRetry(rentUrl),
+        ]);
+        const trades = tXml ? parseTradeItems(tXml, false) : [];
+        const silvs = sXml ? parseSilvItems(sXml) : [];
         return {
-          trades: tXml ? parseTradeItems(tXml, false) : [],
+          trades: [...trades, ...silvs],
           rents: rXml ? parseRentItems(rXml) : [],
         };
       })
@@ -315,7 +374,9 @@ async function main() {
   const args = process.argv.slice(2);
   let codes: string[] = [];
 
-  if (args.includes("--capital")) {
+  if (args.includes("--all")) {
+    codes = LAWD_CODES.map((l) => l.code).filter(Boolean);
+  } else if (args.includes("--capital")) {
     codes = [
       "41310", // 구리시
       "41360", // 남양주시

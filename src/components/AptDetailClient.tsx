@@ -666,6 +666,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
       const man = t.dealAmount % 10000;
       const normArea = normalizeAreaSqm(t.excluUseAr);
       const pyeong = getSupplyPyeongLabel(t.excluUseAr);
+      const isCanceled = t.isCanceled || t.cdealType === "O" || !!t.cdealDay;
       return {
         date: `${String(t.dealYear).slice(2)}.${String(t.dealMonth).padStart(2, "0")}.${String(t.dealDay).padStart(2, "0")}`,
         area: pyeong || `${normArea}㎡`,
@@ -676,6 +677,10 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
         rawPrice: t.dealAmount,
         type: "매매" as const,
         isReal: true,
+        isCanceled,
+        cdealType: t.cdealType,
+        cdealDay: t.cdealDay,
+        cancelDate: t.cdealDay ? `${String(t.cdealDay).slice(2, 4)}.${String(t.cdealDay).slice(4, 6)}.${String(t.cdealDay).slice(6, 8)}` : undefined,
       };
     });
   }, [apiTrades, officialAreaDistributions]);
@@ -776,8 +781,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
 
   // 36개월 풀 타임라인 기반 국토부 실거래가 월별 추이 (호갱노노 스타일: 매매선 + 전세선 동시 비교 지원)
   const activeTrend = useMemo(() => {
-    // 1. 유효 매매 거래 월별 집계 (1층 제외)
+    // 1. 유효 매매 거래 월별 집계 (1층 제외 & 취소된 거래 제외)
     const validTrades = filteredApiTrades.filter((t: any) => {
+      if (t.isCanceled || t.cdealType === "O" || !!t.cdealDay) return false;
       const amount = t.dealAmount;
       if (!amount || amount <= 0) return false;
       const floorRaw = t.floor;
@@ -994,6 +1000,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
   const validPeriodTxs = useMemo(() => {
     const dbAvgPrice = (apt as any).avgPrice || apt.price_max || apt.price_min || 0;
     const nonFirstFloor = activeTxs.filter((t: any) => {
+      if (t.isCanceled) return false;
       if (!t.rawPrice || t.rawPrice <= 0) return false;
       const floorRaw = t.floorNum ?? t.floor;
       const floorNum = typeof floorRaw === "number" ? floorRaw : parseInt(String(floorRaw).replace("층", "").trim(), 10);
@@ -1671,30 +1678,38 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
                             ? validPeriodTxs.map((v: any) => v.rawPrice).sort((a: number, b: number) => a - b)[Math.floor(validPeriodTxs.length / 2)]
                             : 0;
                           const isAbnormalLow = !isFirstFloor && validMedian > 0 && tx.rawPrice > 0 && tx.rawPrice < validMedian * 0.6;
-                          const isExcludedFromAvg = isFirstFloor || isAbnormalLow;
+                          const isExcludedFromAvg = tx.isCanceled || isFirstFloor || isAbnormalLow;
                           return (
-                            <tr key={idx} className={`hover:bg-blue-50/30 transition-colors ${isExcludedFromAvg ? "opacity-60" : ""}`}>
+                            <tr key={idx} className={`hover:bg-blue-50/30 transition-colors ${tx.isCanceled ? "opacity-55 bg-rose-50/20" : isExcludedFromAvg ? "opacity-60" : ""}`}>
                               <td className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-slate-600 text-xs whitespace-nowrap">
                                 <div className="flex items-center gap-1 whitespace-nowrap flex-wrap">
-                                  <span className="font-medium text-slate-600 text-[11px] sm:text-xs">{tx.date}</span>
-                                  {tradeType === "매매/전월세" && (
-                                    <span className={`px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-bold border whitespace-nowrap ${
-                                      tx.type === "매매"
-                                        ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                    }`}>
-                                      {tx.type === "매매" ? "매매" : "전세"}
+                                  <span className={`font-medium text-[11px] sm:text-xs ${tx.isCanceled ? "text-slate-400 line-through" : "text-slate-600"}`}>{tx.date}</span>
+                                  {tx.isCanceled ? (
+                                    <span className="px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-bold bg-rose-100 text-rose-700 border border-rose-300 whitespace-nowrap">
+                                      취소{tx.cancelDate ? ` (${tx.cancelDate})` : ""}
                                     </span>
-                                  )}
-                                  {tx.isReal && tradeType !== "매매/전월세" && (
-                                    <span className="px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 whitespace-nowrap">
-                                      실거래
-                                    </span>
-                                  )}
-                                  {isExcludedFromAvg && (
-                                    <span className="px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-bold bg-slate-100 text-slate-400 border border-slate-200 whitespace-nowrap">
-                                      {isFirstFloor ? "1층제외" : "특수거래"}
-                                    </span>
+                                  ) : (
+                                    <>
+                                      {tradeType === "매매/전월세" && (
+                                        <span className={`px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-bold border whitespace-nowrap ${
+                                          tx.type === "매매"
+                                            ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        }`}>
+                                          {tx.type === "매매" ? "매매" : "전세"}
+                                        </span>
+                                      )}
+                                      {tx.isReal && tradeType !== "매매/전월세" && (
+                                        <span className="px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 whitespace-nowrap">
+                                          실거래
+                                        </span>
+                                      )}
+                                      {isExcludedFromAvg && (
+                                        <span className="px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-bold bg-slate-100 text-slate-400 border border-slate-200 whitespace-nowrap">
+                                          {isFirstFloor ? "1층제외" : "특수거래"}
+                                        </span>
+                                      )}
+                                    </>
                                   )}
                                 </div>
                               </td>
@@ -1706,11 +1721,13 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
                               </td>
                               <td className="px-2.5 sm:px-4 py-2.5 sm:py-3 font-bold text-right text-xs sm:text-sm tracking-tight whitespace-nowrap">
                                 <span className={
-                                  isExcludedFromAvg
-                                    ? "text-slate-400"
-                                    : tradeType === "매매/전월세"
-                                      ? tx.type === "매매" ? "text-indigo-600" : "text-emerald-600"
-                                      : "text-blue-600"
+                                  tx.isCanceled
+                                    ? "line-through text-slate-400 font-normal"
+                                    : isExcludedFromAvg
+                                      ? "text-slate-400"
+                                      : tradeType === "매매/전월세"
+                                        ? tx.type === "매매" ? "text-indigo-600" : "text-emerald-600"
+                                        : "text-blue-600"
                                 }>
                                   {tx.price}
                                 </span>

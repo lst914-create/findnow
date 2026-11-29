@@ -485,6 +485,10 @@ async function executeFetch(apt: any, months: number, cacheKey: string): Promise
             if (resp.type === "trade" || resp.type === "silv" || resp.type === "rh") {
               const amountStr = item.match(/<dealAmount>([^<]*)<\/dealAmount>/)?.[1]?.replace(/,/g, "").trim() || "";
               const dealAmount = parseInt(amountStr, 10);
+              const cdealType = item.match(/<cdealType>([^<]*)<\/cdealType>/)?.[1]?.trim() || "";
+              const cdealDay = item.match(/<cdealDay>([^<]*)<\/cdealDay>/)?.[1]?.trim() || "";
+              const isCanceled = cdealType === "O" || !!cdealDay;
+
               if (dealAmount > 0 && excluUseAr > 0) {
                 monthlyTrades.push({
                   dealAmount,
@@ -496,6 +500,9 @@ async function executeFetch(apt: any, months: number, cacheKey: string): Promise
                   buildYear,
                   aptName: itemAptName,
                   umdNm: itemUmdNm,
+                  cdealType,
+                  cdealDay,
+                  isCanceled,
                   isRight: resp.type === "silv",
                 });
               }

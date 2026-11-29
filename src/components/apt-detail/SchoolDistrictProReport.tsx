@@ -228,18 +228,22 @@ export function SchoolDistrictProReportModal({
                     도보 {sch.walkMinutes}분 ({sch.distanceMeters}m)
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-xs pt-1.5 border-t border-slate-800/80">
-                  <div className="text-slate-400 text-[11px] whitespace-nowrap">
-                    {sch.achievementRate ? (
-                      <span>학업성취도 <b className="text-blue-400">{sch.achievementRate}%</b> <span className="text-slate-500">(특목 {sch.specialHighRate}%)</span></span>
-                    ) : (
-                      <span className="text-slate-400">초등 교육과정</span>
-                    )}
+                <div className="flex flex-col gap-1.5 text-xs pt-2 border-t border-slate-800/80">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <div className="text-slate-400">
+                      {sch.achievementRate ? (
+                        <span>학업성취도 <b className="text-blue-400">{sch.achievementRate}%</b> <span className="text-slate-500">(특목 {sch.specialHighRate}%)</span></span>
+                      ) : (
+                        <span className="text-slate-400">초등 교육과정</span>
+                      )}
+                    </div>
+                    <span className="font-bold text-slate-200 text-xs shrink-0">{sch.rankingTier}</span>
                   </div>
-                  <div className="text-right whitespace-nowrap">
-                    <span className="font-bold text-slate-200 text-xs">{sch.rankingTier}</span>
-                    {sch.note && <span className="text-[10px] text-slate-400 ml-1.5">({sch.note})</span>}
-                  </div>
+                  {sch.note && (
+                    <div className="text-[10px] text-slate-400 leading-tight break-keep bg-slate-950/60 p-2 rounded-lg border border-slate-800/80">
+                      • {sch.note}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

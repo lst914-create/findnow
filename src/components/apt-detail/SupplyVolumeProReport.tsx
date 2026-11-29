@@ -285,25 +285,25 @@ export function SupplyVolumeProReportModal({
             </p>
           </div>
 
-          {/* 우측 3단 지표 카드 */}
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-            <div className="bg-slate-900/90 px-3.5 py-3 rounded-xl border border-cyan-500/20 text-center">
-              <div className="text-[10px] text-slate-400 font-semibold">총 예정 물량</div>
-              <div className="text-lg sm:text-xl font-black text-cyan-400 mt-0.5">
-                {totalUnits.toLocaleString()}<span className="text-xs font-normal text-slate-400">세대</span>
-              </div>
+          {/* 핵심 지표 (열 방식에서 행 방식으로 전환하여 모바일 줄바꿈 깨짐 완전 해결) */}
+          <div className="flex flex-col gap-2 shrink-0 lg:w-72">
+            <div className="bg-slate-900/90 px-3.5 py-2.5 rounded-xl border border-cyan-500/20 flex items-center justify-between">
+              <span className="text-xs text-slate-400 font-bold whitespace-nowrap">총 예정 물량</span>
+              <span className="text-sm sm:text-base font-black text-cyan-400 whitespace-nowrap">
+                {totalUnits.toLocaleString()}<span className="text-xs font-normal text-slate-400 ml-1">세대</span>
+              </span>
             </div>
-            <div className="bg-slate-900/90 px-3.5 py-3 rounded-xl border border-blue-500/20 text-center">
-              <div className="text-[10px] text-slate-400 font-semibold">수요 대비 공급률</div>
-              <div className="text-lg sm:text-xl font-black text-blue-400 mt-0.5">
+            <div className="bg-slate-900/90 px-3.5 py-2.5 rounded-xl border border-blue-500/20 flex items-center justify-between">
+              <span className="text-xs text-slate-400 font-bold whitespace-nowrap">수요 대비 공급률</span>
+              <span className="text-sm sm:text-base font-black text-blue-400 whitespace-nowrap">
                 {supplyRatio}%
-              </div>
+              </span>
             </div>
-            <div className="bg-slate-900/90 px-3.5 py-3 rounded-xl border border-rose-500/20 text-center">
-              <div className="text-[10px] text-slate-400 font-semibold">전세 충격 위험도</div>
-              <div className={`text-lg sm:text-xl font-black mt-0.5 ${jeonseRiskScore >= 70 ? "text-rose-400" : jeonseRiskScore >= 40 ? "text-amber-400" : "text-emerald-400"}`}>
-                {jeonseRiskScore}<span className="text-xs font-normal text-slate-400">/100</span>
-              </div>
+            <div className="bg-slate-900/90 px-3.5 py-2.5 rounded-xl border border-rose-500/20 flex items-center justify-between">
+              <span className="text-xs text-slate-400 font-bold whitespace-nowrap">전세 충격 위험도</span>
+              <span className={`text-sm sm:text-base font-black whitespace-nowrap ${jeonseRiskScore >= 70 ? "text-rose-400" : jeonseRiskScore >= 40 ? "text-amber-400" : "text-emerald-400"}`}>
+                {jeonseRiskScore}<span className="text-xs font-normal text-slate-400 ml-0.5">/100</span>
+              </span>
             </div>
           </div>
         </div>

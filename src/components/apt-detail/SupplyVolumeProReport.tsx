@@ -468,8 +468,12 @@ export function SupplyVolumeProReportModal({
             </h4>
           </div>
 
-          <div className={`space-y-2.5 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+          <div className={`space-y-4 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+            {/* 1. 입주 물량 총평 요약 */}
             <div className="bg-slate-900/90 border border-cyan-500/30 rounded-2xl p-5 space-y-2 text-xs">
+              <div className="text-xs font-bold text-cyan-400 mb-1 flex items-center gap-1.5">
+                <span>📋 향후 공급 충격 진단 요약</span>
+              </div>
               <div className="text-slate-200 leading-relaxed flex items-start gap-2">
                 <span className="text-cyan-400 font-bold shrink-0 mt-0.5">▸</span>
                 <span>{apt.name} 반경 {radiusKm}km 이내 총 {totalUnits.toLocaleString()}세대의 신규 입주가 예정되어 있습니다.</span>
@@ -483,24 +487,60 @@ export function SupplyVolumeProReportModal({
                 <span>{totalUnits === 0 ? "인접 권역 신축 공급 부족으로 기존 아파트의 전세가 상승세와 자산가치 보존력이 극대화되는 시기입니다." : "입주 초기 일시적 매물 집중 후 6개월 내 정상 시세 궤도로 복귀하는 경향이 뚜렷합니다."}</span>
               </div>
             </div>
+
+            {/* 2. 임대인 & 매수자 실전 행동 매뉴얼 */}
+            <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-cyan-500/30 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
+                  <span>🎯 입주 충격기 실전 대응 매뉴얼 (임대인 vs 매수자)</span>
+                </div>
+                <span className="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 font-semibold">
+                  공급 대응 수칙
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1.5">
+                  <div className="font-bold text-cyan-400 flex items-center gap-1">
+                    <span>🏠 임대인: 역전세 방어 3단계</span>
+                  </div>
+                  <ul className="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
+                    <li><strong className="text-slate-200">선제 계약(D-4개월):</strong> 입주 지정기간 전 미리 보증금을 5~10% 낮춰 우량 임차인을 선점하세요.</li>
+                    <li><strong className="text-slate-200">반전세 전환:</strong> 보증금 하락분을 월세로 전환하여 유동성 유출을 방어하세요.</li>
+                    <li><strong className="text-slate-200">반환대출 준비:</strong> 전세보증금 반환대출 DSR 완화 요건을 미리 은행과 확인해두세요.</li>
+                  </ul>
+                </div>
+
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1.5">
+                  <div className="font-bold text-emerald-400 flex items-center gap-1">
+                    <span>🛒 갈아타기 매수자: 급매 포착 타이밍</span>
+                  </div>
+                  <ul className="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
+                    <li><strong className="text-slate-200">입주 개시 2~3개월 후:</strong> 잔금 납부 독촉에 몰린 집주인의 '초급매'가 최대로 쏟아집니다.</li>
+                    <li><strong className="text-slate-200">등기 전 분양권 노리기:</strong> 취득세 중과를 피하려는 다주택자의 양도세 매수자 부담 없는 급매를 공략하세요.</li>
+                    <li><strong className="text-slate-200">입주 완료 시점 반등:</strong> 전세 매물이 소진되면 매매 호가가 급격히 정상화되니 매수 타이밍을 놓치지 마세요.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* 잠금 해제 인터랙션 */}
           {!unlocked && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/60 backdrop-blur-[2px] rounded-2xl p-4">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-[3px] rounded-2xl p-4">
               <div className="text-center max-w-sm">
                 <div className="text-base font-extrabold text-white mb-1">
-                  ⚡ 3개년 공급 충격 및 입주 리스트 전체 무료 열람
+                  ⚡ 3개년 공급 충격 및 입주 리스트 잠금 해제
                 </div>
                 <p className="text-xs text-slate-300 mb-4 break-keep">
-                  오픈 베타 기간 동안 반경별 입주 예정 단지 명세와 전세 충격 시뮬레이션을 무료로 확인하세요.
+                  반경별 입주 예정 단지 명세와 전세 충격 시뮬레이션을 프로 리포트로 확인하세요.
                 </p>
                 <button
                   type="button"
                   onClick={() => setUnlocked(true)}
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:to-blue-500 font-black text-xs text-white shadow-lg shadow-cyan-500/30 transition-all transform active:scale-95 cursor-pointer"
                 >
-                  공급 충격 리포트 전체 열람하기
+                  공급 충격 리포트 잠금 해제
                 </button>
               </div>
             </div>

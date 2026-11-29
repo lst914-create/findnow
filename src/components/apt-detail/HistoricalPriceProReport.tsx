@@ -396,8 +396,12 @@ export function HistoricalPriceProReportModal({
             </h4>
           </div>
 
-          <div className={`space-y-2.5 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+          <div className={`space-y-4 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+            {/* 1. 사이클 분석 총평 */}
             <div className="bg-slate-900/90 border border-rose-500/30 rounded-2xl p-5 space-y-2.5 text-xs">
+              <div className="text-xs font-bold text-rose-400 mb-1 flex items-center gap-1.5">
+                <span>📋 20년 가격 사이클 진단 요약</span>
+              </div>
               {result.aiHistoricalBriefing.map((comment, idx) => (
                 <div key={idx} className="text-slate-200 leading-relaxed flex items-start gap-2">
                   <span className="text-rose-400 font-bold shrink-0 mt-0.5">▸</span>
@@ -405,24 +409,72 @@ export function HistoricalPriceProReportModal({
                 </div>
               ))}
             </div>
+
+            {/* 2. 시세 국면별 실전 매수/매도 수칙 */}
+            <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-rose-500/30 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
+                  <span>🎯 사이클 국면별 실전 투자 지침 (3대 행동 원칙)</span>
+                </div>
+                <span className="text-[10px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-400/30 font-semibold">
+                  매매 타이밍 수칙
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-emerald-400">① 바닥 탈출기 (회복률 ~75%)</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    공포 심리로 급매물이 출회되는 시기입니다. 전고점 대비 하락률 25% 이상 매물은 분할 매수로 선취매하기 가장 유리합니다.
+                  </p>
+                </div>
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-blue-400">② 박스권 횡보 (회복률 75~90%)</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    손바뀜 거래량이 터지며 지지선이 견고해집니다. RR(로얄동·로얄층) 매물을 적정 호가 범위 내에서 잡는 것이 핵심입니다.
+                  </p>
+                </div>
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-amber-400">③ 전고점 돌파 (회복률 90%~)</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    추격 매수를 극도로 자제하고, 전세가율이 함께 오르는 '진성 상승'인지 가짜 거품인지 지표를 교차 검증해야 합니다.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. 진성 반등 vs 데드캣 바운스 판별 팁 */}
+            <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 space-y-2 text-xs">
+              <div className="font-bold text-slate-300 text-[11px] flex items-center gap-1.5">
+                <span>💡 실전 거래량 신호 해석 요령 (가짜 반등 피하는 법)</span>
+              </div>
+              <div className="space-y-1.5 text-[11px] text-slate-400">
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">월간 거래량 5건 이상 동반 반등:</strong> 실거주 대기 매수세가 뒷받침되는 강력한 지지선 형성 신호입니다.
+                </p>
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">거래량 없는 단발성 고가 거래:</strong> 특수관계인 거래 또는 일시적 착시일 수 있으므로 최소 2~3개월간 후속 거래 확인 후 매수 결정을 내리세요.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* 잠금 해제 인터랙션 */}
           {!unlocked && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/60 backdrop-blur-[2px] rounded-2xl p-4">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-[3px] rounded-2xl p-4">
               <div className="text-center max-w-sm">
                 <div className="text-base font-extrabold text-white mb-1">
-                  ⚡ 20년 실거래 전고점 및 갭 분석 전체 무료 열람
+                  ⚡ 20년 실거래 전고점 및 갭 분석 잠금 해제
                 </div>
                 <p className="text-xs text-slate-300 mb-4 break-keep">
-                  오픈 베타 기간 동안 20개년 원본 거래 이력 기반 전고점 회복률과 매수 타이밍 전략을 무료로 확인하세요.
+                  20개년 원본 거래 이력 기반 전고점 회복률과 매수 타이밍 전략을 프로 리포트로 확인하세요.
                 </p>
                 <button
                   type="button"
                   onClick={() => setUnlocked(true)}
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 via-orange-600 to-rose-500 hover:from-rose-500 hover:to-orange-500 font-black text-xs text-white shadow-lg shadow-rose-500/30 transition-all transform active:scale-95 cursor-pointer"
                 >
-                  실거래 사이클 리포트 전체 열람하기
+                  실거래 사이클 리포트 잠금 해제
                 </button>
               </div>
             </div>

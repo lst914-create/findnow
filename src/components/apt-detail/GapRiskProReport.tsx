@@ -390,8 +390,12 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
             </h4>
           </div>
 
-          <div className={`space-y-2.5 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+          <div className={`space-y-4 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+            {/* 1. 출구 전략 총평 요약 */}
             <div className="bg-slate-900/90 border border-amber-500/30 rounded-2xl p-5 space-y-2 text-xs">
+              <div className="text-xs font-bold text-amber-400 mb-1 flex items-center gap-1.5">
+                <span>📋 갭투자 출구 전략 종합 진단</span>
+              </div>
               {result.exitStrategy.map((comment, idx) => (
                 <div key={idx} className="text-slate-200 leading-relaxed flex items-start gap-2">
                   <span className="text-amber-400 font-bold shrink-0 mt-0.5">▸</span>
@@ -399,24 +403,72 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
                 </div>
               ))}
             </div>
+
+            {/* 2. HUG 보증 안전선 검증 & 역전세 방어 매뉴얼 */}
+            <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-amber-500/30 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                  <span>🎯 갭투자 리스크 방어 3단계 실전 행동 매뉴얼</span>
+                </div>
+                <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30 font-semibold">
+                  리스크 방어 수칙
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-emerald-400">① HUG 보증 가입 안전선 확인</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    전세보증금이 주택 공시가격의 150% 이하여야 HUG 전세보증보험 가입이 가능합니다. 매수 전 공시가 × 1.5 를 초과하는 전세보증금은 임차인이 보증보험 미가입 상태임을 반드시 확인하세요.
+                  </p>
+                </div>
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-orange-400">② 역전세 위기 선제 대응</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    전세 만기 6개월 전부터 주변 전세 시세를 주 1회 모니터링하세요. 하락 감지 시 즉시 반전세 전환 협의를 시작하고, 전세보증금 반환 대출 DSR 한도를 은행과 사전 확인해두세요.
+                  </p>
+                </div>
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-rose-400">③ 하락장 엑시트 플랜</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    손실 허용선(매수가 대비 -15%)을 사전에 설정하고, 그 선이 도달하면 감정 없이 매도를 실행하세요. 버티다가 경매로 넘어가면 낙찰가율 70%로 더 큰 손실이 확정됩니다.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. 갭투자 체크리스트 */}
+            <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 space-y-2 text-xs">
+              <div className="font-bold text-slate-300 text-[11px] flex items-center gap-1.5">
+                <span>💡 갭투자 매수 전 최종 안전 체크리스트</span>
+              </div>
+              <div className="space-y-1.5 text-[11px] text-slate-400">
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">전세가율 65% 이상 유지 여부:</strong> 최근 2년간 전세가율이 65% 이상을 안정적으로 유지한 단지만 갭투자 안전 대상입니다.
+                </p>
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">임차인 선순위 채권 확인:</strong> 등기부등본 을구(乙區) 상 선순위 근저당권 설정 금액을 반드시 확인하고, 전세보증금 + 근저당 합계액이 시세의 80%를 초과하면 위험 물건입니다.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* 잠금 해제 인터랙션 */}
           {!unlocked && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/60 backdrop-blur-[2px] rounded-2xl p-4">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-[3px] rounded-2xl p-4">
               <div className="text-center max-w-sm">
                 <div className="text-base font-extrabold text-white mb-1">
-                  ⚡ 갭투자 리스크 & 출구 전략 전체 무료 열람
+                  ⚡ 갭투자 리스크 & 출구 전략 리포트 잠금 해제
                 </div>
                 <p className="text-xs text-slate-300 mb-4 break-keep">
-                  오픈 베타 기간 동안 하락장 스트레스 테스트와 전세가율 5개년 밴드 리포트를 무료로 확인하세요.
+                  하락장 스트레스 테스트와 전세가율 5개년 밴드 리포트를 프로 리포트로 확인하세요.
                 </p>
                 <button
                   type="button"
                   onClick={() => setUnlocked(true)}
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600 hover:from-amber-500 hover:to-orange-500 font-black text-xs text-white shadow-lg shadow-amber-500/30 transition-all transform active:scale-95 cursor-pointer"
                 >
-                  갭투자 리포트 전체 열람하기
+                  갭투자 리포트 잠금 해제
                 </button>
               </div>
             </div>

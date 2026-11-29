@@ -442,8 +442,12 @@ export function LocationScoreProReportModal({
             </h4>
           </div>
 
-          <div className={`space-y-2.5 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+          <div className={`space-y-4 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+            {/* 1. 종합 분석 총평 */}
             <div className="bg-slate-900/90 border border-blue-500/30 rounded-2xl p-5 space-y-2.5 text-xs">
+              <div className="text-xs font-bold text-blue-400 mb-1 flex items-center gap-1.5">
+                <span>📋 입지 정밀 진단 요약</span>
+              </div>
               {result.aiComprehensiveVerdict.map((comment, idx) => (
                 <div key={idx} className="text-slate-200 leading-relaxed flex items-start gap-2">
                   <span className="text-blue-400 font-bold shrink-0 mt-0.5">▸</span>
@@ -451,24 +455,92 @@ export function LocationScoreProReportModal({
                 </div>
               ))}
             </div>
+
+            {/* 2. 실전 임장 체크리스트 (Action Plan) */}
+            <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-indigo-500/30 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+                  <span>🎯 실전 현장 임장 필수 체크리스트 (현장 검증 4원칙)</span>
+                </div>
+                <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-semibold">
+                  현장 행동 수칙
+                </span>
+              </div>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-blue-300 flex items-center gap-1">
+                    <span>1. 통근 동선 실측</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    출근 시간대(07:30~08:30) 단지 정문 및 지하철/버스 정류장까지 도보 신호 대기 시간을 반드시 직접 계측하세요.
+                  </p>
+                </div>
+
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-teal-300 flex items-center gap-1">
+                    <span>2. 통학로 및 경사도</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    초등학교 배정 경로 상 큰 도로 횡단 여부와 단지 내부 단차(엘리베이터 유무) 및 유모차·휠체어 이동로를 확인하세요.
+                  </p>
+                </div>
+
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-amber-300 flex items-center gap-1">
+                    <span>3. 야간 상권 및 조도</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    저녁 20시 이후 단지 주변 가로등 조도, 유해 상권(유흥가/모텔) 인접 여부 및 치안 체감도를 확인하세요.
+                  </p>
+                </div>
+
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-purple-300 flex items-center gap-1">
+                    <span>4. 주차 실태 (심야 점검)</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    밤 22시 이후 지하주차장 이중주차 비율과 전기차 충전 구역 잔여 슬롯을 반드시 현장 확인하세요.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. 수요자 유형별 입지 활용 가이드 */}
+            <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 space-y-2 text-xs">
+              <div className="font-bold text-slate-300 text-[11px] flex items-center gap-1.5">
+                <span>💡 수요자 유형별 맞춤 의사결정 가이드</span>
+              </div>
+              <div className="space-y-1.5 text-[11px] text-slate-400">
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">직주근접 1~2인 맞벌이:</strong> 대중교통 환승 저항이 적은 지하철 역세권 우선 검토. 전용 59㎡ 이하 소형 평형 실거주 가성비 우수.
+                </p>
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">학령기 3~4인 자녀 가구:</strong> 배정 초등학교 도보 5분 이내 초품아 여부 및 인근 중·고교 진학률을 1순위로 고려하여 전용 84㎡ 매수 권장.
+                </p>
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">갭투자 및 자산 증식형:</strong> 주변 대단지 전세가율 하방 지지선(65% 이상) 확인 후 매수하여 공실 리스크 및 역전세를 사전 차단.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* 잠금 해제 인터랙션 */}
           {!unlocked && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/60 backdrop-blur-[2px] rounded-2xl p-4">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-[3px] rounded-2xl p-4">
               <div className="text-center max-w-sm">
                 <div className="text-base font-extrabold text-white mb-1">
-                  ⚡ PRO 심층 분석 리포트 전체 무료 열람
+                  ⚡ PRO 입지 실전 가이드라인 잠금 해제
                 </div>
                 <p className="text-xs text-slate-300 mb-4 break-keep">
-                  오픈 베타 기간 동안 5대 핵심 입지 지표 산출 근거와 종합 총평을 무료로 즉시 확인하실 수 있습니다.
+                  5대 핵심 입지 지표 산출 근거와 실전 임장 체크리스트를 프로 리포트로 확인하세요.
                 </p>
                 <button
                   type="button"
                   onClick={() => setUnlocked(true)}
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 font-black text-xs text-white shadow-lg shadow-blue-500/30 transition-all transform active:scale-95 cursor-pointer"
                 >
-                  입지 심층 리포트 전체 열람하기
+                  입지 심층 리포트 잠금 해제
                 </button>
               </div>
             </div>

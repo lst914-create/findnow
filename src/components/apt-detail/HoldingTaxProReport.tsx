@@ -391,8 +391,12 @@ export function HoldingTaxProReportModal({ apt, onClose, isInline = false }: Pro
             </h4>
           </div>
 
-          <div className={`space-y-2.5 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+          <div className={`space-y-4 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+            {/* 1. 세무 절세 총평 요약 */}
             <div className="bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-5 space-y-2 text-xs">
+              <div className="text-xs font-bold text-emerald-400 mb-1 flex items-center gap-1.5">
+                <span>📋 세금 시뮬레이션 종합 진단</span>
+              </div>
               {simulation.aiStrategyComment.map((comment, idx) => (
                 <div key={idx} className="text-slate-200 leading-relaxed flex items-start gap-2">
                   <span className="text-emerald-400 font-bold shrink-0 mt-0.5">▸</span>
@@ -400,24 +404,72 @@ export function HoldingTaxProReportModal({ apt, onClose, isInline = false }: Pro
                 </div>
               ))}
             </div>
+
+            {/* 2. 절세 실전 가이드 */}
+            <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-emerald-500/30 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                  <span>🎯 보유세 & 양도세 절세 3대 핵심 실전 수칙</span>
+                </div>
+                <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold">
+                  절세 행동 수칙
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-emerald-400">① 부부 공동명의 5:5 등기</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    종합부동산세 기본공제를 1인 6억 → 부부 각 6억(합계 12억)으로 2배 확대할 수 있습니다. 취득 시점에 반드시 5:5 공동명의로 등기하여 보유세 절감 효과를 극대화하세요.
+                  </p>
+                </div>
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-teal-400">② 1주택 12억 비과세 요건 확인</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    1세대 1주택 최종 취득일로부터 2년 이상 보유(조정대상지역은 2년 거주 추가) 후 매도 시 양도차익 12억까지 비과세입니다. 매도 직전 주민등록 거주 기간을 반드시 확인하세요.
+                  </p>
+                </div>
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-blue-400">③ 장특공제 80% 최대 적용</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    1주택자가 10년 이상 보유 + 10년 이상 거주 시 장기보유특별공제 최대 80%를 적용받습니다. 거주 기간이 짧으면 보유분 40% + 거주분 최대 40%로 나뉘므로 거주 기간 관리가 핵심입니다.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. 다주택자 절세 가이드 */}
+            <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 space-y-2 text-xs">
+              <div className="font-bold text-slate-300 text-[11px] flex items-center gap-1.5">
+                <span>💡 다주택자 보유세 절감 & 처분 순서 전략</span>
+              </div>
+              <div className="space-y-1.5 text-[11px] text-slate-400">
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">저평가 주택 선처분 원칙:</strong> 종부세 합산 과세 대상에서 가장 낮은 공시가격 주택을 먼저 처분하면 1주택 비과세 요건을 조기에 충족할 수 있습니다.
+                </p>
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">임대사업자 등록 활용:</strong> 단기임대(4년) 등록 시 양도세 중과 한시적 배제 혜택을 받을 수 있습니다. 단, 의무 임대 기간 중 처분 시 과태료가 부과되므로 임대 계획이 확실할 때만 선택하세요.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* 잠금 해제 인터랙션 */}
           {!unlocked && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/60 backdrop-blur-[2px] rounded-2xl p-4">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-[3px] rounded-2xl p-4">
               <div className="text-center max-w-sm">
                 <div className="text-base font-extrabold text-white mb-1">
-                  ⚡ 세무 상세 리포트 및 절세 전략 전체 무료 열람
+                  ⚡ 세무 상세 리포트 & 절세 전략 잠금 해제
                 </div>
                 <p className="text-xs text-slate-300 mb-4 break-keep">
-                  오픈 베타 기간 동안 부부 공동명의 절세액과 보유 기간별 양도세 감면 시뮬레이션을 무료로 확인하세요.
+                  부부 공동명의 절세액과 보유 기간별 양도세 감면 시뮬레이션을 프로 리포트로 확인하세요.
                 </p>
                 <button
                   type="button"
                   onClick={() => setUnlocked(true)}
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-blue-600 hover:from-emerald-500 hover:to-teal-500 font-black text-xs text-white shadow-lg shadow-emerald-500/30 transition-all transform active:scale-95 cursor-pointer"
                 >
-                  세무 시뮬레이션 전체 열람하기
+                  세무 시뮬레이션 잠금 해제
                 </button>
               </div>
             </div>

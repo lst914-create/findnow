@@ -349,20 +349,20 @@ export function FairValueProReportModal({ apt, onClose, isInline = false }: Prop
 
           {/* 잠금 해제 버튼 */}
           {!unlocked && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/40 backdrop-blur-[2px] rounded-2xl p-4">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-[3px] rounded-2xl p-4">
               <div className="text-center max-w-sm">
                 <div className="text-base font-extrabold text-white mb-1">
-                  🎯 실전 협상 가이드라인 & 목표 매수가 무료 열람
+                  🎯 실전 협상 가이드라인 & 목표 매수가 잠금 해제
                 </div>
                 <p className="text-xs text-slate-300 mb-4 break-keep">
-                  오픈 베타 기간 동안 현장 네고 팁, 목표 매수가 및 산출 수식 전 과정을 무료로 공개합니다.
+                  현장 네고 팁, 목표 매수가 및 산출 수식 전 과정을 프로 리포트로 확인하세요.
                 </p>
                 <button
                   type="button"
                   onClick={() => setUnlocked(true)}
                   className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 font-black text-xs text-white shadow-lg shadow-blue-500/30 transition-all transform active:scale-95 cursor-pointer"
                 >
-                  ⚡ 프로 협상 가이드 무료 열람
+                  ⚡ 프로 협상 가이드 잠금 해제
                 </button>
               </div>
             </div>

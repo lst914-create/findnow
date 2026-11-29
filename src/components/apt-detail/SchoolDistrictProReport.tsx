@@ -317,8 +317,12 @@ export function SchoolDistrictProReportModal({
             </h4>
           </div>
 
-          <div className={`space-y-2.5 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+          <div className={`space-y-4 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+            {/* 1. 학군 종합 분석 요약 */}
             <div className="bg-slate-900/90 border border-teal-500/30 rounded-2xl p-5 space-y-2 text-xs">
+              <div className="text-xs font-bold text-teal-400 mb-1 flex items-center gap-1.5">
+                <span>📋 학군 배정 & 진학 실적 종합 진단</span>
+              </div>
               {result.aiDistrictBriefing.map((comment, idx) => (
                 <div key={idx} className="text-slate-200 leading-relaxed flex items-start gap-2">
                   <span className="text-teal-400 font-bold shrink-0 mt-0.5">▸</span>
@@ -326,24 +330,72 @@ export function SchoolDistrictProReportModal({
                 </div>
               ))}
             </div>
+
+            {/* 2. 자녀 학년별 전입 골든타임 로드맵 */}
+            <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-teal-500/30 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-teal-300 flex items-center gap-1.5">
+                  <span>🎯 학년별 전입 골든타임 로드맵 (자녀 교육 최적 이사 시기)</span>
+                </div>
+                <span className="text-[10px] px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-400/30 font-semibold">
+                  전입 타이밍 수칙
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-teal-400">초 5학년 이전 전입 (최적)</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    초 5~6학년 2년을 해당 학군에서 보내면 중학교 배정 시 거주 기간 가점이 최대로 적용됩니다. 중학교 선택권의 황금 구간입니다.
+                  </p>
+                </div>
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-blue-400">중 1학년 2학기 이전 전입</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    중 1학년 2학기까지 전입하면 고교 학군 배정 거주 요건(2년 이상) 충족 가능합니다. 특목고·자사고 지원 준비 시간도 확보됩니다.
+                  </p>
+                </div>
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-amber-400">중 2학년 이후 전입 (주의)</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    고등학교 배정 거주 요건 미충족 가능성이 있습니다. 이 경우 학원가 연계 자기주도학습 플랜으로 보완하는 전략이 필요합니다.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. 학군 프리미엄의 전세가 방어선 활용법 */}
+            <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 space-y-2 text-xs">
+              <div className="font-bold text-slate-300 text-[11px] flex items-center gap-1.5">
+                <span>💡 학군 프리미엄 → 전세가 방어선 & 투자 가치 활용법</span>
+              </div>
+              <div className="space-y-1.5 text-[11px] text-slate-400">
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">겨울방학 이사철(12~2월) 전세 방어:</strong> 학군 수요가 집중되는 시기로, 비수기에도 전세 매물이 빠르게 소진됩니다. 갭투자 임대인에게는 연간 중 가장 유리한 전세 갱신 협상 시기입니다.
+                </p>
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">학원가 접근성이 가격을 결정:</strong> 반경 500m 이내 주요 대형 학원(수학·영어)이 밀집된 단지는 같은 학군 내에서도 추가로 5~10% 프리미엄이 형성됩니다.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* 잠금 해제 인터랙션 */}
           {!unlocked && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/60 backdrop-blur-[2px] rounded-2xl p-4">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-[3px] rounded-2xl p-4">
               <div className="text-center max-w-sm">
                 <div className="text-base font-extrabold text-white mb-1">
-                  ⚡ 학군 및 진학 실적 리포트 전체 무료 열람
+                  ⚡ 학군 & 진학 실적 리포트 잠금 해제
                 </div>
                 <p className="text-xs text-slate-300 mb-4 break-keep">
-                  오픈 베타 기간 동안 배정 학교별 학업성취도 통계와 학원가 연계 리포트를 무료로 확인하세요.
+                  배정 학교별 학업성취도 통계와 학원가 연계 리포트를 프로 리포트로 확인하세요.
                 </p>
                 <button
                   type="button"
                   onClick={() => setUnlocked(true)}
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 via-blue-600 to-indigo-600 hover:from-teal-500 hover:to-blue-500 font-black text-xs text-white shadow-lg shadow-teal-500/30 transition-all transform active:scale-95 cursor-pointer"
                 >
-                  학군 심층 리포트 전체 열람하기
+                  학군 심층 리포트 잠금 해제
                 </button>
               </div>
             </div>

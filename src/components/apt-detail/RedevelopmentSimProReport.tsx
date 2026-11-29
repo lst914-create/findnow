@@ -400,8 +400,12 @@ export function RedevelopmentSimProReportModal({
             </h4>
           </div>
 
-          <div className={`space-y-2.5 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+          <div className={`space-y-4 transition-all ${!unlocked ? "filter blur-sm pointer-events-none select-none opacity-60" : ""}`}>
+            {/* 1. 사업성 총평 요약 */}
             <div className="bg-slate-900/90 border border-purple-500/30 rounded-2xl p-5 space-y-2 text-xs">
+              <div className="text-xs font-bold text-purple-400 mb-1 flex items-center gap-1.5">
+                <span>📋 정비사업 사업성 진단 요약</span>
+              </div>
               <div className="text-slate-200 leading-relaxed flex items-start gap-2">
                 <span className="text-purple-400 font-bold shrink-0 mt-0.5">▸</span>
                 <span>{apt.name} (준공 {builtYear}년)의 현재 정비사업 단계: [{result.stageStatus}]에 위치합니다.</span>
@@ -413,24 +417,72 @@ export function RedevelopmentSimProReportModal({
                 </div>
               ))}
             </div>
+
+            {/* 2. 조합원 분담금 방어 3대 원칙 */}
+            <div className="bg-gradient-to-br from-slate-900/95 to-slate-950 border border-purple-500/30 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                <div className="text-xs font-bold text-purple-300 flex items-center gap-1.5">
+                  <span>🎯 추가분담금 폭탄 방어 3대 핵심 원칙</span>
+                </div>
+                <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-400/30 font-semibold">
+                  분담금 방어 수칙
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-purple-400">① 비례율 85% 이상 필수 확인</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    비례율이 85% 미만이면 종전자산 감정가가 과소평가된 것으로, 조합원 분담금이 예상보다 30~50% 증가할 위험이 있습니다. 관리처분계획인가 고시 원문을 반드시 직접 열람하세요.
+                  </p>
+                </div>
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-indigo-400">② 평형 신청 안전마진 계산</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    신규 신청 평형의 조합원 분양가에서 추정 분담금을 뺀 나머지가 현재 매수 호가 대비 15% 이상 저렴할 때만 신청하는 것이 안전합니다.
+                  </p>
+                </div>
+                <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/60 space-y-1">
+                  <div className="font-bold text-blue-400">③ 공사비 상승분 헷지</div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
+                    최근 3년간 건설 원자재(철근·레미콘) 가격 상승폭을 고려해 현재 견적의 15~20%를 추가분담금 예비비로 반드시 별도 적립해 두세요.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. 조합원 지위 양도 및 엑시트 전략 */}
+            <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 space-y-2 text-xs">
+              <div className="font-bold text-slate-300 text-[11px] flex items-center gap-1.5">
+                <span>💡 조합원 지위 양도 & 중도 엑시트 전략 가이드</span>
+              </div>
+              <div className="space-y-1.5 text-[11px] text-slate-400">
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">사업시행인가 이후 매도 시:</strong> 조합원 입주권 양도세가 최대 70% 중과될 수 있습니다. 관리처분계획인가 직전 1~3개월이 세금 부담 없이 프리미엄을 최대화할 수 있는 골든 매도 타이밍입니다.
+                </p>
+                <p className="leading-relaxed break-keep">
+                  • <strong className="text-white">추가분담금 급증 발생 시 대응:</strong> 조합 임시총회에서 반대표를 행사하거나, 감정평가 이의신청을 통해 종전자산가액 재산정을 요청할 수 있습니다.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* 잠금 해제 인터랙션 */}
           {!unlocked && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/60 backdrop-blur-[2px] rounded-2xl p-4">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-[3px] rounded-2xl p-4">
               <div className="text-center max-w-sm">
                 <div className="text-base font-extrabold text-white mb-1">
-                  ⚡ 정비사업 분담금 및 비례율 리포트 전체 무료 열람
+                  ⚡ 정비사업 분담금 & 비례율 리포트 잠금 해제
                 </div>
                 <p className="text-xs text-slate-300 mb-4 break-keep">
-                  오픈 베타 기간 동안 평형별 예상 분담금 견적과 공사비 민감도 시뮬레이션을 무료로 확인하세요.
+                  평형별 예상 분담금 견적과 공사비 민감도 시뮬레이션을 프로 리포트로 확인하세요.
                 </p>
                 <button
                   type="button"
                   onClick={() => setUnlocked(true)}
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-indigo-500 font-black text-xs text-white shadow-lg shadow-purple-500/30 transition-all transform active:scale-95 cursor-pointer"
                 >
-                  정비사업 시뮬레이션 전체 열람하기
+                  정비사업 시뮬레이션 잠금 해제
                 </button>
               </div>
             </div>

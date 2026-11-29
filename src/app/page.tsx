@@ -48,7 +48,6 @@ const NAV_ITEMS = [
   { label: "분양·청약", href: "/subscriptions", icon: "📅" },
   { label: "지역정보", href: "/regional", icon: "📍" },
   { label: "커뮤니티", href: "/community", icon: "💬" },
-  { label: "요금제 안내", href: "/pricing", icon: "💎" },
   { label: "뉴스&정보", href: "#", icon: "📰" },
 ];
 
@@ -778,15 +777,9 @@ export default function Home() {
                 <>
                   <button
                     onClick={() => openAuth("login")}
-                    className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium text-brand-600 hover:bg-brand-50 transition-all duration-200 cursor-pointer"
-                  >
-                    로그인
-                  </button>
-                  <button
-                    onClick={() => openAuth("pricing")}
                     className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-brand-500 to-brand-600 text-white shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 hover:scale-[1.02] transition-all duration-200 cursor-pointer"
                   >
-                    시작하기 (요금제)
+                    시작하기
                   </button>
                 </>
               )}
@@ -849,15 +842,9 @@ export default function Home() {
                   <>
                     <button
                       onClick={() => openAuth("login")}
-                      className="flex-1 py-2.5 rounded-2xl text-sm font-semibold text-brand-600 border border-brand-200 bg-brand-50 cursor-pointer"
+                      className="w-full py-2.5 rounded-2xl text-sm font-semibold text-white bg-gradient-to-r from-brand-500 to-brand-600 shadow-sm cursor-pointer"
                     >
-                      로그인
-                    </button>
-                    <button
-                      onClick={() => openAuth("pricing")}
-                      className="flex-1 py-2.5 rounded-2xl text-sm font-semibold text-white bg-gradient-to-r from-brand-500 to-brand-600 shadow-sm cursor-pointer"
-                    >
-                      요금제 가입
+                      시작하기
                     </button>
                   </>
                 )}
@@ -1189,11 +1176,14 @@ export default function Home() {
                         <div className="absolute inset-0 flex flex-col justify-end px-4 pb-3 text-white">
                           {/* 태그 */}
                           <div className="flex flex-wrap gap-1.5 mb-1.5">
-                            {apt.tags?.slice(0, 3).map((tag) => (
-                              <span key={tag} className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/25 border border-white/40 backdrop-blur-sm">
-                                #{tag}
-                              </span>
-                            ))}
+                            {apt.tags
+                              ?.filter((tag) => tag !== "실거래가연동" && tag !== "실거래연동" && tag !== "실거래인증")
+                              .slice(0, 3)
+                              .map((tag) => (
+                                <span key={tag} className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/25 border border-white/40 backdrop-blur-sm">
+                                  #{tag}
+                                </span>
+                              ))}
                           </div>
                           {/* 지역 + 단지명 */}
                           <div className="text-[11px] font-semibold text-white/75 mb-0.5 drop-shadow">{apt.region} {apt.district}</div>
@@ -1228,11 +1218,6 @@ export default function Home() {
                         <span className="text-xs font-bold text-rose-600 flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                           <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
                           <span>매매</span>
-                          {apt.tags?.includes("실거래인증") ? (
-                            <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 shrink-0 whitespace-nowrap">실거래 인증</span>
-                          ) : (
-                            <span className="text-[10px] font-normal text-slate-500 bg-slate-100 px-1 py-0.5 rounded shrink-0 whitespace-nowrap">동별 시세</span>
-                          )}
                         </span>
                         <span className="text-sm sm:text-base font-extrabold text-rose-600 text-right ml-auto whitespace-nowrap tracking-tight">
                           {formatPriceRange(apt.price_min, apt.price_max)}

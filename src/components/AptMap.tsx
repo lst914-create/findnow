@@ -857,7 +857,7 @@ export default function AptMap({
             school_score: a.schoolScore ?? 80,
             traffic_score: a.trafficScore ?? 80,
             nature_score: 85,
-            tags: a.isRealPrice ? ["실거래인증"] : [],
+            tags: [],
             image_url: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80",
             lat: a.lat,
             lng: a.lng,

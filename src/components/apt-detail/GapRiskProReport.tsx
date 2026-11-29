@@ -141,26 +141,26 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
             </p>
           </div>
 
-          {/* 우측 3단 지표 카드 (모바일 3열 균형 정렬 & 줄바꿈 최적화) */}
+          {/* 우측 3단 지표 카드 (모바일 3열 균형 정렬 & 줄바꿈/크기 최적화) */}
           <div className="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
-            <div className="bg-slate-900/90 px-2 sm:px-3.5 py-2.5 sm:py-3 rounded-xl border border-amber-500/20 text-center flex flex-col justify-center">
+            <div className="bg-slate-900/90 px-2 sm:px-3.5 py-2 sm:py-3 rounded-xl border border-amber-500/20 text-center flex flex-col justify-center">
               <div className="text-[10px] text-slate-400 font-semibold whitespace-nowrap">전세가율</div>
-              <div className="text-base sm:text-xl font-black text-amber-400 mt-0.5 whitespace-nowrap">
+              <div className="text-sm sm:text-lg font-black text-amber-400 mt-0.5 whitespace-nowrap">
                 {result.jeonseRatio}%
               </div>
             </div>
-            <div className="bg-slate-900/90 px-2 sm:px-3.5 py-2.5 sm:py-3 rounded-xl border border-blue-500/20 text-center flex flex-col justify-center">
+            <div className="bg-slate-900/90 px-2 sm:px-3.5 py-2 sm:py-3 rounded-xl border border-blue-500/20 text-center flex flex-col justify-center">
               <div className="text-[10px] text-slate-400 font-semibold whitespace-nowrap">순수 갭</div>
-              <div className="text-base sm:text-xl font-black text-blue-400 mt-0.5 tracking-tight whitespace-nowrap">
+              <div className="text-sm sm:text-lg font-black text-blue-400 mt-0.5 tracking-tight whitespace-nowrap">
                 {result.pureGap >= 10000
                   ? `${+(result.pureGap / 10000).toFixed(1)}억`
                   : fmtWon(result.pureGap)}
               </div>
             </div>
-            <div className="bg-slate-900/90 px-2 sm:px-3.5 py-2.5 sm:py-3 rounded-xl border border-emerald-500/20 text-center flex flex-col justify-center">
+            <div className="bg-slate-900/90 px-2 sm:px-3.5 py-2 sm:py-3 rounded-xl border border-emerald-500/20 text-center flex flex-col justify-center">
               <div className="text-[10px] text-slate-400 font-semibold whitespace-nowrap">역전세 방어</div>
-              <div className="text-base sm:text-xl font-black text-emerald-400 mt-0.5 whitespace-nowrap">
-                {result.defenseScore}<span className="text-xs font-normal text-slate-400">점</span>
+              <div className="text-sm sm:text-lg font-black text-emerald-400 mt-0.5 whitespace-nowrap">
+                {result.defenseScore}<span className="text-[11px] font-normal text-slate-400 ml-0.5">점</span>
               </div>
             </div>
           </div>
@@ -306,13 +306,47 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
           </div>
         </div>
 
-        {/* [E] 평형대별(25평 vs 34평) 갭투자 가성비 비교표 */}
+        {/* [E] 평형대별(25평 vs 34평) 갭투자 가성비 비교표 (모바일: 행 카드 / PC: 정밀 테이블) */}
         <div className="space-y-3">
           <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
             <span>📐 평형대별 갭투자 가성비 및 실투자금 비교표</span>
           </h4>
 
-          <div className="rounded-2xl border border-slate-800 overflow-hidden bg-slate-900/60">
+          {/* 모바일 뷰: 행 방식 카드 레이아웃 (말줄임표 및 세로 쪼개짐 원천 해결) */}
+          <div className="sm:hidden space-y-2.5">
+            {result.areaGaps.map((ag, idx) => (
+              <div key={idx} className="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <span className="font-black text-white text-sm">{ag.areaLabel}</span>
+                    <span className="text-[10px] text-emerald-400 font-medium px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
+                      환금성 {ag.liquidityGrade}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-slate-400 block font-medium">총 실투자금</span>
+                    <span className="font-black text-amber-400 text-xs sm:text-sm tracking-tight">{fmtWon(ag.totalCashNeeded)}</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80">
+                    <div className="text-[10px] text-slate-400 font-medium">매매 / 전세</div>
+                    <div className="font-extrabold text-white text-xs mt-0.5 tracking-tight">{fmtWon(ag.salePrice)}</div>
+                    <div className="text-[10px] text-slate-400 tracking-tight mt-0.5">전세 {fmtWon(ag.rentPrice)}</div>
+                  </div>
+                  <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80">
+                    <div className="text-[10px] text-slate-400 font-medium">순수 갭 (전세가율)</div>
+                    <div className="font-black text-blue-400 text-xs mt-0.5 tracking-tight">{fmtWon(ag.pureGap)}</div>
+                    <div className="text-[10px] text-amber-400 font-bold mt-0.5">전세가율 {ag.ratio}%</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* 태블릿/PC 뷰: 가로 정렬 정밀 테이블 */}
+          <div className="hidden sm:block rounded-2xl border border-slate-800 overflow-hidden bg-slate-900/60">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs min-w-[380px]">
                 <thead>

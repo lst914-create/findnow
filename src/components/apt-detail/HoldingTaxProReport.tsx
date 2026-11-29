@@ -246,13 +246,62 @@ export function HoldingTaxProReportModal({ apt, onClose, isInline = false }: Pro
           </div>
         </div>
 
-        {/* [D] 주택 수별(1주택 vs 2주택 vs 3주택) 생애 총세금 비교표 */}
+        {/* [D] 주택 수별(1주택 vs 2주택 vs 3주택) 생애 총세금 비교표 (모바일: 행 카드 / PC: 정밀 테이블) */}
         <div className="space-y-3">
           <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
             <span>📊 보유 주택 수별(1주택 vs 2주택 vs 3주택) 세부담 비교표</span>
           </h4>
 
-          <div className="rounded-2xl border border-slate-800 overflow-hidden bg-slate-900/60">
+          {/* 모바일 뷰: 행 방식 카드 레이아웃 (줄바꿈 깨짐 및 좁은 가로 스크롤 원천 방지) */}
+          <div className="sm:hidden space-y-2.5">
+            {simulation.houseCountMatrix.map((item, idx) => {
+              const isSelected = (houseCount === 1 && idx === 0) || (houseCount === 2 && idx === 1) || (houseCount === 3 && idx === 2);
+              return (
+                <div
+                  key={idx}
+                  className={`p-3.5 rounded-xl border transition-colors ${
+                    isSelected
+                      ? "bg-blue-950/30 border-blue-500/50 ring-1 ring-blue-500/30"
+                      : "bg-slate-900/80 border-slate-800"
+                  }`}
+                >
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+                    <span className="font-black text-white text-xs sm:text-sm">{item.houseCountLabel}</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-300">
+                      취득세율 {item.acquisitionRate}%
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2.5 text-center">
+                    <div className="bg-slate-950/60 p-2 rounded-lg border border-slate-800/80">
+                      <div className="text-[10px] text-slate-400 font-medium">예상 취득세</div>
+                      <div className="font-extrabold text-blue-400 text-xs mt-0.5 tracking-tight">
+                        {fmtWon(item.acquisitionTax)}
+                      </div>
+                    </div>
+                    <div className="bg-slate-950/60 p-2 rounded-lg border border-slate-800/80">
+                      <div className="text-[10px] text-slate-400 font-medium">연간 보유세</div>
+                      <div className="font-extrabold text-emerald-400 text-xs mt-0.5 tracking-tight">
+                        {fmtWon(item.annualHoldingTax)}
+                      </div>
+                      <div className="text-[9px] text-slate-500 mt-0.5">
+                        종부 {item.comprehensiveTax > 0 ? fmtWon(item.comprehensiveTax) : "0원"}
+                      </div>
+                    </div>
+                    <div className="bg-slate-950/60 p-2 rounded-lg border border-slate-800/80">
+                      <div className="text-[10px] text-slate-400 font-medium">예상 양도세</div>
+                      <div className="font-extrabold text-indigo-400 text-xs mt-0.5 tracking-tight">
+                        {item.capitalGainsTax === 0 ? "비과세" : fmtWon(item.capitalGainsTax)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* 태블릿/PC 뷰: 가로 정렬 정밀 테이블 */}
+          <div className="hidden sm:block rounded-2xl border border-slate-800 overflow-hidden bg-slate-900/60">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs min-w-[340px]">
                 <thead>

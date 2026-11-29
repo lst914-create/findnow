@@ -184,7 +184,8 @@ export function FairValueProReportModal({ apt, onClose, isInline = false }: Prop
         <div className="bg-slate-900/70 rounded-2xl p-5 border border-slate-800">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
-              <span>🏛️ 동일 생활권 대장주 1:1 갭 추적 (Peer Benchmark)</span>
+              <span>🏛️ 동일 생활권 대장주 1:1 갭 추적</span>
+              <span className="text-[10px] text-slate-500 font-normal hidden sm:inline">(Peer Benchmark)</span>
             </h4>
             <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded whitespace-nowrap ${
               result.landmark.gapStatus === "대장 대비 저평가"
@@ -207,11 +208,12 @@ export function FairValueProReportModal({ apt, onClose, isInline = false }: Prop
                 <span className="text-[11px] sm:text-xs">대장주 평당 시세</span>
                 <span className="font-extrabold text-blue-400 text-xs sm:text-sm whitespace-nowrap">{result.landmark.avgPyeongPrice.toLocaleString()}만원/평</span>
               </div>
-              <div className="flex justify-between items-center text-slate-400 pt-2 border-t border-slate-800">
-                <span className="text-[11px] sm:text-xs whitespace-nowrap">현재 비율 vs 정상 갭</span>
-                <span className="font-black text-white text-xs sm:text-sm whitespace-nowrap">
-                  {result.landmark.ratioToTarget}% <span className="text-slate-500 text-[10px] sm:text-xs font-normal">(기준치: {result.landmark.normalGapRatio}%)</span>
-                </span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between text-slate-400 pt-2 border-t border-slate-800 gap-1 sm:gap-2">
+                <span className="text-[11px] sm:text-xs whitespace-nowrap">단지 시세 비율 vs 정상 갭</span>
+                <div className="flex items-baseline gap-1.5 font-black text-white text-xs sm:text-sm whitespace-nowrap">
+                  <span>{result.landmark.ratioToTarget}%</span>
+                  <span className="text-slate-500 text-[10px] sm:text-xs font-normal">(기준치: {result.landmark.normalGapRatio}%)</span>
+                </div>
               </div>
             </div>
 

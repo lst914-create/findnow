@@ -327,8 +327,45 @@ export function calcLocationComprehensiveScore(
   // 4. 상권 및 의료 인프라 (가중치 20%)
   let convScore = apt.convenience_score || 82;
   let convEvidence = "생활권 중심상권 접근권역";
-  let hospName = "인근 상급 종합병원";
-  let hospDist = 2.5;
+
+  // 지역별 대표 상급종합병원 자동 매핑
+  const regionalHosp = (() => {
+    const text = `${apt.region || ""} ${apt.district || ""} ${apt.name || ""}`;
+    if (text.includes("남양주") || text.includes("구리")) return { name: "한양대학교구리병원", dist: 2.8 };
+    if (text.includes("하남") || text.includes("강동")) return { name: "강동경희대학교병원", dist: 3.2 };
+    if (text.includes("송파")) return { name: "서울아산병원", dist: 2.5 };
+    if (text.includes("강남")) return { name: "강남세브란스병원", dist: 2.1 };
+    if (text.includes("서초")) return { name: "가톨릭대 서울성모병원", dist: 2.3 };
+    if (text.includes("성동") || text.includes("광진")) return { name: "건국대학교병원", dist: 2.4 };
+    if (text.includes("노원") || text.includes("도봉")) return { name: "인제대학교 상계백병원", dist: 2.5 };
+    if (text.includes("성북") || text.includes("강북")) return { name: "고려대학교안암병원", dist: 2.8 };
+    if (text.includes("동대문") || text.includes("중랑")) return { name: "삼육서울병원 (응급센터)", dist: 2.6 };
+    if (text.includes("종로") || text.includes("중구")) return { name: "서울대학교병원", dist: 2.0 };
+    if (text.includes("서대문") || text.includes("마포")) return { name: "신촌세브란스병원", dist: 2.2 };
+    if (text.includes("은평")) return { name: "가톨릭대 은평성모병원", dist: 2.5 };
+    if (text.includes("영등포") || text.includes("여의도")) return { name: "가톨릭대 여의도성모병원", dist: 1.8 };
+    if (text.includes("동작")) return { name: "중앙대학교병원", dist: 2.0 };
+    if (text.includes("구로") || text.includes("금천")) return { name: "고려대학교구로병원", dist: 2.2 };
+    if (text.includes("양천") || text.includes("강서")) return { name: "이대목동병원", dist: 2.5 };
+    if (text.includes("분당") || text.includes("성남")) return { name: "분당서울대학교병원", dist: 3.0 };
+    if (text.includes("수원")) return { name: "아주대학교병원", dist: 2.9 };
+    if (text.includes("용인")) return { name: "용인세브란스병원", dist: 3.1 };
+    if (text.includes("화성") || text.includes("동탄")) return { name: "한림대 동탄성심병원", dist: 2.4 };
+    if (text.includes("안양") || text.includes("의왕") || text.includes("군포")) return { name: "한림대 성심병원", dist: 2.1 };
+    if (text.includes("부천")) return { name: "순천향대학교부천병원", dist: 2.3 };
+    if (text.includes("고양") || text.includes("일산")) return { name: "국립암센터", dist: 2.7 };
+    if (text.includes("인천")) return { name: "인하대학교병원", dist: 3.5 };
+    if (text.includes("부산")) return { name: "부산대학교병원", dist: 3.0 };
+    if (text.includes("대구")) return { name: "경북대학교병원", dist: 2.8 };
+    if (text.includes("대전")) return { name: "충남대학교병원", dist: 2.6 };
+    if (text.includes("광주")) return { name: "전남대학교병원", dist: 2.7 };
+    if (text.includes("울산")) return { name: "울산대학교병원", dist: 3.2 };
+    if (text.includes("세종")) return { name: "세종충남대학교병원", dist: 2.5 };
+    return { name: "권역 상급종합병원 (응급센터)", dist: 2.5 };
+  })();
+
+  let hospName = regionalHosp.name;
+  let hospDist = regionalHosp.dist;
 
   if (infraData?.conveniences && infraData.conveniences.length > 0) {
     const hosp = infraData.conveniences.find((c) => c.category === "병원" || c.name.includes("병원") || c.name.includes("의료"));

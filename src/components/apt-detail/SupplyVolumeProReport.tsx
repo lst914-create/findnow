@@ -345,43 +345,68 @@ export function SupplyVolumeProReportModal({
           </div>
 
           {units.length > 0 ? (
-            <div className="rounded-2xl border border-slate-800 overflow-hidden bg-slate-900/60">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs table-fixed">
-                  <colgroup>
-                    <col className="w-[35%] sm:w-[35%]" />
-                    <col className="w-[20%] sm:w-[20%]" />
-                    <col className="w-[25%] sm:w-[25%]" />
-                    <col className="w-[20%] sm:w-[20%]" />
-                  </colgroup>
-                  <thead>
-                    <tr className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[11px]">
-                      <th className="py-2.5 px-3.5 font-bold whitespace-nowrap">단지명 / 공급유형</th>
-                      <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">총 세대수</th>
-                      <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap">입주 예정 시기</th>
-                      <th className="py-2.5 px-3.5 font-bold text-right whitespace-nowrap">직선 거리</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800/80">
-                    {units.slice(0, 10).map((u, idx) => (
-                      <tr key={idx} className="hover:bg-slate-800/40 transition-colors">
-                        <td className="py-3 px-3.5">
-                          <span className="font-bold text-white block truncate">{u.name}</span>
-                          <span className="text-[10px] text-slate-400">{u.supplyType} · {u.developer || "시행사"}</span>
-                        </td>
-                        <td className="py-3 px-3 text-right font-black text-cyan-300">
-                          {u.totalUnits.toLocaleString()}세대
-                        </td>
-                        <td className="py-3 px-3 text-center text-slate-300 font-semibold">
-                          {u.expectedMoveIn || "2026-12"}
-                        </td>
-                        <td className="py-3 px-3.5 text-right text-slate-400 font-medium">
-                          {u.distanceM ? `${(u.distanceM / 1000).toFixed(1)}km` : "-"}
-                        </td>
+            <div className="space-y-3">
+              {/* 모바일 뷰: 행 방식 카드 레이아웃 (글자 잘림 및 줄바꿈 깨짐 완전 해결) */}
+              <div className="sm:hidden space-y-2.5">
+                {units.slice(0, 10).map((u, idx) => (
+                  <div key={idx} className="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+                      <div className="min-w-0 flex-1">
+                        <span className="font-bold text-white text-xs sm:text-sm block truncate">{u.name}</span>
+                        <span className="text-[10px] text-slate-400 block mt-0.5 truncate">{u.supplyType} · {u.developer || "시행사"}</span>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="font-black text-cyan-300 text-xs sm:text-sm block whitespace-nowrap">{u.totalUnits.toLocaleString()}세대</span>
+                        <span className="text-[10px] text-slate-400 block mt-0.5 whitespace-nowrap">{u.distanceM ? `${(u.distanceM / 1000).toFixed(1)}km` : "-"}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] pt-0.5 text-slate-400">
+                      <span className="whitespace-nowrap">입주 예정 시기</span>
+                      <span className="font-bold text-slate-200 whitespace-nowrap">{u.expectedMoveIn || "2026-12"}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* 태블릿/PC 뷰: 가로 정렬 정밀 테이블 */}
+              <div className="hidden sm:block rounded-2xl border border-slate-800 overflow-hidden bg-slate-900/60">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs table-fixed">
+                    <colgroup>
+                      <col className="w-[35%]" />
+                      <col className="w-[20%]" />
+                      <col className="w-[25%]" />
+                      <col className="w-[20%]" />
+                    </colgroup>
+                    <thead>
+                      <tr className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[11px]">
+                        <th className="py-2.5 px-3.5 font-bold whitespace-nowrap">단지명 / 공급유형</th>
+                        <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">총 세대수</th>
+                        <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap">입주 예정 시기</th>
+                        <th className="py-2.5 px-3.5 font-bold text-right whitespace-nowrap">직선 거리</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/80">
+                      {units.slice(0, 10).map((u, idx) => (
+                        <tr key={idx} className="hover:bg-slate-800/40 transition-colors">
+                          <td className="py-3 px-3.5">
+                            <span className="font-bold text-white block truncate">{u.name}</span>
+                            <span className="text-[10px] text-slate-400">{u.supplyType} · {u.developer || "시행사"}</span>
+                          </td>
+                          <td className="py-3 px-3 text-right font-black text-cyan-300">
+                            {u.totalUnits.toLocaleString()}세대
+                          </td>
+                          <td className="py-3 px-3 text-center text-slate-300 font-semibold">
+                            {u.expectedMoveIn || "2026-12"}
+                          </td>
+                          <td className="py-3 px-3.5 text-right text-slate-400 font-medium">
+                            {u.distanceM ? `${(u.distanceM / 1000).toFixed(1)}km` : "-"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           ) : (

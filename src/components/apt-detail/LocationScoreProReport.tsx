@@ -316,9 +316,11 @@ export function LocationScoreProReportModal({
             <div className="space-y-2 text-xs">
               <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/60">
                 <div className="text-[11px] text-slate-400 mb-0.5">응급 의료기관 (상급 종합병원)</div>
-                <div className="font-bold text-white flex items-center justify-between">
-                  <span>{result.medicalAnalysis.generalHospital.name}</span>
-                  <span className="text-indigo-400 font-bold">자차 {result.medicalAnalysis.generalHospital.goldenTimeMinutes}분 ({result.medicalAnalysis.generalHospital.distanceKm}km)</span>
+                <div className="font-bold text-white flex flex-wrap items-center justify-between gap-1">
+                  <span className="text-xs sm:text-sm text-slate-100">{result.medicalAnalysis.generalHospital.name}</span>
+                  <span className="text-indigo-400 font-bold text-xs whitespace-nowrap">
+                    자차 {result.medicalAnalysis.generalHospital.goldenTimeMinutes}분 ({result.medicalAnalysis.generalHospital.distanceKm}km)
+                  </span>
                 </div>
                 <div className="text-[11px] text-slate-400 mt-1">
                   • 24시간 응급의료센터 및 중증 질환 전문 대응권

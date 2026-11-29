@@ -56,14 +56,29 @@ export function LocationScoreProReportModal({
     return "bg-slate-700 text-slate-300 border-slate-600";
   };
 
-  // Radar 차트용 데이터
+  // Radar 차트용 데이터 (축별 현실적 생활권 기준선 적용)
   const radarData = useMemo(() => {
-    return result.categories.map((c) => ({
-      subject: c.name.replace(" 인프라", "").replace(" 및 교육", "").replace(" 및 생활편의", "").replace(" 및 쾌적성", "").replace(" 및 호재", ""),
-      score: c.score,
-      benchmark: 82, // 생활권 평균 기준선
-      fullMark: 100,
-    }));
+    const benchmarkMap: Record<string, number> = {
+      "교통": 68,
+      "학군": 70,
+      "상권": 66,
+      "자연": 64,
+      "미래가치": 65,
+    };
+    return result.categories.map((c) => {
+      const subject = c.name
+        .replace(" 인프라", "")
+        .replace(" 및 교육", "")
+        .replace(" 및 생활편의", "")
+        .replace(" 및 쾌적성", "")
+        .replace(" 및 호재", "");
+      return {
+        subject,
+        score: c.score,
+        benchmark: benchmarkMap[subject] || 66,
+        fullMark: 100,
+      };
+    });
   }, [result]);
 
   const content = (
@@ -126,7 +141,7 @@ export function LocationScoreProReportModal({
             <div className="bg-slate-900/80 px-3.5 py-3 rounded-xl border border-blue-500/20 text-center">
               <div className="text-[10px] text-slate-400 font-semibold">입지 총점</div>
               <div className="text-2xl font-black text-blue-400 mt-0.5">
-                {result.totalScore}<span className="text-xs font-normal text-slate-400">/100</span>
+                {result.totalScore}<span className="text-xs font-normal text-slate-400">점</span>
               </div>
             </div>
             <div className="bg-slate-900/80 px-3.5 py-3 rounded-xl border border-emerald-500/20 text-center">
@@ -167,7 +182,7 @@ export function LocationScoreProReportModal({
                     dataKey="subject"
                     tick={{ fill: "#94a3b8", fontSize: 11, fontWeight: 700 }}
                   />
-                  <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#475569" tick={false} />
+                  <PolarRadiusAxis angle={30} domain={[30, 100]} stroke="#475569" tick={false} />
                   <Radar
                     name={apt.name}
                     dataKey="score"

@@ -201,35 +201,38 @@ export function calcLocationComprehensiveScore(
     estimateCommute(distCBD, CBD_COORDS.name),
   ];
 
-  // 2. 교통 점수 산출 (가중치 30%)
-  let trafficScore = apt.traffic_score || 78;
-  let trafficEvidence = "지역 표준 교통 접근성";
+  // 2. 교통 점수 산출 (가중치 30% - 현실적 편차 반영)
+  let trafficScore = apt.traffic_score || 68;
+  let trafficEvidence = "지역 표준 대중교통 접근성";
   if (infraData?.subways && infraData.subways.length > 0) {
     const s = infraData.subways[0];
     if (s.distanceMeters <= 350) {
-      trafficScore = 98;
-      trafficEvidence = `${s.name} 초역세권 (실측 도보 ${s.walkMinutes}분, ${s.distanceMeters}m)`;
+      trafficScore = 96;
+      trafficEvidence = `${s.name} 초역세권 (도보 ${s.walkMinutes}분, ${s.distanceMeters}m)`;
     } else if (s.distanceMeters <= 600) {
-      trafficScore = 93;
+      trafficScore = 87;
       trafficEvidence = `${s.name} 도보 역세권 (도보 ${s.walkMinutes}분, ${s.distanceMeters}m)`;
     } else if (s.distanceMeters <= 1000) {
-      trafficScore = 86;
-      trafficEvidence = `${s.name} 도보권 (도보 ${s.walkMinutes}분, ${s.distanceMeters}m)`;
-    } else {
-      trafficScore = 77;
+      trafficScore = 75;
+      trafficEvidence = `${s.name} 도보 접근권 (도보 ${s.walkMinutes}분, ${s.distanceMeters}m)`;
+    } else if (s.distanceMeters <= 1500) {
+      trafficScore = 62;
       trafficEvidence = `지하철 버스연계권 (${s.name} ${s.distanceMeters}m)`;
+    } else {
+      trafficScore = 52;
+      trafficEvidence = `원거리 철도망 연계권 (${s.name} ${s.distanceMeters}m)`;
     }
   } else if (apt.station) {
-    trafficScore = 88;
+    trafficScore = 80;
     trafficEvidence = `${apt.station} 인접 생활권`;
   }
 
-  // 3. 학군 점수 및 상세 분석 (가중치 25%)
-  let schoolScore = apt.school_score || 80;
+  // 3. 학군 점수 및 상세 분석 (가중치 25% - 현실적 편차 반영)
+  let schoolScore = apt.school_score || 70;
   let schoolEvidence = "관할 교육지원청 표준 학군 배정";
   let elemName = "인근 초등학교";
-  let elemDist = 450;
-  let elemWalk = 6;
+  let elemDist = 550;
+  let elemWalk = 8;
   let isChoPumAh = false;
 
   if (infraData?.schools && infraData.schools.length > 0) {
@@ -241,14 +244,17 @@ export function calcLocationComprehensiveScore(
     isChoPumAh = primaryCho.isChoPumAh || elemDist <= 300;
 
     if (isChoPumAh) {
-      schoolScore = 97;
+      schoolScore = 92;
       schoolEvidence = `${elemName} 초품아 (안심 도보통학로 단지 직결)`;
     } else if (elemDist <= 500) {
-      schoolScore = 90;
+      schoolScore = 78;
       schoolEvidence = `${elemName} 도보 500m 이내 안심 통학권`;
-    } else {
-      schoolScore = 83;
+    } else if (elemDist <= 800) {
+      schoolScore = 65;
       schoolEvidence = `${elemName} 도보 ${elemWalk}분 통학권 (${elemDist}m)`;
+    } else {
+      schoolScore = 54;
+      schoolEvidence = `${elemName} 원거리 통학 (${elemDist}m)`;
     }
   }
 
@@ -324,9 +330,9 @@ export function calcLocationComprehensiveScore(
     },
   };
 
-  // 4. 상권 및 의료 인프라 (가중치 20%)
-  let convScore = apt.convenience_score || 82;
-  let convEvidence = "생활권 중심상권 접근권역";
+  // 4. 상권 및 의료 인프라 (가중치 20% - 현실적 편차 반영)
+  let convScore = apt.convenience_score || 66;
+  let convEvidence = "생활권 표준 상권 접근권";
 
   // 지역별 대표 상급종합병원 자동 매핑
   const regionalHosp = (() => {
@@ -375,11 +381,14 @@ export function calcLocationComprehensiveScore(
     }
     const count = infraData.conveniences.length;
     if (count >= 5) {
-      convScore = 94;
+      convScore = 91;
       convEvidence = `반경 1km 내 대형마트·의료기관 5개소 이상 슬세권`;
     } else if (count >= 2) {
-      convScore = 89;
+      convScore = 76;
       convEvidence = `도보 생활권 내 대형 유통·편의시설 완비`;
+    } else {
+      convScore = 58;
+      convEvidence = `기본 근린생활시설 도보 이용권`;
     }
   }
 
@@ -398,23 +407,37 @@ export function calcLocationComprehensiveScore(
     walkScore: convScore,
   };
 
-  // 5. 자연환경 쾌적성 (가중치 15%)
-  let natureScore = apt.nature_score || 78;
-  let natureEvidence = "도심 근린공원 도보 산책권";
+  // 5. 자연환경 쾌적성 (가중치 15% - 현실적 편차 반영)
+  let natureScore = apt.nature_score || 64;
+  let natureEvidence = "도심 일반 근린 녹지권";
   if (apt.hangang_dist || apt.is_hangang_view) {
-    natureScore = 97;
+    natureScore = 96;
     natureEvidence = "한강 수변공원 인접 및 한강 조망 프리미엄";
   } else if (infraData?.parks && infraData.parks.length >= 3) {
-    natureScore = 92;
+    natureScore = 84;
     natureEvidence = `반경 1km 내 공원 ${infraData.parks.length}개소 에코 힐링 숲세권`;
   } else if (infraData?.parks && infraData.parks.length >= 1) {
-    natureScore = 86;
+    natureScore = 72;
     natureEvidence = `${infraData.parks[0].name} 도보 쾌적 산책로`;
+  } else {
+    natureScore = 52;
+    natureEvidence = "도심 빌딩 밀집 권역 (도보 공원 부족)";
   }
 
-  // 6. 미래가치 및 호재 (가중치 10%)
-  const futureScore = 88;
-  const futureEvidence = "GTX·광역철도 연계 및 주변 정비사업 도시환경 개선 프리미엄";
+  // 6. 미래가치 및 호재 (가중치 10% - 지역별 차별화)
+  let futureScore = 68;
+  let futureEvidence = "표준 주거환경 유지 및 완만한 인프라 개선";
+  const regionText = `${apt.region || ""} ${apt.district || ""}`;
+  if (regionText.includes("강남") || regionText.includes("서초") || regionText.includes("용산")) {
+    futureScore = 93;
+    futureEvidence = "핵심 업무지구 직결 및 최상위 재건축 정비사업 미래가치";
+  } else if (regionText.includes("구리") || regionText.includes("남양주") || regionText.includes("하남") || regionText.includes("화성")) {
+    futureScore = 81;
+    futureEvidence = "8호선 연장·GTX 광역철도 개통 및 신흥 주거타운 시너지";
+  } else if (regionText.includes("송파") || regionText.includes("마포") || regionText.includes("성동")) {
+    futureScore = 87;
+    futureEvidence = "주요 도심 정비 및 광역 복합개발 수혜 프리미엄";
+  }
 
   // 가중치 합산 카테고리 구성
   const categories: LocationCategoryScore[] = [

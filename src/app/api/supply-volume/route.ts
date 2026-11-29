@@ -168,9 +168,11 @@ export async function GET(req: NextRequest) {
       const moveIn = parseExpectedMoveIn(notice.moveInMonth);
       if (moveIn < periodStart || moveIn > periodEnd) continue;
 
+      // 무순위/잔여/줍줍 공고 여부 판별
+      const isRemndr = notice.type === "무순위" || notice.detailType?.includes("무순위") || notice.detailType?.includes("잔여");
+
       let coord = await geocodeAddress(notice.address);
       if (!coord) {
-        // 주소 매칭이 안 된 경우 마스터 단지 중 동일 이름/주소 아파트 좌표 확인
         const matchApt = APARTMENTS_DATA.find((a) => notice.address.includes(a.district) && notice.name.includes(a.name));
         if (matchApt && matchApt.lat && matchApt.lng) coord = { lat: matchApt.lat, lng: matchApt.lng };
       }
@@ -181,7 +183,6 @@ export async function GET(req: NextRequest) {
           const supplyType: SupplyType = notice.rentType?.includes("임대") ? "임대" : "분양";
           const { totalUnits, saleUnits } = getAccurateUnits(notice.name, notice.totalUnits || 0, (notice as any).generalSupplyUnits);
 
-          // 동일 단지(이름 정규화 동일, 또는 동일 지번 주소 및 초근접 100m 이내) 중복 검사
           const cleanName = notice.name.replace(/[\s\-_(),.·[\]{}<>]/g, "").toLowerCase();
           const cleanAddr = notice.address.replace(/[\s\-_(),.·[\]{}<>]/g, "").toLowerCase();
 
@@ -194,13 +195,21 @@ export async function GET(req: NextRequest) {
           });
 
           if (existingIndex >= 0) {
-            // 이미 동일 단지가 등록되어 있는 경우: 본청약이거나 세대수가 더 큰 공고로 통합 (무순위 줍줍의 중복 카운트 방지)
-            if (notice.type === "APT" && units[existingIndex].totalUnits < totalUnits) {
+            if (isRemndr) {
+              // 무순위/줍줍 공고는 기존 본청약 단지에 remndrUnits 누적만 하고 totalUnits는 덮어쓰지 않음
+              const existing = units[existingIndex];
+              units[existingIndex] = {
+                ...existing,
+                remndrUnits: (existing.remndrUnits ?? 0) + (notice.totalUnits || 0),
+              };
+            } else if (notice.type === "APT" && units[existingIndex].totalUnits < totalUnits) {
+              // 본청약이고 세대수가 더 크면 갱신
               units[existingIndex] = {
                 ...units[existingIndex],
                 name: notice.name,
                 totalUnits,
                 saleUnits,
+                noticeType: "APT",
                 expectedMoveIn: moveIn,
                 developer: notice.company || notice.developer || units[existingIndex].developer,
               };
@@ -213,8 +222,10 @@ export async function GET(req: NextRequest) {
             id: `applyhome-${notice.id}`,
             name: notice.name,
             supplyType,
-            totalUnits,
-            saleUnits,
+            noticeType: isRemndr ? "무순위" : "APT",
+            totalUnits: isRemndr ? 0 : totalUnits,  // 줍줍만 있는 경우 totalUnits=0, remndrUnits에 기록
+            saleUnits: isRemndr ? 0 : saleUnits,
+            remndrUnits: isRemndr ? (notice.totalUnits || 0) : 0,
             expectedMoveIn: moveIn,
             address: notice.address,
             lat: coord.lat,
@@ -292,8 +303,10 @@ export async function GET(req: NextRequest) {
         id: apt.id,
         name: cleanDisplayName,
         supplyType: "분양" as SupplyType,
+        noticeType: "마스터" as const,
         totalUnits,
         saleUnits,
+        remndrUnits: 0,
         expectedMoveIn,
         address: `${apt.region} ${apt.district}`,
         lat: apt.lat ?? 0,
@@ -339,9 +352,11 @@ export async function GET(req: NextRequest) {
             id: `redev-${zone.id}`,
             name: zone.name,
             supplyType: zone.type === "공공주택" ? ("분양" as SupplyType) : ("분양" as SupplyType),
+            noticeType: "정비사업" as const,
             totalUnits,
             saleUnits,
             rentalUnits: zone.rentalUnits || 0,
+            remndrUnits: 0,
             expectedMoveIn: zone.status === "착공" ? "2026-12" : zone.status === "사업승인" ? "2029-06" : "2028-12",
             address: zone.address || `${zone.region} ${zone.district}`,
             lat: zone.lat,

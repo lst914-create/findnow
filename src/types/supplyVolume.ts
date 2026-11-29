@@ -18,6 +18,9 @@ export type SupplyType = "분양" | "임대" | "분양+임대" | "정비사업";
 export type RadiusBucket = 0.5 | 1 | 2 | 3 | 5;
 export const RADIUS_BUCKETS: RadiusBucket[] = [0.5, 1, 2, 3, 5];
 
+/** 공고 유형 구분 */
+export type NoticeType = "APT" | "무순위" | "오피스텔" | "정비사업" | "마스터";
+
 /** 개별 입주 예정 단지 */
 export interface SupplyUnit {
   /** 단지·사업 식별자 */
@@ -26,12 +29,16 @@ export interface SupplyUnit {
   name: string;
   /** 공급 유형 */
   supplyType: SupplyType;
-  /** 총 세대수 */
+  /** 공고 유형 (APT=본청약 / 무순위=줍줍·잔여 / 정비사업=마스터존 등) */
+  noticeType?: NoticeType;
+  /** 총 세대수 (조합원+일반+임대 전체) */
   totalUnits: number;
-  /** 분양 세대수 (분양+임대 혼합 시 분리) */
+  /** 일반분양 세대수 (본청약 기준) */
   saleUnits?: number;
   /** 임대 세대수 */
   rentalUnits?: number;
+  /** 무순위·잔여·줍줍 세대수 (별도 표시용) */
+  remndrUnits?: number;
   /** 입주 예정 연월 (예: "2025-03") */
   expectedMoveIn: string;
   /** 주소 */

@@ -77,6 +77,10 @@ const KNOWN_REDEV_MAP: Record<string, { totalUnits: number; saleUnits: number }>
   "구리역하이니티리버파크": { totalUnits: 3050, saleUnits: 1530 },
   "수택e구역": { totalUnits: 3050, saleUnits: 1530 },
   "구리수택e구역재개발": { totalUnits: 3050, saleUnits: 1530 },
+  // 잠실 래미안아이파크 (잠실진주아파트 재건축) - 청약홈 줍줍 3세대 공고 세대수 오류 보정
+  "잠실래미안아이파크": { totalUnits: 2678, saleUnits: 589 },
+  "잠실레미안아이파크": { totalUnits: 2678, saleUnits: 589 },
+  "잠실진주아파트주택재건축": { totalUnits: 2678, saleUnits: 589 },
 };
 
 function getAccurateUnits(name: string, rawTotal: number, rawSale?: number): { totalUnits: number; saleUnits: number } {

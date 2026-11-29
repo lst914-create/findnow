@@ -572,7 +572,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
   };
   const normalizeAreaStr = (sqm: number) => getSupplyPyeongLabel(sqm);
 
-  const displayAreaSqm = normalizeAreaSqm(apt.area_sqm || 84);
+  const displayAreaSqm = apt.area_sqm ? normalizeAreaSqm(apt.area_sqm) : 0;
 
   // [사용자 핵심 요구사항] 상세분석 진입 시 주력 평형(예: 34평, 25평) 자동 계산
   const majorArea = useMemo(() => {
@@ -1391,12 +1391,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
                     ? (realJeonseStats
                       ? `전세 기준 · ${selectedArea === "전체" ? "전체 평형" : `${selectedArea}형`} · 최근 ${realJeonseStats.count}건 평균`
                       : selectedArea === "전체"
-                        ? `전체 평형 (${apt.area_pyeong || 34}평형 기준)`
+                        ? `전체 평형${apt.area_pyeong ? ` (${apt.area_pyeong}평형 기준)` : ""}`
                         : `${selectedArea}형 기준`)
                     : (priceStatsSummary.isFromRealTxs && priceStatsSummary.latestTx
-                      ? `매매 기준 · ${selectedArea === "전체" ? `${apt.area_pyeong || 34}평형` : `${selectedArea}형`} · 최종 실거래 (${priceStatsSummary.latestTx.date} 체결)`
+                      ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 최종 실거래 (${priceStatsSummary.latestTx.date} 체결)`
                       : (priceStatsSummary.hasBaselinePrice
-                        ? `매매 기준 · ${selectedArea === "전체" ? `${apt.area_pyeong || 34}평형` : `${selectedArea}형`} · 단지 기준 시세`
+                        ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 단지 기준 시세`
                         : `국토교통부 실거래가 공개시스템 기준 · 최근 신고 내역 없음`))}
                 </p>
               )}
@@ -2021,8 +2021,10 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
                 ? apt.area_distributions
                 : [
                   {
-                    label: `전용 ${Math.round(apt.area_sqm || 84)}㎡ (${apt.area_pyeong || Math.round((apt.area_sqm || 84) * 0.3025)}평)`,
-                    pyeong: apt.area_pyeong || Math.round((apt.area_sqm || 84) * 0.3025),
+                    label: apt.area_sqm
+                      ? `전용 ${Math.round(apt.area_sqm)}㎡ (${apt.area_pyeong || Math.round(apt.area_sqm * 0.3025)}평)`
+                      : (apt.area_pyeong ? `${apt.area_pyeong}평` : "면적 정보 없음"),
+                    pyeong: apt.area_pyeong || (apt.area_sqm ? Math.round(apt.area_sqm * 0.3025) : 0),
                     units: apt.household_count || 0,
                     ratio: 100,
                   },

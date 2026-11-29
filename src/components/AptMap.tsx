@@ -466,6 +466,12 @@ export default function AptMap({
         if (apt.heatingType !== filters.heatingType) return false;
       }
 
+      // 14. 실거래가 없는 단지: 일반 줌(레벨 4 이상)에서는 마커 숨김 (호갱노노 표준: 실거래 있는 진짜 단지만 깔끔하게 표출)
+      const currentLevel = mapRef.current?.getLevel() ?? 4;
+      if (currentLevel >= 4 && apt.priceNum <= 0 && (!apt.rentNum || apt.rentNum <= 0)) {
+        return false;
+      }
+
       return true;
     });
   };
@@ -540,21 +546,58 @@ export default function AptMap({
     const isRentalMarker = apt.isRentalOnly === true;
     if (filters.tradeType === "매매") {
       priceLabel = apt.priceNum > 0 ? apt.avgPrice : "가격없음";
-      pyeongLabel = `${apt.pyeong}평`;
+      pyeongLabel = apt.pyeong > 0 ? `${apt.pyeong}평` : "";
     } else {
       const rent = Math.round((apt.rentNum || 0) / 10000);
       priceLabel = rent > 0 ? `${rent}억` : "가격없음";
-      pyeongLabel = `${apt.pyeong}평`;
+      pyeongLabel = apt.pyeong > 0 ? `${apt.pyeong}평` : "";
     }
     const viewers = apt.liveViewers || Math.floor(Math.random() * 80 + 20);
 
     const isNoPrice = priceLabel === "가격없음";
 
-    // ── 호갱노노 스타일 마커 색상 분기 ──────────────────────────────
+    // ── 호갱노노 스타일 마커 색상 및 표시 분기 ──────────────────────────────
+    // 실거래가 없는 단지는 'XX평 거래없음' 대신 단지명만 작고 깔끔하게 표시하여 주변 상가/교회와의 혼동 원천 차단
+    if (isNoPrice && !isMain) {
+      return `
+        <div style="
+          position: relative;
+          display: inline-flex;
+          flex-direction: column;
+          align-items: center;
+          cursor: pointer;
+          filter: drop-shadow(0 2px 5px rgba(0,0,0,0.2));
+          opacity: 0.85;
+        ">
+          <div style="
+            background: #475569;
+            color: #ffffff;
+            padding: 3px 8px;
+            border-radius: 6px;
+            border: 1.5px solid #94a3b8;
+            white-space: nowrap;
+            font-family: 'Pretendard', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.2;
+            text-align: center;
+          ">
+            ${apt.name}
+          </div>
+          <div style="
+            width: 0; height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid #475569;
+            margin-top: -1px;
+          "></div>
+        </div>
+      `;
+    }
+
     // 하이라이트(선택됨): 빨강
     // 임대전용: 보라
     // 실거래 있음: 초록(티얼)
-    // 가격없음(실거래 없음): 회색 반투명
     let bgGradient: string;
     let borderColor: string;
     let glowStyle: string;
@@ -572,13 +615,6 @@ export default function AptMap({
       borderColor = "#c4b5fd";
       glowStyle = "box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.3);";
       arrowColor = "#5b21b6";
-    } else if (isNoPrice) {
-      // 실거래 없음: 회색 반투명 (호갱노노 스타일)
-      bgGradient = "linear-gradient(135deg, #64748b 0%, #475569 100%)";
-      borderColor = "#94a3b8";
-      glowStyle = "box-shadow: 0 0 0 2px rgba(100, 116, 139, 0.25);";
-      arrowColor = "#475569";
-      opacityStyle = "opacity: 0.72;";
     } else {
       // 실거래 있음: 초록(티얼)
       bgGradient = "linear-gradient(135deg, #0f766e 0%, #0d5f57 100%)";
@@ -601,7 +637,7 @@ export default function AptMap({
         <div style="
           background: ${bgGradient};
           color: #ffffff;
-          padding: ${isNoPrice ? "5px 10px 4px" : "6px 11px 5px"};
+          padding: 6px 11px 5px;
           border-radius: 10px;
           border: 2.5px solid ${borderColor};
           white-space: nowrap;
@@ -611,22 +647,17 @@ export default function AptMap({
           min-width: 60px;
           ${glowStyle}
         ">
-          <div style="font-size: 10px; font-weight: 600; opacity: 0.9; margin-bottom: ${isNoPrice ? "-1px" : "0"};">
-            ${pyeongLabel}
-          </div>
+          ${pyeongLabel ? `
+            <div style="font-size: 10px; font-weight: 600; opacity: 0.9;">
+              ${pyeongLabel}
+            </div>
+          ` : ""}
           ${isRentalMarker ? `
             <div style="font-size: ${isMain ? "12px" : "11px"}; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.2); line-height: 1.1;">
               임대
             </div>
             <div style="font-size: 9px; font-weight: 700; opacity: 0.9; margin-top: 1px; letter-spacing: -0.3px;">
               전용
-            </div>
-          ` : isNoPrice ? `
-            <div style="font-size: ${isMain ? "12px" : "11px"}; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,0.15); line-height: 1.1; opacity: 0.85;">
-              거래
-            </div>
-            <div style="font-size: 9px; font-weight: 600; opacity: 0.8; margin-top: 1px; letter-spacing: -0.3px;">
-              없음
             </div>
           ` : `
             <div style="font-size: ${isMain ? "15px" : "13.5px"}; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.2);">

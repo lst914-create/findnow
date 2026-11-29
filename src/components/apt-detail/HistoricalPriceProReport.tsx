@@ -245,8 +245,8 @@ export function HistoricalPriceProReportModal({
         {/* [C] 2006~현재 연도별 실거래가 & 거래량 추이 차트 */}
         {chartData.length > 0 && (
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-white flex items-center gap-1.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs">
+              <span className="font-bold text-white flex items-center gap-1.5 whitespace-nowrap">
                 <span>📈 20개년 실거래가 및 연간 거래량 추이</span>
               </span>
               <div className="flex items-center gap-3 text-[10px]">
@@ -383,11 +383,11 @@ export function HistoricalPriceProReportModal({
           </div>
         </div>
 
-        {/* [F] PRO 전용 애널리스트 20년 사이클 총평 리포트 */}
+        {/* [F] PRO 전용 20년 사이클 총평 리포트 */}
         <div className="relative">
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
-              <span>💡 수석 애널리스트 20년 사이클 총평 & 매수 전략</span>
+              <span>💡 20년 사이클 총평 & 매수 전략</span>
               {!unlocked && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-400/30">
                   🔒 PRO 전용 열람

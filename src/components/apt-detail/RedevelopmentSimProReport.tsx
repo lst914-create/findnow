@@ -387,11 +387,11 @@ export function RedevelopmentSimProReportModal({
           </div>
         </div>
 
-        {/* [F] PRO 전용 애널리스트 정비사업 총평 리포트 */}
+        {/* [F] PRO 전용 정비사업 총평 리포트 */}
         <div className="relative">
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
-              <span>💡 수석 정비사업 전문 애널리스트 사업성 총평</span>
+              <span>💡 정비사업 사업성 총평 & 분담금 전략</span>
               {!unlocked && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-400/30">
                   🔒 PRO 전용 열람

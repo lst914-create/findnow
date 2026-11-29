@@ -378,11 +378,11 @@ export function HoldingTaxProReportModal({ apt, onClose, isInline = false }: Pro
           </div>
         </div>
 
-        {/* [F] PRO 전용 수석 부동산 세무위원 절세 전략 리포트 */}
+        {/* [F] PRO 전용 세무 절세 전략 리포트 */}
         <div className="relative">
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
-              <span>💡 수석 부동산 세무 전문위원 실전 절세 솔루션</span>
+              <span>💡 부동산 세무 실전 절세 솔루션</span>
               {!unlocked && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
                   🔒 PRO 전용 열람

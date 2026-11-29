@@ -418,7 +418,7 @@ export function LocationScoreProReportModal({
         <div className="relative">
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
-              <span>💡 수석 애널리스트 입지 총평 & 최종 매수 가이드</span>
+              <span>💡 입지 종합 총평 & 최종 매수 가이드</span>
               {!unlocked && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">
                   🔒 PRO 전용 열람
@@ -446,7 +446,7 @@ export function LocationScoreProReportModal({
                   ⚡ PRO 심층 분석 리포트 전체 무료 열람
                 </div>
                 <p className="text-xs text-slate-300 mb-4 break-keep">
-                  오픈 베타 기간 동안 5대 핵심 입지 지표 산출 근거와 수석 애널리스트 총평을 무료로 즉시 확인하실 수 있습니다.
+                  오픈 베타 기간 동안 5대 핵심 입지 지표 산출 근거와 종합 총평을 무료로 즉시 확인하실 수 있습니다.
                 </p>
                 <button
                   type="button"

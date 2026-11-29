@@ -377,11 +377,11 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
           </div>
         </div>
 
-        {/* [F] PRO 전용 애널리스트 갭투자 출구 전략(Exit Strategy) 리포트 */}
+        {/* [F] PRO 전용 갭투자 출구 전략(Exit Strategy) 리포트 */}
         <div className="relative">
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
-              <span>💡 수석 애널리스트 갭투자 출구 전략(Exit Strategy) 총평</span>
+              <span>💡 갭투자 출구 전략(Exit Strategy) 총평</span>
               {!unlocked && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">
                   🔒 PRO 전용 열람

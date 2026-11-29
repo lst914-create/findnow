@@ -218,7 +218,7 @@ export function FairValueProReportModal({ apt, onClose, isInline = false }: Prop
             </div>
 
             <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 flex flex-col justify-center">
-              <div className="text-[11px] font-bold text-slate-300 mb-1">💡 애널리스트 갭 분석 소견</div>
+              <div className="text-[11px] font-bold text-slate-300 mb-1">💡 정밀 갭 분석 소견</div>
               <p className="text-[11px] text-slate-400 leading-relaxed break-keep">
                 {result.landmark.comment}
               </p>

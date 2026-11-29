@@ -2390,20 +2390,20 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
                 </p>
                 <div className="space-y-1.5 text-[11px] text-slate-600">
                   <div className="flex items-start gap-1.5">
-                    <span className="font-bold text-indigo-600 shrink-0">교통</span>
-                    <span>지하철역 직선거리(500m 내 96점, 800m 92점, 1.2km 88점 등) 및 정류장 거리</span>
+                    <span className="font-bold text-indigo-600 shrink-0 w-14">교통</span>
+                    <span className="break-keep">지하철역 직선거리(500m 내 96점, 800m 92점, 1.2km 88점 등) 및 정류장 거리</span>
                   </div>
                   <div className="flex items-start gap-1.5">
-                    <span className="font-bold text-blue-600 shrink-0">학군</span>
-                    <span>초등학교 통학거리(350m 내 초품아 95점, 500m 90점, 800m 85점) 및 학교 분포</span>
+                    <span className="font-bold text-blue-600 shrink-0 w-14">학군</span>
+                    <span className="break-keep">초등학교 통학거리(350m 내 초품아 95점, 500m 90점, 800m 85점) 및 학교 분포</span>
                   </div>
                   <div className="flex items-start gap-1.5">
-                    <span className="font-bold text-emerald-600 shrink-0">쾌적성</span>
-                    <span>도보권 근린공원 수(4곳 이상 93점, 2곳 이상 88점) 및 수변·한강 조망 가점</span>
+                    <span className="font-bold text-emerald-600 shrink-0 w-14">쾌적성</span>
+                    <span className="break-keep">도보권 근린공원 수(4곳 이상 93점, 2곳 이상 88점) 및 수변·한강 조망 가점</span>
                   </div>
                   <div className="flex items-start gap-1.5">
-                    <span className="font-bold text-amber-600 shrink-0">편의시설</span>
-                    <span>도보권 대형마트·병의원 밀집도(500m 내 3곳 94점, 800m 90점, 1.5km 85점)</span>
+                    <span className="font-bold text-amber-600 shrink-0 w-14">편의시설</span>
+                    <span className="break-keep">도보권 대형마트·병의원 밀집도(500m 내 3곳 94점, 800m 90점, 1.5km 85점)</span>
                   </div>
                 </div>
                 <div className="pt-2 border-t border-slate-200 text-[10px] text-slate-400">

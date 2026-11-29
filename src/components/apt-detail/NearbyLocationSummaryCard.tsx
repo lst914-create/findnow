@@ -177,12 +177,12 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng }: Props) {
                 : "공급 과잉 우려 낮음"}
             </p>
           </div>
-          <div className="mt-4 pt-3 border-t border-slate-700/50 flex items-center justify-between text-xs">
+          <div className="mt-4 pt-3 border-t border-slate-700/50 flex flex-col gap-1.5 text-xs">
             <span className="text-slate-400">청약홈 공고 기준</span>
             <div className="flex items-center gap-2">
               <a
                 href="#supply-volume"
-                className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 group"
+                className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 group whitespace-nowrap"
               >
                 <span>연도별 물량</span>
                 <span className="group-hover:translate-y-0.5 transition-transform">↓</span>
@@ -190,7 +190,7 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng }: Props) {
               <span className="text-slate-600">/</span>
               <Link
                 href="/subscriptions"
-                className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 group"
+                className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 group whitespace-nowrap"
               >
                 <span>분양 일정</span>
                 <span className="group-hover:translate-x-0.5 transition-transform">↗</span>

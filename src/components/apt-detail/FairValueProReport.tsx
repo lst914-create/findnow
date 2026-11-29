@@ -182,11 +182,11 @@ export function FairValueProReportModal({ apt, onClose, isInline = false }: Prop
 
         {/* 3. 권역 대장주(랜드마크) 1:1 평당 갭 비율 분석 */}
         <div className="bg-slate-900/70 rounded-2xl p-5 border border-slate-800">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
               <span>🏛️ 동일 생활권 대장주 1:1 갭 추적 (Peer Benchmark)</span>
             </h4>
-            <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded ${
+            <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded whitespace-nowrap ${
               result.landmark.gapStatus === "대장 대비 저평가"
                 ? "bg-emerald-500/20 text-emerald-300"
                 : result.landmark.gapStatus === "대장 대비 과열"
@@ -198,19 +198,19 @@ export function FairValueProReportModal({ apt, onClose, isInline = false }: Prop
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 space-y-2">
+            <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 space-y-2.5">
               <div className="flex justify-between items-center text-slate-400">
-                <span>권역 대표 랜드마크</span>
-                <span className="font-black text-white text-sm">{result.landmark.name}</span>
+                <span className="text-[11px] sm:text-xs">권역 대표 랜드마크</span>
+                <span className="font-black text-white text-xs sm:text-sm truncate ml-2">{result.landmark.name}</span>
               </div>
               <div className="flex justify-between items-center text-slate-400">
-                <span>대장주 평당 시세</span>
-                <span className="font-extrabold text-blue-400">{result.landmark.avgPyeongPrice.toLocaleString()}만원/평</span>
+                <span className="text-[11px] sm:text-xs">대장주 평당 시세</span>
+                <span className="font-extrabold text-blue-400 text-xs sm:text-sm whitespace-nowrap">{result.landmark.avgPyeongPrice.toLocaleString()}만원/평</span>
               </div>
               <div className="flex justify-between items-center text-slate-400 pt-2 border-t border-slate-800">
-                <span>현재 본 단지 비율 vs 정상 갭</span>
-                <span className="font-black text-white">
-                  {result.landmark.ratioToTarget}% <span className="text-slate-500">(기준치: {result.landmark.normalGapRatio}%)</span>
+                <span className="text-[11px] sm:text-xs whitespace-nowrap">현재 비율 vs 정상 갭</span>
+                <span className="font-black text-white text-xs sm:text-sm whitespace-nowrap">
+                  {result.landmark.ratioToTarget}% <span className="text-slate-500 text-[10px] sm:text-xs font-normal">(기준치: {result.landmark.normalGapRatio}%)</span>
                 </span>
               </div>
             </div>

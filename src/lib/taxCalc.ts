@@ -4,7 +4,7 @@
  * 분석 축:
  * 1. 생애주기 3대 세금 산출: 취득세(1회) + 보유세(연간) + 양도소득세(처분 시)
  * 2. 부부 공동명의 vs 단독명의 1:1 절세 효과 시뮬레이션 (종부세 18억 공제 & 양도세 누진세율 분산)
- * 3. 주택 수별(1주택 vs 2주택 vs 3주택) 세부담 비교 매트릭스
+ * 3. 주택 수별(1주택 vs 2주택 vs 3주택) 세부담 비교표
  * 4. 보유 기간별(2년, 5년, 10년) 장기보유특별공제(최대 80%) 반영 양도세 시뮬레이션
  * 5. 실전 세무 솔루션 (상생임대인, 일시적 2주택, 명의 분산)
  */
@@ -331,7 +331,7 @@ export function simulateApartmentTaxes(input: TaxSimulationInput): TaxSimulation
     recommendation,
   };
 
-  // 3. 주택 수별(1주택 vs 2주택 vs 3주택) 세부담 비교 매트릭스
+  // 3. 주택 수별(1주택 vs 2주택 vs 3주택) 세부담 비교표
   const houseCounts: (1 | 2 | 3)[] = [1, 2, 3];
   const houseCountMatrix: HouseCountComparisonItem[] = houseCounts.map((hc) => {
     const acq = calcAcquisitionTax(currentPrice, areaSqm, hc, isAdjustedArea, policy);

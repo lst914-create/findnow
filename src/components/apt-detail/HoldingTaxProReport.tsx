@@ -246,27 +246,21 @@ export function HoldingTaxProReportModal({ apt, onClose, isInline = false }: Pro
           </div>
         </div>
 
-        {/* [D] 주택 수별(1주택 vs 2주택 vs 3주택) 생애 총세금 비교 매트릭스 */}
+        {/* [D] 주택 수별(1주택 vs 2주택 vs 3주택) 생애 총세금 비교표 */}
         <div className="space-y-3">
           <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
-            <span>📊 보유 주택 수별(1주택 vs 2주택 vs 3주택) 세부담 매트릭스</span>
+            <span>📊 보유 주택 수별(1주택 vs 2주택 vs 3주택) 세부담 비교표</span>
           </h4>
 
           <div className="rounded-2xl border border-slate-800 overflow-hidden bg-slate-900/60">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs table-fixed">
-                <colgroup>
-                  <col className="w-[28%] sm:w-[25%]" />
-                  <col className="w-[24%] sm:w-[25%]" />
-                  <col className="w-[24%] sm:w-[25%]" />
-                  <col className="w-[24%] sm:w-[25%]" />
-                </colgroup>
+              <table className="w-full text-left text-xs min-w-[340px]">
                 <thead>
                   <tr className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[11px]">
-                    <th className="py-2.5 px-3.5 font-bold whitespace-nowrap">주택 수 구분</th>
-                    <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">취득세 (세율)</th>
-                    <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">연간 보유세</th>
-                    <th className="py-2.5 px-3.5 font-bold text-right whitespace-nowrap">양도소득세</th>
+                    <th className="py-2.5 px-3 font-bold whitespace-nowrap">주택 수 구분</th>
+                    <th className="py-2.5 px-2.5 font-bold text-right whitespace-nowrap">취득세 (세율)</th>
+                    <th className="py-2.5 px-2.5 font-bold text-right whitespace-nowrap">연간 보유세</th>
+                    <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">양도소득세</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/80">
@@ -279,18 +273,18 @@ export function HoldingTaxProReportModal({ apt, onClose, isInline = false }: Pro
                           : ""
                       }`}
                     >
-                      <td className="py-3 px-3.5 font-bold text-white">
+                      <td className="py-3 px-3 font-bold text-white whitespace-nowrap text-xs">
                         {item.houseCountLabel}
                       </td>
-                      <td className="py-3 px-3 text-right">
-                        <span className="font-extrabold text-blue-400 block">{fmtWon(item.acquisitionTax)}</span>
+                      <td className="py-3 px-2.5 text-right whitespace-nowrap">
+                        <span className="font-extrabold text-blue-400 block text-xs tracking-tight">{fmtWon(item.acquisitionTax)}</span>
                         <span className="text-[10px] text-slate-400 font-normal">{item.acquisitionRate}%</span>
                       </td>
-                      <td className="py-3 px-3 text-right">
-                        <span className="font-extrabold text-emerald-400 block">{fmtWon(item.annualHoldingTax)}</span>
-                        <span className="text-[10px] text-slate-400 font-normal">종부 {fmtWon(item.comprehensiveTax)}</span>
+                      <td className="py-3 px-2.5 text-right whitespace-nowrap">
+                        <span className="font-extrabold text-emerald-400 block text-xs tracking-tight">{fmtWon(item.annualHoldingTax)}</span>
+                        <span className="text-[10px] text-slate-400 font-normal whitespace-nowrap">종부 {fmtWon(item.comprehensiveTax)}</span>
                       </td>
-                      <td className="py-3 px-3.5 text-right font-extrabold text-indigo-400">
+                      <td className="py-3 px-3 text-right font-extrabold text-indigo-400 whitespace-nowrap text-xs tracking-tight">
                         {item.capitalGainsTax === 0 ? "0원 (비과세)" : fmtWon(item.capitalGainsTax)}
                       </td>
                     </tr>

@@ -6,7 +6,7 @@
  * 2. 평형대별 전고점 대비 회복률(%) 및 잔여 갭(-만원)
  * 3. 2006~현재 연도별 실거래 평균가 및 누적 거래량 궤적 (차트 시각화)
  * 4. 지지선(Support Line) & 저항선(Resistance Line) 매물대 분석
- * 5. 투자 타이밍 의사결정 매트릭스 (Buy / Hold / Caution)
+ * 5. 투자 타이밍 의사결정 판정 (Buy / Hold / Caution)
  * 6. 최근 이상 거래 및 신고가 경신 내역
  */
 
@@ -347,7 +347,7 @@ export function analyzeHistoricalTransactions(
     `역대 최고 실거래가는 ${highTrade.date}에 체결된 [${Math.round(highTrade.price / 10000)}억 ${(highTrade.price % 10000).toLocaleString()}만원](${highTrade.floor}층)입니다.`,
     `현재가는 전고점 대비 [${recoveryRate}%] 수준으로, 최고점 대비 -${Math.round(dropManwon / 10000)}억원의 가격 갭이 존재합니다.`,
     `2022년 금리 인상기 최저 바닥(${Math.round(bottomTrade2022.price / 10000)}억) 대비 [+${bounceRate}%] 반등하여 [${trendVerdict}] 구간을 통과하고 있습니다.`,
-    `기관 밸류에이션 매트릭스 판정: [${timingAction}] 단계입니다.`,
+    `기관 밸류에이션 종합 판정: [${timingAction}] 단계입니다.`,
   ];
 
   return {

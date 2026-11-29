@@ -267,7 +267,7 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
           </div>
         </div>
 
-        {/* [D] 하락장 3단계 스트레스 테스트 매트릭스 */}
+        {/* [D] 하락장 3단계 스트레스 테스트 진단표 */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
@@ -312,37 +312,31 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
 
           <div className="rounded-2xl border border-slate-800 overflow-hidden bg-slate-900/60">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs table-fixed">
-                <colgroup>
-                  <col className="w-[30%] sm:w-[28%]" />
-                  <col className="w-[22%] sm:w-[22%]" />
-                  <col className="w-[24%] sm:w-[24%]" />
-                  <col className="w-[24%] sm:w-[26%]" />
-                </colgroup>
+              <table className="w-full text-left text-xs min-w-[380px]">
                 <thead>
                   <tr className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[11px]">
                     <th className="py-2.5 px-3.5 font-bold whitespace-nowrap">평형 구분</th>
-                    <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">매매가 / 전세가</th>
-                    <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">순수 갭 / 전세가율</th>
-                    <th className="py-2.5 px-3.5 font-bold text-right whitespace-nowrap">총 실투자 필요금</th>
+                    <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">매매 / 전세</th>
+                    <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">순수갭 (전세가율)</th>
+                    <th className="py-2.5 px-3.5 font-bold text-right whitespace-nowrap">총 실투자금</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/80">
                   {result.areaGaps.map((ag, idx) => (
                     <tr key={idx} className="hover:bg-slate-800/40 transition-colors">
-                      <td className="py-3 px-3.5 font-bold text-white">
-                        <span className="block truncate">{ag.areaLabel}</span>
+                      <td className="py-3 px-3.5 font-bold text-white whitespace-nowrap">
+                        <span className="block font-bold">{ag.areaLabel}</span>
                         <span className="text-[10px] text-emerald-400 font-normal">환금성 {ag.liquidityGrade}</span>
                       </td>
-                      <td className="py-3 px-3 text-right">
-                        <span className="font-extrabold text-white block">{fmtWon(ag.salePrice)}</span>
-                        <span className="text-[10px] text-slate-400">{fmtWon(ag.rentPrice)}</span>
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                        <span className="font-extrabold text-white block tracking-tight text-xs">{fmtWon(ag.salePrice)}</span>
+                        <span className="text-[10px] text-slate-400 block tracking-tight">{fmtWon(ag.rentPrice)}</span>
                       </td>
-                      <td className="py-3 px-3 text-right">
-                        <span className="font-black text-blue-400 block">{fmtWon(ag.pureGap)}</span>
-                        <span className="text-[10px] text-amber-400 font-bold">{ag.ratio}%</span>
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                        <span className="font-black text-blue-400 block tracking-tight text-xs">{fmtWon(ag.pureGap)}</span>
+                        <span className="text-[10px] text-amber-400 font-bold block">{ag.ratio}%</span>
                       </td>
-                      <td className="py-3 px-3.5 text-right font-black text-amber-400">
+                      <td className="py-3 px-3.5 text-right font-black text-amber-400 whitespace-nowrap tracking-tight text-xs">
                         {fmtWon(ag.totalCashNeeded)}
                       </td>
                     </tr>

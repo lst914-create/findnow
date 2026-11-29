@@ -1072,7 +1072,7 @@ export default function RedevelopmentDetailView({
                 })}
               </div>
 
-              {/* 🌟 [2] 재개발닷컴 스타일: 매트릭스 상세 비교 테이블 */}
+              {/* 🌟 [2] 재개발닷컴 스타일: 상세 비교 테이블 */}
               <div className="mt-6 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs sm:text-sm text-center border-collapse min-w-[540px]">

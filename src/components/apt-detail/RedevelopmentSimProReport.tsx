@@ -314,11 +314,11 @@ export function RedevelopmentSimProReportModal({
           </div>
         </div>
 
-        {/* [E] 공사비 시나리오별 비례율 및 분담금 민감도 분석 매트릭스 */}
+        {/* [E] 공사비 시나리오별 비례율 및 분담금 민감도 분석표 */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
-              <span>🏗️ 평당 공사비 변동에 따른 비례율 & 분담금 민감도 매트릭스</span>
+              <span>🏗️ 평당 공사비 변동에 따른 비례율 & 분담금 민감도 분석표</span>
             </h4>
             <span className="text-[11px] text-slate-500">신축 {targetPyeong}평 기준</span>
           </div>

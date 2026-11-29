@@ -337,7 +337,7 @@ export default function SubscriptionCalendar({
     });
   };
 
-  // 2. 이번 달 달력 날짜 매트릭스 계산
+  // 2. 이번 달 달력 날짜 목록 계산
   const calendarDays = useMemo(() => {
     const firstDay = new Date(currentYear, currentMonth - 1, 1);
     const lastDay = new Date(currentYear, currentMonth, 0);

@@ -317,12 +317,7 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
             {result.areaGaps.map((ag, idx) => (
               <div key={idx} className="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                  <div className="flex items-center gap-2">
-                    <span className="font-black text-white text-sm">{ag.areaLabel}</span>
-                    <span className="text-[10px] text-emerald-400 font-medium px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
-                      환금성 {ag.liquidityGrade}
-                    </span>
-                  </div>
+                  <span className="font-black text-white text-xs sm:text-sm">{ag.areaLabel}</span>
                   <div className="text-right">
                     <span className="text-[10px] text-slate-400 block font-medium">총 실투자금</span>
                     <span className="font-black text-amber-400 text-xs sm:text-sm tracking-tight">{fmtWon(ag.totalCashNeeded)}</span>
@@ -362,7 +357,6 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
                     <tr key={idx} className="hover:bg-slate-800/40 transition-colors">
                       <td className="py-3 px-3.5 font-bold text-white whitespace-nowrap">
                         <span className="block font-bold">{ag.areaLabel}</span>
-                        <span className="text-[10px] text-emerald-400 font-normal">환금성 {ag.liquidityGrade}</span>
                       </td>
                       <td className="py-3 px-3 text-right whitespace-nowrap">
                         <span className="font-extrabold text-white block tracking-tight text-xs">{fmtWon(ag.salePrice)}</span>

@@ -277,7 +277,7 @@ export function FairValueProReportModal({ apt, onClose, isInline = false }: Prop
         <div className="relative">
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
-              <span>🎯 매수자 실전 협상 가이드라인 (Tactical Action Plan)</span>
+              <span>🎯 매수자 실전 협상 가이드라인</span>
               {!unlocked && (
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">
                   🔒 PRO 전용 전략
@@ -324,7 +324,7 @@ export function FairValueProReportModal({ apt, onClose, isInline = false }: Prop
             <div className="bg-slate-900/90 border border-blue-500/30 rounded-2xl p-5 space-y-2.5 text-xs">
               <div className="font-extrabold text-blue-400 flex items-center gap-1.5 text-sm">
                 <span>📋</span>
-                <span>부동산 방문 시 현장 네고 전술 (실전 협상 멘트)</span>
+                <span>부동산 방문시 현장 협상 방법</span>
               </div>
               {result.negotiationGuide.negotiationPoints.map((point, idx) => (
                 <div key={idx} className="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80 text-slate-300 leading-relaxed flex items-start gap-2">

@@ -104,25 +104,26 @@ export function RedevelopmentSimProReportModal({
         {/* [A] 인터랙티브 시뮬레이터 조작 바 (신축 희망 평형 & 평당 공사비 선택) */}
         <div className="bg-slate-900/90 rounded-2xl p-4 sm:p-5 border border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
           {/* 희망 평형 */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 w-full sm:w-auto">
             <label className="text-slate-400 font-bold block">🏢 신축 분양 희망 평형 선택</label>
-            <div className="flex gap-1.5">
+            <div className="flex gap-2 w-full sm:w-auto">
               {[
-                { pyeong: 25, label: "25평 (전용 59㎡)" },
-                { pyeong: 34, label: "34평 (전용 84㎡)" },
-                { pyeong: 43, label: "43평 (전용 114㎡)" },
+                { pyeong: 25, name: "25평", sub: "(전용 59㎡)" },
+                { pyeong: 34, name: "34평", sub: "(전용 84㎡)" },
+                { pyeong: 43, name: "43평", sub: "(전용 114㎡)" },
               ].map((item) => (
                 <button
                   key={item.pyeong}
                   type="button"
                   onClick={() => setTargetPyeong(item.pyeong as 25 | 34 | 43)}
-                  className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
+                  className={`flex-1 sm:flex-initial px-3 py-2 rounded-xl text-center font-bold transition-all cursor-pointer ${
                     targetPyeong === item.pyeong
                       ? "bg-purple-600 text-white shadow-md ring-1 ring-purple-400"
                       : "bg-slate-800 text-slate-400 hover:bg-slate-700"
                   }`}
                 >
-                  {item.label}
+                  <span className="block text-xs sm:text-sm font-black">{item.name}</span>
+                  <span className="block text-[10px] font-normal opacity-80 whitespace-nowrap mt-0.5">{item.sub}</span>
                 </button>
               ))}
             </div>
@@ -174,25 +175,25 @@ export function RedevelopmentSimProReportModal({
             </p>
           </div>
 
-          {/* 우측 3단 지표 카드 */}
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-            <div className="bg-slate-900/90 px-3.5 py-3 rounded-xl border border-purple-500/20 text-center">
-              <div className="text-[10px] text-slate-400 font-semibold">추정 비례율</div>
-              <div className="text-lg sm:text-xl font-black text-purple-400 mt-0.5">
+          {/* 핵심 지표 (열 방식에서 행 방식으로 전환하여 모바일 줄바꿈 깨짐 완전 해결) */}
+          <div className="flex flex-col gap-2 shrink-0 lg:w-72">
+            <div className="bg-slate-900/90 px-3.5 py-2.5 rounded-xl border border-purple-500/20 flex items-center justify-between">
+              <span className="text-xs text-slate-400 font-bold whitespace-nowrap">추정 비례율</span>
+              <span className="text-sm sm:text-base font-black text-purple-400 whitespace-nowrap">
                 {result.estimatedProportionRatio}%
-              </div>
+              </span>
             </div>
-            <div className="bg-slate-900/90 px-3.5 py-3 rounded-xl border border-indigo-500/20 text-center">
-              <div className="text-[10px] text-slate-400 font-semibold">총 투자금</div>
-              <div className="text-lg sm:text-xl font-black text-indigo-400 mt-0.5">
+            <div className="bg-slate-900/90 px-3.5 py-2.5 rounded-xl border border-indigo-500/20 flex items-center justify-between">
+              <span className="text-xs text-slate-400 font-bold whitespace-nowrap">총 투자금</span>
+              <span className="text-sm sm:text-base font-black text-indigo-400 tracking-tight whitespace-nowrap">
                 {fmtWon(result.totalInvestmentCost)}
-              </div>
+              </span>
             </div>
-            <div className="bg-slate-900/90 px-3.5 py-3 rounded-xl border border-emerald-500/20 text-center">
-              <div className="text-[10px] text-slate-400 font-semibold">예상 안전마진</div>
-              <div className="text-lg sm:text-xl font-black text-emerald-400 mt-0.5">
+            <div className="bg-slate-900/90 px-3.5 py-2.5 rounded-xl border border-emerald-500/20 flex items-center justify-between">
+              <span className="text-xs text-slate-400 font-bold whitespace-nowrap">예상 안전마진</span>
+              <span className="text-sm sm:text-base font-black text-emerald-400 tracking-tight whitespace-nowrap">
                 +{fmtWon(result.safetyMarginManwon)}
-              </div>
+              </span>
             </div>
           </div>
         </div>

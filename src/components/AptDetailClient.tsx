@@ -319,7 +319,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
   const apt = initialApt;
 
   const [tradeType, setTradeType] = useState<"매매" | "전월세" | "매매/전월세">("매매");
-  const [chartRange, setChartRange] = useState<"최근 1년" | "최근 3년" | "전체">("최근 3년");
+  const [chartRange, setChartRange] = useState<"최근 1년" | "최근 3년" | "최근 5년">("최근 3년");
   const [showCount, setShowCount] = useState(5);
   const [activeLocation, setActiveLocation] = useState<"학군" | "교통" | "쾌적성" | "편의시설">("교통");
   const [schoolTab, setSchoolTab] = useState<"초등학교" | "중학교" | "고등학교">("초등학교");
@@ -951,7 +951,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
     ? activeTrend.slice(-12)
     : chartRange === "최근 3년"
       ? activeTrend.slice(-36)
-      : activeTrend;
+      : activeTrend.slice(-60);
 
   // 호갱노노 스타일 최고가 / 최저가 / 최신 거래 핀포인트 계산
   const chartHighlights = useMemo(() => {
@@ -1425,7 +1425,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
                 {/* 2행: 기간 선택 버튼 */}
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="flex gap-1">
-                    {(["최근 1년", "최근 3년", "전체"] as const).map((r) => (
+                    {(["최근 1년", "최근 3년", "최근 5년"] as const).map((r) => (
                       <button
                         key={r}
                         onClick={() => {

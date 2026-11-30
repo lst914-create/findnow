@@ -186,7 +186,7 @@ function parseRentItems(xml: string) {
   return items;
 }
 
-async function syncLawdCode(lawdCode: string, encodedKey: string, months = 36) {
+async function syncLawdCode(lawdCode: string, encodedKey: string, months = 60) {
   const lawdEntry = LAWD_CODES.find((l) => l.code === lawdCode);
   const regionLabel = lawdEntry?.region || lawdCode;
 
@@ -383,8 +383,11 @@ async function main() {
     codes = ["41310", "41360"];
   }
 
-  console.log(`=== 전국 실거래 수집 시작 (${codes.length}개 시군구, 최근 36개월) ===`);
-  const statusLogPath = path.resolve(process.cwd(), "nationwide-sync-status.log");
+  const monthsArgIdx = args.indexOf("--months");
+  const months = monthsArgIdx !== -1 && args[monthsArgIdx + 1] ? parseInt(args[monthsArgIdx + 1], 10) : 60;
+
+  console.log(`=== 전국 실거래 수집 시작 (${codes.length}개 시군구, 최근 ${months}개월) ===`);
+  const statusLogPath = path.resolve(process.cwd(), months === 60 ? "nationwide-sync-status-60m.log" : "nationwide-sync-status.log");
   
   // 기완료된 시군구 색인 (중단 시 이어받기 지원)
   const completedCodes = new Set<string>();
@@ -396,7 +399,7 @@ async function main() {
     }
   }
 
-  const resumeMsg = `[${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}] 적재 실행 (기완료: ${completedCodes.size}개, 잔여: ${codes.length - completedCodes.size}개)\n`;
+  const resumeMsg = `[${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}] 적재 실행 (기완료: ${completedCodes.size}개, 잔여: ${codes.length - completedCodes.size}개, ${months}개월 기준)\n`;
   console.log(resumeMsg.trim());
   fs.appendFileSync(statusLogPath, resumeMsg);
 
@@ -410,7 +413,7 @@ async function main() {
     }
     try {
       console.log(`\n[${idx + 1}/${codes.length}] 시군구(${code}) 처리 시작...`);
-      await syncLawdCode(code, encodedKey, 36);
+      await syncLawdCode(code, encodedKey, months);
       successCount++;
       completedCodes.add(code);
     } catch (err: any) {

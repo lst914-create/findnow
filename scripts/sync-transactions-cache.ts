@@ -241,18 +241,51 @@ async function syncLawdCode(lawdCode: string, encodedKey: string, months = 36) {
     `[${regionLabel} (${lawdCode})] 수집 완료: 매매 ${allTrades.length}건, 전월세 ${allRents.length}건 -> ${apts.length}개 단지 매칭 중...`
   );
 
-  // 단지별 매칭 최적화: 법정동(umd_nm) 단위 그룹 인덱싱으로 306 x 75,000건 O(N*M) 루프 병목 제거
-  const tradesByUmd = new Map<string, any[]>();
+  // 거래 및 전월세를 (단지명 + 지번) 고유 그룹으로 압축하여 중복 정규식 대조 병목(O(N*M)) 제거
+  const tradeGroups = new Map<string, { candidate: any; items: any[] }>();
   for (const t of allTrades) {
-    const k = (t.umdNm || "").trim();
-    if (!tradesByUmd.has(k)) tradesByUmd.set(k, []);
-    tradesByUmd.get(k)!.push(t);
+    const key = `${t.umdNm}::${t.aptNm}::${t.jibun || ""}`;
+    if (!tradeGroups.has(key)) {
+      tradeGroups.set(key, {
+        candidate: { aptNm: t.aptNm, umdNm: t.umdNm, jibun: t.jibun, buildYear: t.buildYear },
+        items: [],
+      });
+    }
+    tradeGroups.get(key)!.items.push({
+      dealAmount: t.dealAmount,
+      excluUseAr: t.excluUseAr,
+      floor: t.floor,
+      dealYear: t.dealYear,
+      dealMonth: t.dealMonth,
+      dealDay: t.dealDay,
+      buildYear: t.buildYear,
+      aptName: t.aptNm,
+      umdNm: t.umdNm,
+      isRight: t.isRight,
+    });
   }
-  const rentsByUmd = new Map<string, any[]>();
+
+  const rentGroups = new Map<string, { candidate: any; items: any[] }>();
   for (const r of allRents) {
-    const k = (r.umdNm || "").trim();
-    if (!rentsByUmd.has(k)) rentsByUmd.set(k, []);
-    rentsByUmd.get(k)!.push(r);
+    const key = `${r.umdNm}::${r.aptNm}::${r.jibun || ""}`;
+    if (!rentGroups.has(key)) {
+      rentGroups.set(key, {
+        candidate: { aptNm: r.aptNm, umdNm: r.umdNm, jibun: r.jibun, buildYear: r.buildYear },
+        items: [],
+      });
+    }
+    rentGroups.get(key)!.items.push({
+      depositAmount: r.depositAmount,
+      monthlyRent: r.monthlyRent,
+      excluUseAr: r.excluUseAr,
+      floor: r.floor,
+      dealYear: r.dealYear,
+      dealMonth: r.dealMonth,
+      dealDay: r.dealDay,
+      buildYear: r.buildYear,
+      aptName: r.aptNm,
+      umdNm: r.umdNm,
+    });
   }
 
   // 단지별 매칭 및 저장
@@ -268,73 +301,21 @@ async function syncLawdCode(lawdCode: string, encodedKey: string, months = 36) {
       built_year: apt.built_year,
     };
 
-    const targetDist = (apt.umd_nm || apt.district || "").replace(/[\s0-9]/g, "").replace(/(동|읍|면|리)$/, "");
-    
-    // 법정동이 일치하거나 유사한 거래만 후보군으로 압축 (75,000건 -> 수백건 수준)
-    let candidateTrades: any[] = [];
-    let candidateRents: any[] = [];
-
-    if (targetDist) {
-      for (const [umd, list] of tradesByUmd.entries()) {
-        if (umd.includes(targetDist) || targetDist.includes(umd.replace(/[\s0-9]/g, "").replace(/(동|읍|면|리)$/, ""))) {
-          candidateTrades.push(...list);
-        }
+    const aptTrades: any[] = [];
+    for (const { candidate, items } of tradeGroups.values()) {
+      if (isTransactionMatch(target, candidate)) {
+        aptTrades.push(...items);
       }
-      for (const [umd, list] of rentsByUmd.entries()) {
-        if (umd.includes(targetDist) || targetDist.includes(umd.replace(/[\s0-9]/g, "").replace(/(동|읍|면|리)$/, ""))) {
-          candidateRents.push(...list);
-        }
-      }
-    } else {
-      candidateTrades = allTrades;
-      candidateRents = allRents;
     }
+    aptTrades.sort((a, b) => b.dealYear - a.dealYear || b.dealMonth - a.dealMonth || b.dealDay - a.dealDay);
 
-    const aptTrades = candidateTrades
-      .filter((t) =>
-        isTransactionMatch(target, {
-          aptNm: t.aptNm,
-          umdNm: t.umdNm,
-          jibun: t.jibun,
-          buildYear: t.buildYear,
-        })
-      )
-      .map((t) => ({
-        dealAmount: t.dealAmount,
-        excluUseAr: t.excluUseAr,
-        floor: t.floor,
-        dealYear: t.dealYear,
-        dealMonth: t.dealMonth,
-        dealDay: t.dealDay,
-        buildYear: t.buildYear,
-        aptName: t.aptNm,
-        umdNm: t.umdNm,
-        isRight: t.isRight,
-      }))
-      .sort((a, b) => b.dealYear - a.dealYear || b.dealMonth - a.dealMonth || b.dealDay - a.dealDay);
-
-    const aptRents = candidateRents
-      .filter((r) =>
-        isTransactionMatch(target, {
-          aptNm: r.aptNm,
-          umdNm: r.umdNm,
-          jibun: r.jibun,
-          buildYear: r.buildYear,
-        })
-      )
-      .map((r) => ({
-        depositAmount: r.depositAmount,
-        monthlyRent: r.monthlyRent,
-        excluUseAr: r.excluUseAr,
-        floor: r.floor,
-        dealYear: r.dealYear,
-        dealMonth: r.dealMonth,
-        dealDay: r.dealDay,
-        buildYear: r.buildYear,
-        aptName: r.aptNm,
-        umdNm: r.umdNm,
-      }))
-      .sort((a, b) => b.dealYear - a.dealYear || b.dealMonth - a.dealMonth || b.dealDay - a.dealDay);
+    const aptRents: any[] = [];
+    for (const { candidate, items } of rentGroups.values()) {
+      if (isTransactionMatch(target, candidate)) {
+        aptRents.push(...items);
+      }
+    }
+    aptRents.sort((a, b) => b.dealYear - a.dealYear || b.dealMonth - a.dealMonth || b.dealDay - a.dealDay);
 
     if (aptTrades.length > 0 || aptRents.length > 0) {
       matchedPayloads.push({ aptId: apt.id, name: apt.name, trades: aptTrades, rents: aptRents });
@@ -375,7 +356,7 @@ async function main() {
   let codes: string[] = [];
 
   if (args.includes("--all")) {
-    codes = LAWD_CODES.map((l) => l.code).filter(Boolean);
+    codes = Array.from(new Set(LAWD_CODES.map((l) => l.code).filter(Boolean)));
   } else if (args.includes("--capital")) {
     codes = [
       "41310", // 구리시
@@ -402,11 +383,46 @@ async function main() {
     codes = ["41310", "41360"];
   }
 
-  console.log(`=== 실거래 사전 수집 시작 (${codes.length}개 시군구, 최근 36개월) ===`);
-  for (const code of codes) {
-    await syncLawdCode(code, encodedKey, 36);
+  console.log(`=== 전국 실거래 수집 시작 (${codes.length}개 시군구, 최근 36개월) ===`);
+  const statusLogPath = path.resolve(process.cwd(), "nationwide-sync-status.log");
+  
+  // 기완료된 시군구 색인 (중단 시 이어받기 지원)
+  const completedCodes = new Set<string>();
+  if (fs.existsSync(statusLogPath)) {
+    const lines = fs.readFileSync(statusLogPath, "utf8").split("\n");
+    for (const l of lines) {
+      const m = l.match(/시군구\s*(\d{5})\s*완료/);
+      if (m) completedCodes.add(m[1]);
+    }
   }
-  console.log("=== 전체 완료 ===");
+
+  const resumeMsg = `[${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}] 적재 실행 (기완료: ${completedCodes.size}개, 잔여: ${codes.length - completedCodes.size}개)\n`;
+  console.log(resumeMsg.trim());
+  fs.appendFileSync(statusLogPath, resumeMsg);
+
+  let successCount = completedCodes.size;
+  let failCount = 0;
+  for (let idx = 0; idx < codes.length; idx++) {
+    const code = codes[idx];
+    if (completedCodes.has(code)) {
+      console.log(`[${idx + 1}/${codes.length}] 시군구(${code}) 이미 적재 완료됨 (스킵)`);
+      continue;
+    }
+    try {
+      console.log(`\n[${idx + 1}/${codes.length}] 시군구(${code}) 처리 시작...`);
+      await syncLawdCode(code, encodedKey, 36);
+      successCount++;
+      completedCodes.add(code);
+    } catch (err: any) {
+      failCount++;
+      console.error(`[${code}] 에러 발생 (스킵 후 다음 시군구 진행):`, err?.message || err);
+    }
+    const logLine = `[${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}] [진행 ${idx + 1}/${codes.length}] 시군구 ${code} 완료 (성공: ${successCount}, 실패: ${failCount})\n`;
+    fs.appendFileSync(statusLogPath, logLine);
+  }
+  const endLine = `[${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}] === 전체 완료: 성공 ${successCount}개 / 실패 ${failCount}개 ===\n`;
+  console.log(`\n${endLine}`);
+  fs.appendFileSync(statusLogPath, endLine);
 }
 
 main().catch((e) => {

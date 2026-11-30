@@ -246,7 +246,7 @@ export function LocationScoreProReportModal({
         <div className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5 break-keep">
-              <span>🚇 3대 도심 업무지구 직주근접 통근 시간 (Door to Door)</span>
+              <span>🚇 3대 도심 업무지구 직주근접 통근 시간</span>
             </h4>
             <span className="text-[11px] text-slate-500 font-medium whitespace-nowrap self-start sm:self-auto">대중교통 도보 및 환승 포함 환산</span>
           </div>

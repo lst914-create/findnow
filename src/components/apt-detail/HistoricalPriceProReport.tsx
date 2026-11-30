@@ -17,6 +17,19 @@ import {
   CartesianGrid,
 } from "recharts";
 
+// 10.5억 형태 단축 표기 함수
+function fmtShortEok(manwon: number): string {
+  if (Math.abs(manwon) >= 10000) {
+    const val = Math.round((manwon / 10000) * 10) / 10;
+    return `${val}억`;
+  }
+  if (Math.abs(manwon) >= 1000) {
+    const val = Math.round((manwon / 10000) * 10) / 10;
+    return `${val}억`;
+  }
+  return `${manwon.toLocaleString()}만원`;
+}
+
 interface Props {
   apt: {
     id: string;
@@ -310,36 +323,47 @@ export function HistoricalPriceProReportModal({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs table-fixed">
                 <colgroup>
-                  <col className="w-[30%] sm:w-[25%]" />
-                  <col className="w-[25%] sm:w-[25%]" />
-                  <col className="w-[25%] sm:w-[25%]" />
-                  <col className="w-[20%] sm:w-[25%]" />
+                  <col className="w-[28%] sm:w-[25%]" />
+                  <col className="w-[24%] sm:w-[25%]" />
+                  <col className="w-[24%] sm:w-[25%]" />
+                  <col className="w-[24%] sm:w-[25%]" />
                 </colgroup>
                 <thead>
                   <tr className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[11px]">
-                    <th className="py-2.5 px-3.5 font-bold whitespace-nowrap">평형 구분</th>
-                    <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">역대 전고점 (ATH)</th>
-                    <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">현재 실거래 시세</th>
-                    <th className="py-2.5 px-3.5 font-bold text-right whitespace-nowrap">회복률 / 잔여 갭</th>
+                    <th className="py-2.5 px-3 font-bold whitespace-nowrap">평형 구분</th>
+                    <th className="py-2.5 px-2.5 font-bold text-right whitespace-nowrap">역대 전고점 (ATH)</th>
+                    <th className="py-2.5 px-2.5 font-bold text-right whitespace-nowrap">현재 실거래 시세</th>
+                    <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">회복률 / 잔여 갭</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/80">
                   {result.areaGaps.map((g, idx) => (
                     <tr key={idx} className="hover:bg-slate-800/40 transition-colors">
-                      <td className="py-3 px-3.5 font-bold text-white">
-                        {g.areaLabel}
+                      <td className="py-3 px-3 font-bold text-white">
+                        {(() => {
+                          const match = g.areaLabel.match(/^(.*?)\s*(\(.*?\))$/);
+                          if (match) {
+                            return (
+                              <div className="flex flex-col whitespace-nowrap leading-tight">
+                                <span className="text-white font-bold">{match[1]}</span>
+                                <span className="text-[10px] text-slate-400 font-normal mt-0.5">{match[2]}</span>
+                              </div>
+                            );
+                          }
+                          return <span className="whitespace-nowrap">{g.areaLabel}</span>;
+                        })()}
                       </td>
-                      <td className="py-3 px-3 text-right font-extrabold text-rose-400">
-                        {fmtWon(g.peakPrice)}
+                      <td className="py-3 px-2.5 text-right font-extrabold text-rose-400 whitespace-nowrap">
+                        {fmtShortEok(g.peakPrice)}
                         <span className="block text-[10px] text-slate-500 font-normal">{g.peakDate}</span>
                       </td>
-                      <td className="py-3 px-3 text-right font-extrabold text-emerald-400">
-                        {fmtWon(g.currentPrice)}
+                      <td className="py-3 px-2.5 text-right font-extrabold text-emerald-400 whitespace-nowrap">
+                        {fmtShortEok(g.currentPrice)}
                       </td>
-                      <td className="py-3 px-3.5 text-right">
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
                         <span className="font-black text-blue-400 text-sm">{g.recoveryRate}%</span>
                         <span className="block text-[10px] text-slate-400">
-                          {g.gapManwon > 0 ? `-${fmtWon(g.gapManwon)}` : "전고점 돌파"}
+                          {g.gapManwon > 0 ? `-${fmtShortEok(g.gapManwon)}` : "전고점 돌파"}
                         </span>
                       </td>
                     </tr>

@@ -189,23 +189,23 @@ export default function MyProfileModal({
               </div>
 
               {/* 유료 구독 만료일 또는 파트너 정보 */}
-              <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
+              <div className="mt-4 pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-slate-300">
                 {currentUser.role === "premium" && (
                   <>
-                    <span>구독 주기: {currentUser.subscription?.plan === "yearly" ? "연간 결제" : "월간 결제"}</span>
-                    <span className="text-amber-400 font-bold">만료 예정: {currentUser.subscription?.expiresAt}</span>
+                    <span className="break-keep">구독 주기: {currentUser.subscription?.plan === "yearly" ? "연간 결제" : "월간 결제"}</span>
+                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">만료 예정: {currentUser.subscription?.expiresAt}</span>
                   </>
                 )}
                 {currentUser.role === "realtor" && (
                   <>
-                    <span>등록 상호: {currentUser.realtorInfo?.agencyName}</span>
-                    <span className="text-emerald-400 font-bold">인증 완료 ✓</span>
+                    <span className="break-keep">등록 상호: {currentUser.realtorInfo?.agencyName}</span>
+                    <span className="text-emerald-400 font-bold whitespace-nowrap self-start sm:self-auto">인증 완료 ✓</span>
                   </>
                 )}
                 {currentUser.role === "business" && (
                   <>
-                    <span>등록 사업장: {currentUser.businessInfo?.businessName}</span>
-                    <span className="text-emerald-400 font-bold">로컬 핀 등록중 ✓</span>
+                    <span className="break-keep">등록 사업장: {currentUser.businessInfo?.businessName}</span>
+                    <span className="text-emerald-400 font-bold whitespace-nowrap self-start sm:self-auto">로컬 핀 등록중 ✓</span>
                   </>
                 )}
                 {currentUser.role === "general" && (
@@ -277,9 +277,9 @@ export default function MyProfileModal({
               )}
               {currentUser.role === "business" && (
                 <>
-                  <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
+                  <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5 break-keep">
                     <span className="text-emerald-500">🏫</span>
-                    <span>단지 상세페이지 내 '우리동네 대표 학원·맛집' 최우선 노출</span>
+                    <span>단지 상세페이지 내 '우리동네 대표 학원·맛집' 우선 노출</span>
                   </div>
                   <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
                     <span className="text-emerald-500">🏫</span>

@@ -508,7 +508,7 @@ export default function UnifiedAuthModal({
                   {selectedRole === "general" && "✓ 전국 실거래가 조회 및 청약 캘린더 기본 열람 (무료)"}
                   {selectedRole === "premium" && "✓ 20년 과거 거래 분석 + 예상 분담금 AI 계산기 + 급매물 카톡 실시간 알림"}
                   {selectedRole === "realtor" && "✓ 단지 상세페이지 대표 중개사무소 노출 + 무제한 매물 등록 + 1:1 상담 연결"}
-                  {selectedRole === "business" && "✓ 단지 상세페이지 내 '우리동네 대표 학원·맛집' 최우선 노출 + 쿠폰 발행"}
+                  {selectedRole === "business" && "✓ 단지 상세페이지 내 '우리동네 대표 학원·맛집' 우선 노출 + 쿠폰 발행"}
                 </div>
               </div>
 

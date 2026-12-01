@@ -132,7 +132,7 @@ export const PRICING_PLANS: PricingPlan[] = [
     highlightColor: "#10b981",
     targetUser: "아파트 배후 세대 고객 유치가 필수적인 원장님 & 외식업 대표님",
     features: [
-      { text: "단지 상세페이지 내 '우리동네 대표 학원·맛집' 탭 최우선 노출", highlight: true, included: true },
+      { text: "단지 상세페이지 내 '우리동네 대표 학원·맛집' 탭 우선 노출", highlight: true, included: true },
       { text: "지역정보 및 지도 내 브랜드 핀(원장 약력, 커리큘럼, 메뉴판) 등록", highlight: true, included: true },
       { text: "입주민 대상 특별 할인 쿠폰 & 체험 프로모션 이벤트 발행", highlight: true, included: true },
       { text: "아파트 커뮤니티 내 '동네 인증 상점' 공식 뱃지 부여", included: true },

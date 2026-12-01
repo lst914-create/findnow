@@ -41,7 +41,7 @@ export async function getCachedTransactionsFromStore(
   const url = `${getSupabaseUrl()}/storage/v1/object/public/${BUCKET_NAME}/${getObjectPath(aptId)}?v=${cacheBucket}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 1200);
+  const timer = setTimeout(() => controller.abort(), 3500);
 
   try {
     const res = await fetch(url, {

@@ -33,8 +33,18 @@ export function formatPriceToUk(manwon: number): string {
   return `${ukVal}억`;
 }
 
+export const RENTAL_ONLY_REGEX =
+  /청년주택|청년안심주택|역세권청년|행복주택|국민임대|영구임대|공공임대|장기전세|매입임대|임대주택|임대아파트|임대전용|따복하우스/;
+
+export function isRentalOnlyApt(apt: any): boolean {
+  if (!apt) return false;
+  if (apt.isRentalOnly === true || apt.rentalType === "youth_public") return true;
+  const name = String(apt.name || "").replace(/\s+/g, "");
+  return RENTAL_ONLY_REGEX.test(name);
+}
+
 export function calculateRepresentativePrice(apt: any, trades: any[] = []): RepresentativePriceResult {
-  const isRentalOnly = apt?.isRentalOnly === true || (apt as any)?.rentalType === "youth_public";
+  const isRentalOnly = isRentalOnlyApt(apt);
   if (isRentalOnly) {
     return {
       priceNum: 0,
@@ -136,18 +146,19 @@ export function calculateRepresentativePrice(apt: any, trades: any[] = []): Repr
     };
   }
 
-  // 2. 실거래 내역이 아직 없거나 로딩 전인 경우: 마스터 DB 확정 시세 활용
-  const basePrice = apt?.avgPrice || apt?.price_max || apt?.price_min || 0;
-  const minPrice = apt?.price_min || basePrice;
-  const maxPrice = apt?.price_max || basePrice;
+  // 2. 실거래 내역이 아직 없거나 로딩 전인 경우: 마스터 DB 확정 실거래가만 활용 (미확인 추정가 배제)
+  const isMasterReal = !!(apt?.isRealPrice || apt?.is_real_price);
+  const basePrice = isMasterReal ? (apt?.avgPrice || apt?.price_max || apt?.price_min || 0) : 0;
+  const minPrice = isMasterReal ? (apt?.price_min || basePrice) : 0;
+  const maxPrice = isMasterReal ? (apt?.price_max || basePrice) : 0;
   const priceUk = basePrice > 0 ? +(basePrice / 10000).toFixed(1) : 0;
 
   return {
     priceNum: basePrice,
     priceUk,
     markerStr: basePrice > 0 ? `${priceUk}억` : "가격없음",
-    detailStr: formatPriceToKorean(basePrice),
-    isReal: !!(apt?.isRealPrice || apt?.is_real_price),
+    detailStr: basePrice > 0 ? formatPriceToKorean(basePrice) : "가격없음",
+    isReal: isMasterReal && basePrice > 0,
     latestTx: null,
     recent1MonthCount: 0,
     periodMin: minPrice,

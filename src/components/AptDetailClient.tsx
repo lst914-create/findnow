@@ -36,7 +36,7 @@ const AptDetailMap = dynamic(() => import("@/components/AptDetailMap"), {
   ),
 });
 
-import { calculateRepresentativePrice, formatPriceToKorean } from "@/lib/representativePrice";
+import { calculateRepresentativePrice, formatPriceToKorean, isRentalOnlyApt } from "@/lib/representativePrice";
 
 interface DetailProps {
   params: Promise<{ id: string }>;
@@ -335,6 +335,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
 
   // P0: 단지 데이터 검증 결과
   const validationResult = useMemo(() => validateApartment(apt), [apt]);
+  const isRentalOnly = useMemo(() => isRentalOnlyApt(apt), [apt]);
 
   // P2: 관심단지 상태 (클라이언트 전용)
   const [watched, setWatched] = useState(false);
@@ -660,7 +661,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
   }, [apt.area_distributions]);
 
   // 국토부 실제 매매 거래 매핑 (단지의 공식 평형이 있다면 오차가 ±5㎡를 초과하는 외부 타 단지 거래는 오염 방지 위해 차단)
+  // 청년주택/임대전용 단지는 매매 실거래가 불가하므로 공란 처리
   const realSaleTxs = useMemo(() => {
+    if (isRentalOnly) return [];
     let validTrades = apiTrades;
     if (officialAreaDistributions && officialAreaDistributions.length > 0) {
       validTrades = apiTrades.filter((t) => {
@@ -691,7 +694,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
         cancelDate: t.cdealDay ? `${String(t.cdealDay).slice(2, 4)}.${String(t.cdealDay).slice(4, 6)}.${String(t.cdealDay).slice(6, 8)}` : undefined,
       };
     });
-  }, [apiTrades, officialAreaDistributions]);
+  }, [apiTrades, officialAreaDistributions, isRentalOnly]);
 
   // 국토부 실제 전월세 거래 매핑
   const realRentTxs = useMemo(() => {
@@ -864,22 +867,13 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
     }
 
     if (monthlySaleAvg.size === 0 && monthlyJeonseAvg.size === 0) {
-      // 국토부 실거래 데이터가 0건인 경우: 가짜 거래를 조작하지 않고 기준 시세 선만 표시 (volume: 0, isReal: false)
-      const fallbackPrice = (apt.avgPrice || apt.price_max || apt.price_min || 0);
-      const fallbackJeonse = (apt.rent_max || apt.rent_min || (fallbackPrice > 0 ? Math.round(fallbackPrice * 0.55) : 0));
-      if (fallbackPrice > 0 || fallbackJeonse > 0) {
-        const saleDisplay = fallbackPrice > 0 ? +(fallbackPrice / 10000).toFixed(1) : null;
-        const jeonseDisplay = fallbackJeonse > 0 ? +(fallbackJeonse / 10000).toFixed(1) : null;
-        return timeline.map((item) => ({
-          date: item.ymKey,
-          price: tradeType === "전월세" ? null : saleDisplay,
-          jeonsePrice: tradeType === "매매" ? null : jeonseDisplay,
-          volume: 0,
-          rentVolume: 0,
-          isReal: false,
-          isRealJeonse: false,
-        }));
-      }
+      // 실거래가가 없는 단지(청년주택·임대주택·미거래 단지)는 가짜 시세선을 그리지 않고 공란 처리
+      return [];
+    }
+    if (tradeType === "매매" && monthlySaleAvg.size === 0) {
+      return [];
+    }
+    if (tradeType === "전월세" && monthlyJeonseAvg.size === 0) {
       return [];
     }
 
@@ -1061,15 +1055,18 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
 
   // 실거래 가격 계산: [0ms 즉시 표출] 단일 출처 대표 실거래가 100% 동기화
   const currentAverageDisplay = useMemo(() => {
-    if (priceStatsSummary.detailStr && priceStatsSummary.detailStr !== "가격없음") {
+    if (isRentalOnly) return "가격없음";
+    if (priceStatsSummary.detailStr && priceStatsSummary.detailStr !== "가격없음" && priceStatsSummary.priceNum > 0) {
       return priceStatsSummary.detailStr;
     }
-    const fallback = (apt as any).avgPrice || apt.price_max || apt.price_min || 0;
-    if (fallback > 0) {
-      return formatPriceToKorean(fallback);
+    if (apt.is_real_price) {
+      const fallback = (apt as any).avgPrice || apt.price_max || apt.price_min || 0;
+      if (fallback > 0) {
+        return formatPriceToKorean(fallback);
+      }
     }
     return "가격없음";
-  }, [priceStatsSummary, (apt as any).avgPrice, apt.price_max, apt.price_min]);
+  }, [isRentalOnly, priceStatsSummary, (apt as any).avgPrice, apt.price_max, apt.price_min, apt.is_real_price]);
 
   // 실거래 매매 대표가 (만원 단위, 지도 마커용) - priceStatsSummary와 완전 동기화
   const realSaleAvgManwon = useMemo(() => {
@@ -1382,10 +1379,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
                     </div>
                   )}
                 </div>
-              ) : ((tradeType === "전월세" ? currentRentAvgDisplay : currentAverageDisplay) === "가격없음") ? (
+              ) : ((tradeType === "전월세" ? currentRentAvgDisplay : currentAverageDisplay) === "가격없음" || (isRentalOnly && tradeType !== "전월세")) ? (
                 <div>
                   <p className="text-4xl font-black text-slate-900 tracking-tight leading-none">-</p>
-                  <p className="text-sm font-bold text-slate-500 mt-1.5">가격없음</p>
+                  <p className="text-sm font-bold text-slate-500 mt-1.5">
+                    {isRentalOnly ? "임대전용 (실거래 없음)" : "실거래가 없음"}
+                  </p>
                 </div>
               ) : (
                 <p className="text-4xl font-black text-slate-900 tracking-tight">
@@ -1453,7 +1452,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
               </div>
 
               {/* 호갱노노 스타일 실거래 요약 메트릭 (최고/최저/실거래 건수/회전율) */}
-              {(displayMaxPrice > 0 || chartData.length > 0) && (
+              {chartData.length > 0 && displayMaxPrice > 0 && !(isRentalOnly && tradeType === "매매") && (
                 <div className="flex flex-wrap items-center justify-between gap-y-1.5 mb-2.5 text-xs">
                   <div className="flex items-center gap-x-3 text-slate-500">
                     <span>최저 <strong className="text-blue-600 font-bold">{typeof displayMinPrice === "number" ? +(displayMinPrice.toFixed(1)) : displayMinPrice}억</strong></span>

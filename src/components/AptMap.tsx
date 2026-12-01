@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import { normalizeAptName } from "@/lib/normalizeAptName";
-import { calculateRepresentativePrice } from "@/lib/representativePrice";
+import { calculateRepresentativePrice, isRentalOnlyApt } from "@/lib/representativePrice";
 
 function formatPrice(manwon: number): string {
   if (manwon >= 10000) {
@@ -78,7 +79,7 @@ export function getStandardExclusiveAreaSqm(pyeong: number, existingSqm?: number
 }
 
 export const APT_MARKERS: AptMarker[] = APARTMENTS_DATA.map((apt, idx) => {
-  const isRentalOnly = (apt as any).isRentalOnly === true;
+  const isRentalOnly = isRentalOnlyApt(apt);
 
   // [단일 출처 원칙 100% 동기화] 마커, 팝업카드, 상세페이지가 완전 동일한 대표 가격 산출 함수 사용
   const rep = calculateRepresentativePrice(apt, []);
@@ -183,6 +184,7 @@ export default function AptMap({
   center,
   onVisibleApartmentsChange,
 }: AptMapProps) {
+  const router = useRouter();
   const mapRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const overlaysRef = useRef<any[]>([]);
@@ -557,38 +559,44 @@ export default function AptMap({
     const isNoPrice = priceLabel === "가격없음";
 
     // ── 호갱노노 스타일 마커 색상 및 표시 분기 ──────────────────────────────
-    // 실거래가 없는 단지는 'XX평 거래없음' 대신 단지명만 작고 깔끔하게 표시하여 주변 상가/교회와의 혼동 원천 차단
-    if (isNoPrice && !isMain) {
+    // 실거래가 없거나 청년주택/임대전용인 경우: 가격 없이 작은 집 모양 아이콘 마커로 표시
+    if ((isNoPrice || isRentalMarker) && !isMain) {
+      const circleBg = isRentalMarker
+        ? "linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%)"
+        : "linear-gradient(135deg, #64748b 0%, #475569 100%)";
+      const circleBorder = isRentalMarker ? "#ddd6fe" : "#cbd5e1";
+      const tailColor = isRentalMarker ? "#5b21b6" : "#475569";
+
       return `
-        <div style="
+        <div title="${apt.name}" style="
           position: relative;
           display: inline-flex;
           flex-direction: column;
           align-items: center;
           cursor: pointer;
-          filter: drop-shadow(0 2px 5px rgba(0,0,0,0.2));
-          opacity: 0.85;
+          filter: drop-shadow(0 2px 6px rgba(0,0,0,0.28));
+          opacity: 0.92;
         ">
           <div style="
-            background: #475569;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: ${circleBg};
+            border: 2px solid ${circleBorder};
+            display: flex;
+            align-items: center;
+            justify-content: center;
             color: #ffffff;
-            padding: 3px 8px;
-            border-radius: 6px;
-            border: 1.5px solid #94a3b8;
-            white-space: nowrap;
-            font-family: 'Pretendard', sans-serif;
-            font-size: 11px;
-            font-weight: 600;
-            line-height: 1.2;
-            text-align: center;
           ">
-            ${apt.name}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/>
+            </svg>
           </div>
           <div style="
             width: 0; height: 0;
-            border-left: 5px solid transparent;
-            border-right: 5px solid transparent;
-            border-top: 5px solid #475569;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 5px solid ${tailColor};
             margin-top: -1px;
           "></div>
         </div>
@@ -968,6 +976,13 @@ export default function AptMap({
         el.style.cursor = "pointer";
 
         el.addEventListener("click", () => {
+          const noTradePrice =
+            apt.isRentalOnly ||
+            (filters.tradeType === "매매" ? apt.priceNum <= 0 : (apt.rentNum || 0) <= 0);
+          if (noTradePrice && !isHL) {
+            router.push(`/apt/${encodeURIComponent(apt.id)}`);
+            return;
+          }
           setSelectedApt(apt);
           map.panTo(new kakaoMaps.LatLng(apt.lat, apt.lng));
         });

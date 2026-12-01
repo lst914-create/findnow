@@ -329,11 +329,17 @@ export function HistoricalPriceProReportModal({
                   <col className="w-[24%] sm:w-[25%]" />
                 </colgroup>
                 <thead>
-                  <tr className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[11px]">
-                    <th className="py-2.5 px-3 font-bold whitespace-nowrap">평형 구분</th>
-                    <th className="py-2.5 px-2.5 font-bold text-right whitespace-nowrap">역대 전고점 (ATH)</th>
-                    <th className="py-2.5 px-2.5 font-bold text-right whitespace-nowrap">현재 실거래 시세</th>
-                    <th className="py-2.5 px-3 font-bold text-right whitespace-nowrap">회복률 / 잔여 갭</th>
+                  <tr className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[10px] sm:text-[11px]">
+                    <th className="py-2.5 px-2.5 sm:px-3 font-bold whitespace-nowrap">평형 구분</th>
+                    <th className="py-2.5 px-2 sm:px-2.5 font-bold text-right whitespace-nowrap">
+                      역대 전고점<span className="hidden sm:inline"> (ATH)</span>
+                    </th>
+                    <th className="py-2.5 px-2 sm:px-2.5 font-bold text-right whitespace-nowrap">
+                      현재<span className="hidden sm:inline"> 실거래</span> 시세
+                    </th>
+                    <th className="py-2.5 px-2.5 sm:px-3 font-bold text-right whitespace-nowrap">
+                      회복률<span className="hidden sm:inline"> / 잔여 </span><span className="sm:hidden">/</span>갭
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/80">

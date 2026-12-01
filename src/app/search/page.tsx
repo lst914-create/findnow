@@ -743,12 +743,12 @@ function ApartmentSearchContent() {
 
         {/* ===== 검색 결과 지도 뷰 ===== */}
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
+            <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2 whitespace-nowrap">
               <span>🗺️</span> 아파트 실거래가 지도
             </h2>
             {isSearched && (
-              <span className="text-xs font-semibold text-slate-500">
+              <span className="text-xs font-semibold text-slate-500 break-keep">
                 지도에서 단지 마커를 클릭하면 상세 시세를 확인할 수 있습니다.
               </span>
             )}

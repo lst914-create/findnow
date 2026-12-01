@@ -10,7 +10,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { LAWD_CODES } from "../src/lib/publicDataApi";
 import { isTransactionMatch } from "../src/lib/fetchTransactionsServer";
-import { saveTransactionsToStore } from "../src/lib/transactionStore";
+import { saveTransactionsToStore, mergeTransactionsToStore } from "../src/lib/transactionStore";
 import masterApartments from "../src/lib/apartments-master.json";
 
 function loadEnvLocal() {
@@ -186,7 +186,7 @@ function parseRentItems(xml: string) {
   return items;
 }
 
-async function syncLawdCode(lawdCode: string, encodedKey: string, months = 60) {
+async function syncLawdCode(lawdCode: string, encodedKey: string, months = 60, mergeMode = false) {
   const lawdEntry = LAWD_CODES.find((l) => l.code === lawdCode);
   const regionLabel = lawdEntry?.region || lawdCode;
 
@@ -322,13 +322,17 @@ async function syncLawdCode(lawdCode: string, encodedKey: string, months = 60) {
     }
   }
 
-  // Supabase Storage 병렬 업로드
+  // Supabase Storage 병렬 업로드 (증분 병합 모드 시 기존 60개월 보존하며 최신 월만 머지)
   let uploaded = 0;
   const UPLOAD_CONCURRENCY = 12;
   for (let i = 0; i < matchedPayloads.length; i += UPLOAD_CONCURRENCY) {
     const batch = matchedPayloads.slice(i, i + UPLOAD_CONCURRENCY);
     const res = await Promise.all(
-      batch.map((p) => saveTransactionsToStore(p.aptId, p.trades, p.rents, months))
+      batch.map((p) =>
+        mergeMode
+          ? mergeTransactionsToStore(p.aptId, p.trades, p.rents, ymdList, 60)
+          : saveTransactionsToStore(p.aptId, p.trades, p.rents, months)
+      )
     );
     uploaded += res.filter(Boolean).length;
   }
@@ -385,9 +389,13 @@ async function main() {
 
   const monthsArgIdx = args.indexOf("--months");
   const months = monthsArgIdx !== -1 && args[monthsArgIdx + 1] ? parseInt(args[monthsArgIdx + 1], 10) : 60;
+  const mergeMode = args.includes("--merge") || months < 60;
 
-  console.log(`=== 전국 실거래 수집 시작 (${codes.length}개 시군구, 최근 ${months}개월) ===`);
-  const statusLogPath = path.resolve(process.cwd(), months === 60 ? "nationwide-sync-status-60m.log" : "nationwide-sync-status.log");
+  console.log(`=== 전국 실거래 수집 시작 (${codes.length}개 시군구, 최근 ${months}개월, ${mergeMode ? "증분 병합" : "전체 덮어쓰기"}) ===`);
+  const statusLogPath = path.resolve(
+    process.cwd(),
+    mergeMode ? "nationwide-sync-status-merge.log" : months === 60 ? "nationwide-sync-status-60m.log" : "nationwide-sync-status.log"
+  );
   
   // 기완료된 시군구 색인 (중단 시 이어받기 지원)
   const completedCodes = new Set<string>();
@@ -413,7 +421,7 @@ async function main() {
     }
     try {
       console.log(`\n[${idx + 1}/${codes.length}] 시군구(${code}) 처리 시작...`);
-      await syncLawdCode(code, encodedKey, months);
+      await syncLawdCode(code, encodedKey, months, mergeMode);
       successCount++;
       completedCodes.add(code);
     } catch (err: any) {

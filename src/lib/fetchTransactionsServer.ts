@@ -10,7 +10,7 @@ interface ServerCacheEntry {
   timestamp: number;
 }
 const serverTransactionsCache = new Map<string, ServerCacheEntry>();
-const CACHE_TTL_MS = 1000 * 60 * 60 * 24; // 24시간
+const CACHE_TTL_MS = 1000 * 60 * 10; // 10분 (스토리지 갱신 시 빠른 반영, API 직접 호출 없음)
 
 const COMMON_KEYWORDS = [
   "펜테리움", "리버테라스", "아이비플레이스", "메이플타운", "에일린의뜰",
@@ -297,7 +297,7 @@ export async function fetchTransactionsDirectly(apt: any, months = 36): Promise<
  * 서버 사이드에서 실거래 데이터를 0ms로 사전 조회하여 클라이언트에 즉시 전달
  * - 페이지 전환 딜레이를 최소화하면서 국토부 실거래 데이터만 표출
  */
-export async function getTransactionsForApartment(apt: any, months = 36): Promise<{ trades: any[]; rents: any[] }> {
+export async function getTransactionsForApartment(apt: any, months = 60): Promise<{ trades: any[]; rents: any[] }> {
   if (!apt || !apt.name) return { trades: [], rents: [] };
 
   const district = apt.district || "";

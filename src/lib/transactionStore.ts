@@ -37,7 +37,8 @@ export async function getCachedTransactionsFromStore(
   aptId: string
 ): Promise<{ payload: StoredTransactionsPayload; isStale: boolean } | null> {
   if (!aptId) return null;
-  const url = `${getSupabaseUrl()}/storage/v1/object/public/${BUCKET_NAME}/${getObjectPath(aptId)}`;
+  const cacheBucket = Math.floor(Date.now() / (1000 * 60 * 5)); // 5분 단위 CDN 캐시 버스터
+  const url = `${getSupabaseUrl()}/storage/v1/object/public/${BUCKET_NAME}/${getObjectPath(aptId)}?v=${cacheBucket}`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 1200);
@@ -72,7 +73,7 @@ export async function saveTransactionsToStore(
   aptId: string,
   trades: any[],
   rents: any[],
-  months = 36
+  months = 60
 ): Promise<boolean> {
   if (!aptId) return false;
   if (trades.length === 0 && rents.length === 0) return false;
@@ -94,7 +95,7 @@ export async function saveTransactionsToStore(
       .from(BUCKET_NAME)
       .upload(getObjectPath(aptId), body, {
         contentType: "application/json; charset=utf-8",
-        cacheControl: "3600",
+        cacheControl: "300",
         upsert: true,
       });
 
@@ -107,4 +108,84 @@ export async function saveTransactionsToStore(
     console.warn(`[transactionStore] save error (${aptId}):`, e);
     return false;
   }
+}
+
+/**
+ * 기존 Storage 캐시(예: 60개월 전체)를 보존한 채, 최근 1~2개월 신규/수정 거래만 안전하게 병합(Merge)합니다.
+ */
+export async function mergeTransactionsToStore(
+  aptId: string,
+  newTrades: any[],
+  newRents: any[],
+  refreshYms: string[] = [],
+  minMonths = 60
+): Promise<boolean> {
+  if (!aptId) return false;
+  if (newTrades.length === 0 && newRents.length === 0) return false;
+
+  const existing = await getCachedTransactionsFromStore(aptId);
+  const ymSet = new Set(refreshYms);
+
+  const toYm = (item: any) =>
+    `${item.dealYear}${String(item.dealMonth).padStart(2, "0")}`;
+
+  let mergedTrades: any[];
+  if (existing && existing.payload.trades.length > 0) {
+    if (ymSet.size > 0) {
+      const kept = existing.payload.trades.filter((t) => !ymSet.has(toYm(t)));
+      mergedTrades = [...newTrades, ...kept];
+    } else {
+      const seen = new Set(
+        existing.payload.trades.map(
+          (t) => `${t.dealYear}-${t.dealMonth}-${t.dealDay}-${t.excluUseAr}-${t.floor}-${t.dealAmount}`
+        )
+      );
+      const added = newTrades.filter(
+        (t) => !seen.has(`${t.dealYear}-${t.dealMonth}-${t.dealDay}-${t.excluUseAr}-${t.floor}-${t.dealAmount}`)
+      );
+      mergedTrades = [...added, ...existing.payload.trades];
+    }
+  } else {
+    mergedTrades = [...newTrades];
+  }
+
+  let mergedRents: any[];
+  if (existing && existing.payload.rents.length > 0) {
+    if (ymSet.size > 0 && newRents.length > 0) {
+      const kept = existing.payload.rents.filter((r) => !ymSet.has(toYm(r)));
+      mergedRents = [...newRents, ...kept];
+    } else if (newRents.length > 0) {
+      const seen = new Set(
+        existing.payload.rents.map(
+          (r) => `${r.dealYear}-${r.dealMonth}-${r.dealDay}-${r.excluUseAr}-${r.floor}-${r.depositAmount}-${r.monthlyRent}`
+        )
+      );
+      const added = newRents.filter(
+        (r) => !seen.has(`${r.dealYear}-${r.dealMonth}-${r.dealDay}-${r.excluUseAr}-${r.floor}-${r.depositAmount}-${r.monthlyRent}`)
+      );
+      mergedRents = [...added, ...existing.payload.rents];
+    } else {
+      mergedRents = existing.payload.rents;
+    }
+  } else {
+    mergedRents = [...newRents];
+  }
+
+  mergedTrades.sort((a, b) => b.dealYear - a.dealYear || b.dealMonth - a.dealMonth || b.dealDay - a.dealDay);
+  mergedRents.sort((a, b) => b.dealYear - a.dealYear || b.dealMonth - a.dealMonth || b.dealDay - a.dealDay);
+
+  // 변경 사항이 없으면 불필요한 Storage 업로드 스킵
+  if (
+    existing &&
+    mergedTrades.length === existing.payload.trades.length &&
+    mergedRents.length === existing.payload.rents.length &&
+    mergedTrades[0]?.dealDay === existing.payload.trades[0]?.dealDay &&
+    mergedTrades[0]?.dealMonth === existing.payload.trades[0]?.dealMonth &&
+    mergedTrades[0]?.dealAmount === existing.payload.trades[0]?.dealAmount
+  ) {
+    return false;
+  }
+
+  const targetMonths = Math.max(existing?.payload.months || 0, minMonths);
+  return saveTransactionsToStore(aptId, mergedTrades, mergedRents, targetMonths);
 }

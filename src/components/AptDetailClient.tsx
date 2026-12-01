@@ -355,8 +355,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
 
 
   // [호갱노노·아실 동일 구현] 영구 캐시(localStorage) 기반 0초 즉시 렌더링 + 백그라운드 무자각 동기화
-  // 캐시 버전 v3: 하드코딩 프리셋 제거 및 순수 공공데이터/스토리지 연동
-  const CACHE_VERSION = "v3";
+  // 캐시 버전 v4: 60개월 데이터 반영 및 구버전 36개월 캐시 무효화
+  const CACHE_VERSION = "v4";
   const tradeCacheKey = `findnow_trades_${apt.id}_${CACHE_VERSION}`;
   const rentCacheKey = `findnow_rents_${apt.id}_${CACHE_VERSION}`;
   const [apiTrades, setApiTrades] = useState<any[]>(() => {
@@ -396,7 +396,15 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
 
     if (initialTrades && initialTrades.length > 0) {
       setApiTrades(initialTrades);
-      if (initialRents && initialRents.length > 0) setApiRents(initialRents);
+      try {
+        localStorage.setItem(tradeCacheKey, JSON.stringify(initialTrades));
+      } catch { }
+      if (initialRents && initialRents.length > 0) {
+        setApiRents(initialRents);
+        try {
+          localStorage.setItem(rentCacheKey, JSON.stringify(initialRents));
+        } catch { }
+      }
       hasTrades = true;
     } else {
       try {
@@ -420,7 +428,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
         aptName: apt.name || "",
         region: apt.region || apt.apiRegion || "",
         district: apt.district || "",
-        months: "36",
+        months: "60",
       });
 
       fetch(`/api/transactions?${params.toString()}`)

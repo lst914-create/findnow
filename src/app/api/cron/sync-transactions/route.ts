@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { normalizeJibun, isTransactionMatch } from "@/lib/fetchTransactionsServer";
+import { mergeTransactionsToStore } from "@/lib/transactionStore";
 
 export const maxDuration = 60; // Vercel 최대 실행시간 60초
 export const dynamic = "force-dynamic";
@@ -70,8 +71,14 @@ export async function GET(request: NextRequest) {
         jibun: string;
         buildYear: number;
         amount: number;
+        dealAmount: number;
+        excluUseAr: number;
+        dealYear: number;
+        dealMonth: number;
+        dealDay: number;
         dealTime: number;
         floor: number;
+        isRight: boolean;
       }> = [];
 
       for (const ymd of targetMonths) {
@@ -101,16 +108,27 @@ export async function GET(request: NextRequest) {
               const dealMonth = parseInt((m.match(/<dealMonth>(.*?)<\/dealMonth>/) || [])[1], 10);
               const dealDay = parseInt((m.match(/<dealDay>(.*?)<\/dealDay>/) || [])[1], 10) || 1;
               const floor = parseInt((m.match(/<floor>(.*?)<\/floor>/) || [])[1], 10) || 1;
+              const excluUseAr = parseFloat((m.match(/<excluUseAr>(.*?)<\/excluUseAr>/) || [])[1] || "0");
+              const cdealType = (m.match(/<cdealType>(.*?)<\/cdealType>/) || [])[1]?.trim() || "";
+              const cdealDay = (m.match(/<cdealDay>(.*?)<\/cdealDay>/) || [])[1]?.trim() || "";
+              if (cdealType === "O" || !!cdealDay) continue;
 
-              if (floor > 1 && aptNm && amountStr) {
+              if (aptNm && amountStr && excluUseAr > 0) {
+                const dealAmount = parseInt(amountStr, 10);
                 allTrades.push({
                   aptNm,
                   umdNm,
                   jibun: normalizeJibun(jibun),
                   buildYear,
-                  amount: parseInt(amountStr, 10),
+                  amount: dealAmount,
+                  dealAmount,
+                  excluUseAr,
+                  dealYear,
+                  dealMonth,
+                  dealDay,
                   dealTime: new Date(dealYear, dealMonth - 1, dealDay).getTime(),
                   floor,
+                  isRight: false,
                 });
               }
             }
@@ -141,9 +159,11 @@ export async function GET(request: NextRequest) {
         updated_at: string;
       }> = [];
 
+      const storageMergeQueue: Array<{ aptId: string; trades: any[] }> = [];
+
       for (const apt of dbApts) {
         // 4중 복합 키 (법정동 + 지번 + 건축년도 + 단지명) 매칭
-        const matched = allTrades.filter((t) => {
+        const matchedAll = allTrades.filter((t) => {
           return isTransactionMatch(
             {
               name: apt.name,
@@ -160,6 +180,25 @@ export async function GET(request: NextRequest) {
           );
         });
 
+        if (matchedAll.length === 0) continue;
+
+        storageMergeQueue.push({
+          aptId: apt.id,
+          trades: matchedAll.map((t) => ({
+            dealAmount: t.dealAmount,
+            excluUseAr: t.excluUseAr,
+            floor: t.floor,
+            dealYear: t.dealYear,
+            dealMonth: t.dealMonth,
+            dealDay: t.dealDay,
+            buildYear: t.buildYear,
+            aptName: t.aptNm,
+            umdNm: t.umdNm,
+            isRight: t.isRight,
+          })),
+        });
+
+        const matched = matchedAll.filter((t) => t.floor > 1);
         if (matched.length === 0) continue;
 
         matched.sort((a, b) => b.dealTime - a.dealTime);
@@ -192,6 +231,16 @@ export async function GET(request: NextRequest) {
       if (updates.length > 0) {
         await supabase.from("apartments").upsert(updates, { onConflict: "id" });
         totalUpdated += updates.length;
+      }
+
+      // 상세페이지용 Supabase Storage(transactions-cache)에도 당월/전월 신규 거래 병합 반영
+      for (let i = 0; i < storageMergeQueue.length; i += 15) {
+        const batch = storageMergeQueue.slice(i, i + 15);
+        await Promise.all(
+          batch.map((item) =>
+            mergeTransactionsToStore(item.aptId, item.trades, [], targetMonths, 60)
+          )
+        );
       }
     }
 

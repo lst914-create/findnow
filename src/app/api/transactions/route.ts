@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
       { trades: cached.payload.trades, rents: cached.payload.rents },
       {
         headers: {
-          "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+          "Cache-Control": "public, max-age=300, stale-while-revalidate=600",
         },
       }
     );

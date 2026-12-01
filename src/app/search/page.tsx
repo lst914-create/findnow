@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { APARTMENTS_DATA, Apartment, getApartmentHighlightFeature } from "@/lib/apartments";
 import AptCardActionButtons from "@/components/AptCardActionButtons";
 import { searchApartmentsWithNlp } from "@/lib/nlpSearch";
+import { calculateRepresentativePrice } from "@/lib/representativePrice";
 
 // 전국 17개 시·도 및 시·군·구 매핑
 const NATIONWIDE_REGIONS: Record<string, { fullName: string; sigungus: string[] }> = {
@@ -844,11 +845,14 @@ function ApartmentSearchContent() {
                     {/* 카드 본문 */}
                     <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
                       <div className="space-y-2">
-                        {/* 시세 정보 */}
+                        {/* 시세 정보 (지도 마커 · 상세페이지와 100% 동일한 단일 대표 실거래가) */}
                         <div className="flex items-baseline justify-between border-b border-slate-100 pb-2.5">
                           <span className="text-xs font-semibold text-slate-500">실거래 매매가</span>
                           <span className="text-base font-black text-indigo-600">
-                            {formatPriceRange(apt.price_min, apt.price_max)}
+                            {(() => {
+                              const rep = calculateRepresentativePrice(apt, []);
+                              return rep.priceNum > 0 ? rep.markerStr : rep.markerStr === "임대전용" ? "임대전용" : "실거래가 없음";
+                            })()}
                           </span>
                         </div>
 

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { UnifiedSearchOutput, SearchDomain } from "@/lib/unifiedSearch";
 import { Apartment } from "@/lib/apartments";
+import { calculateRepresentativePrice } from "@/lib/representativePrice";
 import { RedevelopmentZone } from "@/lib/redevelopment";
 import { SubscriptionNotice } from "@/lib/applyhome";
 import { RegionalPlace } from "@/lib/regionalApi";
@@ -473,7 +474,10 @@ export default function UnifiedSearchResultsView({
                     매매 실거래가
                   </span>
                   <span className="text-sm sm:text-base font-black text-indigo-700 text-right ml-auto shrink-0 whitespace-nowrap tracking-tight">
-                    {formatPriceRange(apt.price_min ?? 0, apt.price_max ?? 0)}
+                    {(() => {
+                      const rep = calculateRepresentativePrice(apt, []);
+                      return rep.priceNum > 0 ? rep.markerStr : rep.markerStr === "임대전용" ? "임대전용" : "실거래가 없음";
+                    })()}
                   </span>
                 </div>
               </Link>

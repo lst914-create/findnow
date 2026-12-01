@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { APARTMENTS_DATA, Apartment, getApartmentHighlightFeature } from "@/lib/apartments";
+import { calculateRepresentativePrice, formatPriceToUk } from "@/lib/representativePrice";
 import { executeUnifiedSearch, UnifiedSearchOutput } from "@/lib/unifiedSearch";
 import UnifiedSearchResultsView from "@/components/UnifiedSearchResultsView";
 import UnifiedAuthModal from "@/components/UnifiedAuthModal";
@@ -1213,14 +1214,17 @@ export default function Home() {
 
                     {/* Price & Primary Specs (매매 + 전월세) */}
                     <div className="bg-surface-50 p-3.5 rounded-xl border border-gray-100 space-y-2">
-                      {/* 매매 시세 */}
+                      {/* 매매 시세 (지도 마커 · 상세페이지와 100% 동일한 단일 대표 실거래가) */}
                       <div className="flex justify-between items-center gap-2">
                         <span className="text-xs font-bold text-rose-600 flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                           <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
                           <span>매매</span>
                         </span>
                         <span className="text-sm sm:text-base font-extrabold text-rose-600 text-right ml-auto whitespace-nowrap tracking-tight">
-                          {formatPriceRange(apt.price_min, apt.price_max)}
+                          {(() => {
+                            const rep = calculateRepresentativePrice(apt, []);
+                            return rep.priceNum > 0 ? rep.markerStr : rep.markerStr === "임대전용" ? "임대전용" : "실거래가 없음";
+                          })()}
                         </span>
                       </div>
 
@@ -1232,11 +1236,13 @@ export default function Home() {
                         </span>
                         <div className="flex items-center gap-1.5 ml-auto text-right whitespace-nowrap">
                           <span className="text-xs sm:text-sm font-bold text-blue-700 tracking-tight">
-                            {formatPriceRange(apt.rent_min || Math.round(apt.price_min * 0.55), apt.rent_max || Math.round(apt.price_max * 0.58))}
+                            {(apt.rent_max || apt.rent_min) ? formatPriceToUk(apt.rent_max || apt.rent_min || 0) : "-"}
                           </span>
-                          <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 shrink-0">
-                            {apt.jeonseRatio || Math.round(((apt.rent_min || apt.price_min * 0.55) / apt.price_min) * 100)}%
-                          </span>
+                          {apt.price_min > 0 && (apt.rent_max || apt.rent_min) ? (
+                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 shrink-0">
+                              {apt.jeonseRatio || Math.round(((apt.rent_max || apt.rent_min || 0) / apt.price_min) * 100)}%
+                            </span>
+                          ) : null}
                         </div>
                       </div>
 

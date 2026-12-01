@@ -703,13 +703,13 @@ export default function Home() {
         }`}
         style={{ paddingTop: "var(--safe-top)" }}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16">
-            <a href="/" className="flex items-center gap-2 group">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center shadow-lg shadow-brand-500/25 group-hover:shadow-brand-500/40 transition-shadow">
-                <span className="text-white text-base sm:text-lg font-bold">F</span>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-2 h-14 sm:h-16">
+            <a href="/" className="flex items-center gap-1.5 sm:gap-2 group shrink-0">
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center shadow-lg shadow-brand-500/25 group-hover:shadow-brand-500/40 transition-shadow shrink-0">
+                <span className="text-white text-sm sm:text-lg font-bold">F</span>
               </div>
-              <span className="text-lg sm:text-xl font-bold gradient-text">찾아줘</span>
+              <span className="text-base sm:text-xl font-bold gradient-text whitespace-nowrap">찾아줘</span>
             </a>
 
             {/* Desktop nav: 이모티콘 제거 및 whitespace-nowrap 적용으로 줄바꿈 완전 방지 */}
@@ -725,15 +725,15 @@ export default function Home() {
               ))}
             </nav>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 sm:gap-2 min-w-0">
               {currentUser ? (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 sm:gap-2 min-w-0">
                   <button
                     onClick={() => setProfileModalOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-800 transition-colors cursor-pointer"
+                    className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] sm:text-xs font-bold text-slate-800 transition-colors cursor-pointer min-w-0"
                     title="마이페이지 / 멤버십 등급 관리"
                   >
-                    <span>
+                    <span className="shrink-0">
                       {currentUser.role === "premium"
                         ? "⭐"
                         : currentUser.role === "realtor"
@@ -742,8 +742,8 @@ export default function Home() {
                         ? "🏫"
                         : "👤"}
                     </span>
-                    <span className="truncate max-w-[100px]">{currentUser.name}</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700 font-extrabold">
+                    <span className="truncate max-w-[68px] sm:max-w-[110px]">{currentUser.name}</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-extrabold whitespace-nowrap shrink-0 leading-none">
                       {currentUser.role === "general"
                         ? "일반"
                         : currentUser.role === "premium"
@@ -752,14 +752,14 @@ export default function Home() {
                         ? "중개사"
                         : "파트너"}
                     </span>
-                    <span className="text-[11px] text-slate-400">⚙️</span>
+                    <span className="hidden sm:inline text-[11px] text-slate-400 shrink-0">⚙️</span>
                   </button>
 
                   {/* 일반 회원일 경우 헤더에 눈에 띄는 빠른 업그레이드 버튼 노출 */}
                   {currentUser.role === "general" && (
                     <button
                       onClick={() => setProfileModalOpen(true)}
-                      className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-xs hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
+                      className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-xs hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <span>⭐</span>
                       <span>PRO 업그레이드</span>
@@ -768,7 +768,7 @@ export default function Home() {
 
                   <button
                     onClick={handleLogout}
-                    className="text-xs text-slate-400 hover:text-slate-600 px-2 py-1 transition-colors cursor-pointer"
+                    className="text-[11px] sm:text-xs text-slate-400 hover:text-slate-600 px-1.5 sm:px-2 py-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     로그아웃
                   </button>
@@ -777,7 +777,7 @@ export default function Home() {
                 <>
                   <button
                     onClick={() => openAuth("login")}
-                    className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-brand-500 to-brand-600 text-white shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 hover:scale-[1.02] transition-all duration-200 cursor-pointer"
+                    className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-brand-500 to-brand-600 text-white shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 hover:scale-[1.02] transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     시작하기
                   </button>
@@ -785,7 +785,7 @@ export default function Home() {
               )}
               {/* Mobile hamburger */}
               <button
-                className="md:hidden flex items-center justify-center w-10 h-10 rounded-xl text-gray-700 hover:text-brand-600 hover:bg-gray-100 transition-colors cursor-pointer"
+                className="md:hidden flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-xl text-gray-700 hover:text-brand-600 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 aria-label="메뉴 열기"
               >

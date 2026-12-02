@@ -145,9 +145,6 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
     contract_term: contractTerm || null,
     // Data sources are informational only; null permits imports before catalog seeding.
     data_source_id: null,
-    raw_payload: Object.fromEntries(
-      [...item.matchAll(/<([A-Za-z0-9]+)>([\s\S]*?)<\/\1>/g)].map((match) => [match[1], xmlTag(match[0], match[1])])
-    ),
     _match: { aptName, umdName, jibun, buildYear },
   };
 }

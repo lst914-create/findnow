@@ -29,6 +29,7 @@ export default function RedevelopmentPage() {
 
   // 검색어 및 필터 상태
   const [searchQuery, setSearchQuery] = useState("");
+  const [focusCoord, setFocusCoord] = useState<{ lat: number; lng: number; level?: number; ts: number } | null>(null);
   const [stageFilter, setStageFilter] = useState("전체");
   const [typeFilter, setTypeFilter] = useState("전체");
   const [regionFilter, setRegionFilter] = useState("전체");
@@ -145,6 +146,49 @@ export default function RedevelopmentPage() {
     }
   };
 
+  // 검색어 입력 시 해당 구역 또는 지역(카카오 지오코딩)으로 지도 중심 자동 이동
+  const moveMapToSearch = async (rawQuery: string) => {
+    const q = rawQuery.trim();
+    if (!q) return;
+
+    const qLower = q.toLowerCase();
+    const matched = zones.filter(
+      (z) =>
+        z.name.toLowerCase().includes(qLower) ||
+        z.address.toLowerCase().includes(qLower) ||
+        z.region.toLowerCase().includes(qLower) ||
+        z.district.toLowerCase().includes(qLower) ||
+        z.builder.toLowerCase().includes(qLower) ||
+        z.nearestStation.toLowerCase().includes(qLower)
+    );
+
+    if (matched.length > 0) {
+      setFocusCoord({ lat: matched[0].lat, lng: matched[0].lng, level: 6, ts: Date.now() });
+      return;
+    }
+
+    // 구역 목록에 없는 지역(예: 왕숙, 판교 등)은 카카오 지오코딩 API로 좌표 조회 후 이동
+    try {
+      const res = await fetch(`/api/geocode?query=${encodeURIComponent(q)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.lat && data?.lng) {
+          setFocusCoord({ lat: data.lat, lng: data.lng, level: 6, ts: Date.now() });
+        }
+      }
+    } catch { }
+  };
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) return;
+    const timer = setTimeout(() => {
+      moveMapToSearch(q);
+    }, 450);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
+
   // 필터링 로직 (실제 저장 및 동기화된 구역 데이터 기반)
   const filteredZones = useMemo(() => {
     return zones.filter((zone) => {
@@ -153,6 +197,8 @@ export default function RedevelopmentPage() {
         const q = searchQuery.trim().toLowerCase();
         const match =
           zone.name.toLowerCase().includes(q) ||
+          zone.address.toLowerCase().includes(q) ||
+          zone.region.toLowerCase().includes(q) ||
           zone.district.toLowerCase().includes(q) ||
           zone.builder.toLowerCase().includes(q) ||
           zone.nearestStation.toLowerCase().includes(q);
@@ -612,8 +658,9 @@ export default function RedevelopmentPage() {
           </div>
 
           <RedevelopmentMap
-            zones={filteredZones}
+            zones={filteredZones.length > 0 ? filteredZones : zones}
             selectedZone={selectedZone}
+            focusCoord={focusCoord}
             onSelectZone={(zone) => {
               setSelectedZone(zone);
               setIsRightCollapsed(false); // 지도 마커 클릭 시 우측 상세패널 자동 펼침

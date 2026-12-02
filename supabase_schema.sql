@@ -76,11 +76,29 @@ CREATE TABLE IF NOT EXISTS public.transactions (
     cancel_date DATE,                         -- 취소일자
     contract_term VARCHAR(50),                -- 계약구분 (신규/갱신)
     data_source_id VARCHAR(50) DEFAULT 'apt-trade', -- 'apt-trade' | 'apt-rent'
+    source_record_id VARCHAR(64),
+    lawd_code VARCHAR(5),
+    umd_code VARCHAR(5),
+    umd_name VARCHAR(100),
+    build_year INT,
+    apt_seq VARCHAR(30),
+    raw_payload JSONB,
     base_date DATE DEFAULT CURRENT_DATE,      -- 수집 기준일
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- 4. [redevelopment_projects] 전국 도시정비사업 구역 정보
+CREATE TABLE IF NOT EXISTS public.transaction_sync_months (
+    lawd_code VARCHAR(5) NOT NULL,
+    deal_month CHAR(6) NOT NULL,
+    trade_type VARCHAR(20) NOT NULL,
+    total_count INT NOT NULL DEFAULT 0,
+    stored_count INT NOT NULL DEFAULT 0,
+    page_count INT NOT NULL DEFAULT 0,
+    completed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (lawd_code, deal_month, trade_type)
+);
+
 CREATE TABLE IF NOT EXISTS public.redevelopment_projects (
     id VARCHAR(100) PRIMARY KEY,              -- 정비사업 구역 식별자
     name VARCHAR(255) NOT NULL,               -- 구역명 / 사업명
@@ -178,6 +196,14 @@ CREATE INDEX IF NOT EXISTS idx_transactions_apt ON public.transactions(apartment
 CREATE INDEX IF NOT EXISTS idx_transactions_bjd ON public.transactions(bjd_code);
 CREATE INDEX IF NOT EXISTS idx_transactions_deal_date ON public.transactions(deal_date DESC);
 CREATE INDEX IF NOT EXISTS idx_transactions_type ON public.transactions(trade_type);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_source_record
+    ON public.transactions(source_record_id) WHERE source_record_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_transactions_apartment_date
+    ON public.transactions(apartment_id, deal_date DESC);
+CREATE INDEX IF NOT EXISTS idx_transactions_lawd_month
+    ON public.transactions(lawd_code, deal_year, deal_month, trade_type);
+CREATE INDEX IF NOT EXISTS idx_transaction_sync_months_completed
+    ON public.transaction_sync_months(deal_month, trade_type, completed_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_redevelopment_coords ON public.redevelopment_projects(lat, lng);
 CREATE INDEX IF NOT EXISTS idx_redevelopment_stage ON public.redevelopment_projects(stage);
@@ -199,6 +225,8 @@ CREATE POLICY "Allow public read on apartments" ON public.apartments FOR SELECT 
 
 ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow public read on transactions" ON public.transactions FOR SELECT USING (true);
+ALTER TABLE public.transaction_sync_months ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow public read on transaction_sync_months" ON public.transaction_sync_months FOR SELECT USING (true);
 
 ALTER TABLE public.redevelopment_projects ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow public read on redevelopment_projects" ON public.redevelopment_projects FOR SELECT USING (true);

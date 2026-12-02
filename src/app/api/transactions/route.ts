@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCachedTransactionsFromStore } from "@/lib/transactionStore";
+import { getApartmentTransactionsFromDatabase } from "@/lib/transactionDatabase";
 import masterApartments from "@/lib/apartments-master.json";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 /**
  * GET /api/transactions?aptId=kapt-xxx
  *
- * [단일 원칙] 상세페이지는 오직 Supabase에 쌓여있는 실거래 데이터만 즉시 조회하여 반환합니다.
+ * Supabase transactions 테이블을 기준으로 조회하고, 테이블 연결 전에는 Storage 캐시를 호환 경로로 사용합니다.
  * 국토부 실시간 API 직접 호출은 전면 차단되며, 오직 밤 12시 정기 배치에서만 API가 동기화됩니다.
  */
 export async function GET(request: NextRequest) {
@@ -17,18 +18,29 @@ export async function GET(request: NextRequest) {
   const district = searchParams.get("district") || "";
 
   let targetId = aptId;
+  let targetApartment = (masterApartments as any[]).find((a) => a.id === targetId);
   if (!targetId && aptName) {
     const found = (masterApartments as any[]).find(
       (a) => a.name === aptName && (!district || a.district === district)
     );
-    if (found) targetId = found.id;
+    if (found) {
+      targetId = found.id;
+      targetApartment = found;
+    }
   }
 
   if (!targetId) {
     return NextResponse.json({ trades: [], rents: [] });
   }
 
-  // Supabase Storage에 축적된 데이터 즉시 조회
+  const fromDatabase = await getApartmentTransactionsFromDatabase(targetId, 60, targetApartment);
+  if (fromDatabase.ok && fromDatabase.coverageComplete) {
+    return NextResponse.json({ trades: fromDatabase.trades, rents: fromDatabase.rents }, {
+      headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" },
+    });
+  }
+
+  // 마이그레이션 전 호환 경로
   const cached = await getCachedTransactionsFromStore(targetId);
   if (cached && (cached.payload.trades?.length > 0 || cached.payload.rents?.length > 0)) {
     return NextResponse.json(

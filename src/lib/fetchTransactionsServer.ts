@@ -2,6 +2,7 @@
 import { LAWD_CODES, findLawdCode } from "./publicDataApi";
 import { normalizeAptName } from "./normalizeAptName";
 import { getCachedTransactionsFromStore, saveTransactionsToStore } from "./transactionStore";
+import { getApartmentTransactionsFromDatabase } from "./transactionDatabase";
 
 // 서버 메모리 캐시 (24시간 보존: 밤 12시 갱신 주기와 일치)
 interface ServerCacheEntry {
@@ -311,6 +312,21 @@ export async function getTransactionsForApartment(apt: any, months = 60): Promis
     return { trades: cached.trades, rents: cached.rents };
   }
 
+  // 정규화된 Supabase 테이블을 기준 데이터로 사용합니다. 마이그레이션 전에는
+  // Storage 캐시로 되돌아가 기존 화면이 비지 않도록 호환합니다. 60개월 지역 수집이
+  // 모두 확인되기 전에는 기존 화면 데이터를 유지하고, 완료되면 테이블을 기준으로 전환합니다.
+  if (apt.id) {
+    const databaseResult = await getApartmentTransactionsFromDatabase(apt.id, months, apt);
+    if (databaseResult.ok && databaseResult.coverageComplete) {
+      serverTransactionsCache.set(cacheKey, {
+        trades: databaseResult.trades,
+        rents: databaseResult.rents,
+        timestamp: nowTime,
+      });
+      return { trades: databaseResult.trades, rents: databaseResult.rents };
+    }
+  }
+
   // 2. 오직 Supabase Storage에 이미 축적된 데이터만 즉시 조회 (30~80ms 즉시 반환)
   // [원칙] 사용자 접속 시 국토부 실시간 API 직접 호출 절대 금지 (밤 12시 배치로만 API 갱신)
   if (apt.id) {
@@ -347,8 +363,8 @@ async function executeFetch(apt: any, months: number, cacheKey: string): Promise
 
     const apiKey =
       process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY ||
-      process.env.DATA_GO_KR_API_KEY ||
-      "w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D";
+      process.env.DATA_GO_KR_API_KEY;
+    if (!apiKey) return { trades: [], rents: [] };
 
     let cleanApiKey = apiKey.trim();
     try {
@@ -550,3 +566,4 @@ async function executeFetch(apt: any, months: number, cacheKey: string): Promise
     return { trades: [], rents: [] };
   }
 }
+

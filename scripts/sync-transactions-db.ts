@@ -328,6 +328,44 @@ async function markMonthComplete(client: any, lawdCode: string, dealMonth: strin
   if (error) throw new Error(`수집 완료표시 실패: ${error.message}`);
 }
 
+async function relinkUnmatchedRows(client: any, lawdCode: string, candidates: MasterApartment[], validDbIds: Set<string>) {
+  const byApartment = new Map<string, string[]>();
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const { data, error } = await client.from("transactions")
+      .select("id,apt_name_raw,umd_name,jibun_raw,build_year")
+      .eq("lawd_code", lawdCode)
+      .is("apartment_id", null)
+      .range(offset, offset + PAGE_SIZE - 1);
+    if (error) throw new Error(`[${lawdCode}] 미연결 거래 조회 실패: ${error.message}`);
+    for (const row of data || []) {
+      const apartmentId = matchApartment({ _match: {
+        aptName: row.apt_name_raw,
+        umdName: row.umd_name,
+        jibun: row.jibun_raw,
+        buildYear: row.build_year,
+      } }, candidates, validDbIds);
+      if (apartmentId) {
+        const ids = byApartment.get(apartmentId) || [];
+        ids.push(row.id);
+        byApartment.set(apartmentId, ids);
+      }
+    }
+    if (!data || data.length < PAGE_SIZE) break;
+  }
+
+  let linked = 0;
+  for (const [apartmentId, ids] of byApartment) {
+    for (let i = 0; i < ids.length; i += DB_BATCH_SIZE) {
+      const { error } = await client.from("transactions")
+        .update({ apartment_id: apartmentId })
+        .in("id", ids.slice(i, i + DB_BATCH_SIZE));
+      if (error) throw new Error(`[${lawdCode}] 단지 재연결 실패: ${error.message}`);
+      linked += Math.min(DB_BATCH_SIZE, ids.length - i);
+    }
+  }
+  return linked;
+}
+
 async function main() {
   loadEnvLocal();
   const args = process.argv.slice(2);
@@ -336,6 +374,7 @@ async function main() {
   const requestedCodes = args.filter((arg) => /^\d{5}$/.test(arg));
   const codes = requestedCodes.length ? requestedCodes : args.includes("--all") ? [...new Set(LAWD_CODES.map((entry) => entry.code))] : [];
   const resume = args.includes("--resume");
+  const rematchOnly = args.includes("--rematch-only");
   if (codes.length === 0) throw new Error("실행 범위를 지정하세요: --all 또는 5자리 시군구 코드");
 
   const apiKeyRaw = process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY;
@@ -375,6 +414,9 @@ async function main() {
       apt.sgg_cd === lawdCode || String(apt.bjd_code || "").startsWith(lawdCode) || apt.region === lawdEntry?.region
     );
     console.log(`[${lawdCode}] ${months}개월 수집 시작 · 후보 단지 ${candidates.length}개`);
+    const relinked = await relinkUnmatchedRows(client, lawdCode, candidates, validDbIds);
+    if (relinked) console.log(`  기존 미연결 거래 ${relinked}건을 단지에 재연결`);
+    if (rematchOnly) continue;
 
     let completed = new Set<string>();
     if (resume) {

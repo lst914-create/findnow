@@ -417,7 +417,10 @@ async function main() {
   let totalUpserted = 0;
   let totalUnmatched = 0;
 
-  for (const lawdCode of codes) {
+  const concurrencyArg = args.find((arg) => arg.startsWith("--concurrency"));
+  const concurrency = Math.min(4, Math.max(1, Number(concurrencyArg?.split("=")[1] || 1) || 1));
+
+  const syncLawdCode = async (lawdCode: string) => {
     const lawdEntry = LAWD_CODES.find((entry) => entry.code === lawdCode);
     const candidates = master.filter((apt) =>
       apt.sgg_cd === lawdCode || String(apt.bjd_code || "").startsWith(lawdCode) || apt.region === lawdEntry?.region
@@ -425,7 +428,7 @@ async function main() {
     console.log(`[${lawdCode}] ${months}개월 수집 시작 · 후보 단지 ${candidates.length}개`);
     const relinked = await relinkUnmatchedRows(client, lawdCode, candidates, validDbIds);
     if (relinked) console.log(`  기존 미연결 거래 ${relinked}건을 단지에 재연결`);
-    if (rematchOnly) continue;
+    if (rematchOnly) return;
 
     let completed = new Set<string>();
     if (resume) {
@@ -455,9 +458,27 @@ async function main() {
         console.log(`  ${dealMonth} ${endpoint.type}: 원본 ${result.totalCount}, 저장 ${storedCount}, 미연결 ${unmatched}, 페이지 ${result.pageCount}`);
       }
     }
-  }
+  };
+
+  const queue = [...codes];
+  const failures: string[] = [];
+  const worker = async () => {
+    while (queue.length > 0) {
+      const lawdCode = queue.shift();
+      if (!lawdCode) return;
+      try {
+        await syncLawdCode(lawdCode);
+      } catch (error: any) {
+        const message = error?.message || String(error);
+        failures.push(`${lawdCode}: ${message}`);
+        console.error(`[${lawdCode}] 동기화 실패: ${message}`);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, codes.length) }, () => worker()));
 
   console.log(`완료: ${codes.length}개 지역, ${months}개월, upsert ${totalUpserted}건, 단지 미연결 ${totalUnmatched}건`);
+  if (failures.length > 0) throw new Error(`${failures.length}개 지역 실패. --resume로 재실행하세요.`);
 }
 
 main().catch((error) => {

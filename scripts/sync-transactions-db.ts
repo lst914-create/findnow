@@ -60,6 +60,10 @@ function canonicalName(value: string) {
   return normalizeAptName(value).replace(/(아파트|apt)$/i, "");
 }
 
+function matchNameIdentity(value: string) {
+  return canonicalName(value).replace(/(임대|주상복합|주거복합)$/g, "");
+}
+
 function compatibleDong(masterDong: string, transactionDong: string) {
   if (!masterDong || !transactionDong) return false;
   const left = normalizeDong(masterDong);
@@ -94,6 +98,12 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
   const cancelType = itemValue(item, "cdealType");
   const cancelDateRaw = itemValue(item, "cdealDay");
   const isCanceled = cancelType === "O" || Boolean(cancelDateRaw);
+  const cancelDigits = cancelDateRaw.replace(/\D/g, "");
+  const normalizedCancelDate = cancelDigits.length === 8
+    ? `${cancelDigits.slice(0, 4)}-${cancelDigits.slice(4, 6)}-${cancelDigits.slice(6, 8)}`
+    : cancelDigits.length === 6
+      ? `20${cancelDigits.slice(0, 2)}-${cancelDigits.slice(2, 4)}-${cancelDigits.slice(4, 6)}`
+      : null;
   const dealDate = `${dealYear}-${String(dealMonth).padStart(2, "0")}-${String(dealDay).padStart(2, "0")}`;
   const sggCode = itemValue(item, "sggCd") || lawdCode;
   const umdCode = itemValue(item, "umdCd");
@@ -106,7 +116,8 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
   if (!aptName || !umdName || !dealYear || !dealMonth || !dealDay || !(areaSqm > 0) || !hasValidPrice) return null;
 
   // 거래 취소 여부는 동일 계약 레코드의 갱신값이므로 식별 키에는 넣지 않습니다.
-  const identity = [type, lawdCode, dealDate, aptSeq, umdName, normalizeJibun(jibun), canonicalName(aptName), buildYear || "", areaSqm, floor || "", price, monthlyRent].join("|");
+  const unitDong = itemValue(item, "aptDong") || itemValue(item, "aptDongNm");
+  const identity = [type, lawdCode, dealDate, aptSeq, umdName, normalizeJibun(jibun), canonicalName(aptName), buildYear || "", areaSqm, floor || "", unitDong, price, monthlyRent].join("|");
   const { id, sourceRecordId } = stableIds(identity);
   return {
     id,
@@ -130,9 +141,7 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
     build_year: buildYear,
     apt_seq: aptSeq || null,
     is_canceled: isCanceled,
-    cancel_date: cancelDateRaw.length === 8
-      ? `${cancelDateRaw.slice(0, 4)}-${cancelDateRaw.slice(4, 6)}-${cancelDateRaw.slice(6, 8)}`
-      : null,
+    cancel_date: normalizedCancelDate,
     contract_term: contractTerm || null,
     // Data sources are informational only; null permits imports before catalog seeding.
     data_source_id: null,
@@ -145,6 +154,7 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
 
 function matchApartment(transaction: any, candidates: MasterApartment[], validDbIds: Set<string>): string | null {
   const txName = canonicalName(transaction._match.aptName);
+  const txMatchName = matchNameIdentity(transaction._match.aptName);
   const txJibun = normalizeJibun(transaction._match.jibun);
   const sameDong = candidates.filter((apt) => compatibleDong(apt.umd_nm || apt.district || "", transaction._match.umdName));
   if (sameDong.length === 0) return null;
@@ -153,7 +163,19 @@ function matchApartment(transaction: any, candidates: MasterApartment[], validDb
   if (txJibun) {
     sameLot = sameDong.filter((apt) => normalizeJibun(apt.jibun || "") === txJibun);
     // When both sides have a lot number, a different lot must never be overridden by name similarity.
-    if (sameLot.length === 0) return null;
+    if (sameLot.length === 0) {
+      // RTMS occasionally retains an old parcel number after a lot merge/reorganization.
+      // Only bridge that mismatch when normalized complex name + legal dong + build year
+      // identify exactly one current catalog entry; never use this for fuzzy name matches.
+      const txYear = Number(transaction._match.buildYear || 0);
+      const renamedLotCandidates = sameDong.filter((apt) => {
+        if (!validDbIds.has(apt.id) || matchNameIdentity(apt.name) !== txMatchName) return false;
+        const aptYear = Number(apt.built_year || 0);
+        return !txYear || !aptYear || Math.abs(txYear - aptYear) <= 4;
+      });
+      if (renamedLotCandidates.length === 1) return renamedLotCandidates[0].id;
+      return null;
+    }
   }
 
   let scored = sameLot.map((apt) => {
@@ -197,7 +219,8 @@ async function fetchEndpointMonth(
   let pageNo = 1;
   let pageCount = 0;
   let sourceItemCount = 0;
-  const seenSourceRecords = new Set<string>();
+  const seenPageFingerprints = new Set<string>();
+  const sourceOccurrences = new Map<string, number>();
 
   while (true) {
     const url = new URL(endpoint);
@@ -239,6 +262,11 @@ async function fetchEndpointMonth(
     }
 
     const pageItems = xmlItems(xml);
+    const pageFingerprint = createHash("sha256").update(pageItems.join("\n")).digest("hex");
+    if (seenPageFingerprints.has(pageFingerprint)) {
+      throw new Error(`${lawdCode}/${dealMonth} API가 중복 페이지를 반환해 수집 완료 처리하지 않았습니다 (page ${pageNo})`);
+    }
+    seenPageFingerprints.add(pageFingerprint);
     const rawCount = xmlTag(xml, "totalCount");
     const count = Number(rawCount);
     if (!rawCount || !Number.isSafeInteger(count) || count < 0) {
@@ -251,10 +279,14 @@ async function fetchEndpointMonth(
       throw new Error(`${lawdCode}/${dealMonth} ${type}에 필수 항목이 누락된 원본 거래가 있습니다 (page ${pageNo})`);
     }
     for (const record of parsedItems as any[]) {
-      if (seenSourceRecords.has(record.source_record_id)) {
-        throw new Error(`${lawdCode}/${dealMonth} 페이지 간 중복 거래가 있어 수집 완료 처리하지 않았습니다 (page ${pageNo})`);
+      const baseId = record.source_record_id;
+      const occurrence = sourceOccurrences.get(baseId) || 0;
+      sourceOccurrences.set(baseId, occurrence + 1);
+      if (occurrence > 0) {
+        const duplicateIds = stableIds(`${baseId}|same-detail-record:${occurrence}`);
+        record.id = duplicateIds.id;
+        record.source_record_id = duplicateIds.sourceRecordId;
       }
-      seenSourceRecords.add(record.source_record_id);
     }
     records.push(...parsedItems);
     sourceItemCount += pageItems.length;

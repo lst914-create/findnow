@@ -248,7 +248,6 @@ function CustomTooltip({ active, payload, label }: any) {
     const jeonsePayload = payload.find((p: any) => p.dataKey === "jeonsePrice");
     const volumePayload = payload.find((p: any) => p.dataKey === "volume");
 
-
     const priceVal = pricePayload ? pricePayload.value : null;
     const jeonseVal = jeonsePayload ? jeonsePayload.value : null;
     const volVal = volumePayload ? volumePayload.value : (pricePayload?.payload?.volume || 0);
@@ -500,7 +499,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     }).filter(Boolean) as number[];
   }, [apt.area_distributions]);
 
-
   // 전용면적 정규화: 단지 실제 평형 중 가장 가까운 것으로 스냅핑 (±4㎡ 이내), 없으면 소수점 버림
   const normalizeAreaSqm = (sqm: number) => {
     const raw = Math.floor(sqm);
@@ -749,7 +747,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       if (!monthlyJeonseMap.has(ym)) monthlyJeonseMap.set(ym, []);
       monthlyJeonseMap.get(ym)!.push(r.depositAmount);
     }
-
 
     const monthlyJeonseAvg = new Map<string, number>();
     const monthlyJeonseCount = new Map<string, number>();
@@ -1001,7 +998,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
         return {
           min: Math.round(val * 0.97),
           max: Math.round(val * 1.03),
-
         };
       }
     }
@@ -1252,7 +1248,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 </button>
               ))}
             </div>
-
           </div>
 
           <div className="p-5 sm:p-7 space-y-6">
@@ -1503,7 +1498,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
                       {/* 5. 최신 실거래 기준선 및 큰 닷 */}
                       {chartHighlights.latestPoint && (
-
                         <>
                           <ReferenceLine
                             yAxisId="price"
@@ -1754,7 +1748,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
             if (a.ev_charger_count && a.ev_charger_count > 0) tags.push("🔌 EV충전");
             if (a.parkingRatio && a.parkingRatio >= 1.5) tags.push("🚗 주차여유");
             else if (a.parkingRatio && a.parkingRatio < 0.8) tags.push("🚗 주차부족");
-
             if (a.heatingType === "지역난방" || a.heating === "지역난방") tags.push("🔥 지역난방");
             if (a.hallType === "복도식") tags.push("🏢 복도식");
             if (a.jeonseRatio && a.jeonseRatio >= 70) tags.push("📈 전세가율높음");
@@ -2005,7 +1998,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                       {parkingStatus.text}
                     </span>
                   </div>
-
                   <div className="my-2">
                     <div className="text-xl sm:text-2xl font-black text-slate-900 whitespace-nowrap">
                       세대당 {parkingRatioNum.toFixed(2)}<span className="text-xs sm:text-sm font-semibold text-slate-500 ml-0.5">대</span>
@@ -2256,7 +2248,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-6 pb-4">
             <h3 className="text-lg font-bold text-slate-900">⭐ 입지 분석</h3>
-
             <p className="text-xs text-slate-400 mt-0.5">항목을 클릭하면 세부 정보를 확인할 수 있습니다</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
@@ -2507,7 +2498,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-between gap-2 w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-3.5 sm:px-4 py-2.5 transition-colors group shadow-xs"
-
                       >
                         <div className="text-left min-w-0">
                           <div className="text-xs font-bold whitespace-nowrap break-keep">정류소별 버스 도착 정보 확인</div>
@@ -2758,7 +2748,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         {infraData.conveniences
                           .filter((c: any) => c.category === "마트/쇼핑")
                           .slice(0, 4)
-
                           .map((m: any, idx: number) => (
                             <div key={idx} className="flex items-center justify-between bg-amber-50/60 border border-amber-100 rounded-xl px-3.5 py-2.5">
                               <div className="flex items-center gap-2">
@@ -2889,4 +2878,3 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     </div>
   );
 }
-

@@ -566,4 +566,3 @@ async function executeFetch(apt: any, months: number, cacheKey: string): Promise
     return { trades: [], rents: [] };
   }
 }
-

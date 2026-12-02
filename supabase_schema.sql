@@ -197,7 +197,7 @@ CREATE INDEX IF NOT EXISTS idx_transactions_bjd ON public.transactions(bjd_code)
 CREATE INDEX IF NOT EXISTS idx_transactions_deal_date ON public.transactions(deal_date DESC);
 CREATE INDEX IF NOT EXISTS idx_transactions_type ON public.transactions(trade_type);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_source_record
-    ON public.transactions(source_record_id) WHERE source_record_id IS NOT NULL;
+    ON public.transactions(source_record_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_apartment_date
     ON public.transactions(apartment_id, deal_date DESC);
 CREATE INDEX IF NOT EXISTS idx_transactions_lawd_month

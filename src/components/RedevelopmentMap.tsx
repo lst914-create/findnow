@@ -248,7 +248,6 @@ export default function RedevelopmentMap({
               if (Array.isArray(outerRing)) {
                 rings.push(outerRing.map((c: number[]) => new kakaoMaps.LatLng(c[1], c[0])));
               }
-
             });
           }
 
@@ -499,7 +498,6 @@ export default function RedevelopmentMap({
           border-right: 6px solid transparent;
           border-top: 6px solid ${isSelected ? "#1e293b" : "#ffffff"};
           margin: -1px auto 0;
-
         "></div>
       `;
 
@@ -750,7 +748,6 @@ export default function RedevelopmentMap({
               <span>법적경계</span>
               {wfsStatus.loading && (
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
-
               )}
             </div>
             {useOfficialWfs && wfsStatus.count > 0 && (
@@ -907,4 +904,3 @@ export default function RedevelopmentMap({
     </div>
   );
 }
-

@@ -194,6 +194,15 @@ function matchApartment(transaction: any, candidates: MasterApartment[], validDb
   }).filter(({ apt, score }) => score > 0 && validDbIds.has(apt.id));
 
   scored.sort((a, b) => b.score - a.score || a.apt.id.localeCompare(b.apt.id));
+  if (scored.length === 0 && txJibun) {
+    // A renamed or historically recorded complex can still be linked when the
+    // exact legal dong + parcel + build year point to one catalog apartment.
+    const txYear = Number(transaction._match.buildYear || 0);
+    const uniqueParcelMatch = sameLot.filter((apt) =>
+      validDbIds.has(apt.id) && txYear > 0 && Number(apt.built_year || 0) === txYear
+    );
+    if (uniqueParcelMatch.length === 1) return uniqueParcelMatch[0].id;
+  }
   if (scored.length === 0) return null;
   if (scored.length > 1 && scored[0].score === scored[1].score) return null;
   return scored[0].apt.id;

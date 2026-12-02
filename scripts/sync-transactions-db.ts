@@ -9,7 +9,7 @@ import { normalizeAptName } from "../src/lib/normalizeAptName";
 import { normalizeJibun } from "../src/lib/fetchTransactionsServer";
 
 const PAGE_SIZE = 1000;
-const DB_BATCH_SIZE = 400;
+const DB_BATCH_SIZE = 100;
 const THROTTLE_MS = 300;
 const TRADE_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade";
 const RENT_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataSvcAptRent";

@@ -426,9 +426,11 @@ async function main() {
       apt.sgg_cd === lawdCode || String(apt.bjd_code || "").startsWith(lawdCode) || apt.region === lawdEntry?.region
     );
     console.log(`[${lawdCode}] ${months}개월 수집 시작 · 후보 단지 ${candidates.length}개`);
-    const relinked = await relinkUnmatchedRows(client, lawdCode, candidates, validDbIds);
-    if (relinked) console.log(`  기존 미연결 거래 ${relinked}건을 단지에 재연결`);
-    if (rematchOnly) return;
+    if (rematchOnly) {
+      const relinked = await relinkUnmatchedRows(client, lawdCode, candidates, validDbIds);
+      if (relinked) console.log(`  기존 미연결 거래 ${relinked}건을 단지에 재연결`);
+      return;
+    }
 
     let completed = new Set<string>();
     if (resume) {

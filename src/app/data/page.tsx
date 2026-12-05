@@ -12,7 +12,7 @@ export default function DataInfoPage() {
   return (
     <InfoPageLayout title="데이터 출처와 갱신 기준" subtitle="각 화면의 숫자가 어디서 왔고 무엇을 의미하는지 안내합니다.">
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
-        <strong>베타 데이터 안내</strong>
+        <strong>데이터 이용 안내</strong>
         <p className="mt-1">거래 신고 후 공개까지 시차가 있고, 단지·면적 매칭과 전국 적재 범위도 계속 점검 중입니다. 최신 거래가 모두 반영되었다고 보장하지 않습니다.</p>
       </div>
       <section>

@@ -49,7 +49,7 @@ const NAV_ITEMS = [
   { label: "분양·청약", href: "/subscriptions", icon: "📅" },
   { label: "지역정보", href: "/regional", icon: "📍" },
   { label: "커뮤니티", href: "/community", icon: "💬" },
-  { label: "데이터 안내", href: "/data", icon: "📰" },
+  { label: "요금제 안내", href: "/pricing", icon: "💎" },
 ];
 
 import { resolveStationOrPlace, getDistanceMeters, GeoLocation, KNOWN_STATIONS } from "@/lib/searchGeoHelper";

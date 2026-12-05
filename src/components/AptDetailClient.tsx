@@ -716,9 +716,14 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     }
 
     const sorted = Array.from(areas).sort((a, b) => {
-      const numA = parseInt(a.replace(/[^0-9]/g, ""), 10) || 0;
-      const numB = parseInt(b.replace(/[^0-9]/g, ""), 10) || 0;
-      return numA - numB;
+      // Sort by the pyeong value shown in the selector, not the raw sqm value.
+      const pyeongA = Number(formatAreaOptionLabel(a).match(/[\\d.]+/)?.[0] || 0);
+      const pyeongB = Number(formatAreaOptionLabel(b).match(/[\\d.]+/)?.[0] || 0);
+      if (pyeongA !== pyeongB) return pyeongA - pyeongB;
+
+      const sqmA = Number(a.match(/([\\d.]+)\\s*㎡/)?.[1] || 0);
+      const sqmB = Number(b.match(/([\\d.]+)\\s*㎡/)?.[1] || 0);
+      return sqmA - sqmB || a.localeCompare(b);
     });
     const uniquePyeongOptions = new Map<string, string>();
     sorted.forEach((area) => {

@@ -151,7 +151,7 @@ export default function PricingSection({
                       </div>
                     ) : (
                       <div className="text-[11px] text-emerald-400 mt-1 font-semibold">
-                        현재 베타 기간 무료 이용
+                        기본 플랜 무료 이용
                       </div>
                     )}
                   </div>

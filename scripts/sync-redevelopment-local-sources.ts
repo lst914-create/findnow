@@ -35,6 +35,7 @@ type LocalSourceRecord = {
   projectName: string;
   projectId: string;
   projectType: string;
+  location: string;
   stage: string;
   stageCode: ProjectStageCode;
   areaM2: number | null;
@@ -138,7 +139,7 @@ function stageLabel(code: ProjectStageCode): string {
 function semanticRecord(record: LocalSourceRecord): Record<string, unknown> {
   return {
     province: record.province, municipality: record.municipality, projectName: record.projectName,
-    projectType: record.projectType, stage: record.stage, stageCode: record.stageCode || normalizeProjectStage(record.stage),
+    projectType: record.projectType, location: record.location, stage: record.stage, stageCode: record.stageCode || normalizeProjectStage(record.stage),
     areaM2: record.areaM2, plannedUnits: record.plannedUnits, designationDate: record.designationDate,
     issuedAt: record.issuedAt, sourceUpdatedAt: record.sourceUpdatedAt, sourceUrl: record.sourceUrl,
     reviewClass: record.reviewClass,
@@ -170,6 +171,9 @@ function classifyRecord(sourceId: string, row: SourceRow, title: string): { revi
   if (sourceId === "local-standard-national") {
     return { reviewClass: "likely_redevelopment", reviewReasons: ["공공데이터포털 전국 정비사업 표준데이터에 등록된 사업 행"] };
   }
+  if (sourceId === "busan-maintenance-api") {
+    return { reviewClass: "likely_redevelopment", reviewReasons: ["부산광역시 공식 정비사업 추진현황 API 행; 사업구역 경계·자치구는 별도 검수 필요"] };
+  }
   if (sourceId !== "seoul-upis-notices") {
     return { reviewClass: "needs_review", reviewReasons: ["출처별 사업 데이터 의미 검수 필요"] };
   }
@@ -199,18 +203,24 @@ function classifyRecord(sourceId: string, row: SourceRow, title: string): { revi
 
 function makeRecord(sourceId: string, sourceName: string, publisher: string, scope: "national" | "local", sourceUrl: string, row: SourceRow, fetchedAt: string, sourceRecordIdHint = ""): LocalSourceRecord {
   const issuer = pick(row, ["ANCMNT_INST", "고시기관", "TKCG_INST", "담당기관"]);
-  const province = sourceId === "seoul-upis-notices" ? "서울특별시" : pick(row, ["시도명", "시도", "광역시도", "광역자치단체", "CTPV_NM"]);
+  const province = sourceId === "seoul-upis-notices" ? "서울특별시" : sourceId === "busan-maintenance-api" ? "부산광역시" : pick(row, ["시도명", "시도", "광역시도", "광역자치단체", "CTPV_NM"]);
   const municipality = sourceId === "seoul-upis-notices"
     ? (issuer.match(/[가-힣]+구/)?.[0] || "")
-    : pick(row, ["시군구명", "시군구", "자치구", "기초자치단체", "관할구역", "SGG_NM"]);
-  const title = pick(row, ["구역명", "구역명칭", "사업명", "정비사업명", "사업장명", "명칭", "TTL", "ZONE_NM"]);
+    : sourceId === "busan-maintenance-api"
+      ? (pick(row, ["location", "위치"]).match(/[가-힣]+구/)?.[0] || "관할 구 미확인")
+      : pick(row, ["시군구명", "시군구", "자치구", "기초자치단체", "관할구역", "SGG_NM"]);
+  const title = pick(row, sourceId === "busan-maintenance-api"
+    ? ["areaName", "구역명", "사업명"]
+    : ["구역명", "구역명칭", "사업명", "정비사업명", "사업장명", "명칭", "TTL", "ZONE_NM"]);
   const projectName = sourceId === "seoul-upis-notices" ? extractZoneNameFromTitle(title) || title : title;
   const review = classifyRecord(sourceId, row, title);
-  const projectType = pick(row, ["사업유형", "사업구분", "정비사업유형", "유형"]);
+  const projectType = pick(row, sourceId === "busan-maintenance-api" ? ["areaName"] : ["사업유형", "사업구분", "정비사업유형", "유형"])
+    || (sourceId === "busan-maintenance-api" ? (title.match(/재개발|재건축|주거환경개선|소규모주택정비/)?.[0] || "") : "");
   const issuedAt = pick(row, ["고시일자", "고시일", "공고일", "ANCMNT_YMD", "지정일자"]);
-  const sourceRecordId = sourceRecordIdHint || pick(row, ["고시관리코드", "ANCMNT_MNG_CD", "사업관리번호", "관리번호", "고시번호", "ANCMNT_NO", "연번"]);
+  const sourceRecordId = sourceRecordIdHint || pick(row, ["고시관리코드", "ANCMNT_MNG_CD", "사업관리번호", "관리번호", "고시번호", "ANCMNT_NO", "연번"])
+    || (sourceId === "busan-maintenance-api" ? createHash("sha256").update([title, pick(row, ["location"]), pick(row, ["businessEntities"])].join("|"), "utf8").digest("hex") : "");
   const id = createHash("sha256").update([sourceId, sourceRecordId || province, municipality, projectName, issuedAt].join("|"), "utf8").digest("hex");
-  const stage = pick(row, ["현사업추진단계", "추진단계", "진행단계내용", "사업추진단계", "사업단계", "PRGRS_STP_CN"]) || extractStatusFromNotice(`${projectName} ${pick(row, ["내용", "CN", "고시내용"])}`) || "";
+  const stage = pick(row, sourceId === "busan-maintenance-api" ? ["step", "사업추진단계"] : ["현사업추진단계", "추진단계", "진행단계내용", "사업추진단계", "사업단계", "PRGRS_STP_CN"]) || extractStatusFromNotice(`${projectName} ${pick(row, ["내용", "CN", "고시내용"])}`) || "";
   // Avoid assigning unrelated planning notices to a project just because their short title
   // happens to resemble a known zone. Only explicitly relevant records can be auto-matched.
   const matchedZoneIds = review.reviewClass === "likely_redevelopment" ? matchExistingZones(projectName, province, municipality) : [];
@@ -225,10 +235,11 @@ function makeRecord(sourceId: string, sourceName: string, publisher: string, sco
     projectName,
     projectId: makeProjectId(province, municipality, projectName),
     projectType,
+    location: pick(row, ["location", "위치", "소재지", "주소", "사업위치"]),
     stage,
     stageCode: normalizeProjectStage(stage),
-    areaM2: numberValue(pick(row, ["총면적", "구역면적", "면적", "정비구역면적", "GFA"])),
-    plannedUnits: numberValue(pick(row, ["세대수", "공급예정세대수", "예정세대수", "계획세대수", "HH_CNT"])),
+    areaM2: numberValue(pick(row, sourceId === "busan-maintenance-api" ? ["areaUnit", "구역면적"] : ["총면적", "구역면적", "면적", "정비구역면적", "GFA"])),
+    plannedUnits: numberValue(pick(row, sourceId === "busan-maintenance-api" ? ["generationJoo", "세대수"] : ["세대수", "공급예정세대수", "예정세대수", "계획세대수", "HH_CNT"])),
     designationDate: pick(row, ["구역지정일자", "지정일자", "정비구역지정일", "고시일자", "DSGN_YMD"]),
     issuedAt,
     sourceUpdatedAt: pick(row, ["데이터기준일", "데이터기준일자", "DATA_CRTR_YMD", "수정일자", "최종수정일", "기준일자"]),
@@ -272,6 +283,73 @@ async function fetchSeoulNotices(key: string, source: (typeof REDEVELOPMENT_SOUR
     dateMin: dates[0] || null,
     dateMax: dates.at(-1) || null,
   };
+}
+
+function findApiRows(value: unknown): SourceRow[] | null {
+  if (!value || typeof value !== "object") return null;
+  if (Array.isArray(value)) return value.every((item) => item && typeof item === "object") ? value as SourceRow[] : null;
+  const object = value as Record<string, unknown>;
+  for (const [key, nested] of Object.entries(object)) {
+    if (key.toLowerCase() === "item") {
+      if (Array.isArray(nested)) return nested as SourceRow[];
+      if (nested && typeof nested === "object") return [nested as SourceRow];
+    }
+  }
+  for (const nested of Object.values(object)) {
+    const rows = findApiRows(nested);
+    if (rows) return rows;
+  }
+  return null;
+}
+
+function findApiNumber(value: unknown, keyName: string): number {
+  if (!value || typeof value !== "object") return 0;
+  if (Array.isArray(value)) return 0;
+  const object = value as Record<string, unknown>;
+  for (const [key, nested] of Object.entries(object)) {
+    if (key.toLowerCase() === keyName.toLowerCase()) {
+      const result = Number(nested);
+      if (Number.isFinite(result) && result >= 0) return result;
+    }
+  }
+  for (const nested of Object.values(object)) {
+    const result = findApiNumber(nested, keyName);
+    if (result) return result;
+  }
+  return 0;
+}
+
+async function fetchBusanMaintenanceApi(key: string, source: (typeof REDEVELOPMENT_SOURCE_CATALOG)[number], fetchedAt: string): Promise<{ records: LocalSourceRecord[]; bytes: Buffer; headers: string[] }> {
+  const rows: SourceRow[] = [];
+  const pages: unknown[] = [];
+  let totalCount = 0;
+  const pageSize = 1000;
+  for (let pageNo = 1; pageNo <= 1000; pageNo += 1) {
+    const url = new URL("https://apis.data.go.kr/6260000/MaintenanceBusinessStatus1");
+    url.searchParams.set("ServiceKey", key);
+    url.searchParams.set("pageNo", String(pageNo));
+    url.searchParams.set("numOfRows", String(pageSize));
+    url.searchParams.set("resultType", "json");
+    const response = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
+    if (!response.ok) throw new Error(`부산시 정비사업 API HTTP ${response.status}`);
+    const payload = await response.json() as unknown;
+    const pageRows = findApiRows(payload);
+    if (!pageRows) throw new Error(`부산시 정비사업 API 응답에서 item 목록을 찾지 못했습니다 (페이지 ${pageNo}).`);
+    const responseCode = findApiNumber(payload, "resultCode");
+    if (responseCode && responseCode !== 0) throw new Error(`부산시 API 결과 코드 ${responseCode}`);
+    totalCount = findApiNumber(payload, "totalCount") || totalCount;
+    pages.push(payload);
+    rows.push(...pageRows);
+    if (!pageRows.length || (totalCount && rows.length >= totalCount) || pageRows.length < pageSize) break;
+  }
+  if (!rows.length) throw new Error("부산시 정비사업 API에서 자료 행을 받지 못했습니다.");
+  if (totalCount && rows.length !== totalCount) throw new Error(`부산시 API 전체 건수 불일치: 전체 ${totalCount}건, 수집 ${rows.length}건.`);
+  if (!rows.every((row) => pick(row, ["areaName"]) && pick(row, ["location"]))) throw new Error("부산시 API 행에서 구역명 또는 위치 필드가 누락되었습니다.");
+  const records = rows.map((row) => makeRecord(
+    source.id, source.name, source.publisher, "local", source.sourceUrl, row, fetchedAt,
+    createHash("sha256").update([pick(row, ["areaName"]), pick(row, ["location"]), pick(row, ["businessEntities"])].join("|"), "utf8").digest("hex")
+  ));
+  return { records, bytes: Buffer.from(JSON.stringify({ sourceUrl: source.sourceUrl, fetchedAt, totalCount: totalCount || rows.length, pages }), "utf8"), headers: [...new Set(rows.flatMap((row) => Object.keys(row)))].sort() };
 }
 
 async function fetchOfficialStandardFile(fetchedAt: string): Promise<{ records: LocalSourceRecord[]; bytes: Buffer; metadata: { sourceUrl: string; fileUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; headers: string[] } }> {
@@ -389,6 +467,38 @@ async function main() {
     }
   }
 
+  const busanSource = REDEVELOPMENT_SOURCE_CATALOG.find((source) => source.id === "busan-maintenance-api")!;
+  const publicDataKey = process.env.DATA_GO_KR_API_KEY?.trim();
+  if (publicDataKey && publicDataKey !== "sample") {
+    try {
+      const { records, bytes, headers } = await fetchBusanMaintenanceApi(publicDataKey, busanSource, fetchedAt);
+      const fileSha256 = createHash("sha256").update(bytes).digest("hex");
+      const objectKey = `redevelopment/local-sources/v1/source-files/busan-maintenance-api/${fileSha256}.json.gz`;
+      await archiveAndVerifySourceFile(objectKey, bytes, fileSha256);
+      allRecords.push(...records);
+      sourceFileMetadata[busanSource.id] = {
+        sourceUrl: busanSource.sourceUrl,
+        fileUrl: "https://apis.data.go.kr/6260000/MaintenanceBusinessStatus1",
+        sourceModifiedAt: null,
+        sourceDataDateMin: null,
+        sourceDataDateMax: null,
+        fileRowCount: records.length,
+        fileSha256,
+        headers,
+        objectKey,
+        readbackVerified: true,
+      };
+      const status = sources.find((source) => source.id === busanSource.id)!;
+      status.status = "synced";
+      status.fetchedAt = fetchedAt;
+      status.receivedCount = records.length;
+    } catch (error) {
+      const status = sources.find((source) => source.id === busanSource.id)!;
+      status.status = "failed";
+      status.error = error instanceof Error ? error.message : String(error);
+    }
+  }
+
   try {
       const { records, bytes, metadata } = await fetchOfficialStandardFile(fetchedAt);
       const sourceFileKey = `redevelopment/local-sources/v1/source-files/15155703/${metadata.fileSha256}.json.gz`;
@@ -473,17 +583,17 @@ async function main() {
   const digest = createHash("sha256").update(JSON.stringify({ sourceDigests, matchCounts, reviewCounts, sourceReviewCounts, totalUnique: deduplicated.length })).digest("hex");
   const databaseKey = `${DATABASE_VERSION_PREFIX}/${digest}.json.gz`;
   const coverageUnits = LOCAL_GOVERNMENT_COVERAGE_UNITS.map((unit) => {
-    const provinceRecords = redevelopmentCandidates.filter((record) => normalizeLocality(record.province) === normalizeLocality(unit.name));
+    const localSourceIds = new Set(REDEVELOPMENT_SOURCE_CATALOG.filter((source) => source.scope === "local").map((source) => source.id));
+    const provinceRecords = redevelopmentCandidates.filter((record) =>
+      normalizeLocality(record.province) === normalizeLocality(unit.name) && localSourceIds.has(record.sourceId));
     const freshRecords = provinceRecords.filter((record) => refreshedSourceIds.has(record.sourceId));
-    const retainedRecordCount = provinceRecords.length - freshRecords.length;
-    const checkedSources = sources.filter((source) => refreshedSourceIds.has(source.id) && (
-      source.id === "local-standard-national" || (unit.name === "서울특별시" && source.id === "seoul-upis-notices")
-    )).map((source) => source.id);
+    const retainedRecordCount = provinceRecords.filter((record) => !refreshedSourceIds.has(record.sourceId)).length;
+    const checkedSources = sources.filter((source) => refreshedSourceIds.has(source.id)
+      && source.scope === "local" && source.coverage.includes(unit.name)).map((source) => source.id);
     return {
       name: unit.name,
       status: freshRecords.length ? "reported" as const : retainedRecordCount ? "stale" as const
-        : deduplicated.some((record) => normalizeLocality(record.province) === normalizeLocality(unit.name) && record.reviewClass === "needs_review") ? "review_required" as const
-          : checkedSources.includes("seoul-upis-notices") ? "queried" as const : "not_inventoried" as const,
+        : checkedSources.length ? "queried" as const : "not_inventoried" as const,
       reportedRecordCount: freshRecords.length,
       retainedRecordCount,
       needsReviewCount: deduplicated.filter((record) => normalizeLocality(record.province) === normalizeLocality(unit.name) && record.reviewClass === "needs_review").length,
@@ -494,7 +604,7 @@ async function main() {
   // Municipality coverage is explicitly observational: it lists only localities present
   // in source rows and never treats an absent row as proof that no project exists.
   const municipalityGroups = new Map<string, LocalSourceRecord[]>();
-  for (const record of deduplicated.filter((item) => item.reviewClass !== "not_redevelopment" && item.province && item.municipality)) {
+  for (const record of deduplicated.filter((item) => item.reviewClass !== "not_redevelopment" && item.province && item.municipality && !item.municipality.includes("미확인"))) {
     const key = `${normalizeLocality(record.province)}|${normalizeLocality(record.municipality)}`;
     municipalityGroups.set(key, [...(municipalityGroups.get(key) || []), record]);
   }

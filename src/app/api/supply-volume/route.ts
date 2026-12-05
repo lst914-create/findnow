@@ -412,13 +412,9 @@ export async function GET(req: NextRequest) {
     period: `${periodStart} ~ ${periodEnd}`,
     byRadius,
     units,
-    meta: makeDataSourceMeta(
-      "RONE_APPLY",
-      new Date().toISOString().slice(0, 10),
-      {
-        providerLabel: "한국부동산원 청약홈 분양정보 및 국토교통부 신축 단지 기준",
-      }
-    ),
+    meta: makeDataSourceMeta("RONE_APPLY", undefined, {
+      providerLabel: "한국부동산원 청약홈 분양정보 및 국토교통부 신축 단지 기준",
+    }),
   };
 
   return NextResponse.json(response);

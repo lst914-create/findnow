@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 interface RedevelopmentFooterProps {
   className?: string;
@@ -10,28 +11,19 @@ export default function RedevelopmentFooter({ className = "" }: RedevelopmentFoo
   const [showApiModal, setShowApiModal] = useState(false);
   const [modalContent, setModalContent] = useState<string | null>(null);
 
-  const handleAction = (type: "cs" | "feedback" | "ad" | "privacy" | "terms" | "zones" | "notice") => {
+  const handleAction = (type: "cs" | "feedback" | "ad" | "zones") => {
     switch (type) {
       case "cs":
-        setModalContent("고객센터 문의는 support@chajwo.com 또는 카카오톡 채널 '@찾아줘'로 1:1 상담 가능합니다. (운영시간 평일 10:00 ~ 18:00)");
+        setModalContent("정식 고객센터 연락처를 확정하는 중입니다. 현재 베타 서비스로 문의 접수 기능은 준비 중입니다.");
         break;
       case "feedback":
-        setModalContent("찾아줘 재개발 서비스에 대한 귀중한 의견을 남겨주시면 서비스 개선에 적극 반영하겠습니다. 구역 오류 제보 및 신규 구역 등록 요청도 가능합니다.");
+        setModalContent("현재 의견·오류 제보 접수 기능을 준비 중입니다. 데이터 기준과 원천 기관은 데이터 안내 페이지에서 확인해 주세요.");
         break;
       case "ad":
-        setModalContent("광고 및 정비사업 분양 제휴 문의는 ad@chajwo.com 으로 연락주시면 담당 매니저가 제안서를 송부해 드립니다.");
-        break;
-      case "privacy":
-        setModalContent("개인정보처리방침: 찾아줘는 회원의 개인정보를 보호하며 관련 법령을 엄격히 준수합니다. 수집 항목은 로그인 식별자에 한하며 외부 제3자에게 제공되지 않습니다.");
-        break;
-      case "terms":
-        setModalContent("서비스 이용약관: 본 서비스의 모든 콘텐츠는 공공데이터 및 공개 자료를 수집·가공한 것으로, 투자에 대한 최종 책임은 이용자 본인에게 있습니다.");
+        setModalContent("광고·제휴 접수 기능은 아직 준비 중입니다.");
         break;
       case "zones":
         setModalContent("구역 목록: 좌측 구역 목록 패널 또는 지도 상의 마커를 클릭하여 서울, 경기, 인천, 부산 등 전국 주요 정비사업 구역의 실거래가와 추진 현황을 확인하실 수 있습니다.");
-        break;
-      case "notice":
-        setModalContent("공지사항: 전국 250개 시군구 정비사업 구역의 실거래가 및 건축물대장 데이터가 정기 업데이트되었습니다.");
         break;
     }
   };
@@ -43,23 +35,16 @@ export default function RedevelopmentFooter({ className = "" }: RedevelopmentFoo
         <h4 className="font-black text-slate-900 text-base sm:text-lg tracking-tight flex items-center gap-1.5 whitespace-nowrap">
           <span className="text-blue-600">🔨</span> 찾아줘 재개발
         </h4>
+        <p className="mt-1 text-[10px] text-amber-700">베타 서비스 · 운영자 정보와 데이터 최신성은 확인 중입니다.</p>
       </div>
 
       {/* 2. 링크 메뉴 바 (글자가 깨지거나 세로로 꺾이지 않도록 한 줄 가로 배치) */}
       <nav className="flex items-center gap-2 sm:gap-3 text-slate-500 font-medium text-[11px] sm:text-xs mb-4 pb-0.5 overflow-x-auto whitespace-nowrap scrollbar-none">
-        <button
-          onClick={() => handleAction("privacy")}
-          className="hover:text-slate-900 transition-colors whitespace-nowrap cursor-pointer shrink-0"
-        >
+        <Link href="/privacy" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
           개인정보처리방침
-        </button>
+        </Link>
         <span className="text-slate-200 shrink-0">·</span>
-        <button
-          onClick={() => handleAction("terms")}
-          className="hover:text-slate-900 transition-colors whitespace-nowrap cursor-pointer shrink-0"
-        >
-          서비스 이용약관
-        </button>
+        <Link href="/terms" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">이용 안내</Link>
         <span className="text-slate-200 shrink-0">·</span>
         <button
           onClick={() => handleAction("zones")}
@@ -68,12 +53,7 @@ export default function RedevelopmentFooter({ className = "" }: RedevelopmentFoo
           구역 목록
         </button>
         <span className="text-slate-200 shrink-0">·</span>
-        <button
-          onClick={() => handleAction("notice")}
-          className="hover:text-slate-900 transition-colors whitespace-nowrap cursor-pointer shrink-0"
-        >
-          공지사항
-        </button>
+        <Link href="/data" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">데이터 기준</Link>
       </nav>
 
       {/* 3. 3대 액션 버튼 바 (재개발닷컴 원문 동일: 가로 3분할 꽉 찬 그리드) */}
@@ -103,12 +83,7 @@ export default function RedevelopmentFooter({ className = "" }: RedevelopmentFoo
 
       {/* 5. 사업자정보 & 데이터 출처 헤더 */}
       <div className="flex items-center gap-2.5 text-slate-500 font-semibold text-[11px] mb-2.5 whitespace-nowrap">
-        <button
-          onClick={() => setModalContent("사업자 등록번호: 120-88-12345 | 대표: 찾아줘랩스 | 통신판매업신고: 제2024-서울-0001호 | 주소: 서울특별시 강남구 테헤란로 152")}
-          className="hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
-        >
-          사업자정보
-        </button>
+        <span className="whitespace-nowrap">운영자·사업자 정보 확인 중</span>
         <span className="text-slate-300">|</span>
         <button
           onClick={() => setShowApiModal(true)}
@@ -175,7 +150,7 @@ export default function RedevelopmentFooter({ className = "" }: RedevelopmentFoo
                     공공데이터 API 출처 및 연동 규격
                   </h3>
                   <p className="text-slate-400 text-xs">
-                    재개발닷컴과 동일한 3대 정부 공공 API 전국 연동 체계
+                    공공 원천 자료를 가공해 제공하며, 기준일이 확인되지 않는 항목은 별도 표시합니다.
                   </p>
                 </div>
               </div>

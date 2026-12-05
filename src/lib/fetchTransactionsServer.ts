@@ -1,16 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { LAWD_CODES, findLawdCode } from "./publicDataApi";
 import { normalizeAptName } from "./normalizeAptName";
-import { getCachedTransactionsFromStore, saveTransactionsToStore } from "./transactionStore";
+import { getApartmentTransactionsFromDatabase } from "./transactionDatabase";
 
-// 서버 메모리 캐시 (24시간 보존: 밤 12시 갱신 주기와 일치)
+// 서버 메모리 캐시 (R2 적재 중인 거래가 30초 내 반영되도록 짧게 유지)
 interface ServerCacheEntry {
   trades: any[];
   rents: any[];
+  coverageAvailable?: boolean;
+  coverageComplete?: boolean;
   timestamp: number;
 }
 const serverTransactionsCache = new Map<string, ServerCacheEntry>();
-const CACHE_TTL_MS = 1000 * 60 * 10; // 10분 (스토리지 갱신 시 빠른 반영, API 직접 호출 없음)
+const CACHE_TTL_MS = 1000 * 30; // 30초 (R2 적재 중인 거래도 빠르게 반영)
 
 const COMMON_KEYWORDS = [
   "펜테리움", "리버테라스", "아이비플레이스", "메이플타운", "에일린의뜰",
@@ -249,56 +250,11 @@ export function isTransactionMatch(
 }
 
 /**
- * 클라이언트 API 엔드포인트(/api/transactions)용 직접 조회 함수
- * - 프리셋 캐시 / 인메모리 캐시가 있으면 0ms 즉시 반환
- * - 없는 단지인 경우 직접 공공데이터 API를 병렬 호출하여 실제 데이터를 반환하고 캐시에 저장
- */
-export async function fetchTransactionsDirectly(apt: any, months = 36): Promise<{ trades: any[]; rents: any[] }> {
-  if (!apt || !apt.name) return { trades: [], rents: [] };
-
-  const region = apt.apiRegion || apt.region || "";
-  const district = apt.district || "";
-  const aptName = apt.name || "";
-
-  // 1. 서버 인메모리 캐시 확인 (0ms 즉시 반환)
-  const cacheKey = `${apt.id || aptName}_${aptName.trim().toLowerCase()}_${district.trim().toLowerCase()}_${months}`;
-  const cached = serverTransactionsCache.get(cacheKey);
-  const nowTime = Date.now();
-  if (cached && (nowTime - cached.timestamp < CACHE_TTL_MS)) {
-    return { trades: cached.trades, rents: cached.rents };
-  }
-
-  // 2. Supabase Storage 사전 수집 캐시 조회 (30~80ms 즉시 반환)
-  const queryMonths = Math.min(months, 120);
-  if (apt.id) {
-    const stored = await getCachedTransactionsFromStore(apt.id);
-    if (stored && (stored.payload.trades.length > 0 || stored.payload.rents.length > 0)) {
-      const storedMonths = stored.payload.months || 36;
-      if (storedMonths >= queryMonths && !stored.isStale) {
-        serverTransactionsCache.set(cacheKey, {
-          trades: stored.payload.trades,
-          rents: stored.payload.rents,
-          timestamp: nowTime,
-        });
-        return { trades: stored.payload.trades, rents: stored.payload.rents };
-      }
-    }
-  }
-
-  // 3. 국토교통부 API 직접 조회 (최대 120개월=10년치) + 조회 결과 자동 캐싱
-  const result = await executeFetch(apt, queryMonths, cacheKey);
-  if (apt.id && (result.trades.length > 0 || result.rents.length > 0)) {
-    await saveTransactionsToStore(apt.id, result.trades, result.rents, queryMonths);
-  }
-  return result;
-}
-
-/**
  * 서버 사이드에서 실거래 데이터를 0ms로 사전 조회하여 클라이언트에 즉시 전달
  * - 페이지 전환 딜레이를 최소화하면서 국토부 실거래 데이터만 표출
  */
-export async function getTransactionsForApartment(apt: any, months = 60): Promise<{ trades: any[]; rents: any[] }> {
-  if (!apt || !apt.name) return { trades: [], rents: [] };
+export async function getTransactionsForApartment(apt: any, months = 60): Promise<{ trades: any[]; rents: any[]; coverageAvailable: boolean; coverageComplete: boolean }> {
+  if (!apt || !apt.name) return { trades: [], rents: [], coverageAvailable: false, coverageComplete: false };
 
   const district = apt.district || "";
   const aptName = apt.name || "";
@@ -308,245 +264,34 @@ export async function getTransactionsForApartment(apt: any, months = 60): Promis
   const cached = serverTransactionsCache.get(cacheKey);
   const nowTime = Date.now();
   if (cached && (nowTime - cached.timestamp < CACHE_TTL_MS)) {
-    return { trades: cached.trades, rents: cached.rents };
+    return {
+      trades: cached.trades,
+      rents: cached.rents,
+      coverageAvailable: Boolean(cached.coverageAvailable),
+      coverageComplete: Boolean(cached.coverageComplete),
+    };
   }
 
-  // 2. 오직 Supabase Storage에 이미 축적된 데이터만 즉시 조회 (30~80ms 즉시 반환)
-  // [원칙] 사용자 접속 시 국토부 실시간 API 직접 호출 절대 금지 (밤 12시 배치로만 API 갱신)
+  // 부분 적재 중인 데이터도 R2에서 즉시 표시하고, 60개월 전체 완료 여부만 별도로 전달합니다.
   if (apt.id) {
-    const stored = await getCachedTransactionsFromStore(apt.id);
-    if (stored && (stored.payload.trades.length > 0 || stored.payload.rents.length > 0)) {
+    const databaseResult = await getApartmentTransactionsFromDatabase(apt.id, months, apt);
+    if (databaseResult.ok && databaseResult.coverageAvailable) {
       serverTransactionsCache.set(cacheKey, {
-        trades: stored.payload.trades,
-        rents: stored.payload.rents,
+        trades: databaseResult.trades,
+        rents: databaseResult.rents,
+        coverageAvailable: databaseResult.coverageAvailable,
+        coverageComplete: databaseResult.coverageComplete,
         timestamp: nowTime,
       });
-      return { trades: stored.payload.trades, rents: stored.payload.rents };
+      return {
+        trades: databaseResult.trades,
+        rents: databaseResult.rents,
+        coverageAvailable: databaseResult.coverageAvailable,
+        coverageComplete: databaseResult.coverageComplete,
+      };
     }
   }
 
-  // 수파베이스에 아직 데이터가 없는 단지는 빈 배열 반환 (실시간 API 호출 절대 하지 않음)
-  return { trades: [], rents: [] };
-}
-
-// 공공데이터 API 실제 조회 및 캐시 저장 공통 함수
-async function executeFetch(apt: any, months: number, cacheKey: string): Promise<{ trades: any[]; rents: any[] }> {
-  try {
-    const region = apt.apiRegion || apt.region || "";
-    const district = apt.district || "";
-    const aptName = apt.name || "";
-
-    const lawdEntry = findLawdCode(region, district) ||
-      LAWD_CODES.find((l) => l.region === region || region.includes(l.region) || l.region.includes(region)) ||
-      LAWD_CODES.find((l) => {
-        const parts = region.split(" ");
-        return parts.some((p: string) => p.length >= 2 && l.region.includes(p));
-      });
-
-    if (!lawdEntry) return { trades: [], rents: [] };
-
-    const apiKey =
-      process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY ||
-      process.env.DATA_GO_KR_API_KEY ||
-      "w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D";
-
-    let cleanApiKey = apiKey.trim();
-    try {
-      cleanApiKey = decodeURIComponent(cleanApiKey);
-    } catch {}
-    const encodedKey = encodeURIComponent(cleanApiKey);
-
-    const dealYmdList: string[] = [];
-    const now = new Date();
-    const baseYear = now.getFullYear();
-    const baseMonth = now.getMonth();
-    const builtYear = apt.built_year ? Math.max(1995, apt.built_year) : 0;
-
-    for (let i = 0; i < months; i++) {
-      const d = new Date(baseYear, baseMonth - i, 1);
-      // 아파트 준공년도 1년 전 이전은 아파트 매매 실거래가 원천적으로 없으므로 루프 중단 (불필요한 수십회 호출 차단)
-      if (builtYear > 0 && d.getFullYear() < builtYear - 1) {
-        break;
-      }
-      const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}`;
-      dealYmdList.push(ymd);
-    }
-
-    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-    // 초당 호출제한(429) 방지 및 안전한 지수 백오프 재시도 헬퍼
-    const fetchWithRetry = async (url: string, maxRetries = 4): Promise<string> => {
-      for (let attempt = 1; attempt <= maxRetries; attempt++) {
-        try {
-          const res = await fetch(url, { next: { revalidate: 3600 } });
-          if (res.status === 429) {
-            await sleep(250 * attempt);
-            continue;
-          }
-          if (!res.ok) return "";
-          const text = await res.text();
-          if (text.includes("LIMITED_NUMBER_OF_SERVICE_REQUESTS_PER_SECOND_EXCEEDS_ERROR")) {
-            await sleep(300 * attempt);
-            continue;
-          }
-          return text;
-        } catch {
-          if (attempt === maxRetries) return "";
-          await sleep(150);
-        }
-      }
-      return "";
-    };
-
-    const trades: any[] = [];
-    const rents: any[] = [];
-
-    // 공공데이터포털 초당 쿼터를 완벽하게 준수하는 병렬 풀 (배치당 4개 + 70ms 인터벌)
-    const CONCURRENCY = 4;
-    const isNewApt = !apt.built_year || apt.built_year >= 2020;
-
-    for (let c = 0; c < dealYmdList.length; c += CONCURRENCY) {
-      const batch = dealYmdList.slice(c, c + CONCURRENCY);
-      const batchPromises = batch.map(async (dealYmd, idx) => {
-        const monthIndex = c + idx;
-        const isRecent = monthIndex < 36; // 최근 3년 이내
-
-        const tradeUrl = `https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade?serviceKey=${encodedKey}&LAWD_CD=${lawdEntry.code}&DEAL_YMD=${dealYmd}&numOfRows=1000`;
-        const fetchList: Promise<{ text: string; type: "trade" | "silv" | "rent" | "rh" }>[] = [
-          fetchWithRetry(tradeUrl).then((text) => ({ text, type: "trade" as const })),
-        ];
-
-        // 테라스하우스/연립형 단지(별내효성해링턴코트 등)를 위한 연립/다세대 실거래가 병렬 조회
-        const rhUrl = `https://apis.data.go.kr/1613000/RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade?serviceKey=${encodedKey}&LAWD_CD=${lawdEntry.code}&DEAL_YMD=${dealYmd}&numOfRows=1000`;
-        fetchList.push(fetchWithRetry(rhUrl).then((text) => ({ text, type: "rh" as const })));
-
-        // 분양권/입주권은 신축(2020년 이후)이면서 최근 36개월일 때만 조회 (과거 10년 트래픽 낭비 원천 차단)
-        if (isRecent && isNewApt) {
-          const silvUrl = `https://apis.data.go.kr/1613000/RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade?serviceKey=${encodedKey}&LAWD_CD=${lawdEntry.code}&DEAL_YMD=${dealYmd}&numOfRows=1000`;
-          fetchList.push(fetchWithRetry(silvUrl).then((text) => ({ text, type: "silv" as const })));
-        }
-
-        // 전월세는 최근 36개월치만 동기화
-        if (isRecent) {
-          const rentUrl = `https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataSvcAptRent?serviceKey=${encodedKey}&LAWD_CD=${lawdEntry.code}&DEAL_YMD=${dealYmd}&numOfRows=1000`;
-          fetchList.push(fetchWithRetry(rentUrl).then((text) => ({ text, type: "rent" as const })));
-        }
-
-        const responses = await Promise.all(fetchList);
-        const monthlyTrades: any[] = [];
-        const monthlyRents: any[] = [];
-
-        for (const resp of responses) {
-          if (!resp.text) continue;
-          const xml = resp.text;
-          const itemRegex = /<item>([\s\S]*?)<\/item>/g;
-          let match;
-
-          while ((match = itemRegex.exec(xml)) !== null) {
-            const item = match[1];
-            const itemAptName = (
-              item.match(/<aptNm>([^<]*)<\/aptNm>/)?.[1] ||
-              item.match(/<mhouseNm>([^<]*)<\/mhouseNm>/)?.[1] ||
-              ""
-            ).trim();
-            const itemUmdNm = item.match(/<umdNm>([^<]*)<\/umdNm>/)?.[1]?.trim() || "";
-            const itemJibun = item.match(/<jibun>([^<]*)<\/jibun>/)?.[1]?.trim() || "";
-            const itemBuildYear = parseInt(item.match(/<buildYear>([^<]*)<\/buildYear>/)?.[1] || "0", 10);
-
-            // 4중 복합 키 (법정동 + 지번 + 건축년도 + 단지명) 판정
-            const isMatch = isTransactionMatch(
-              {
-                name: aptName,
-                region: apt.region || region,
-                district: apt.district || district,
-                umd_nm: apt.umd_nm,
-                jibun: apt.jibun,
-                built_year: apt.built_year,
-              },
-              {
-                aptNm: itemAptName,
-                umdNm: itemUmdNm,
-                jibun: itemJibun,
-                buildYear: itemBuildYear,
-              }
-            );
-
-            if (!itemAptName || !isMatch) {
-              continue;
-            }
-
-            const excluUseAr = parseFloat(item.match(/<excluUseAr>([^<]*)<\/excluUseAr>/)?.[1] || "0");
-            const floor = parseInt(item.match(/<floor>([^<]*)<\/floor>/)?.[1] || "1", 10);
-            const dealYear = parseInt(item.match(/<dealYear>([^<]*)<\/dealYear>/)?.[1] || "0", 10);
-            const dealMonth = parseInt(item.match(/<dealMonth>([^<]*)<\/dealMonth>/)?.[1] || "0", 10);
-            const dealDay = parseInt(item.match(/<dealDay>([^<]*)<\/dealDay>/)?.[1] || "1", 10);
-            const buildYear = parseInt(item.match(/<buildYear>([^<]*)<\/buildYear>/)?.[1] || "0", 10);
-
-            if (resp.type === "trade" || resp.type === "silv" || resp.type === "rh") {
-              const amountStr = item.match(/<dealAmount>([^<]*)<\/dealAmount>/)?.[1]?.replace(/,/g, "").trim() || "";
-              const dealAmount = parseInt(amountStr, 10);
-              const cdealType = item.match(/<cdealType>([^<]*)<\/cdealType>/)?.[1]?.trim() || "";
-              const cdealDay = item.match(/<cdealDay>([^<]*)<\/cdealDay>/)?.[1]?.trim() || "";
-              const isCanceled = cdealType === "O" || !!cdealDay;
-
-              if (dealAmount > 0 && excluUseAr > 0) {
-                monthlyTrades.push({
-                  dealAmount,
-                  excluUseAr,
-                  floor,
-                  dealYear,
-                  dealMonth,
-                  dealDay,
-                  buildYear,
-                  aptName: itemAptName,
-                  umdNm: itemUmdNm,
-                  cdealType,
-                  cdealDay,
-                  isCanceled,
-                  isRight: resp.type === "silv",
-                });
-              }
-            } else if (resp.type === "rent") {
-              const depositStr = item.match(/<deposit>([^<]*)<\/deposit>/)?.[1]?.replace(/,/g, "").trim() || "";
-              const rentStr = item.match(/<monthlyRent>([^<]*)<\/monthlyRent>/)?.[1]?.replace(/,/g, "").trim() || "";
-              const depositAmount = parseInt(depositStr, 10);
-              const monthlyRent = parseInt(rentStr, 10) || 0;
-              if (depositAmount > 0 && excluUseAr > 0) {
-                monthlyRents.push({
-                  depositAmount,
-                  monthlyRent,
-                  excluUseAr,
-                  floor,
-                  dealYear,
-                  dealMonth,
-                  dealDay,
-                  buildYear,
-                  aptName: itemAptName,
-                  umdNm: itemUmdNm,
-                });
-              }
-            }
-          }
-        }
-
-        return { monthlyTrades, monthlyRents };
-      });
-
-      const batchResults = await Promise.all(batchPromises);
-      for (const res of batchResults) {
-        trades.push(...res.monthlyTrades);
-        rents.push(...res.monthlyRents);
-      }
-      await sleep(50); // 공공데이터포털 초당 쿼터 보호 슬립
-    }
-
-    trades.sort((a, b) => b.dealYear - a.dealYear || b.dealMonth - a.dealMonth || b.dealDay - a.dealDay);
-    rents.sort((a, b) => b.dealYear - a.dealYear || b.dealMonth - a.dealMonth || b.dealDay - a.dealDay);
-
-    serverTransactionsCache.set(cacheKey, { trades, rents, timestamp: Date.now() });
-    return { trades, rents };
-  } catch (e) {
-    console.warn("[executeFetch] error:", e);
-    return { trades: [], rents: [] };
-  }
+  // 거래 원본은 R2에서만 조회합니다.
+  return { trades: [], rents: [], coverageAvailable: false, coverageComplete: false };
 }

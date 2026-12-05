@@ -1,0 +1,152 @@
+"use client";
+
+import Link from "next/link";
+import type { Apartment } from "@/lib/apartments";
+import { getApartmentHighlightFeature } from "@/lib/apartments";
+import { formatPriceToUk, isRentalOnlyApt } from "@/lib/representativePrice";
+import AptCardActionButtons from "@/components/AptCardActionButtons";
+import type { R2MarkerPrices, R2MarkerTrade } from "@/hooks/useR2MarkerPrices";
+
+interface ApartmentListingCardProps {
+  apt: Apartment;
+  price?: R2MarkerPrices | null;
+  loadingPrices: boolean;
+  priceError: boolean;
+}
+
+function amountLabel(trade: R2MarkerTrade | null | undefined, priceResolved: boolean, loading: boolean, error: boolean) {
+  if (trade?.amount) return formatPriceToUk(trade.amount);
+  if (loading) return "확인 중…";
+  if (error) return "불러오지 못함";
+  if (!priceResolved) return "확인 중…";
+  return "실거래가 없음";
+}
+
+function areaLabel(apt: Apartment) {
+  const sqm = Number(apt.area_sqm || 0);
+  const pyeong = Number(apt.area_pyeong || 34);
+  if (sqm > 0 && sqm < 300 && !(pyeong <= 35 && sqm >= 100)) {
+    return `${Number((Math.round(sqm * 10) / 10).toFixed(1))}㎡`;
+  }
+  if (pyeong <= 26) return "59㎡";
+  if (pyeong <= 31) return "74㎡";
+  if (pyeong <= 35) return "84.8㎡";
+  return `${Math.round(pyeong * 2.5 * 10) / 10}㎡`;
+}
+
+function monthlyRentLabel(trade: R2MarkerTrade | null | undefined, priceResolved: boolean, loading: boolean, error: boolean) {
+  if (trade?.amount && trade.monthlyRent > 0) {
+    return `보증금 ${formatPriceToUk(trade.amount)} / 월 ${trade.monthlyRent.toLocaleString()}만`;
+  }
+  if (loading) return "확인 중…";
+  if (error) return "불러오지 못함";
+  if (!priceResolved) return "확인 중…";
+  return "실거래가 없음";
+}
+
+export default function ApartmentListingCard({ apt, price, loadingPrices, priceError }: ApartmentListingCardProps) {
+  const feature = getApartmentHighlightFeature(apt);
+  const isRentalOnly = isRentalOnlyApt(apt);
+  const priceAnchor = (apt.price_min || apt.price_max || 0);
+  const image = apt.image_url || (
+    priceAnchor >= 300000 ? "/apt-tier-ultra.jpg"
+      : priceAnchor >= 200000 ? "/apt-tier-premium.jpg"
+        : priceAnchor >= 100000 ? "/apt-tier-mid.jpg"
+          : "/apt-tier-standard.jpg"
+  );
+  const year = apt.built_year || undefined;
+  const currentYear = new Date().getFullYear();
+  const parkingRatio = apt.parkingRatio || (apt.parking_total && apt.household_count
+    ? Number((apt.parking_total / apt.household_count).toFixed(2))
+    : undefined);
+  const priceResolved = price !== undefined;
+  const saleLabel = isRentalOnly ? "임대전용" : amountLabel(price?.sale, priceResolved, loadingPrices, priceError);
+  const jeonseLabel = amountLabel(price?.jeonse, priceResolved, loadingPrices, priceError);
+  const jeonseRatio = price?.sale?.amount && price?.jeonse?.amount
+    ? Math.round((price.jeonse.amount / price.sale.amount) * 100)
+    : null;
+
+  return (
+    <Link
+      href={`/apt/${apt.id}`}
+      className="group relative bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col"
+    >
+      <div className="relative h-[150px] overflow-hidden">
+        <img
+          src={image}
+          alt={apt.name}
+          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          loading="lazy"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/75 via-slate-800/30 to-transparent" />
+        <AptCardActionButtons apt={apt} className="absolute top-3 left-3" />
+        <div className="absolute inset-x-3 bottom-3 text-white">
+          <div className="mb-1 flex flex-wrap gap-1">
+            {apt.tags?.filter((tag) => !/실거래가?연동|실거래인증/.test(tag)).slice(0, 3).map((tag) => (
+              <span key={tag} className="rounded-full border border-white/40 bg-white/25 px-2 py-0.5 text-[10px] font-bold backdrop-blur-sm">#{tag}</span>
+            ))}
+          </div>
+          <div className="text-[11px] font-semibold text-white/80 drop-shadow">{apt.region} {apt.district}</div>
+          <h3 className="truncate text-base font-extrabold leading-tight drop-shadow-md">{apt.name}</h3>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 text-[11px] font-semibold text-white/80">
+            <span>🏢 {(apt.household_count || 0).toLocaleString()}세대</span>
+            {year ? <span>📅 {year}년 ({currentYear - year}년차)</span> : null}
+            <span>📐 {apt.area_pyeong || "-"}평</span>
+          </div>
+        </div>
+        {feature && (
+          <span className="absolute right-3 top-3 rounded-full border border-white/20 bg-black/40 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
+            {feature.icon} {feature.badge || feature.label}
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+        <div className="space-y-2 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-rose-600">● 매매 실거래</span>
+            <span className="text-right text-sm font-extrabold text-rose-600">{saleLabel}</span>
+          </div>
+          <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
+            <span className="text-xs font-bold text-blue-600">● 전세 실거래</span>
+            <span className="flex items-center gap-1.5 text-right text-xs font-bold text-blue-700">
+              {jeonseLabel}
+              {jeonseRatio !== null && <span className="rounded border border-blue-100 bg-blue-50 px-1.5 py-0.5 text-[10px]">{jeonseRatio}%</span>}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
+            <span className="text-xs font-bold text-emerald-700">● 월세 실거래</span>
+            <span className="text-right text-xs font-semibold text-emerald-800">{monthlyRentLabel(price?.wolse, priceResolved, loadingPrices, priceError)}</span>
+          </div>
+          <div className="space-y-1 border-t border-slate-200/70 pt-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400">전용면적</span>
+              <span className="font-semibold text-slate-800">{areaLabel(apt)} ({apt.area_pyeong || "-"}평형)</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400">주차 / 규모</span>
+              <span className="text-right font-semibold text-slate-800">
+                {parkingRatio ? `세대당 ${parkingRatio}대` : apt.parking_total ? `총 ${apt.parking_total.toLocaleString()}대` : "주차정보 없음"}
+                {apt.parking_total && parkingRatio ? ` (총 ${apt.parking_total.toLocaleString()}대)` : ""}
+                {apt.dong_count ? ` · ${apt.dong_count}개동` : ""}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid flex-1 grid-cols-2 gap-2 text-xs">
+          <div className="flex flex-col justify-between rounded-xl border border-blue-100/70 bg-blue-50/70 p-2.5">
+            <span className="text-[10px] text-slate-400">🎓 안심 통학</span>
+            <span className="mt-1 truncate font-bold text-blue-900">{apt.school_name || apt.schools?.[0] || `${apt.district} 인근 초교`}</span>
+            <span className="mt-0.5 text-[11px] text-blue-700">{apt.school_dist || (apt.tags?.includes("초품아") ? "도보 3분 이내" : "도보 5~8분권")}</span>
+          </div>
+          <div className="flex flex-col justify-between rounded-xl border border-indigo-100/70 bg-indigo-50/70 p-2.5">
+            <span className="text-[10px] text-slate-400">🚇 역세권 접근성</span>
+            <span className="mt-1 truncate font-bold text-indigo-900">{apt.station || (apt.tags?.includes("역세권") ? "인근 전철역" : "역세권 대중교통")}</span>
+            <span className="mt-0.5 text-[11px] text-indigo-700">{apt.walk_minutes ? `도보 약 ${apt.walk_minutes}분` : apt.station_dist || "도보 5~10분권"}</span>
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}

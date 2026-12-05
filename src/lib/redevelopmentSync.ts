@@ -1,6 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
 import { RedevelopmentZone, RedevelopmentNotice } from "./redevelopment";
 import { validateStageTransition } from "./redevelopmentStageValidator";
+import { getR2JsonObject, putR2JsonObject } from "./r2TransactionArchive";
 
 export interface SyncResult {
   success: boolean;
@@ -238,136 +238,71 @@ export function applyNoticesToZones(
 }
 
 // ---------------------------------------------------------------------------
-// Supabase 영구 저장 helpers
+// R2 영구 저장 helpers
 // ---------------------------------------------------------------------------
 
-/**
- * service_role 키를 사용하는 서버-전용 Supabase 클라이언트
- * (RLS 우회를 위해 anon key 대신 service_role key 사용)
- */
-function getServerSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  // service_role 키가 있으면 우선 사용, 없으면 anon key fallback
-  const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
-    "";
-  return createClient(url, key);
-}
+const REDEVELOPMENT_STATE_KEY = "redevelopment/state/v1.json.gz";
+
+type RedevelopmentState = {
+  version: 1;
+  zones: Record<string, Pick<RedevelopmentZone, "status" | "statusDate" | "notices">>;
+  logs: Pick<SyncResult, "timestamp" | "source" | "totalScanned" | "updatedCount" | "newNoticesCount" | "changes">[];
+};
+
+const EMPTY_REDEVELOPMENT_STATE: RedevelopmentState = { version: 1, zones: {}, logs: [] };
 
 /**
- * 동기화 결과를 Supabase에 영구 저장합니다.
+ * 동기화 결과를 R2에 영구 저장합니다.
  *  - 변경된 구역마다 `redevelopment_zone_overrides`에 upsert
  *  - 동기화 실행 요약을 `redevelopment_sync_logs`에 insert
  */
-export async function persistSyncResultToSupabase(
+export async function persistSyncResultToR2(
   updatedZones: RedevelopmentZone[],
   syncResult: SyncResult
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const supabase = getServerSupabase();
-
-    // 1. 변경이 발생한 구역 ID 목록
+    const state = await getR2JsonObject<RedevelopmentState>(REDEVELOPMENT_STATE_KEY, EMPTY_REDEVELOPMENT_STATE);
     const changedZoneIds = new Set(syncResult.changes.map((c) => c.zoneId));
-
-    if (changedZoneIds.size > 0) {
-      const upsertRows = updatedZones
-        .filter((z) => changedZoneIds.has(z.id))
-        .map((z) => ({
-          zone_id: z.id,
-          status: z.status,
-          status_date: z.statusDate,
-          notices: z.notices as unknown as object,
-          updated_at: new Date().toISOString(),
-        }));
-
-      const { error: upsertError } = await supabase
-        .from("redevelopment_zone_overrides")
-        .upsert(upsertRows, { onConflict: "zone_id" });
-
-      if (upsertError) {
-        console.error("[Sync] zone_overrides upsert 오류:", upsertError.message);
-        return { ok: false, error: upsertError.message };
+    for (const zone of updatedZones) {
+      if (changedZoneIds.has(zone.id) || (syncResult.newNoticesCount > 0 && zone.notices.some((notice) => notice.isNew))) {
+        state.zones[zone.id] = { status: zone.status, statusDate: zone.statusDate, notices: zone.notices };
       }
     }
-
-    // 2. 새 고시가 추가된 구역도 notices만 업데이트 (status 변경 없이 고시만 추가된 경우)
-    if (syncResult.newNoticesCount > 0) {
-      const noticeOnlyZones = updatedZones.filter(
-        (z) => !changedZoneIds.has(z.id) && z.notices.some((n) => n.isNew)
-      );
-      if (noticeOnlyZones.length > 0) {
-        const noticeRows = noticeOnlyZones.map((z) => ({
-          zone_id: z.id,
-          status: z.status,
-          status_date: z.statusDate,
-          notices: z.notices as unknown as object,
-          updated_at: new Date().toISOString(),
-        }));
-        await supabase
-          .from("redevelopment_zone_overrides")
-          .upsert(noticeRows, { onConflict: "zone_id" });
-      }
-    }
-
-    // 3. 동기화 실행 로그 기록
-    const { error: logError } = await supabase
-      .from("redevelopment_sync_logs")
-      .insert({
-        source: syncResult.source,
-        total_scanned: syncResult.totalScanned,
-        updated_count: syncResult.updatedCount,
-        new_notices_count: syncResult.newNoticesCount,
-        changes: syncResult.changes as unknown as object,
-      });
-
-    if (logError) {
-      console.warn("[Sync] sync_logs insert 오류 (비치명적):", logError.message);
-    }
-
+    state.logs = [...state.logs, syncResult].slice(-100);
+    await putR2JsonObject(REDEVELOPMENT_STATE_KEY, state);
     return { ok: true };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error("[Sync] persistSyncResultToSupabase 예외:", message);
+    console.error("[Sync] R2 상태 저장 예외:", message);
     return { ok: false, error: message };
   }
 }
 
 /**
- * Supabase에 저장된 오버라이드를 정적 데이터 위에 병합하여 반환합니다.
+ * R2에 저장된 오버라이드를 정적 데이터 위에 병합하여 반환합니다.
  * 재배포 후에도 최신 status/notices가 유지됩니다.
  */
-export async function loadZoneOverridesFromSupabase(
+export async function loadZoneOverridesFromR2(
   zones: RedevelopmentZone[]
 ): Promise<RedevelopmentZone[]> {
   try {
-    const supabase = getServerSupabase();
-    const { data, error } = await supabase
-      .from("redevelopment_zone_overrides")
-      .select("zone_id, status, status_date, notices");
-
-    if (error || !data) {
-      console.warn("[Sync] zone_overrides 로드 실패:", error?.message);
-      return zones; // fallback: 정적 데이터 그대로 반환
-    }
-
-    const overrideMap = new Map(data.map((row) => [row.zone_id, row]));
+    const state = await getR2JsonObject<RedevelopmentState>(REDEVELOPMENT_STATE_KEY, EMPTY_REDEVELOPMENT_STATE);
 
     return zones.map((z) => {
-      const override = overrideMap.get(z.id);
+      const override = state.zones[z.id];
       if (!override) return z;
 
       return {
         ...z,
-        status: (override.status as RedevelopmentZone["status"]) ?? z.status,
-        statusDate: override.status_date ?? z.statusDate,
+        status: override.status ?? z.status,
+        statusDate: override.statusDate ?? z.statusDate,
         notices: Array.isArray(override.notices)
-          ? (override.notices as RedevelopmentNotice[])
+          ? override.notices as RedevelopmentNotice[]
           : z.notices,
       };
     });
   } catch (err) {
-    console.warn("[Sync] loadZoneOverridesFromSupabase 예외:", err);
+    console.warn("[Sync] R2 오버라이드 로드 예외:", err);
     return zones;
   }
 }

@@ -13,6 +13,8 @@ interface UnifiedAuthModalProps {
   onAuthSuccess?: (user: UserProfile) => void;
 }
 
+type BusinessCategory = NonNullable<UserProfile["businessInfo"]>["category"];
+
 export default function UnifiedAuthModal({
   isOpen,
   onClose,
@@ -23,7 +25,7 @@ export default function UnifiedAuthModal({
   // 모드: "login" (로그인), "signup" (회원가입), "pricing" (요금제 선택)
   const [mode, setMode] = useState<"login" | "signup" | "pricing">(initialMode);
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole);
-  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("yearly");
+  const [, setBillingCycle] = useState<"monthly" | "yearly">("yearly");
 
   // 로그인 폼 State
   const [loginEmail, setLoginEmail] = useState("");
@@ -38,13 +40,11 @@ export default function UnifiedAuthModal({
   // 공인중개사 회원 전용 필드
   const [agencyName, setAgencyName] = useState("");
   const [licenseNumber, setLicenseNumber] = useState("");
-  const [realtorContact, setRealtorContact] = useState("");
   const [targetRegion, setTargetRegion] = useState("서울 서초구");
 
   // 학원 및 식당/상가 회원 전용 필드
-  const [businessCategory, setBusinessCategory] = useState<"학원/교육" | "식당/카페" | "병원/약국" | "생활/편의">("학원/교육");
+  const [businessCategory, setBusinessCategory] = useState<BusinessCategory>("학원/교육");
   const [businessName, setBusinessName] = useState("");
-  const [businessNumber, setBusinessNumber] = useState("");
   const [businessLocation, setBusinessLocation] = useState("");
 
   const [loading, setLoading] = useState(false);
@@ -70,50 +70,29 @@ export default function UnifiedAuthModal({
 
   // 소셜 간편 로그인 및 간편가입
   const handleSocialLogin = (provider: "kakao" | "naver" | "google") => {
+    if (selectedRole !== "general") {
+      setSuccessMsg("유료 구독 및 파트너 인증은 결제·검증 연동 후 신청할 수 있습니다.");
+      return;
+    }
     setLoading(true);
     setTimeout(() => {
       const providerLabel = provider === "kakao" ? "카카오" : provider === "naver" ? "네이버" : "Google";
       const newUser: UserProfile = {
         id: `social_${Date.now()}`,
         name: name || `${providerLabel} 회원`,
-        email: `${provider}_user@chajwo.com`,
+        email: `${provider}_demo@example.invalid`,
         role: selectedRole,
         provider,
-        phone: phone || "010-0000-0000",
+        phone: phone || undefined,
         createdAt: new Date().toISOString().slice(0, 10),
       };
-
-      if (selectedRole === "premium") {
-        newUser.subscription = {
-          plan: billingCycle,
-          expiresAt: billingCycle === "yearly" ? "2027-10-24" : "2026-11-24",
-          autoRenew: true,
-        };
-      } else if (selectedRole === "realtor") {
-        newUser.realtorInfo = {
-          agencyName: agencyName || `${providerLabel} 파트너 공인중개사무소`,
-          licenseNumber: licenseNumber || "11650-2024-00987",
-          contact: realtorContact || phone || "02-1234-5678",
-          targetRegion: targetRegion || "서울시 전체",
-          isVerified: true,
-        };
-      } else if (selectedRole === "business") {
-        newUser.businessInfo = {
-          category: businessCategory,
-          businessName: businessName || `${providerLabel} 로컬 파트너 상점`,
-          businessNumber: businessNumber || "214-88-77665",
-          location: businessLocation || "서울시 인근 단지",
-          phone: phone || "02-9876-5432",
-          isVerified: true,
-        };
-      }
 
       saveStoredUser(newUser);
       setLoading(false);
       setSuccessMsg(
         mode === "signup"
-          ? `🎉 ${providerLabel} 간편가입 완료! [${getRoleBadgeName(selectedRole)}]으로 등록되었습니다.`
-          : `🎉 ${providerLabel} 계정으로 로그인되었습니다!`
+          ? `데모 프로필이 생성되었습니다. 실제 ${providerLabel} 계정 인증은 되지 않았습니다.`
+          : `데모 프로필로 열었습니다. 실제 ${providerLabel} 계정 인증은 되지 않았습니다.`
       );
       if (onAuthSuccess) onAuthSuccess(newUser);
       setTimeout(() => {
@@ -154,6 +133,10 @@ export default function UnifiedAuthModal({
   // 회원가입 제출 (4개 회원 유형 지원)
   const handleSignUpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (selectedRole !== "general") {
+      setSuccessMsg("유료 구독 및 파트너 인증은 결제·검증 연동 후 신청할 수 있습니다.");
+      return;
+    }
     if (!name || !email || !password) {
       alert("이름, 이메일, 비밀번호를 모두 입력해주세요.");
       return;
@@ -170,31 +153,6 @@ export default function UnifiedAuthModal({
         phone,
         createdAt: new Date().toISOString().slice(0, 10),
       };
-
-      if (selectedRole === "premium") {
-        newUser.subscription = {
-          plan: billingCycle,
-          expiresAt: billingCycle === "yearly" ? "2027-10-24" : "2026-11-24",
-          autoRenew: true,
-        };
-      } else if (selectedRole === "realtor") {
-        newUser.realtorInfo = {
-          agencyName: agencyName || `${name} 공인중개사사무소`,
-          licenseNumber: licenseNumber || "중개등록번호 확인중",
-          contact: realtorContact || phone || "02-1234-5678",
-          targetRegion: targetRegion || "서울시 전체",
-          isVerified: true,
-        };
-      } else if (selectedRole === "business") {
-        newUser.businessInfo = {
-          category: businessCategory,
-          businessName: businessName || `${name} 상점`,
-          businessNumber: businessNumber || "사업자등록 심사중",
-          location: businessLocation || "서울시 인근 단지",
-          phone: phone || "02-9876-5432",
-          isVerified: true,
-        };
-      }
 
       saveStoredUser(newUser);
       setLoading(false);
@@ -247,6 +205,10 @@ export default function UnifiedAuthModal({
           >
             ✕
           </button>
+
+          <div className="mb-5 mr-10 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-950">
+            이 로그인·가입 화면은 데모입니다. 실제 이메일·SNS 인증은 연결되지 않았고 입력한 프로필은 이 브라우저에 저장됩니다. 실제 비밀번호, 전화번호, 사업자 정보를 입력하지 마세요.
+          </div>
 
           {/* 성공 알림 토스트 */}
           {successMsg && (
@@ -356,7 +318,7 @@ export default function UnifiedAuthModal({
                     type="email"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="example@chajwo.com"
+                    placeholder="name@example.com"
                     required
                     className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
                   />
@@ -515,9 +477,9 @@ export default function UnifiedAuthModal({
               {/* SNS 3초 간편가입 버튼 (카카오, 네이버, Google) */}
               <div className="space-y-2 pt-1">
                 <div className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <span>⚡ 3초 SNS 간편가입</span>
+                  <span>⚠️ SNS 로그인 데모</span>
                   <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-extrabold bg-indigo-50 dark:bg-indigo-950/70 px-2 py-0.5 rounded-full">
-                    인기 추천
+                    실제 인증 미연결
                   </span>
                 </div>
 
@@ -693,7 +655,7 @@ export default function UnifiedAuthModal({
                         </label>
                         <select
                           value={businessCategory}
-                          onChange={(e) => setBusinessCategory(e.target.value as any)}
+                          onChange={(e) => setBusinessCategory(e.target.value as BusinessCategory)}
                           className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 text-xs"
                         >
                           <option value="학원/교육">📚 학원/교육시설</option>

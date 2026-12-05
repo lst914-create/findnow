@@ -3,6 +3,7 @@ import { CommercialStoreRecord } from "@/types/commercialStore";
 import { upsertCommercialStores, getTotalStoreCount } from "@/lib/commercialStoreStore";
 import { makeGovernanceRecord } from "@/types/governance";
 import { IndustryCategoryCode } from "@/types/commercialDistrict";
+import { isAdminRequest } from "@/lib/adminAuth";
 
 /**
  * POST /api/admin/commercial-sync
@@ -16,39 +17,45 @@ import { IndustryCategoryCode } from "@/types/commercialDistrict";
  * - sourceOverride?: 테스트용 수집 데이터 주입
  */
 export async function POST(req: NextRequest) {
+  if (!isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   try {
     const body = await req.json().catch(() => ({}));
     const { centerLat = 37.4812, centerLng = 127.0062, radiusM = 500, sourceOverride } = body;
 
     // 만약 클라이언트에서 수집된 원시 데이터가 제공된 경우 (배치 스크립트 등)
     if (Array.isArray(sourceOverride) && sourceOverride.length > 0) {
-      const records: CommercialStoreRecord[] = sourceOverride.map((item: any, idx: number) => {
-        const lat = parseFloat(item.lat || item.y || "0");
-        const lng = parseFloat(item.lng || item.x || "0");
+      const records: CommercialStoreRecord[] = sourceOverride.map((value: unknown, idx: number) => {
+        const item = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+        const text = (key: string, fallback = "") => {
+          const field = item[key];
+          return field === undefined || field === null || field === "" ? fallback : String(field);
+        };
+        const lat = parseFloat(text("lat", text("y", "0")));
+        const lng = parseFloat(text("lng", text("x", "0")));
 
         // 유효성 검증
         const isValidCoord = lat >= 33 && lat <= 39 && lng >= 124 && lng <= 132;
 
         return {
-          bizesId: item.bizesId || `SYNC-${Date.now()}-${idx}`,
-          bizesNm: item.bizesNm || item.name || "상호명 미상",
-          brchNm: item.brchNm,
-          indsLclsCd: (item.indsLclsCd || "ETC") as IndustryCategoryCode,
-          indsLclsNm: item.indsLclsNm || "기타",
-          indsMclsCd: item.indsMclsCd || "ETC",
-          indsMclsNm: item.indsMclsNm || "기타",
-          indsSclsCd: item.indsSclsCd || "ETC",
-          indsSclsNm: item.indsSclsNm || "기타",
+          bizesId: text("bizesId", `SYNC-${Date.now()}-${idx}`),
+          bizesNm: text("bizesNm", text("name", "상호명 미상")),
+          brchNm: text("brchNm") || undefined,
+          indsLclsCd: text("indsLclsCd", "ETC") as IndustryCategoryCode,
+          indsLclsNm: text("indsLclsNm", "기타"),
+          indsMclsCd: text("indsMclsCd", "ETC"),
+          indsMclsNm: text("indsMclsNm", "기타"),
+          indsSclsCd: text("indsSclsCd", "ETC"),
+          indsSclsNm: text("indsSclsNm", "기타"),
           location: {
-            sido: item.sido || "서울특별시",
-            sigungu: item.sigungu || "서초구",
-            eupmyeondong: item.eupmyeondong || "서초동",
-            bjdCode: item.bjdCode || "1165010800",
-            roadAddress: item.roadAddress || item.rdnmAdr,
+            sido: text("sido", "서울특별시"),
+            sigungu: text("sigungu", "서초구"),
+            eupmyeondong: text("eupmyeondong", "서초동"),
+            bjdCode: text("bjdCode", "1165010800"),
+            roadAddress: text("roadAddress", text("rdnmAdr")) || undefined,
             coordinate: { lat, lng },
           },
-          status: item.status || "OPEN",
-          governance: makeGovernanceRecord("SDSC_STORE", "소상공인시장진흥공단 상가상권정보", item.referenceDate || "2026-01-01", {
+          status: text("status", "OPEN") as CommercialStoreRecord["status"],
+          governance: makeGovernanceRecord("SDSC_STORE", "소상공인시장진흥공단 상가상권정보", text("referenceDate") || undefined, {
             validationStatus: isValidCoord ? "VERIFIED" : "SUSPECT",
             reliabilityScore: isValidCoord ? 95 : 50,
             validationIssues: isValidCoord

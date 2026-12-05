@@ -4,10 +4,10 @@ import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { APARTMENTS_DATA, Apartment, getApartmentHighlightFeature } from "@/lib/apartments";
-import AptCardActionButtons from "@/components/AptCardActionButtons";
+import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
+import ApartmentListingCard from "@/components/ApartmentListingCard";
+import { useR2MarkerPrices } from "@/hooks/useR2MarkerPrices";
 import { searchApartmentsWithNlp } from "@/lib/nlpSearch";
-import { calculateRepresentativePrice } from "@/lib/representativePrice";
 
 // 전국 17개 시·도 및 시·군·구 매핑
 const NATIONWIDE_REGIONS: Record<string, { fullName: string; sigungus: string[] }> = {
@@ -204,6 +204,8 @@ function ApartmentSearchContent() {
   const [isSearched, setIsSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [visibleCount, setVisibleCount] = useState(24);
+  const visibleCardApartments = results.slice(0, visibleCount);
+  const { prices: cardPrices, loading: cardPricesLoading, error: cardPricesError } = useR2MarkerPrices(visibleCardApartments);
   // 지도 중심 좌표 State
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | undefined>(undefined);
 
@@ -418,15 +420,6 @@ function ApartmentSearchContent() {
     }
 
     return `${Math.round(minVal).toLocaleString()}만 ~ ${Math.round(maxVal).toLocaleString()}만`;
-  };
-
-  const formatRentMonthly = (apt: Apartment) => {
-    const deposit = 5000;
-    const rentBaseMin = apt.rent_min || Math.round(apt.price_min * 0.55);
-    const rentBaseMax = apt.rent_max || Math.round(apt.price_max * 0.58);
-    const monthlyMin = Math.max(40, Math.round(((Math.max(deposit, rentBaseMin) - deposit) * 0.048) / 12));
-    const monthlyMax = Math.max(monthlyMin + 15, Math.round(((Math.max(deposit, rentBaseMax) - deposit) * 0.048) / 12));
-    return `보증금 5천 / 월 ${monthlyMin}~${monthlyMax}만`;
   };
 
   return (
@@ -787,112 +780,14 @@ function ApartmentSearchContent() {
           ) : (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {results.slice(0, visibleCount).map((apt) => (
-                  <Link
+                {visibleCardApartments.map((apt) => (
+                  <ApartmentListingCard
                     key={apt.id}
-                    href={`/apt/${apt.id}`}
-                    className="group relative bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col"
-                  >
-                    {/* 가격대별 이미지 헤더 */}
-                    {(() => {
-                      const feat = getApartmentHighlightFeature(apt);
-                      const avgPrice = (apt.price_min + apt.price_max) / 2;
-                      const tierImg =
-                        avgPrice >= 300000 ? "/apt-tier-ultra.jpg"
-                          : avgPrice >= 200000 ? "/apt-tier-premium.jpg"
-                            : avgPrice >= 100000 ? "/apt-tier-mid.jpg"
-                              : "/apt-tier-standard.jpg";
-                      const tierOverlay =
-                        avgPrice >= 300000 ? "from-black/70 via-black/40 to-transparent"
-                          : avgPrice >= 200000 ? "from-slate-900/65 via-slate-800/35 to-transparent"
-                            : avgPrice >= 100000 ? "from-slate-800/60 via-slate-700/30 to-transparent"
-                              : "from-slate-700/55 via-slate-600/25 to-transparent";
-                      return (
-                        <div className="relative h-[140px] overflow-hidden">
-                          <img
-                            src={tierImg}
-                            alt={apt.name}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            loading="lazy"
-                          />
-                          <div className={`absolute inset-0 bg-gradient-to-t ${tierOverlay}`} />
-
-                          {/* 단지명 & 지역 */}
-                          <div className="absolute bottom-3 left-3 right-3 text-white">
-                            <span className="text-[10px] font-semibold text-white/80 bg-black/40 px-2 py-0.5 rounded backdrop-blur-xs">
-                              {apt.region} {apt.district}
-                            </span>
-                            <h3 className="text-base font-extrabold truncate mt-1 drop-shadow-sm">
-                              {apt.name}
-                            </h3>
-                          </div>
-
-                          {/* 뱃지 */}
-                          <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
-                            <span className="bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
-                              {apt.area_pyeong}평
-                            </span>
-                            {feat && (
-                              <span className="bg-white/90 backdrop-blur-sm text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
-                                {feat.badge}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    {/* 카드 본문 */}
-                    <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
-                      <div className="space-y-2">
-                        {/* 시세 정보 (지도 마커 · 상세페이지와 100% 동일한 단일 대표 실거래가) */}
-                        <div className="flex items-baseline justify-between border-b border-slate-100 pb-2.5">
-                          <span className="text-xs font-semibold text-slate-500">실거래 매매가</span>
-                          <span className="text-base font-black text-indigo-600">
-                            {(() => {
-                              const rep = calculateRepresentativePrice(apt, []);
-                              return rep.priceNum > 0 ? rep.markerStr : rep.markerStr === "임대전용" ? "임대전용" : "실거래가 없음";
-                            })()}
-                          </span>
-                        </div>
-
-                        {/* 전월세 시세 */}
-                        <div className="flex items-center justify-between text-xs text-slate-500">
-                          <span>전월세 추정</span>
-                          <span className="font-semibold text-slate-700">
-                            {formatRentMonthly(apt)}
-                          </span>
-                        </div>
-
-                        {/* 단지 주요 정보 스펙 (세대수, 연식, 도보시간) */}
-                        <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-                          <div className="bg-slate-50 rounded-xl p-2">
-                            <div className="text-[10px] text-slate-400 font-medium">세대수</div>
-                            <div className="text-xs font-bold text-slate-800 mt-0.5">
-                              {apt.household_count.toLocaleString()}세대
-                            </div>
-                          </div>
-                          <div className="bg-slate-50 rounded-xl p-2">
-                            <div className="text-[10px] text-slate-400 font-medium">준공연도</div>
-                            <div className="text-xs font-bold text-slate-800 mt-0.5">
-                              {apt.built_year}년
-                            </div>
-                          </div>
-                          <div className="bg-slate-50 rounded-xl p-2">
-                            <div className="text-[10px] text-slate-400 font-medium">역세권</div>
-                            <div className="text-xs font-bold text-indigo-600 mt-0.5">
-                              {apt.walk_minutes ? `도보 ${apt.walk_minutes}분` : "인근"}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* 관심 등록 및 공유 버튼 */}
-                      <div className="pt-2 border-t border-slate-100">
-                        <AptCardActionButtons apt={apt} />
-                      </div>
-                    </div>
-                  </Link>
+                    apt={apt}
+                    price={cardPrices[apt.id]}
+                    loadingPrices={cardPricesLoading}
+                    priceError={cardPricesError}
+                  />
                 ))}
               </div>
 

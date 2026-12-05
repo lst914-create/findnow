@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCachedTransactionsFromStore } from "@/lib/transactionStore";
+import { getApartmentTransactionsFromDatabase } from "@/lib/transactionDatabase";
 import masterApartments from "@/lib/apartments-master.json";
+import apartmentOverrides from "@/lib/apartment-overrides.json";
 
 export const dynamic = "force-dynamic";
 
 /**
  * GET /api/transactions?aptId=kapt-xxx
  *
- * [단일 원칙] 상세페이지는 오직 Supabase에 쌓여있는 실거래 데이터만 즉시 조회하여 반환합니다.
- * 국토부 실시간 API 직접 호출은 전면 차단되며, 오직 밤 12시 정기 배치에서만 API가 동기화됩니다.
+ * R2 압축 거래 아카이브만 조회합니다.
+ * R2 적재본만 반환하며, 누락분은 가격없음으로 표시합니다.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -17,30 +18,34 @@ export async function GET(request: NextRequest) {
   const district = searchParams.get("district") || "";
 
   let targetId = aptId;
+  const apartments = [...(masterApartments as any[]), ...(apartmentOverrides as any[])];
+  let targetApartment = apartments.find((a) => a.id === targetId);
   if (!targetId && aptName) {
-    const found = (masterApartments as any[]).find(
+    const found = apartments.find(
       (a) => a.name === aptName && (!district || a.district === district)
     );
-    if (found) targetId = found.id;
+    if (found) {
+      targetId = found.id;
+      targetApartment = found;
+    }
   }
 
   if (!targetId) {
     return NextResponse.json({ trades: [], rents: [] });
   }
 
-  // Supabase Storage에 축적된 데이터 즉시 조회
-  const cached = await getCachedTransactionsFromStore(targetId);
-  if (cached && (cached.payload.trades?.length > 0 || cached.payload.rents?.length > 0)) {
-    return NextResponse.json(
-      { trades: cached.payload.trades, rents: cached.payload.rents },
-      {
-        headers: {
-          "Cache-Control": "public, max-age=300, stale-while-revalidate=600",
-        },
-      }
-    );
+  const fromDatabase = await getApartmentTransactionsFromDatabase(targetId, 60, targetApartment);
+  if (fromDatabase.ok && fromDatabase.coverageAvailable) {
+    return NextResponse.json({
+      trades: fromDatabase.trades,
+      rents: fromDatabase.rents,
+      coverageAvailable: fromDatabase.coverageAvailable,
+      coverageComplete: fromDatabase.coverageComplete,
+    }, {
+      headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" },
+    });
   }
 
-  // Supabase에 데이터가 아직 없는 단지: 실시간 API를 무리하게 호출하지 않고 빈 배열 반환
-  return NextResponse.json({ trades: [], rents: [] });
+  // R2 조회가 불가능하거나 아직 적재되지 않은 단지는 가격을 비워 둡니다.
+  return NextResponse.json({ trades: [], rents: [], coverageAvailable: false, coverageComplete: false });
 }

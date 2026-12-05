@@ -3,13 +3,13 @@
 import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { APARTMENTS_DATA, Apartment, getApartmentHighlightFeature } from "@/lib/apartments";
-import { calculateRepresentativePrice, formatPriceToUk } from "@/lib/representativePrice";
+import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
 import { executeUnifiedSearch, UnifiedSearchOutput } from "@/lib/unifiedSearch";
 import UnifiedSearchResultsView from "@/components/UnifiedSearchResultsView";
 import UnifiedAuthModal from "@/components/UnifiedAuthModal";
 import MyProfileModal from "@/components/MyProfileModal";
-import AptCardActionButtons from "@/components/AptCardActionButtons";
+import ApartmentListingCard from "@/components/ApartmentListingCard";
+import { useR2MarkerPrices } from "@/hooks/useR2MarkerPrices";
 import { getStoredUser, saveStoredUser } from "@/lib/authStore";
 import { UserProfile, UserRole } from "@/types/auth";
 
@@ -49,7 +49,7 @@ const NAV_ITEMS = [
   { label: "분양·청약", href: "/subscriptions", icon: "📅" },
   { label: "지역정보", href: "/regional", icon: "📍" },
   { label: "커뮤니티", href: "/community", icon: "💬" },
-  { label: "뉴스&정보", href: "#", icon: "📰" },
+  { label: "데이터 안내", href: "/data", icon: "📰" },
 ];
 
 import { resolveStationOrPlace, getDistanceMeters, GeoLocation, KNOWN_STATIONS } from "@/lib/searchGeoHelper";
@@ -344,6 +344,8 @@ export default function Home() {
   const [selectedTag, setSelectedTag] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const [visibleCount, setVisibleCount] = useState(24);
+  const visibleApartments = apartments.slice(0, visibleCount);
+  const { prices: cardPrices, loading: cardPricesLoading, error: cardPricesError } = useR2MarkerPrices(visibleApartments);
   const [mapRegionSummary, setMapRegionSummary] = useState<string>("수도권 주요 지역");
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | undefined>(undefined);
   const [isMapDriven, setIsMapDriven] = useState<boolean>(true);
@@ -665,36 +667,6 @@ export default function Home() {
     return `${Math.round(minVal).toLocaleString()}만 ~ ${Math.round(maxVal).toLocaleString()}만`;
   };
 
-  const formatRentMonthly = (apt: Apartment) => {
-    const deposit = 5000;
-    const rentBaseMin = apt.rent_min || Math.round(apt.price_min * 0.55);
-    const rentBaseMax = apt.rent_max || Math.round(apt.price_max * 0.58);
-    const monthlyMin = Math.max(40, Math.round(((Math.max(deposit, rentBaseMin) - deposit) * 0.048) / 12));
-    const monthlyMax = Math.max(monthlyMin + 15, Math.round(((Math.max(deposit, rentBaseMax) - deposit) * 0.048) / 12));
-    return `보증금 5천 / 월 ${monthlyMin}~${monthlyMax}만`;
-  };
-
-  const formatExclusiveAreaDisplay = (sqm?: number, pyeong?: number) => {
-    if (!sqm || sqm <= 0) {
-      const p = pyeong || 34;
-      if (p <= 26) return "59㎡";
-      if (p <= 31) return "74㎡";
-      if (p <= 35) return "84.8㎡";
-      return `${Math.round(p * 2.5 * 10) / 10}㎡`;
-    }
-
-    // 만약 공급면적(pyeong * 3.3)으로 잘못 들어와서 33~35평인데 100㎡ 이상인 경우 국민전용으로 보정
-    if (pyeong && pyeong <= 35 && sqm >= 100) {
-      if (pyeong <= 26) return "59㎡";
-      if (pyeong <= 31) return "74㎡";
-      return "84.8㎡";
-    }
-
-    // 부동소수점 오차 정돈 (소수점 1자리, .0이면 정수로 깔끔하게 표현)
-    const rounded = Math.round(sqm * 10) / 10;
-    return `${Number(rounded.toFixed(1))}㎡`;
-  };
-
   return (
     <div className="min-h-screen bg-surface-50 text-surface-900 font-sans pb-mobile-nav sm:pb-0">
       {/* Header */}
@@ -866,12 +838,12 @@ export default function Home() {
         <div className="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center py-3 sm:py-8">
           <h1 className="text-[17px] min-[360px]:text-[19px] min-[400px]:text-[22px] sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mb-3 sm:mb-6 leading-snug sm:leading-[1.3]">
             <span className="text-surface-900 block whitespace-nowrap">내가 찾는 부동산 정보,</span>
-            <span className="gradient-text block mt-1 sm:mt-2.5 whitespace-nowrap">한 눈에 직관적으로 비교해줘</span>
+            <span className="gradient-text block mt-1 sm:mt-2.5 whitespace-nowrap">실거래·재개발·청약을 한눈에</span>
           </h1>
 
           <p className="text-xs sm:text-base text-gray-500 max-w-2xl mx-auto mb-4 sm:mb-8 leading-relaxed font-medium break-keep">
-            원하는 지역이나 단지명을 검색하세요.<br />
-            시세, 세대수, 준공년도, 학군 및 역세권 점수까지 확인하세요.
+            아파트 실거래 이력부터 재개발 구역과 청약 일정까지 한곳에서 비교하세요.<br />
+            가격 요약과 추정 정보를 구분하고, 확인 가능한 출처·기준일을 함께 제공합니다.
           </p>
 
           {/* Search Input Form */}
@@ -1140,182 +1112,14 @@ export default function Home() {
         ) : (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-              {apartments.slice(0, visibleCount).map((apt) => (
-                <Link
-                  href={`/apt/${apt.id}`}
+              {visibleApartments.map((apt) => (
+                <ApartmentListingCard
                   key={apt.id}
-                  className="group relative bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-brand-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col"
-                >
-                  {/* 가격대별 이미지 헤더 */}
-                  {(() => {
-                    const feat = getApartmentHighlightFeature(apt);
-                    const avgPrice = (apt.price_min + apt.price_max) / 2;
-                    // 가격대별 이미지 + 오버레이 색상
-                    const tierImg =
-                      avgPrice >= 300000 ? "/apt-tier-ultra.jpg"     // 30억 이상
-                      : avgPrice >= 200000 ? "/apt-tier-premium.jpg" // 20억~30억
-                      : avgPrice >= 100000 ? "/apt-tier-mid.jpg"     // 10억~20억
-                      : "/apt-tier-standard.jpg";                    // 10억 미만
-                    const tierOverlay =
-                      avgPrice >= 300000 ? "from-black/70 via-black/40 to-transparent"
-                      : avgPrice >= 200000 ? "from-slate-900/65 via-slate-800/35 to-transparent"
-                      : avgPrice >= 100000 ? "from-slate-800/60 via-slate-700/30 to-transparent"
-                      : "from-slate-700/55 via-slate-600/25 to-transparent";
-                    return (
-                      <div className="relative h-[140px] overflow-hidden">
-                        {/* 배경 이미지 */}
-                        <img
-                          src={tierImg}
-                          alt={apt.name}
-                          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-                        {/* 그라디언트 오버레이 */}
-                        <div className={`absolute inset-0 bg-gradient-to-t ${tierOverlay}`} />
-                        {/* 좌상단 빠른 액션 (관심단지 / 비교함) */}
-                        <AptCardActionButtons apt={apt} className="absolute top-3 left-3" />
-                        {/* 콘텐츠 */}
-                        <div className="absolute inset-0 flex flex-col justify-end px-4 pb-3 text-white">
-                          {/* 태그 */}
-                          <div className="flex flex-wrap gap-1.5 mb-1.5">
-                            {apt.tags
-                              ?.filter((tag) => tag !== "실거래가연동" && tag !== "실거래연동" && tag !== "실거래인증")
-                              .slice(0, 3)
-                              .map((tag) => (
-                                <span key={tag} className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/25 border border-white/40 backdrop-blur-sm">
-                                  #{tag}
-                                </span>
-                              ))}
-                          </div>
-                          {/* 지역 + 단지명 */}
-                          <div className="text-[11px] font-semibold text-white/75 mb-0.5 drop-shadow">{apt.region} {apt.district}</div>
-                          <h3 className="text-lg font-extrabold text-white leading-tight group-hover:text-white/90 transition-colors drop-shadow-md">
-                            {apt.name}
-                          </h3>
-                          {/* 세대수 / 연식 / 평형 */}
-                          <div className="flex items-center gap-3 mt-1.5 text-[11px] text-white/70 font-semibold">
-                            <span>🏢 {apt.household_count.toLocaleString()}세대</span>
-                            {apt.built_year ? <span>📅 {apt.built_year}년 ({2026 - apt.built_year}년차)</span> : null}
-                            <span>📐 {apt.area_pyeong}평</span>
-                          </div>
-                        </div>
-                        {/* 핵심 특징 배지 (우상단) - 진짜 특징이 있는 단지만 엄선 표출 */}
-                        {feat && (
-                          <div className="absolute top-3 right-3 inline-flex items-center gap-1 text-[10px] font-bold bg-black/40 backdrop-blur-sm border border-white/20 text-white rounded-full px-2.5 py-0.5">
-                            <span>{feat.icon}</span>
-                            <span>{feat.badge || feat.label}</span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  {/* Card Content - Full Detailed Info View */}
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-
-                    {/* Price & Primary Specs (매매 + 전월세) */}
-                    <div className="bg-surface-50 p-3.5 rounded-xl border border-gray-100 space-y-2">
-                      {/* 매매 시세 (지도 마커 · 상세페이지와 100% 동일한 단일 대표 실거래가) */}
-                      <div className="flex justify-between items-center gap-2">
-                        <span className="text-xs font-bold text-rose-600 flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
-                          <span>매매</span>
-                        </span>
-                        <span className="text-sm sm:text-base font-extrabold text-rose-600 text-right ml-auto whitespace-nowrap tracking-tight">
-                          {(() => {
-                            const rep = calculateRepresentativePrice(apt, []);
-                            return rep.priceNum > 0 ? rep.markerStr : rep.markerStr === "임대전용" ? "임대전용" : "실거래가 없음";
-                          })()}
-                        </span>
-                      </div>
-
-                      {/* 전세 시세 */}
-                      <div className="flex justify-between items-center gap-2 pt-1.5 border-t border-gray-200/50">
-                        <span className="text-xs font-bold text-blue-600 flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                          <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
-                          <span>전세</span>
-                        </span>
-                        <div className="flex items-center gap-1.5 ml-auto text-right whitespace-nowrap">
-                          <span className="text-xs sm:text-sm font-bold text-blue-700 tracking-tight">
-                            {(apt.rent_max || apt.rent_min) ? formatPriceToUk(apt.rent_max || apt.rent_min || 0) : "-"}
-                          </span>
-                          {apt.price_min > 0 && (apt.rent_max || apt.rent_min) ? (
-                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 shrink-0">
-                              {apt.jeonseRatio || Math.round(((apt.rent_max || apt.rent_min || 0) / apt.price_min) * 100)}%
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      {/* 월세 시세 */}
-                      <div className="flex justify-between items-center gap-2 pt-1.5 border-t border-gray-200/50">
-                        <span className="text-xs font-bold text-emerald-600 flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-                          <span>월세</span>
-                        </span>
-                        <span className="text-xs font-semibold text-emerald-800 text-right ml-auto whitespace-nowrap tracking-tight">
-                          {formatRentMonthly(apt)}
-                        </span>
-                      </div>
-
-                      {/* 단지 정보: 면적 / 주차 / 규모 */}
-                      <div className="pt-2 border-t border-gray-200/60 space-y-1">
-                        <div className="flex justify-between items-center text-xs text-gray-600">
-                          <span className="text-gray-400">전용면적</span>
-                          <span className="font-semibold text-gray-800">
-                            {formatExclusiveAreaDisplay(apt.area_sqm, apt.area_pyeong)} ({apt.area_pyeong}평형)
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center text-xs text-gray-600">
-                          <span className="text-gray-400">주차 / 규모</span>
-                          <span className="font-semibold text-slate-800">
-                            {(() => {
-                              const ratio = apt.parkingRatio || (apt as any).parking_ratio || (apt.parking_total && apt.household_count ? Number((apt.parking_total / apt.household_count).toFixed(2)) : null);
-                              if (ratio) {
-                                return `세대당 ${ratio}대${apt.parking_total ? ` (총 ${apt.parking_total.toLocaleString()}대)` : ""}`;
-                              }
-                              return apt.parking_total ? `총 ${apt.parking_total.toLocaleString()}대` : "주차정보 없음";
-                            })()}
-                            {apt.dong_count ? ` · ${apt.dong_count}개동` : ""}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 학군 · 역세권 검증 가능한 실제 거리 수치 */}
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="bg-blue-50/70 p-2.5 rounded-xl border border-blue-100/70 flex flex-col justify-between">
-                        <div className="text-slate-400 text-[10px] flex items-center justify-between">
-                          <span>🎓 안심 통학</span>
-                          {apt.tags?.includes("초품아") && (
-                            <span className="text-[9px] font-extrabold bg-blue-600 text-white px-1.5 py-0.2 rounded">초품아</span>
-                          )}
-                        </div>
-                        <div className="font-bold text-blue-900 text-xs mt-1 truncate">
-                          {(!apt.region?.includes("서울") && apt.school_name?.startsWith("서울")
-                            ? apt.school_name.replace(/^서울/, "")
-                            : apt.school_name) || `${apt.district} 인근 초교`}
-                        </div>
-                        <div className="text-[11px] text-blue-700 font-medium mt-0.5">
-                          {apt.school_dist || (apt.tags?.includes("초품아") ? "도보 3분 이내" : "도보 5~8분권")}
-                        </div>
-                      </div>
-                      <div className="bg-indigo-50/70 p-2.5 rounded-xl border border-indigo-100/70 flex flex-col justify-between">
-                        <div className="text-slate-400 text-[10px] flex items-center justify-between">
-                          <span>🚇 역세권 접근성</span>
-                          {apt.walk_minutes && apt.walk_minutes <= 5 && (
-                            <span className="text-[9px] font-extrabold bg-indigo-600 text-white px-1.5 py-0.2 rounded">초역세권</span>
-                          )}
-                        </div>
-                        <div className="font-bold text-indigo-900 text-xs mt-1 truncate">
-                          {apt.station ? apt.station.split(" ")[0] : (apt.tags?.includes("역세권") ? "인근 전철역" : "역세권 대중교통")}
-                        </div>
-                        <div className="text-[11px] text-indigo-700 font-medium mt-0.5">
-                          {apt.walk_minutes ? `도보 약 ${apt.walk_minutes}분` : (apt.station_dist || "도보 5~10분권")}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
+                  apt={apt}
+                  price={cardPrices[apt.id]}
+                  loadingPrices={cardPricesLoading}
+                  priceError={cardPricesError}
+                />
               ))}
             </div>
 
@@ -1336,20 +1140,20 @@ export default function Home() {
         )}
       </section>
 
-      {/* 실시간 부동산 커뮤니티 라운지 섹션 */}
+      {/* 베타 커뮤니티 예시 섹션 */}
       <section className="py-12 bg-linear-to-b from-slate-50 to-indigo-50/40 border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold mb-2">
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                <span>실시간 소통 라운지</span>
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
+                <span>커뮤니티 화면 예시</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                지금 가장 뜨거운 부동산 이야기 💬
+                커뮤니티 미리보기 💬
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                아파트 실거주기부터 재개발 구역 소식, 청약 가점, 동네 이야기까지 이웃들과 함께 나눠보세요.
+                아래 글과 회원 이름은 실제 게시물이 아닌 화면 예시입니다.
               </p>
             </div>
             <Link

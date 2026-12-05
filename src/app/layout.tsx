@@ -61,6 +61,7 @@ export const metadata: Metadata = {
 
 import MobileBottomNav from "@/components/MobileBottomNav";
 import WatchlistComparePanelWrapper from "@/components/WatchlistComparePanelWrapper";
+import SiteFooter from "@/components/SiteFooter";
 import Script from "next/script";
 
 export default function RootLayout({
@@ -79,6 +80,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col font-sans pb-16 md:pb-0">
         <main className="flex-1 flex flex-col">{children}</main>
+        <SiteFooter />
         <MobileBottomNav />
         {/* P2: 관심단지·비교 플로팅 패널 (전 페이지 공통) */}
         <WatchlistComparePanelWrapper />

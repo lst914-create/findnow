@@ -31,7 +31,7 @@ export default function CommunityPage() {
   const [newTitle, setNewTitle] = useState("");
   const [newContent, setNewContent] = useState("");
   const [newAuthor, setNewAuthor] = useState("");
-  const [newAuthorBadge, setNewAuthorBadge] = useState("실거주인증");
+  const [newAuthorBadge] = useState("미인증 사용자");
   const [newLinkedName, setNewLinkedName] = useState("");
   const [newLinkedLocation, setNewLinkedLocation] = useState("");
   const [newLinkedInfo, setNewLinkedInfo] = useState("");
@@ -369,14 +369,14 @@ export default function CommunityPage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 text-xs font-bold mb-3">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>데이터 기반 실시간 부동산 오픈 라운지</span>
+                <span className="w-2 h-2 rounded-full bg-amber-400" />
+                <span>커뮤니티 베타 · 브라우저 데모</span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
                 아파트·재개발·분양·지역 커뮤니티
               </h1>
               <p className="text-sm sm:text-base text-slate-300 mt-2 max-w-2xl leading-relaxed">
-                실거주민의 솔직한 임장기부터 재개발 조합원 소식, 청약 가점 토론, 동네 학군/상권 정보까지 생생한 부동산 지식을 자유롭게 나눠보세요.
+                글·댓글은 현재 이 브라우저에만 저장되며 다른 이용자와 공유되지 않습니다. 게시자 인증도 아직 제공하지 않습니다.
               </p>
             </div>
 
@@ -741,7 +741,7 @@ export default function CommunityPage() {
                 궁금한 아파트나 재개발 구역이 있나요?
               </h3>
               <p className="text-xs text-indigo-100 mt-2 leading-relaxed">
-                실거주자, 조합원, 청약 대기자들이 실시간으로 답변해 드립니다.
+                현재 글쓰기와 댓글은 브라우저 데모로만 동작합니다.
               </p>
               <button
                 onClick={() => setIsWriteModalOpen(true)}
@@ -751,14 +751,14 @@ export default function CommunityPage() {
               </button>
             </div>
 
-            {/* 오늘의 실시간 HOT 토론 TOP 3 */}
+            {/* 현재 브라우저 게시물 인기 순위 */}
             <div className="p-4 rounded-2xl bg-white border border-slate-200">
               <div className="flex items-center justify-between mb-3">
                 <h4 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
                   <span className="text-rose-500">🔥</span>
-                  <span>실시간 HOT 토론</span>
+                  <span>인기 글 미리보기</span>
                 </h4>
-                <span className="text-[10px] text-slate-400">실시간 집계</span>
+                <span className="text-[10px] text-slate-400">현재 브라우저 게시물</span>
               </div>
               <div className="space-y-3">
                 {posts
@@ -827,7 +827,7 @@ export default function CommunityPage() {
                 >
                   <span className="text-base">🏗️</span>
                   <span className="font-bold">청약홈 분양</span>
-                  <span className="text-[10px] text-slate-400">실시간 공고</span>
+                  <span className="text-[10px] text-slate-400">청약 일정 확인</span>
                 </Link>
                 <Link
                   href="/regional"

@@ -32,9 +32,9 @@ export interface DataSourceMeta {
   /** 사람이 읽을 수 있는 출처 설명 (예: "국토교통부 실거래가 API") */
   providerLabel: string;
   /** 데이터 기준일 (ISO 8601, 예: "2024-09-30") */
-  referenceDate: string;
+  referenceDate?: string;
   /** 마지막 갱신일시 (ISO 8601) */
-  updatedAt: string;
+  updatedAt?: string;
   /** 갱신 주기 설명 (예: "월 1회", "연 1회", "실시간") */
   updateCycle: string;
   /** 신뢰 등급 */
@@ -140,13 +140,12 @@ export const DATA_SOURCE_PRESETS: Record<DataProvider, Omit<DataSourceMeta, "ref
 /** 지금 시각 기준 DataSourceMeta 를 빠르게 만드는 헬퍼 */
 export function makeDataSourceMeta(
   provider: DataProvider,
-  referenceDate: string = new Date().toISOString().slice(0, 10),
+  referenceDate?: string,
   extra?: Partial<DataSourceMeta>
 ): DataSourceMeta {
   return {
     ...DATA_SOURCE_PRESETS[provider],
-    referenceDate,
-    updatedAt: new Date().toISOString(),
+    ...(referenceDate ? { referenceDate } : {}),
     ...extra,
   };
 }

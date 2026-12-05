@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import { normalizeAptName } from "@/lib/normalizeAptName";
-import { calculateRepresentativePrice, isRentalOnlyApt } from "@/lib/representativePrice";
+import { isRentalOnlyApt } from "@/lib/representativePrice";
 
 function formatPrice(manwon: number): string {
   if (manwon >= 10000) {
@@ -54,6 +54,32 @@ export interface AptMarker {
   heatingType?: string;  // 난방방식
 }
 
+interface ArchivedMarkerTrade {
+  amount: number;
+  monthlyRent: number;
+  areaSqm: number;
+  pyeong: number;
+  dealDate: string;
+  floor: number | null;
+}
+
+interface ArchivedMarkerPrice {
+  sale: ArchivedMarkerTrade | null;
+  jeonse: ArchivedMarkerTrade | null;
+  wolse: ArchivedMarkerTrade | null;
+}
+
+const MARKER_PRICE_CACHE_KEY = "findnow:r2-marker-prices:v1";
+const MARKER_PRICE_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const MARKER_PRICE_CACHE_FRESH_MS = 60 * 60 * 1000;
+const MARKER_PRICE_CACHE_MAX_ENTRIES = 1500;
+
+type StoredMarkerPrice = {
+  price: ArchivedMarkerPrice | null;
+  savedAt: number;
+  complete: boolean;
+};
+
 /**
  * 한국 아파트 평형(공급) -> 국토부 표준 전용면적(㎡) 정밀 환산
  * 24~25평형 -> 59㎡, 30평형 -> 74㎡, 33~34평형 -> 84.8~84.9㎡
@@ -80,18 +106,11 @@ export function getStandardExclusiveAreaSqm(pyeong: number, existingSqm?: number
 
 export const APT_MARKERS: AptMarker[] = APARTMENTS_DATA.map((apt, idx) => {
   const isRentalOnly = isRentalOnlyApt(apt);
-
-  // [단일 출처 원칙 100% 동기화] 마커, 팝업카드, 상세페이지가 완전 동일한 대표 가격 산출 함수 사용
-  const rep = calculateRepresentativePrice(apt, []);
-
-  let resolvedRent = apt.rent_max || apt.rent_min || 0;
-
-  const priceNum = rep.priceNum;
-  const avgPriceStr = rep.markerStr;
-  const isReal = rep.isReal;
-
-  const jeonseRatio = apt.jeonseRatio ?? 56;
-  const rentNum = resolvedRent > 0 ? resolvedRent : Math.round(priceNum * (jeonseRatio / 100));
+  // 지도 가격은 아래에서 R2의 단지 ID별 검증 거래를 받아야만 채웁니다.
+  const priceNum = 0;
+  const avgPriceStr = isRentalOnly ? "임대전용" : "가격없음";
+  const isReal = false;
+  const rentNum = 0;
   const gapPrice = isRentalOnly ? 0 : Math.max(0, priceNum - rentNum);
 
   return {
@@ -189,24 +208,39 @@ export default function AptMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const overlaysRef = useRef<any[]>([]);
   const userOverlayRef = useRef<any>(null);
-  const lastViewportKeyRef = useRef<string>(""); // 노모지 API 콜 중복 방지
   const geoResolvedRef = useRef<{ lat: number; lng: number } | null>(null); // geolocation 결과 캐시
   const [isGeoLoading, setIsGeoLoading] = useState(false); // geolocation 로딩 상태
-  const realtimePriceCacheRef = useRef<Map<string, number>>(new Map());
-  // 실거래가 상세 캐시: normName → { formatted, dealDate, floor, pyeong, tradeCount }
-  const livePriceDetailCacheRef = useRef<Map<string, {
-    avgPrice?: number;
-    latestPrice: number;
-    formatted: string;
-    dealDate: string;
-    floor: number;
-    areaSqm?: number;
-    pyeong: number;
-    tradeCount: number;
-  }>>(new Map());
+  const markerPriceCacheRef = useRef<Map<string, ArchivedMarkerPrice | null>>(new Map());
+  const markerPriceCacheUpdatedAtRef = useRef<Map<string, number>>(new Map());
+  const markerPriceCompleteRef = useRef<Set<string>>(new Set());
+  const markerPriceRequestsRef = useRef<Set<string>>(new Set());
   const viewportPriceFetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastPriceFetchKeyRef = useRef<string>(""); // 중복 fetch 방지
   const [livePriceLoaded, setLivePriceLoaded] = useState(false); // 실거래가 로드 완료 트리거
+  const [markerCacheReady, setMarkerCacheReady] = useState(false);
+
+  // Previously verified R2 results paint immediately on repeat visits. Expired
+  // values remain visible while the fresh R2 response is fetched in the background.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(MARKER_PRICE_CACHE_KEY);
+      if (raw) {
+        const entries = JSON.parse(raw) as Record<string, StoredMarkerPrice>;
+        const now = Date.now();
+        for (const [id, entry] of Object.entries(entries)) {
+          if (!entry || !Number.isFinite(entry.savedAt) || now - entry.savedAt > MARKER_PRICE_CACHE_MAX_AGE_MS) continue;
+          markerPriceCacheRef.current.set(id, entry.price || null);
+          markerPriceCacheUpdatedAtRef.current.set(id, entry.savedAt);
+          if (entry.complete && now - entry.savedAt < MARKER_PRICE_CACHE_FRESH_MS) {
+            markerPriceCompleteRef.current.add(id);
+          }
+        }
+      }
+    } catch (error) {
+      console.warn("[AptMap] Local R2 marker cache could not be loaded:", error);
+    }
+    setMarkerCacheReady(true);
+    setLivePriceLoaded((value) => !value);
+  }, []);
 
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedApt, setSelectedApt] = useState<AptMarker | null>(null);
@@ -232,7 +266,7 @@ export default function AptMap({
   const [currentRegion, setCurrentRegion] = useState<string>("수도권 주요 단지");
   const [visibleCount, setVisibleCount] = useState<number>(0);
 
-  // 선택 단지 바텀시트 정보: 마커 HTML과 동일한 소스(livePriceDetailCacheRef)를 우선 조회하여 100% 일치 보장
+  // 선택 단지 정보는 마커 가격 캐시(R2 결과)와 동일한 값을 사용합니다.
   useEffect(() => {
     if (!selectedApt) {
       setRealtimeTx(null);
@@ -245,35 +279,7 @@ export default function AptMap({
       builtYear: selectedApt.builtYear,
     });
 
-    // ★ 핵심 수정: markerHtml()과 동일한 로직으로 livePriceDetailCacheRef를 1순위로 조회
-    // 동적 발견 단지(카카오 Places)는 마커 생성 시 priceNum=0으로 고정되지만,
-    // 이후 viewport API 응답으로 캐시에 실거래가가 채워진 상태일 수 있으므로 캐시를 반드시 재확인
-    const normName = normalizeAptName(selectedApt.name);
-
-    // 호갱노노 스타일 1순위: 지번 주소 매칭, 2순위: 단지명 정규화 매칭
-    let liveDetail = undefined;
-    if (selectedApt.addressName) {
-      const parts = selectedApt.addressName.split(" ");
-      if (parts.length >= 3) {
-        const umdJibun = `${parts[2]} ${parts[3] || ""}`.trim();
-        liveDetail =
-          livePriceDetailCacheRef.current.get(`${umdJibun}__${selectedApt.pyeong}`) ||
-          livePriceDetailCacheRef.current.get(umdJibun);
-      }
-    }
-    if (!liveDetail && selectedApt.district && selectedApt.jibun) {
-      const umdJibun = `${selectedApt.district} ${selectedApt.jibun}`.trim();
-      liveDetail =
-        livePriceDetailCacheRef.current.get(`${umdJibun}__${selectedApt.pyeong}`) ||
-        livePriceDetailCacheRef.current.get(umdJibun);
-    }
-    if (!liveDetail) {
-      liveDetail =
-        livePriceDetailCacheRef.current.get(`${normName}__${selectedApt.pyeong}`) ||
-        livePriceDetailCacheRef.current.get(normName);
-    }
-
-    // [단일 출처 원칙] 카드 가격은 마스터 DB avgPrice 사용. liveDetail 덮어쓰기 금지.
+    // [단일 출처 원칙] 카드 가격은 R2 거래 응답에서만 사용합니다.
     const resolvedPriceNum = selectedApt.priceNum || 0;
     const resolvedPriceStr = selectedApt.avgPrice;
     const resolvedPyeong = selectedApt.pyeong;
@@ -293,68 +299,6 @@ export default function AptMap({
       isRealConnected: true,
     });
 
-    // selectedApt에 priceNum이 없는데 캐시도 아직 없는 경우(첫 클릭) → viewport API 재호출 없이 개별 단지 실거래가만 추가 조회
-    if (resolvedPriceNum === 0 && selectedApt.id.startsWith("kakao-")) {
-      const addrParts = selectedApt.region.split(" ");
-      const region = addrParts.slice(0, 2).join(" ");
-      const district = addrParts[2] || "";
-      fetch("/api/transactions/viewport", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          regions: [{ region, district }],
-          pyeong: selectedApt.pyeong,
-          months: 12,
-          singleApt: selectedApt.name, // 단일 단지 한정 조회 힌트
-        }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (!data) return;
-          if (data.detailsMap) {
-            Object.entries(data.detailsMap as Record<string, any>).forEach(([k, v]) => {
-              livePriceDetailCacheRef.current.set(k, v as any);
-            });
-          }
-          let freshDetail = undefined;
-          if (selectedApt.addressName) {
-            const parts = selectedApt.addressName.split(" ");
-            if (parts.length >= 3) {
-              const umdJibun = `${parts[2]} ${parts[3] || ""}`.trim();
-              freshDetail =
-                livePriceDetailCacheRef.current.get(`${umdJibun}__${selectedApt.pyeong}`) ||
-                livePriceDetailCacheRef.current.get(umdJibun);
-            }
-          }
-          if (!freshDetail && selectedApt.district && selectedApt.jibun) {
-            const umdJibun = `${selectedApt.district} ${selectedApt.jibun}`.trim();
-            freshDetail =
-              livePriceDetailCacheRef.current.get(`${umdJibun}__${selectedApt.pyeong}`) ||
-              livePriceDetailCacheRef.current.get(umdJibun);
-          }
-          if (!freshDetail) {
-            freshDetail =
-              livePriceDetailCacheRef.current.get(`${normName}__${selectedApt.pyeong}`) ||
-              livePriceDetailCacheRef.current.get(normName);
-          }
-          if (freshDetail && freshDetail.latestPrice > 0) {
-            const freshPriceNum = freshDetail.latestPrice;
-            const freshJeonse = Math.round(freshPriceNum * (ratio / 100));
-            const freshGap = Math.max(0, freshPriceNum - freshJeonse);
-            setRealtimeTx({
-              avgPriceStr: freshDetail.formatted,
-              latestPriceStr: freshDetail.formatted,
-              latestDateStr: "",
-              dealCount: 1,
-              jeonsePriceStr: formatPrice(freshJeonse),
-              gapPriceStr: formatPrice(freshGap),
-              isLoading: false,
-              isRealConnected: true,
-            });
-          }
-        })
-        .catch(() => {});
-    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedApt]);
 
@@ -393,9 +337,30 @@ export default function AptMap({
     setActiveFilterKey(null);
   };
 
+  const withArchivedMarkerPrice = (apt: AptMarker): AptMarker => {
+    const archived = markerPriceCacheRef.current.get(apt.id);
+    const activeTrade = filters.tradeType === "매매"
+      ? archived?.sale
+      : filters.tradeType === "전세"
+        ? archived?.jeonse
+        : archived?.wolse;
+    const amount = apt.isRentalOnly && filters.tradeType === "매매" ? 0 : activeTrade?.amount || 0;
+    return {
+      ...apt,
+      priceNum: amount,
+      rentNum: filters.tradeType === "매매"
+        ? (archived?.jeonse?.amount || archived?.wolse?.amount || 0)
+        : amount,
+      avgPrice: amount > 0 ? formatPrice(amount) : (apt.isRentalOnly ? "임대전용" : "가격없음"),
+      pyeong: activeTrade?.pyeong || apt.pyeong,
+      areaSqm: activeTrade?.areaSqm || apt.areaSqm,
+      isRealPrice: amount > 0,
+    };
+  };
+
   // 조건 필터링 함수
   const filterMarkers = (aptList: AptMarker[]) => {
-    return aptList.filter((apt) => {
+    return aptList.map(withArchivedMarkerPrice).filter((apt) => {
       // 0. 비아파트(오피스텔 단독/상가아파트) 및 테스트/더미 단지 원천 배제
       const aptName = apt.name || "";
       if (
@@ -468,9 +433,15 @@ export default function AptMap({
         if (apt.heatingType !== filters.heatingType) return false;
       }
 
-      // 14. 실거래가 없는 단지: 일반 줌(레벨 4 이상)에서는 마커 숨김 (호갱노노 표준: 실거래 있는 진짜 단지만 깔끔하게 표출)
+      // R2 확인이 끝난 뒤 거래가 없는 단지는 일반 줌에서 숨깁니다.
       const currentLevel = mapRef.current?.getLevel() ?? 4;
-      if (currentLevel >= 4 && apt.priceNum <= 0 && (!apt.rentNum || apt.rentNum <= 0)) {
+      const archivedPrice = markerPriceCacheRef.current.get(apt.id);
+      const activePrice = filters.tradeType === "매매"
+        ? archivedPrice?.sale?.amount || 0
+        : filters.tradeType === "전세"
+          ? archivedPrice?.jeonse?.amount || 0
+          : archivedPrice?.wolse?.amount || 0;
+      if (currentLevel >= 4 && markerPriceCompleteRef.current.has(apt.id) && !apt.isRentalOnly && activePrice <= 0) {
         return false;
       }
 
@@ -479,59 +450,93 @@ export default function AptMap({
   };
 
   /* ── 뷰포트 실거래가 fetch 함수 (법정동 코드 → RTMS API) ────────── */
-  const fetchViewportLivePrices = useRef<(apts: AptMarker[], pyeong: number) => void>(
+  const fetchViewportLivePrices = useRef<(apts: AptMarker[]) => void>(
     () => {}
   );
 
   useEffect(() => {
-    fetchViewportLivePrices.current = async (apts: AptMarker[], pyeong: number) => {
+    fetchViewportLivePrices.current = async (apts: AptMarker[]) => {
       if (!apts.length) return;
+      const unrequested = apts.filter((apt) =>
+        !markerPriceCompleteRef.current.has(apt.id) && !markerPriceRequestsRef.current.has(apt.id)
+      );
+      if (!unrequested.length) return;
 
-      // 유니크 region+district 조합 추출 (최대 8개 지역)
-      const regionSet = new Map<string, { region: string; district: string }>();
-      for (const apt of apts) {
-        const region = apt.rawRegion || apt.region.split(" ").slice(0, 2).join(" ");
-        const district = apt.district || apt.region.split(" ").slice(2).join(" ");
-        const key = `${region}|${district}`;
-        if (!regionSet.has(key)) {
-          regionSet.set(key, { region, district });
+      // 현재 화면 중심과 가까운 단지를 먼저 조회하고, 화면 전체를 한 번에 보냅니다.
+      const center = mapRef.current?.getCenter();
+      const prioritized = center
+        ? [...unrequested].sort((a, b) =>
+            Math.hypot(a.lat - center.getLat(), a.lng - center.getLng())
+            - Math.hypot(b.lat - center.getLat(), b.lng - center.getLng())
+          )
+        : unrequested;
+      const batch = prioritized.slice(0, 180);
+      batch.forEach((apt) => markerPriceRequestsRef.current.add(apt.id));
+      const applyPrices = (
+        data: { prices?: Record<string, ArchivedMarkerPrice | null>; resolvedIds?: string[] },
+        complete = false,
+      ) => {
+        const savedAt = Date.now();
+        for (const id of data.resolvedIds || []) {
+          markerPriceCacheRef.current.set(id, data.prices?.[id] || null);
+          markerPriceCacheUpdatedAtRef.current.set(id, savedAt);
+          if (complete) markerPriceCompleteRef.current.add(id);
         }
-        if (regionSet.size >= 8) break;
-      }
-
-      const priceFetchKey = `${[...regionSet.keys()].sort().join(",")}|${pyeong}`;
-      if (priceFetchKey === lastPriceFetchKeyRef.current) return;
-      lastPriceFetchKeyRef.current = priceFetchKey;
-
+        if ((data.resolvedIds || []).length) {
+          const cachedEntries = [...markerPriceCacheRef.current.entries()]
+            .map(([id, price]) => ({
+              id,
+              price,
+              savedAt: markerPriceCacheUpdatedAtRef.current.get(id) || savedAt,
+              complete: markerPriceCompleteRef.current.has(id),
+            }))
+            .filter((entry) => savedAt - entry.savedAt <= MARKER_PRICE_CACHE_MAX_AGE_MS)
+            .sort((left, right) => right.savedAt - left.savedAt)
+            .slice(0, MARKER_PRICE_CACHE_MAX_ENTRIES);
+          try {
+            window.localStorage.setItem(
+              MARKER_PRICE_CACHE_KEY,
+              JSON.stringify(Object.fromEntries(cachedEntries.map(({ id, ...entry }) => [id, entry]))),
+            );
+          } catch (error) {
+            console.warn("[AptMap] Local R2 marker cache could not be saved:", error);
+          }
+          setLivePriceLoaded((value) => !value);
+        }
+      };
       try {
-        const res = await fetch("/api/transactions/viewport", {
+        // Show current-year prices first; older history is filled in right after
+        // so complexes with no recent deals still get their 60-month marker.
+        const recentResponse = await fetch("/api/transactions/marker-prices", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            regions: [...regionSet.values()],
-            pyeong: pyeong,
-            months: 12, // 1년 전 마지막 거래까지 커버
-          }),
+          body: JSON.stringify({ months: 12, apartments: batch.map(({ id, areaSqm }) => ({ id, areaSqm })) }),
         });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.priceMap) {
-          Object.entries(data.priceMap as Record<string, number>).forEach(([normName, price]) => {
-            realtimePriceCacheRef.current.set(normName, price);
-          });
-        }
-        if (data.detailsMap) {
-          Object.entries(data.detailsMap as Record<string, any>).forEach(([normName, detail]) => {
-            livePriceDetailCacheRef.current.set(normName, detail as any);
-          });
-        }
-        // 실거래가 로드 완료 → 마커 재렌더링 트리거
-        if (data.totalMatchedApts > 0) {
-          setLivePriceLoaded((v) => !v);
-        }
-      } catch (e) {
-        // 실거래가 fetch 실패 시 마스터 데이터 유지
-        console.warn("[AptMap] Live price fetch failed:", e);
+        if (!recentResponse.ok) throw new Error(`HTTP ${recentResponse.status}`);
+        const recentData = await recentResponse.json() as {
+          prices?: Record<string, ArchivedMarkerPrice | null>;
+          resolvedIds?: string[];
+        };
+        applyPrices(recentData);
+      } catch (error) {
+        console.warn("[AptMap] Recent R2 marker lookup failed; trying full history:", error);
+      }
+      try {
+        const historyResponse = await fetch("/api/transactions/marker-prices", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ months: 60, apartments: batch.map(({ id, areaSqm }) => ({ id, areaSqm })) }),
+        });
+        if (!historyResponse.ok) throw new Error(`HTTP ${historyResponse.status}`);
+        const historyData = await historyResponse.json() as {
+          prices?: Record<string, ArchivedMarkerPrice | null>;
+          resolvedIds?: string[];
+        };
+        applyPrices(historyData, true);
+      } catch (error) {
+        console.warn("[AptMap] R2 60-month marker lookup failed:", error);
+      } finally {
+        batch.forEach((apt) => markerPriceRequestsRef.current.delete(apt.id));
       }
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -541,18 +546,23 @@ export default function AptMap({
   const markerHtml = (apt: AptMarker, isHighlight: boolean) => {
     const isMain = isHighlight;
 
-    // [단일 출처 원칙] 마커 가격은 100% 마스터 DB avgPrice 사용. viewport API 덮어쓰기 금지.
-    // 마스터 DB에 avgPrice가 있으면 무조건 그것을 쓴다. viewport liveDetail은 사용하지 않는다.
+    // 마스터의 정적 시세가 아니라 R2에서 검증된 단지 ID 거래만 표시합니다.
     let priceLabel: string;
     let pyeongLabel: string;
     const isRentalMarker = apt.isRentalOnly === true;
+    const archived = markerPriceCacheRef.current.get(apt.id);
+    const activeTrade = filters.tradeType === "매매"
+      ? archived?.sale
+      : filters.tradeType === "전세"
+        ? archived?.jeonse
+        : archived?.wolse;
+    const resolvedAmount = isRentalMarker && filters.tradeType === "매매" ? 0 : activeTrade?.amount || 0;
     if (filters.tradeType === "매매") {
-      priceLabel = apt.priceNum > 0 ? apt.avgPrice : "가격없음";
-      pyeongLabel = apt.pyeong > 0 ? `${apt.pyeong}평` : "";
+      priceLabel = resolvedAmount > 0 ? formatPrice(resolvedAmount) : "가격없음";
+      pyeongLabel = (activeTrade?.pyeong || apt.pyeong) > 0 ? `${activeTrade?.pyeong || apt.pyeong}평` : "";
     } else {
-      const rent = Math.round((apt.rentNum || 0) / 10000);
-      priceLabel = rent > 0 ? `${rent}억` : "가격없음";
-      pyeongLabel = apt.pyeong > 0 ? `${apt.pyeong}평` : "";
+      priceLabel = resolvedAmount > 0 ? formatPrice(resolvedAmount) : "가격없음";
+      pyeongLabel = (activeTrade?.pyeong || apt.pyeong) > 0 ? `${activeTrade?.pyeong || apt.pyeong}평` : "";
     }
     const viewers = apt.liveViewers || Math.floor(Math.random() * 80 + 20);
 
@@ -773,7 +783,7 @@ export default function AptMap({
 
   /* ── 화면 영역 이동/줌 시 마커 갱신 ──────────────────────── */
   useEffect(() => {
-    if (!isMapReady || !mapRef.current || !window.kakao?.maps) return;
+    if (!markerCacheReady || !isMapReady || !mapRef.current || !window.kakao?.maps) return;
 
     const kakaoMaps = window.kakao.maps;
     const map = mapRef.current;
@@ -806,6 +816,8 @@ export default function AptMap({
       const inBounds = allApts.filter(
         (apt) => apt.lat >= pMinLat && apt.lat <= pMaxLat && apt.lng >= pMinLng && apt.lng <= pMaxLng
       );
+      fetchViewportLivePrices.current(inBounds);
+      const pricedInBounds = inBounds.map(withArchivedMarkerPrice);
 
       // 지역 요약 (화면 중심에 가장 가까운 단지 기준 또는 중심 좌표 기반)
       let regName = "수도권 주요 단지";
@@ -831,16 +843,16 @@ export default function AptMap({
 
       // 상위 컴포넌트 목록 동기화
       if (onVisibleApartmentsChange) {
-        const matchedApts: Apartment[] = inBounds.map((a) => {
+        const matchedApts: Apartment[] = pricedInBounds.map((a) => {
           const origin = APT_BY_ID.get(a.id);
           if (origin) {
             return {
               ...origin,
-              price_min: a.priceNum || origin.price_min,
-              price_max: a.priceNum || origin.price_max,
-              rent_min: a.rentNum ?? origin.rent_min,
-              rent_max: a.rentNum ?? origin.rent_max,
-              avgPrice: a.priceNum || origin.avgPrice,
+              price_min: a.priceNum,
+              price_max: a.priceNum,
+              rent_min: a.rentNum ?? 0,
+              rent_max: a.rentNum ?? 0,
+              avgPrice: a.priceNum,
               isRealPrice: a.isRealPrice ?? origin.isRealPrice,
               is_real_price: a.isRealPrice ?? origin.is_real_price,
               parkingRatio: a.parkingRatio ?? origin.parkingRatio,
@@ -880,7 +892,7 @@ export default function AptMap({
       }
 
       // 2. 필터 적용
-      const filtered = filterMarkers(inBounds);
+      const filtered = filterMarkers(pricedInBounds);
 
       // 3. 줌 레벨에 따른 클러스터링
       // ─ 줌 아웃: 격자 셀당 실거래가 최고 단지 1개만 표시 (지역 대표)
@@ -1016,7 +1028,7 @@ export default function AptMap({
       kakaoMaps.event.removeListener(map, "idle", renderMarkersForViewport);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters, isMapReady, highlightId, livePriceLoaded]);
+  }, [filters, isMapReady, highlightId, livePriceLoaded, markerCacheReady]);
 
   /* ── 외부 center prop 변경 시 지도 중심 및 줌 레벨 이동 (검색 결과 반영) ── */
   useEffect(() => {
@@ -1762,30 +1774,7 @@ export default function AptMap({
         {/* 선택 단지 팝업 카드 */}
         {selectedApt && (() => {
           const normName = normalizeAptName(selectedApt.name);
-          // 호갱노노 스타일: 1순위 지번 캐시, 2순위 단지명 캐시 조회
-          let live = undefined;
-          if (selectedApt.addressName) {
-            const parts = selectedApt.addressName.split(" ");
-            if (parts.length >= 3) {
-              const umdJibun = `${parts[2]} ${parts[3] || ""}`.trim();
-              live =
-                livePriceDetailCacheRef.current.get(`${umdJibun}__${selectedApt.pyeong}`) ||
-                livePriceDetailCacheRef.current.get(umdJibun);
-            }
-          }
-          if (!live && selectedApt.district && selectedApt.jibun) {
-            const umdJibun = `${selectedApt.district} ${selectedApt.jibun}`.trim();
-            live =
-              livePriceDetailCacheRef.current.get(`${umdJibun}__${selectedApt.pyeong}`) ||
-              livePriceDetailCacheRef.current.get(umdJibun);
-          }
-          if (!live) {
-            live =
-              livePriceDetailCacheRef.current.get(`${normName}__${selectedApt.pyeong}`) ||
-              livePriceDetailCacheRef.current.get(normName);
-          }
-
-          // [단일 출처 원칙] 카드 가격도 마커와 동일하게 마스터 DB avgPrice 사용. live/realtimeTx 덮어쓰기 금지.
+          // [단일 출처 원칙] 카드 가격도 마커와 동일한 R2 거래값을 사용합니다.
           const isRentalOnly = selectedApt.isRentalOnly === true;
           const resolvedPriceNum = isRentalOnly ? 0 : (selectedApt.priceNum || 0);
           const displayPrice = isRentalOnly ? "-" : (selectedApt.priceNum > 0 ? selectedApt.avgPrice : "-");

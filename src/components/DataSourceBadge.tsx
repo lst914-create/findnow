@@ -38,8 +38,9 @@ export function DataSourceBadge({ meta, provider, className = "", compact = fals
 
   const style = TRUST_STYLE[activeMeta.trustLevel];
   const refDate = activeMeta.referenceDate ? `기준일 ${activeMeta.referenceDate}` : "";
-  const updDate = activeMeta.updatedAt
-    ? `갱신 ${new Date(activeMeta.updatedAt).toLocaleDateString("ko-KR")}`
+  const parsedUpdate = activeMeta.updatedAt ? new Date(activeMeta.updatedAt) : null;
+  const updDate = parsedUpdate && !Number.isNaN(parsedUpdate.getTime())
+    ? `갱신 ${parsedUpdate.toLocaleDateString("ko-KR")}`
     : "";
 
   return (
@@ -88,16 +89,26 @@ export function DataSourceBadge({ meta, provider, className = "", compact = fals
             </div>
 
             <div className="space-y-1.5 text-slate-600">
-              {refDate && (
+              {activeMeta.referenceDate ? (
                 <div className="flex justify-between">
                   <span className="text-slate-400">기준일</span>
                   <span className="font-medium">{activeMeta.referenceDate}</span>
                 </div>
+              ) : (
+                <div className="flex justify-between">
+                  <span className="text-slate-400">기준일</span>
+                  <span className="font-medium text-amber-600">확인 가능한 날짜 없음</span>
+                </div>
               )}
-              {updDate && (
+              {activeMeta.updatedAt ? (
                 <div className="flex justify-between">
                   <span className="text-slate-400">최종 갱신</span>
                   <span className="font-medium">{updDate}</span>
+                </div>
+              ) : (
+                <div className="flex justify-between">
+                  <span className="text-slate-400">최종 갱신</span>
+                  <span className="font-medium text-amber-600">실제 적재 시각 미연결</span>
                 </div>
               )}
               <div className="flex justify-between">
@@ -170,7 +181,7 @@ export function MultiSourceBadge({ multiMeta, className = "" }: MultiSourceBadge
                 <div key={i} className="p-2 bg-slate-50 rounded-lg">
                   <div className="font-medium text-slate-700">{src.providerLabel}</div>
                   <div className="text-slate-400 text-[10px] mt-0.5">
-                    기준일 {src.referenceDate} · {src.updateCycle}
+                    기준일 {src.referenceDate || "미제공"} · 갱신 {src.updatedAt || "미제공"} · {src.updateCycle}
                   </div>
                   {src.limitation && (
                     <div className="text-amber-600 text-[10px] mt-1">⚠️ {src.limitation}</div>

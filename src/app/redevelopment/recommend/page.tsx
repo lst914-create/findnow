@@ -26,9 +26,8 @@ export default function RedevelopmentRecommendPage() {
 
   // 결과 화면 전환 상태
   const [showResult, setShowResult] = useState(false);
-  // 유료 결제 모달 상태
-  const [showPayModal, setShowPayModal] = useState(false);
-  const [isUnlocked, setIsUnlocked] = useState(false);
+  // Paid unlock is unavailable until real authentication and payment verification are connected.
+  const isUnlocked = false;
 
   // 추천 구역 알고리즘 매칭
   const recommendedZones = useMemo(() => {
@@ -697,10 +696,11 @@ export default function RedevelopmentRecommendPage() {
 
                 <button
                   type="button"
-                  onClick={() => setShowPayModal(true)}
-                  className="w-full sm:w-auto px-6 py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-black text-sm rounded-2xl shadow-md transition-all active:scale-95 shrink-0 text-center cursor-pointer"
+                  disabled
+                  title="실제 결제 연동 후 제공됩니다"
+                  className="w-full sm:w-auto px-6 py-3.5 bg-slate-300 text-slate-600 font-black text-sm rounded-2xl shrink-0 text-center cursor-not-allowed"
                 >
-                  4,900원 결제하기
+                  유료 리포트 출시 준비 중
                 </button>
               </div>
             ) : null}
@@ -708,51 +708,6 @@ export default function RedevelopmentRecommendPage() {
         )}
       </main>
 
-      {/* 결제 확인 모달 */}
-      {showPayModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-5 animate-scaleUp">
-            <div className="text-center space-y-2">
-              <span className="text-3xl">💎</span>
-              <h3 className="text-xl font-black text-slate-900">맞춤 추천 구역 전체 열람</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                테스트 모드입니다. [결제 완료]를 클릭하시면 2, 3순위 추천 구역과 비교 분석 리포트가 즉시 잠금 해제됩니다.
-              </p>
-            </div>
-
-            <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs space-y-2">
-              <div className="flex justify-between font-bold text-slate-600">
-                <span>상품명</span>
-                <span className="text-slate-900">재개발 맞춤 추천 구역 3선 리포트</span>
-              </div>
-              <div className="flex justify-between font-bold text-slate-600">
-                <span>결제 금액</span>
-                <span className="text-blue-600 text-sm font-black">4,900원</span>
-              </div>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setShowPayModal(false)}
-                className="flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 cursor-pointer"
-              >
-                닫기
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsUnlocked(true);
-                  setShowPayModal(false);
-                }}
-                className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-md cursor-pointer"
-              >
-                결제 완료 (잠금해제)
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

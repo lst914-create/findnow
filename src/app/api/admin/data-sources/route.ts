@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { OFFICIAL_DATA_SOURCES, DataSourceEntity } from "@/lib/recommendedDataModel";
+import { isAdminRequest } from "@/lib/adminAuth";
 
 // 8대 공식 공공데이터 출처 인메모리 스토어 (Image 1 기준)
 const DATA_SOURCES_STORE: (DataSourceEntity & {
@@ -19,7 +20,8 @@ const DATA_SOURCES_STORE: (DataSourceEntity & {
  * GET /api/admin/data-sources
  * 8대 공식 공공데이터 출처 및 수집·검증 항목 조회
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
+  if (!isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   return NextResponse.json({
     success: true,
     totalSources: DATA_SOURCES_STORE.length,
@@ -32,6 +34,7 @@ export async function GET() {
  * 이용 약관 검토 일시 갱신 (terms_checked_at)
  */
 export async function POST(req: NextRequest) {
+  if (!isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   try {
     const { sourceId } = await req.json();
     const source = DATA_SOURCES_STORE.find(

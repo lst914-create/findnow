@@ -121,7 +121,7 @@ export function normalizeSdscStore(raw: RawSdscStoreItem): CommercialStoreRecord
     governance: makeGovernanceRecord(
       "SDSC_STORE",
       "소상공인시장진흥공단 상가(상권)정보 서비스",
-      new Date().toISOString().slice(0, 10),
+      undefined,
       {
         validationStatus: "VERIFIED",
         reliabilityScore: 92,
@@ -204,8 +204,8 @@ export async function fetchKakaoStoresInRadius(
           status: "OPEN",
           governance: makeGovernanceRecord(
             "KAKAO_LOCAL",
-            "카카오 로컬 실시간 상가정보 서비스",
-            new Date().toISOString().slice(0, 10),
+            "카카오 로컬 장소 검색",
+            undefined,
             {
               validationStatus: "VERIFIED",
               reliabilityScore: 98,

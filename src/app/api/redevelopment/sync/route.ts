@@ -3,7 +3,7 @@ import { REDEVELOPMENT_DATA } from "@/lib/redevelopment";
 import {
   fetchSeoulPublicNotices,
   applyNoticesToZones,
-  persistSyncResultToSupabase,
+  persistSyncResultToR2,
 } from "@/lib/redevelopmentSync";
 
 export const dynamic = "force-dynamic";
@@ -30,13 +30,13 @@ async function handleSync() {
       notices
     );
 
-    // 3. 변경 결과를 Supabase에 영구 저장
+    // 3. 변경 결과를 R2에 영구 저장
     //    실패해도 응답 자체는 반환 (persisted 플래그로 클라이언트에 알림)
     const { ok: persisted, error: persistError } =
-      await persistSyncResultToSupabase(updatedZones, syncResult);
+      await persistSyncResultToR2(updatedZones, syncResult);
 
     if (!persisted) {
-      console.error("[Redevelopment Sync] Supabase 저장 실패:", persistError);
+      console.error("[Redevelopment Sync] R2 저장 실패:", persistError);
     }
 
     // 4. 응답 반환
@@ -49,7 +49,7 @@ async function handleSync() {
       hasCustomSeoulKey: hasSeoulKey,
       ...(persistError && { persistError }),
       message: `성공적으로 지자체 공공데이터(${notices.length}건 고시)와 동기화되었습니다.${
-        persisted ? " (Supabase 저장 완료)" : " (⚠️ Supabase 저장 실패)"
+        persisted ? " (R2 저장 완료)" : " (⚠️ R2 저장 실패)"
       }`,
       result: {
         ...syncResult,

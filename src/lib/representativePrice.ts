@@ -60,7 +60,6 @@ export function calculateRepresentativePrice(apt: any, trades: any[] = []): Repr
   }
 
   // 1. 유효 거래 필터링: 1층 제외 & 0원 거래 제외 & DB avgPrice 기준 이상치 제거
-  const dbAvgPrice = (apt as any)?.avgPrice || apt?.price_max || apt?.price_min || 0;
   const nonFirstFloor = trades.filter((t: any) => {
     const amount = t.dealAmount ?? t.rawPrice;
     if (!amount || amount <= 0) return false;
@@ -68,10 +67,6 @@ export function calculateRepresentativePrice(apt: any, trades: any[] = []): Repr
     const floorNum = typeof floorRaw === "number" ? floorRaw : parseInt(String(floorRaw).replace("층", "").trim(), 10);
     if (!isNaN(floorNum) && floorNum <= 1) return false; // 1층은 대표 시세 제외
     // DB 시세 대비 3배 초과 또는 30% 미만인 거래는 오매칭(혼입) 이상치로 제거
-    if (dbAvgPrice > 0) {
-      if (amount > dbAvgPrice * 3) return false;
-      if (amount < dbAvgPrice * 0.3) return false;
-    }
     return true;
   });
 
@@ -147,21 +142,15 @@ export function calculateRepresentativePrice(apt: any, trades: any[] = []): Repr
   }
 
   // 2. 실거래 내역이 아직 없거나 로딩 전인 경우: 마스터 DB 확정 실거래가만 활용 (미확인 추정가 배제)
-  const isMasterReal = !!(apt?.isRealPrice || apt?.is_real_price);
-  const basePrice = isMasterReal ? (apt?.avgPrice || apt?.price_max || apt?.price_min || 0) : 0;
-  const minPrice = isMasterReal ? (apt?.price_min || basePrice) : 0;
-  const maxPrice = isMasterReal ? (apt?.price_max || basePrice) : 0;
-  const priceUk = basePrice > 0 ? +(basePrice / 10000).toFixed(1) : 0;
-
   return {
-    priceNum: basePrice,
-    priceUk,
-    markerStr: basePrice > 0 ? `${priceUk}억` : "가격없음",
-    detailStr: basePrice > 0 ? formatPriceToKorean(basePrice) : "가격없음",
-    isReal: isMasterReal && basePrice > 0,
+    priceNum: 0,
+    priceUk: 0,
+    markerStr: "가격없음",
+    detailStr: "가격없음",
+    isReal: false,
     latestTx: null,
     recent1MonthCount: 0,
-    periodMin: minPrice,
-    periodMax: maxPrice,
+    periodMin: 0,
+    periodMax: 0,
   };
 }

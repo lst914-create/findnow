@@ -4,7 +4,8 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { UnifiedSearchOutput, SearchDomain } from "@/lib/unifiedSearch";
 import { Apartment } from "@/lib/apartments";
-import { calculateRepresentativePrice } from "@/lib/representativePrice";
+import ApartmentListingCard from "@/components/ApartmentListingCard";
+import { useR2MarkerPrices } from "@/hooks/useR2MarkerPrices";
 import { RedevelopmentZone } from "@/lib/redevelopment";
 import { SubscriptionNotice } from "@/lib/applyhome";
 import { RegionalPlace } from "@/lib/regionalApi";
@@ -23,6 +24,8 @@ export default function UnifiedSearchResultsView({
 
   // 의도(primaryDomain)에 따라 초기 활성 탭 설정
   const [activeTab, setActiveTab] = useState<SearchDomain>("all");
+  const visibleApartments = apartments.slice(0, activeTab === "all" ? 6 : 24);
+  const { prices: cardPrices, loading: cardPricesLoading, error: cardPricesError } = useR2MarkerPrices(visibleApartments);
 
   useEffect(() => {
     // 특정 의도가 명확하면 해당 탭을 기본 선택, 아니면 'all'
@@ -433,54 +436,14 @@ export default function UnifiedSearchResultsView({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {apartments.slice(0, activeTab === "all" ? 6 : 24).map((apt) => (
-              <Link
+            {visibleApartments.map((apt) => (
+              <ApartmentListingCard
                 key={apt.id}
-                href={`/apt/${apt.id}`}
-                className="p-5 rounded-2xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-lg transition-all group flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-1.5 mb-2">
-                    <span className="text-xs font-bold text-slate-500 whitespace-nowrap shrink-0">
-                      {apt.region} {apt.district}
-                    </span>
-                    {apt.station && (
-                      <span className="text-[11px] sm:text-xs font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200 shrink-0 whitespace-nowrap">
-                        🚇 {apt.station} {apt.walk_minutes ? `도보 ${apt.walk_minutes}분` : ""}
-                      </span>
-                    )}
-                  </div>
-
-                  <h4 className="font-extrabold text-base text-slate-900 group-hover:text-indigo-600 transition-colors">
-                    {apt.name}
-                  </h4>
-
-                  <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-200/60 text-xs">
-                    <div>
-                      <span className="text-slate-400">세대수:</span>
-                      <span className="font-bold text-slate-800 ml-1">
-                        {(apt.household_count ?? 0).toLocaleString()}세대
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400">준공연도:</span>
-                      <span className="font-bold text-slate-800 ml-1">{apt.built_year}년</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-between gap-2">
-                  <span className="text-xs text-slate-400 font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                    매매 실거래가
-                  </span>
-                  <span className="text-sm sm:text-base font-black text-indigo-700 text-right ml-auto shrink-0 whitespace-nowrap tracking-tight">
-                    {(() => {
-                      const rep = calculateRepresentativePrice(apt, []);
-                      return rep.priceNum > 0 ? rep.markerStr : rep.markerStr === "임대전용" ? "임대전용" : "실거래가 없음";
-                    })()}
-                  </span>
-                </div>
-              </Link>
+                apt={apt}
+                price={cardPrices[apt.id]}
+                loadingPrices={cardPricesLoading}
+                priceError={cardPricesError}
+              />
             ))}
           </div>
         </section>

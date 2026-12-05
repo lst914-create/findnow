@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { REDEVELOPMENT_DATA, RedevelopmentZone } from "@/lib/redevelopment";
-import { loadZoneOverridesFromSupabase } from "@/lib/redevelopmentSync";
+import { REDEVELOPMENT_DATA } from "@/lib/redevelopment";
+import { loadZoneOverridesFromR2 } from "@/lib/redevelopmentSync";
 
 export const dynamic = "force-dynamic";
 
 /**
  * GET /api/redevelopment
  *
- * 정비사업 구역 목록 및 저장된 최신 상태(Supabase Overrides 병합) 조회 API
+ * 정비사업 구역 목록 및 저장된 최신 상태(R2 Overrides 병합) 조회 API
  *
  * Query Params:
  * - stage: 진행 단계 필터 (예: "사업시행인가", "관리처분인가")
@@ -23,8 +23,8 @@ export async function GET(req: NextRequest) {
     const typeParam = searchParams.get("type");
     const query = searchParams.get("q")?.toLowerCase();
 
-    // 1. Supabase에 영구 저장된 최신 단계 및 고시 오버라이드를 마스터 데이터와 병합
-    const zonesWithOverrides = await loadZoneOverridesFromSupabase(REDEVELOPMENT_DATA);
+    // 1. R2에 저장된 최신 단계 및 고시 오버라이드를 마스터 데이터와 병합
+    const zonesWithOverrides = await loadZoneOverridesFromR2(REDEVELOPMENT_DATA);
 
     // 2. 파라미터 필터링
     let filtered = zonesWithOverrides;

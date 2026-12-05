@@ -28,11 +28,11 @@ export interface DataGovernanceRecord {
   /** 원천 데이터셋 URL 또는 API 식별자 */
   sourceUrl?: string;
   /** 데이터 기준일 (YYYY-MM-DD, 예: "2024-09-30") */
-  referenceDate: string;
+  referenceDate?: string;
   /** 당사 시스템에 최초 수집된 일시 (ISO 8601) */
-  collectedAt: string;
+  collectedAt?: string;
   /** 최종 갱신 일시 (ISO 8601) */
-  updatedAt: string;
+  updatedAt?: string;
   /** 검증 상태 */
   validationStatus: ValidationStatus;
   /** 품질 신뢰 점수 (0 ~ 100) */
@@ -51,16 +51,12 @@ export interface DataGovernanceRecord {
 export function makeGovernanceRecord(
   source: DataProvider,
   sourceLabel: string,
-  referenceDate: string = new Date().toISOString().slice(0, 10),
+  referenceDate?: string,
   options?: Partial<DataGovernanceRecord>
 ): DataGovernanceRecord {
-  const now = new Date().toISOString();
   return {
     source,
     sourceLabel,
-    referenceDate,
-    collectedAt: now,
-    updatedAt: now,
     validationStatus: "UNVERIFIED",
     reliabilityScore: 80,
     validationIssues: [],

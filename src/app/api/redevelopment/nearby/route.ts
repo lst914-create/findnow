@@ -96,7 +96,9 @@ export async function GET(req: NextRequest) {
     aptName,
     radiusM,
     zones,
-    meta: makeDataSourceMeta("MOLIT_REDNV", new Date().toISOString().slice(0, 10)),
+    // The bundled master has no trustworthy publication timestamp; don't label
+    // the request time as the source data's reference date.
+    meta: makeDataSourceMeta("MOLIT_REDNV"),
   };
 
   return NextResponse.json(response);

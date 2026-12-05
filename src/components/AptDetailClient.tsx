@@ -37,6 +37,7 @@ const AptDetailMap = dynamic(() => import("@/components/AptDetailMap"), {
 });
 
 import { calculateRepresentativePrice, formatPriceToKorean, isRentalOnlyApt } from "@/lib/representativePrice";
+import { normalizeAptName } from "@/lib/normalizeAptName";
 
 interface DetailProps {
   params: Promise<{ id: string }>;
@@ -225,8 +226,8 @@ const APARTMENT_DATA: Record<string, any> = Object.fromEntries(
       apiRegion: apt.region,
       // 표시용: 구+동 합산 (UI 표시에 사용)
       region: `${apt.region} ${apt.district}`,
-      rent_min: apt.rent_min || Math.round(apt.price_min * 0.55),
-      rent_max: apt.rent_max || Math.round(apt.price_max * 0.55),
+      rent_min: 0,
+      rent_max: 0,
       // 실데이터만 유지 - 가짜 기본값 미사용
       construction: (apt.construction && apt.construction !== "시공사 확인") ? apt.construction : null,
       parking: apt.parking || (apt.parkingRatio ? `세대당 ${apt.parkingRatio}대` : null),
@@ -240,6 +241,79 @@ const APARTMENT_DATA: Record<string, any> = Object.fromEntries(
     }
   ])
 );
+
+function normalizeNearbyLot(value: unknown): string {
+  const raw = String(value || "").trim().replace(/\s+/g, "");
+  if (!raw) return "";
+  const mountain = raw.startsWith("산");
+  const lot = mountain ? raw.slice(1) : raw;
+  const [mainPart, subPart = "0"] = lot.split("-");
+  const main = Number.parseInt(mainPart, 10);
+  const sub = Number.parseInt(subPart, 10) || 0;
+  if (!Number.isFinite(main)) return raw;
+  return `${mountain ? "산" : ""}${main}${sub > 0 ? `-${sub}` : ""}`;
+}
+
+function getNearbyApartmentIdentity(apartment: any): string {
+  const name = normalizeAptName(String(apartment?.name || ""));
+  const lot = normalizeNearbyLot(apartment?.jibun);
+  // 정규화 과정에서 법정동이 빠지는 단지가 있어, 이름·지번에 가까운 좌표도 함께 확인합니다.
+  return name && lot ? `${name}|${lot}` : "";
+}
+
+function nearbyApartmentPriority(apartment: any): number {
+  return (String(apartment?.id || "").startsWith("kapt-") ? 100 : 0)
+    + (apartment?.is_real_price || apartment?.isRealPrice ? 20 : 0)
+    + (apartment?.jibun ? 8 : 0)
+    + (apartment?.built_year ? 4 : 0)
+    + (apartment?.household_count ? 2 : 0);
+}
+
+function getNearbyApartments(current: any) {
+  const currentLat = Number(current?.lat);
+  const currentLng = Number(current?.lng);
+  if (!Number.isFinite(currentLat) || !Number.isFinite(currentLng)) return [];
+
+  const unique: Array<{ id: string; a: any; identity: string }> = [];
+  for (const source of APARTMENTS_DATA) {
+    const a = APARTMENT_DATA[source.id];
+    const lat = Number(a?.lat);
+    const lng = Number(a?.lng);
+    if (!a || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+
+    const identity = getNearbyApartmentIdentity(a);
+    const normalizedName = normalizeAptName(String(a.name || ""));
+    const duplicateIndex = unique.findIndex((entry) => {
+      const distance = haversineKm(lat, lng, Number(entry.a.lat), Number(entry.a.lng));
+      if (distance > 0.25) return false;
+      if (identity && entry.identity) return identity === entry.identity;
+      const sameName = normalizedName && normalizedName === normalizeAptName(String(entry.a.name || ""));
+      const yearA = Number(a.built_year || 0);
+      const yearB = Number(entry.a.built_year || 0);
+      return Boolean(sameName && (!yearA || !yearB || Math.abs(yearA - yearB) <= 2));
+    });
+
+    if (duplicateIndex < 0) {
+      unique.push({ id: source.id, a, identity });
+    } else if (nearbyApartmentPriority(a) > nearbyApartmentPriority(unique[duplicateIndex].a)) {
+      unique[duplicateIndex] = { id: source.id, a, identity };
+    }
+  }
+
+  const currentIdentity = getNearbyApartmentIdentity(current);
+  return unique
+    .filter(({ id, a, identity }) => {
+      if (id === current.id) return false;
+      const distance = haversineKm(currentLat, currentLng, Number(a.lat), Number(a.lng));
+      if (distance > 0.25) return true;
+      if (currentIdentity && identity) return currentIdentity !== identity;
+      return normalizeAptName(String(current.name || "")) !== normalizeAptName(String(a.name || ""));
+    })
+    .map(({ id, a }) => ({ id, a, dist: haversineKm(currentLat, currentLng, Number(a.lat), Number(a.lng)) }))
+    .filter(({ dist }) => dist <= 15)
+    .sort((left, right) => left.dist - right.dist)
+    .slice(0, 5);
+}
 
 // 호갱노노 스타일 정밀 툴팁 (매매/전세 비교 + 갭/전세가율 + 월간 거래량 표시)
 function CustomTooltip({ active, payload, label }: any) {
@@ -312,11 +386,57 @@ function CustomTooltip({ active, payload, label }: any) {
   return null;
 }
 
-// 클라이언트 전역 인메모리 실거래가 캐시 (동일 단지 재방문 시 0ms 즉시 표출 및 2~3초 딜레이 원천 차단)
-const apiTransactionsCache = new Map<string, { trades: any[]; rents: any[] }>();
+const EMPTY_TRANSACTIONS: any[] = [];
 
-export default function AptDetailClient({ apt: initialApt, initialTrades = [], initialRents = [] }: { apt: any; initialTrades?: any[]; initialRents?: any[]; }) {
+export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY_TRANSACTIONS, initialRents = EMPTY_TRANSACTIONS, initialCoverageAvailable = false, initialCoverageComplete = false }: { apt: any; initialTrades?: any[]; initialRents?: any[]; initialCoverageAvailable?: boolean; initialCoverageComplete?: boolean; }) {
   const apt = initialApt;
+
+  const nearbyApts = useMemo(() => getNearbyApartments(apt), [
+    apt.id, apt.name, apt.lat, apt.lng, apt.umd_nm, apt.district, apt.jibun, apt.built_year,
+  ]);
+  const [nearbyPrices, setNearbyPrices] = useState<Record<string, any> | null>(null);
+  const [nearbyCoverage, setNearbyCoverage] = useState<Record<string, { available: boolean; complete: boolean }> | null>(null);
+  const [nearbyPriceError, setNearbyPriceError] = useState(false);
+
+  useEffect(() => {
+    if (nearbyApts.length === 0) {
+      setNearbyPrices({});
+      setNearbyCoverage({});
+      setNearbyPriceError(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setNearbyPrices(null);
+    setNearbyCoverage(null);
+    setNearbyPriceError(false);
+    fetch("/api/transactions/marker-prices", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        apartments: nearbyApts.map(({ id, a }) => ({ id, areaSqm: a.area_sqm || 0 })),
+        includeCoverage: true,
+      }),
+      signal: controller.signal,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((data) => {
+        setNearbyPrices(data?.prices || {});
+        setNearbyCoverage(data?.coverage || {});
+      })
+      .catch((error) => {
+        if (error?.name !== "AbortError") {
+          setNearbyPriceError(true);
+          setNearbyPrices({});
+          setNearbyCoverage({});
+        }
+      });
+
+    return () => controller.abort();
+  }, [nearbyApts]);
 
   const [tradeType, setTradeType] = useState<"매매" | "전월세" | "매매/전월세">("매매");
   const [chartRange, setChartRange] = useState<"최근 1년" | "최근 3년" | "최근 5년">("최근 3년");
@@ -349,80 +469,30 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
       aptName: apt.name,
       region: apt.region,
       district: apt.district,
-      priceAtSave: (apt as any).avgPrice || apt.price_max || apt.price_min || undefined,
+      priceAtSave: priceStatsSummary.priceNum || undefined,
     });
     setWatched(added);
   }
 
 
-  // [호갱노노·아실 동일 구현] 영구 캐시(localStorage) 기반 0초 즉시 렌더링 + 백그라운드 무자각 동기화
-  // 캐시 버전 v4: 60개월 데이터 반영 및 구버전 36개월 캐시 무효화
-  const CACHE_VERSION = "v4";
-  const tradeCacheKey = `findnow_trades_${apt.id}_${CACHE_VERSION}`;
-  const rentCacheKey = `findnow_rents_${apt.id}_${CACHE_VERSION}`;
-  const [apiTrades, setApiTrades] = useState<any[]>(() => {
-    if (initialTrades && initialTrades.length > 0) return initialTrades;
-    if (typeof window !== "undefined") {
-      try {
-        const local = localStorage.getItem(tradeCacheKey);
-        if (local) {
-          const parsed = JSON.parse(local);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
-      } catch { }
-    }
-    return [];
-  });
-  const [apiRents, setApiRents] = useState<any[]>(() => {
-    if (initialRents && initialRents.length > 0) return initialRents;
-    if (typeof window !== "undefined") {
-      try {
-        const local = localStorage.getItem(rentCacheKey);
-        if (local) {
-          const parsed = JSON.parse(local);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
-      } catch { }
-    }
-    return [];
-  });
+  // 서버가 R2 아카이브에서 가져온 현재 거래와 60개월 커버리지 상태를 표시합니다.
+  const [apiTrades, setApiTrades] = useState<any[]>(initialTrades);
+  const [apiRents, setApiRents] = useState<any[]>(initialRents);
+  const [hasTransactionCoverage, setHasTransactionCoverage] = useState(initialCoverageAvailable);
+  const [hasCompleteTransactionCoverage, setHasCompleteTransactionCoverage] = useState(initialCoverageComplete);
 
   // DB 직접 렌더링 — 실시간 API 호출 없음, 항상 즉시 표출
   const [isLoadingApi, setIsLoadingApi] = useState<boolean>(false);
   const [isApiConnected, setIsApiConnected] = useState(true);
 
-  // 단지 변경 시 prop/캐시 데이터 즉시 동기화 (0ms 렌더링) + 미보유 시 무자각 백그라운드 수신
+  // 서버 데이터가 아직 없을 때만 R2 기준 조회 API를 호출
   useEffect(() => {
-    let hasTrades = false;
-
-    if (initialTrades && initialTrades.length > 0) {
-      setApiTrades(initialTrades);
-      try {
-        localStorage.setItem(tradeCacheKey, JSON.stringify(initialTrades));
-      } catch { }
-      if (initialRents && initialRents.length > 0) {
-        setApiRents(initialRents);
-        try {
-          localStorage.setItem(rentCacheKey, JSON.stringify(initialRents));
-        } catch { }
-      }
-      hasTrades = true;
-    } else {
-      try {
-        const localTrades = localStorage.getItem(tradeCacheKey);
-        if (localTrades) {
-          const parsed = JSON.parse(localTrades);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setApiTrades(parsed);
-            hasTrades = true;
-          }
-        }
-      } catch { }
-    }
-
-    // [무자각 백그라운드 자동 수신] SSR 및 로컬 캐시에 실거래 내역이 0건인 단지만 백그라운드 fetch
-    // (로딩 스피너/스켈레톤 없이 조용히 데이터를 가져와 자연스럽게 차트 및 실거래 목록을 갱신)
-    if (!hasTrades && apt.name) {
+    setApiTrades(initialTrades || []);
+    setApiRents(initialRents || []);
+    setHasTransactionCoverage(initialCoverageAvailable);
+    setHasCompleteTransactionCoverage(initialCoverageComplete);
+    const hasData = (initialTrades?.length || 0) > 0 || (initialRents?.length || 0) > 0;
+    if (!hasData && apt.name) {
       let isMounted = true;
       const params = new URLSearchParams({
         aptId: apt.id || "",
@@ -436,18 +506,10 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (isMounted && data) {
-            if (Array.isArray(data.trades) && data.trades.length > 0) {
-              setApiTrades(data.trades);
-              try {
-                localStorage.setItem(tradeCacheKey, JSON.stringify(data.trades));
-              } catch { }
-            }
-            if (Array.isArray(data.rents) && data.rents.length > 0) {
-              setApiRents(data.rents);
-              try {
-                localStorage.setItem(rentCacheKey, JSON.stringify(data.rents));
-              } catch { }
-            }
+            setApiTrades(Array.isArray(data.trades) ? data.trades : []);
+            setApiRents(Array.isArray(data.rents) ? data.rents : []);
+            setHasTransactionCoverage(Boolean(data.coverageAvailable));
+            setHasCompleteTransactionCoverage(Boolean(data.coverageComplete));
           }
         })
         .catch(() => { });
@@ -456,7 +518,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
         isMounted = false;
       };
     }
-  }, [apt.id, apt.name, apt.region, apt.apiRegion, apt.district, initialTrades, initialRents, tradeCacheKey, rentCacheKey]);
+  }, [apt.id, apt.name, apt.region, apt.apiRegion, apt.district, initialTrades, initialRents, initialCoverageAvailable, initialCoverageComplete]);
 
   // 국토교통부 공동주택 기본/상세 정보 (K-apt) 실시간 데이터 상태
   const [liveKapt, setLiveKapt] = useState<any | null>(null);
@@ -579,8 +641,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
     // fallback: 83~85 → 84 (기존 로직)
     return (raw >= 83 && raw <= 85) ? 84 : raw;
   };
-  const normalizeAreaStr = (sqm: number) => getSupplyPyeongLabel(sqm);
-
   const displayAreaSqm = apt.area_sqm ? normalizeAreaSqm(apt.area_sqm) : 0;
 
   // [사용자 핵심 요구사항] 상세분석 진입 시 주력 평형(예: 34평, 25평) 자동 계산
@@ -606,10 +666,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
 
   // 평형별 필터 상태: 기본값 '전체'
   const [selectedArea, setSelectedArea] = useState<string>("전체");
-  // 조회 기간 상태: DB 상의 10년 전체 거래(120개월)를 기본 로딩하여 하단 실거래 목록에 과거 전체 내역 표출
-  const [fetchedMonths] = useState<number>(120);
-  const [isFetchingFullHistory] = useState<boolean>(false);
-
   useEffect(() => {
     setSelectedArea("전체");
   }, [apt.id]);
@@ -648,39 +704,45 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
   // 단지의 공식 등록 평형 전용면적 목록 (apt.area_distributions 기준)
   const officialAreaDistributions = useMemo(() => {
     if (!apt.area_distributions || apt.area_distributions.length === 0) return null;
-    const list: { sqm: number; label: string }[] = [];
+    const list: { sqm: number; label: string; pyeong?: number }[] = [];
     apt.area_distributions.forEach((dist: any) => {
-      const numMatch = dist.label?.match(/(\d+)/);
-      const labelSqm = numMatch ? parseInt(numMatch[1], 10) : 0;
-      const sqmNum = labelSqm > 0 ? labelSqm : (dist.sqm ? Math.floor(dist.sqm) : 0);
+      const numMatch = dist.label?.match(/(?:전용\s*)?([\d.]+)\s*㎡/);
+      const sqmNum = numMatch ? parseFloat(numMatch[1]) : Number(dist.sqm || 0);
       if (sqmNum > 0) {
-        list.push({ sqm: sqmNum, label: `${sqmNum}㎡` });
+        list.push({ sqm: sqmNum, label: dist.label || `전용 ${sqmNum}㎡`, pyeong: Number(dist.pyeong) || undefined });
       }
     });
     return list.length > 0 ? list : null;
   }, [apt.area_distributions]);
 
-  // 국토부 실제 매매 거래 매핑 (단지의 공식 평형이 있다면 오차가 ±5㎡를 초과하는 외부 타 단지 거래는 오염 방지 위해 차단)
-  // 청년주택/임대전용 단지는 매매 실거래가 불가하므로 공란 처리
+  // 평형대 추정치로 여러 전용면적을 한데 묶지 않고, 실거래 원본 면적을 기준으로 구분합니다.
+  const formatTransactionArea = useMemo(() => (sqm: number) => {
+    const nearest = officialAreaDistributions?.reduce<{ item: NonNullable<typeof officialAreaDistributions>[number]; diff: number } | null>(
+      (best, item) => {
+        const diff = Math.abs(item.sqm - sqm);
+        return !best || diff < best.diff ? { item, diff } : best;
+      },
+      null
+    );
+    const official = nearest && nearest.diff <= 1 ? nearest.item : null;
+    const exactSqm = official ? official.sqm : Math.round(sqm * 100) / 100;
+    const sqmLabel = Number.isInteger(exactSqm) ? String(exactSqm) : exactSqm.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+    const supplyLabel = official?.pyeong ? ` (공급 ${official.pyeong}평형)` : "";
+    return `전용 ${sqmLabel}㎡${supplyLabel}`;
+  }, [officialAreaDistributions]);
+
+  // 단지 고유 ID로 연결된 거래를 모두 사용합니다. API 면적만으로 거래를 버리지 않습니다.
   const realSaleTxs = useMemo(() => {
     if (isRentalOnly) return [];
-    let validTrades = apiTrades;
-    if (officialAreaDistributions && officialAreaDistributions.length > 0) {
-      validTrades = apiTrades.filter((t) => {
-        const ar = t.excluUseAr || 0;
-        return officialAreaDistributions.some((dist) => Math.abs(dist.sqm - ar) <= 5);
-      });
-    }
-
-    return validTrades.map((t) => {
+    return apiTrades.map((t) => {
       const uk = Math.floor(t.dealAmount / 10000);
       const man = t.dealAmount % 10000;
       const normArea = normalizeAreaSqm(t.excluUseAr);
-      const pyeong = getSupplyPyeongLabel(t.excluUseAr);
+      const areaLabel = formatTransactionArea(t.excluUseAr);
       const isCanceled = t.isCanceled || t.cdealType === "O" || !!t.cdealDay;
       return {
         date: `${String(t.dealYear).slice(2)}.${String(t.dealMonth).padStart(2, "0")}.${String(t.dealDay).padStart(2, "0")}`,
-        area: pyeong || `${normArea}㎡`,
+        area: areaLabel || `${normArea}㎡`,
         sqm: normArea,
         floor: `${t.floor}층`,
         floorNum: t.floor,
@@ -694,27 +756,19 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
         cancelDate: t.cdealDay ? `${String(t.cdealDay).slice(2, 4)}.${String(t.cdealDay).slice(4, 6)}.${String(t.cdealDay).slice(6, 8)}` : undefined,
       };
     });
-  }, [apiTrades, officialAreaDistributions, isRentalOnly]);
+  }, [apiTrades, formatTransactionArea, isRentalOnly]);
 
   // 국토부 실제 전월세 거래 매핑
   const realRentTxs = useMemo(() => {
-    let validRents = apiRents;
-    if (officialAreaDistributions && officialAreaDistributions.length > 0) {
-      validRents = apiRents.filter((r) => {
-        const ar = r.excluUseAr || 0;
-        return officialAreaDistributions.some((dist) => Math.abs(dist.sqm - ar) <= 5);
-      });
-    }
-
-    return validRents.map((r) => {
+    return apiRents.map((r) => {
       const uk = Math.floor(r.depositAmount / 10000);
       const man = r.depositAmount % 10000;
       const depositText = `${uk > 0 ? `${uk}억 ` : ""}${man > 0 ? `${man.toLocaleString()}만` : ""}`;
       const normArea = normalizeAreaSqm(r.excluUseAr);
-      const pyeong = getSupplyPyeongLabel(r.excluUseAr);
+      const areaLabel = formatTransactionArea(r.excluUseAr);
       return {
         date: `${String(r.dealYear).slice(2)}.${String(r.dealMonth).padStart(2, "0")}.${String(r.dealDay).padStart(2, "0")}`,
-        area: pyeong || `${normArea}㎡`,
+        area: areaLabel || `${normArea}㎡`,
         sqm: normArea,
         floor: `${r.floor}층`,
         floorNum: r.floor,
@@ -725,7 +779,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
         isReal: true,
       };
     });
-  }, [apiRents, officialAreaDistributions]);
+  }, [apiRents, formatTransactionArea]);
 
   // 가짜 더미 데이터 배제 — 100% 실제 공공데이터 실거래 신고 건만 사용
   const allActiveTxs = useMemo(() => {
@@ -743,12 +797,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
     allActiveTxs.forEach((tx: any) => {
       if (tx.area) areas.add(tx.area);
     });
-    if (majorArea && majorArea !== "전체") {
-      areas.add(majorArea);
-    }
     if (areas.size === 0) {
-      if (apt.area_pyeong) areas.add(`${apt.area_pyeong}평`);
-      else if (apt.area_sqm) areas.add(getSupplyPyeongLabel(apt.area_sqm));
+      officialAreaDistributions?.forEach((dist) => areas.add(formatTransactionArea(dist.sqm)));
     }
 
     const sorted = Array.from(areas).sort((a, b) => {
@@ -757,7 +807,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
       return numA - numB;
     });
     return ["전체", ...sorted];
-  }, [allActiveTxs, majorArea, apt.area_pyeong, apt.area_sqm]);
+  }, [allActiveTxs, officialAreaDistributions, formatTransactionArea]);
 
   // 평형 필터 적용된 거래 목록
   const activeTxs = useMemo(() => {
@@ -767,28 +817,16 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
 
   // 평형 필터 적용된 원본 API 데이터 (그래프 및 통계 계산용)
   const filteredApiTrades = useMemo(() => {
-    let source = apiTrades;
-    if (officialAreaDistributions && officialAreaDistributions.length > 0) {
-      source = apiTrades.filter((t) => {
-        const ar = t.excluUseAr || 0;
-        return officialAreaDistributions.some((dist) => Math.abs(dist.sqm - ar) <= 5);
-      });
-    }
+    const source = apiTrades;
     if (selectedArea === "전체") return source;
-    return source.filter((t) => normalizeAreaStr(t.excluUseAr) === selectedArea);
-  }, [apiTrades, selectedArea, officialAreaDistributions]);
+    return source.filter((t) => formatTransactionArea(t.excluUseAr) === selectedArea);
+  }, [apiTrades, selectedArea, formatTransactionArea]);
 
   const filteredApiRents = useMemo(() => {
-    let source = apiRents;
-    if (officialAreaDistributions && officialAreaDistributions.length > 0) {
-      source = apiRents.filter((r) => {
-        const ar = r.excluUseAr || 0;
-        return officialAreaDistributions.some((dist) => Math.abs(dist.sqm - ar) <= 5);
-      });
-    }
+    const source = apiRents;
     if (selectedArea === "전체") return source;
-    return source.filter((r) => normalizeAreaStr(r.excluUseAr) === selectedArea);
-  }, [apiRents, selectedArea, officialAreaDistributions]);
+    return source.filter((r) => formatTransactionArea(r.excluUseAr) === selectedArea);
+  }, [apiRents, selectedArea, formatTransactionArea]);
 
   // 36개월 풀 타임라인 기반 국토부 실거래가 월별 추이 (호갱노노 스타일: 매매선 + 전세선 동시 비교 지원)
   const activeTrend = useMemo(() => {
@@ -844,18 +882,10 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
       monthlyJeonseCount.set(ym, amounts.length);
     }
 
-    // 3. 기준 종료 월 결정 (실거래 최신 월 또는 현재 기준)
-    let endYear = 2026;
-    let endMonth = 10;
-    const allYms = [...Array.from(monthlySaleAvg.keys()), ...Array.from(monthlyJeonseAvg.keys())].sort();
-    if (allYms.length > 0) {
-      const lastYm = allYms[allYms.length - 1];
-      const [y, m] = lastYm.split(".").map(Number);
-      if (y && m) {
-        endYear = y;
-        endMonth = m;
-      }
-    }
+    // 거래가 오래된 단지는 현재 날짜 기준 타임라인을 유지해 최신 거래 공백이 드러나게 합니다.
+    const now = new Date();
+    const endYear = now.getFullYear();
+    const endMonth = now.getMonth() + 1;
 
     // 4. 최대 10년(120개월) 연속 타임라인 생성
     const timeline: { ymKey: string }[] = [];
@@ -882,11 +912,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
     // 3년 차트 선택 시 앞부분 1년여가 뚝 끊기거나 텅 비어 보이는 결함을 원천 방지
     const sortedSaleYms = Array.from(monthlySaleAvg.keys()).sort();
     const firstSaleYm = sortedSaleYms.length > 0 ? sortedSaleYms[0] : null;
-    const initialSalePrice = firstSaleYm ? monthlySaleAvg.get(firstSaleYm)! : (apt.avgPrice || apt.price_max || apt.price_min || null);
+    const initialSalePrice = firstSaleYm ? monthlySaleAvg.get(firstSaleYm)! : null;
 
     const sortedJeonseYms = Array.from(monthlyJeonseAvg.keys()).sort();
     const firstJeonseYm = sortedJeonseYms.length > 0 ? sortedJeonseYms[0] : null;
-    const initialJeonsePrice = firstJeonseYm ? monthlyJeonseAvg.get(firstJeonseYm)! : (apt.rent_max || apt.rent_min || null);
+    const initialJeonsePrice = firstJeonseYm ? monthlyJeonseAvg.get(firstJeonseYm)! : null;
 
     let currentHoldingSale: number | null = initialSalePrice;
     let currentHoldingJeonse: number | null = initialJeonsePrice;
@@ -998,9 +1028,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
   }, [chartData, tradeType, filteredApiTrades.length, filteredApiRents.length, apt.household_count]);
 
   // 1층 제외 & 비정상 저가 특수거래 제외 & 전월세는 순수 전세(월세=0)만 필터한 실제 체결 거래 목록
-  // DB avgPrice 기준 3배 초과/30% 미만 거래는 오매칭(혼입) 이상치로 제거
   const validPeriodTxs = useMemo(() => {
-    const dbAvgPrice = (apt as any).avgPrice || apt.price_max || apt.price_min || 0;
     const nonFirstFloor = activeTxs.filter((t: any) => {
       if (t.isCanceled) return false;
       if (!t.rawPrice || t.rawPrice <= 0) return false;
@@ -1008,11 +1036,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
       const floorNum = typeof floorRaw === "number" ? floorRaw : parseInt(String(floorRaw).replace("층", "").trim(), 10);
       if (!isNaN(floorNum) && floorNum <= 1) return false;
       if (tradeType === "전월세" && t.monthlyRent && t.monthlyRent > 0) return false;
-      // DB 시세 대비 3배 초과 또는 30% 미만: 오매칭 이상치 제거
-      if (dbAvgPrice > 0) {
-        if (t.rawPrice > dbAvgPrice * 3) return false;
-        if (t.rawPrice < dbAvgPrice * 0.3) return false;
-      }
       return true;
     });
 
@@ -1059,22 +1082,16 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
     if (priceStatsSummary.detailStr && priceStatsSummary.detailStr !== "가격없음" && priceStatsSummary.priceNum > 0) {
       return priceStatsSummary.detailStr;
     }
-    if (apt.is_real_price) {
-      const fallback = (apt as any).avgPrice || apt.price_max || apt.price_min || 0;
-      if (fallback > 0) {
-        return formatPriceToKorean(fallback);
-      }
-    }
     return "가격없음";
-  }, [isRentalOnly, priceStatsSummary, (apt as any).avgPrice, apt.price_max, apt.price_min, apt.is_real_price]);
+  }, [isRentalOnly, priceStatsSummary]);
 
   // 실거래 매매 대표가 (만원 단위, 지도 마커용) - priceStatsSummary와 완전 동기화
   const realSaleAvgManwon = useMemo(() => {
     if (tradeType === "매매" && priceStatsSummary.priceNum > 0) {
       return priceStatsSummary.priceNum;
     }
-    return (apt as any).avgPrice || apt.price_max || apt.price_min || 0;
-  }, [priceStatsSummary, tradeType, (apt as any).avgPrice, apt.price_min, apt.price_max]);
+    return 0;
+  }, [priceStatsSummary, tradeType]);
 
   // 실거래 매매가 밴드 (선택된 평형 기준 최근 실거래가 최소~최대 범위)
   const realSaleRange = useMemo(() => {
@@ -1107,15 +1124,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
       if (selectedNum && baseArea) {
         const ratio = selectedNum / baseArea;
         return {
-          min: Math.round(apt.price_min * ratio),
-          max: Math.round(apt.price_max * ratio),
+          min: 0,
+          max: 0,
         };
       }
     }
-    return {
-      min: apt.price_min,
-      max: apt.price_max,
-    };
+    return { min: 0, max: 0 };
   }, [selectedArea, displayAreaSqm, apt.price_min, apt.price_max, apt.area_pyeong]);
 
   // ─── 전월세 실거래 분리 통계 (선택된 평형 반영) ─────────────────────────
@@ -1175,7 +1189,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
         const valid = recent.map((t: any) => t.rawPrice).filter((p: any): p is number => typeof p === "number" && p > 0);
         if (valid.length > 0) return Math.round(valid.reduce((a, b) => a + b, 0) / valid.length);
       }
-      return realSaleAvgManwon || Math.round((apt.price_min + apt.price_max) / 2);
+      return realSaleAvgManwon;
     })();
 
     const ratio = (apt.jeonseRatio && apt.jeonseRatio >= 45 && apt.jeonseRatio <= 85) ? apt.jeonseRatio : 60;
@@ -1193,26 +1207,16 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
       // 월세만 있을 때: 보증금 평균 표시
       return formatPrice(Math.round((realMonthlyStats.minDeposit + realMonthlyStats.maxDeposit) / 2));
     }
-    const baseRent = Math.round(((apt.rent_min || 0) + (apt.rent_max || 0)) / 2);
-    if (baseRent <= 0) return "가격없음";
-    if (selectedArea !== "전체") {
-      const selectedNum = parseFloat(selectedArea.replace(/[^0-9.]/g, ""));
-      const baseArea = apt.area_pyeong || (displayAreaSqm ? Math.round(displayAreaSqm * 0.4) : 34);
-      if (selectedNum && baseArea) {
-        return formatPrice(Math.round(baseRent * (selectedNum / baseArea)));
-      }
-    }
-    return formatPrice(baseRent);
-  }, [realJeonseStats, realMonthlyStats, selectedArea, displayAreaSqm, apt.rent_min, apt.rent_max, apt.area_pyeong]);
+    return "가격없음";
+  }, [realJeonseStats, realMonthlyStats]);
 
   // 전세 최근 가격 (억원 단위 숫자)
   const displayLatestRentPrice = useMemo(() => {
     if (realJeonseStats && realJeonseStats.avg > 0) {
       return +(realJeonseStats.avg / 10000).toFixed(1);
     }
-    const fallback = apt.rent_max || apt.rent_min || 0;
-    return fallback > 0 ? +(fallback / 10000).toFixed(1) : 0;
-  }, [realJeonseStats, apt.rent_max, apt.rent_min]);
+    return 0;
+  }, [realJeonseStats]);
 
 
   return (
@@ -1646,6 +1650,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-bold text-slate-700 whitespace-nowrap">📋 실거래 신고 내역</h3>
               </div>
+              {hasTransactionCoverage && !hasCompleteTransactionCoverage && (
+                <p className="mb-3 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs leading-relaxed text-blue-700">
+                  전국 60개월 데이터 적재가 진행 중입니다. 현재 저장된 거래 내역부터 표시합니다.
+                </p>
+              )}
 
               {activeTxs.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center bg-slate-50/50">
@@ -1814,28 +1823,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
             return `${manwon.toLocaleString()}만`;
           }
 
-          // 현재 아파트 위경도 기준으로 거리순 정렬 → 15km 이내 + 동일 광역시도 우선, 최대 5개
-          const currentLat = apt.lat;
-          const currentLng = apt.lng;
-          const currentProvince = apt.region?.split(" ")[0] || ""; // "서울" / "경기" 등
-
-          const nearbyApts = Object.entries(APARTMENT_DATA)
-            .filter(([id]) => id !== apt.id)
-            .filter(([, a]: [string, any]) => a.lat && a.lng)
-            .map(([id, a]: [string, any]) => ({
-              id,
-              a,
-              dist: haversineKm(currentLat, currentLng, a.lat, a.lng),
-              sameProvince: (a.region?.split(" ")[0] || "") === currentProvince,
-            }))
-            .filter(({ dist }) => dist <= 15) // 15km 이내만
-            .sort((x, y) => {
-              // 동일 광역시도 우선, 그 다음 거리순
-              if (x.sameProvince !== y.sameProvince) return x.sameProvince ? -1 : 1;
-              return x.dist - y.dist;
-            })
-            .slice(0, 5);
-
           if (nearbyApts.length === 0) return null;
 
           // 특징 태그 생성 함수
@@ -1863,9 +1850,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
               <p className="text-xs text-slate-400 mb-5">국토교통부 실거래가 기준 · 직선거리 순</p>
               <div className="space-y-3">
                 {nearbyApts.map(({ id, a, dist }) => {
-                  // 가격: 단지 대표 시세(avgPrice)를 최우선으로 일관되게 표출
-                  const priceManwon = (a as any).avgPrice || a.price_max || a.price_min || 0;
-                  const rentManwon = a.rent_max || a.rent_min || 0;
+                  // nearby cards use the latest verified R2 transaction, never a stale catalog estimate.
+                  const latestPrices = nearbyPrices?.[id];
+                  const latestSale = latestPrices?.sale || null;
+                  const priceManwon = Number(latestSale?.amount || 0);
+                  const latestJeonse = latestPrices?.jeonse || null;
+                  const rentManwon = Number(latestJeonse?.amount || 0);
                   const parkingStr = a.parkingRatio
                     ? `${a.parkingRatio.toFixed(1)}대/세대`
                     : a.parking_total && a.household_count
@@ -1873,7 +1863,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
                       : null;
                   const gapManwon = (priceManwon > 0 && rentManwon > 0)
                     ? priceManwon - rentManwon
-                    : (a.gapPrice || null);
+                    : null;
                   const featureTags = getFeatureTags(a);
                   const distStr = dist < 1 ? `${Math.round(dist * 1000)}m` : `${dist.toFixed(1)}km`;
 
@@ -1898,8 +1888,19 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
                         <div>
                           <span className="text-[10px] text-slate-400">매매</span>
                           <span className="ml-1 font-bold text-blue-600 text-sm">
-                            {formatPriceApt(priceManwon)}
+                            {priceManwon > 0
+                              ? `${formatPriceApt(priceManwon)}${latestSale?.areaSqm ? ` · 전용 ${Number(latestSale.areaSqm).toFixed(1)}㎡` : ""}`
+                              : nearbyPrices === null
+                                ? "조회 중"
+                                : nearbyPriceError
+                                  ? "확인 불가"
+                                  : nearbyCoverage?.[id]?.complete
+                                    ? "실거래 없음"
+                                    : "데이터 적재 중"}
                           </span>
+                          {latestSale?.dealDate && (
+                            <span className="ml-1 text-[10px] text-slate-400">({String(latestSale.dealDate).slice(2).replaceAll("-", ".")})</span>
+                          )}
                         </div>
                         {rentManwon > 0 && (
                           <>
@@ -1909,8 +1910,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = [], i
                               <span className="ml-1 font-semibold text-emerald-600 text-sm">
                                 {formatPriceApt(rentManwon)}
                               </span>
-                              {a.jeonseRatio && (
-                                <span className="ml-1 text-[10px] text-slate-400">({a.jeonseRatio}%)</span>
+                              {latestJeonse?.areaSqm && (
+                                <span className="ml-1 text-[10px] text-slate-400">(전용 {Number(latestJeonse.areaSqm).toFixed(1)}㎡)</span>
                               )}
                             </div>
                           </>

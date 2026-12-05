@@ -14,6 +14,8 @@ export interface Apartment {
   rent_max?: number;    // 만원 (전세 최대)
   is_real_price?: boolean;
   isRealPrice?: boolean;
+  isRentalOnly?: boolean;
+  rentalType?: string;
   jibun?: string;
   area_sqm?: number;
   area_pyeong: number;  // 없으면 33 (기본 33평)
@@ -73,6 +75,7 @@ export interface Apartment {
 }
 
 import masterApartments from "./apartments-master.json";
+import apartmentOverrides from "./apartment-overrides.json";
 
 // 단지 데이터 정규화: optional 필드에 안전한 기본값 보장
 function normalizeApartment(raw: Record<string, unknown>): Apartment {
@@ -93,6 +96,8 @@ function normalizeApartment(raw: Record<string, unknown>): Apartment {
     rent_max: (raw.rent_max as number) || 0,
     is_real_price: (raw.is_real_price as boolean) ?? false,
     isRealPrice: (raw.isRealPrice as boolean) ?? (raw.is_real_price as boolean) ?? false,
+    isRentalOnly: (raw.isRentalOnly as boolean) ?? false,
+    rentalType: (raw.rentalType as string) || undefined,
     jibun: (raw.jibun as string) || undefined,
     // ── 면적/평형 ──
     area_sqm: (raw.area_sqm as number) || undefined,
@@ -152,7 +157,10 @@ function normalizeApartment(raw: Record<string, unknown>): Apartment {
 }
 
 // 전국 17개 시·도(서울, 경기, 인천, 부산, 대구, 대전, 광주, 울산, 세종 등) 국토교통부 K-apt 기반 공식 마스터 아파트 데이터셋
-export const APARTMENTS_DATA: Apartment[] = (masterApartments as unknown as Record<string, unknown>[]).map(normalizeApartment);
+export const APARTMENTS_DATA: Apartment[] = [
+  ...(masterApartments as unknown as Record<string, unknown>[]),
+  ...(apartmentOverrides as unknown as Record<string, unknown>[]),
+].map(normalizeApartment);
 
 // 단지별 가장 밀접한 핵심 특징 1가지 추출 헬퍼 (카드 양식 통일용)
 export interface AptHighlightFeature {

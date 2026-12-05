@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { UserProfile, UserRole } from "@/types/auth";
 import { saveStoredUser } from "@/lib/authStore";
+
+type BusinessCategory = NonNullable<UserProfile["businessInfo"]>["category"];
 
 interface MyProfileModalProps {
   isOpen: boolean;
@@ -29,14 +32,14 @@ export default function MyProfileModal({
   // 공인중개사 전환 정보
   const [agencyName, setAgencyName] = useState(currentUser.realtorInfo?.agencyName || "");
   const [licenseNumber, setLicenseNumber] = useState(currentUser.realtorInfo?.licenseNumber || "");
-  const [targetRegion, setTargetRegion] = useState(currentUser.realtorInfo?.targetRegion || "서울 서초구");
+  const [targetRegion] = useState(currentUser.realtorInfo?.targetRegion || "서울 서초구");
 
   // 학원/식당 전환 정보
-  const [businessCategory, setBusinessCategory] = useState<"학원/교육" | "식당/카페" | "병원/약국" | "생활/편의">(
+  const [businessCategory, setBusinessCategory] = useState<BusinessCategory>(
     currentUser.businessInfo?.category || "학원/교육"
   );
   const [businessName, setBusinessName] = useState(currentUser.businessInfo?.businessName || "");
-  const [businessLocation, setBusinessLocation] = useState(currentUser.businessInfo?.location || "");
+  const [businessLocation] = useState(currentUser.businessInfo?.location || "");
 
   const [loading, setLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -45,6 +48,10 @@ export default function MyProfileModal({
 
   // 등급 변경 실행 함수
   const handleUpgradeRole = (newRole: UserRole) => {
+    if (newRole !== "general" && newRole !== currentUser.role) {
+      setToastMsg("요금 결제와 파트너 인증이 연결된 뒤 등급을 변경할 수 있습니다.");
+      return;
+    }
     setLoading(true);
     setTimeout(() => {
       const updated: UserProfile = {
@@ -61,19 +68,19 @@ export default function MyProfileModal({
       } else if (newRole === "realtor") {
         updated.realtorInfo = {
           agencyName: agencyName || `${currentUser.name} 공인중개사사무소`,
-          licenseNumber: licenseNumber || "11650-2024-00987",
-          contact: currentUser.phone || "02-1234-5678",
+          licenseNumber: licenseNumber || "데모·미인증",
+          contact: currentUser.phone || "",
           targetRegion: targetRegion || "서울시 전체",
-          isVerified: true,
+          isVerified: false,
         };
       } else if (newRole === "business") {
         updated.businessInfo = {
           category: businessCategory,
           businessName: businessName || `${currentUser.name} 로컬 파트너 상점`,
-          businessNumber: "214-88-99881",
-          location: businessLocation || "서울시 인근 단지 상가",
-          phone: currentUser.phone || "02-9876-5432",
-          isVerified: true,
+          businessNumber: "데모·미인증",
+          location: businessLocation || "",
+          phone: currentUser.phone || "",
+          isVerified: false,
         };
       } else if (newRole === "general") {
         // 일반회원으로 다운그레이드
@@ -192,20 +199,20 @@ export default function MyProfileModal({
               <div className="mt-4 pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-slate-300">
                 {currentUser.role === "premium" && (
                   <>
-                    <span className="break-keep">구독 주기: {currentUser.subscription?.plan === "yearly" ? "연간 결제" : "월간 결제"}</span>
-                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">만료 예정: {currentUser.subscription?.expiresAt}</span>
+                    <span className="break-keep">데모 회원 유형: PRO</span>
+                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">실제 구독·결제 없음</span>
                   </>
                 )}
                 {currentUser.role === "realtor" && (
                   <>
                     <span className="break-keep">등록 상호: {currentUser.realtorInfo?.agencyName}</span>
-                    <span className="text-emerald-400 font-bold whitespace-nowrap self-start sm:self-auto">인증 완료 ✓</span>
+                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">데모 정보 · 인증 안 됨</span>
                   </>
                 )}
                 {currentUser.role === "business" && (
                   <>
                     <span className="break-keep">등록 사업장: {currentUser.businessInfo?.businessName}</span>
-                    <span className="text-emerald-400 font-bold whitespace-nowrap self-start sm:self-auto">로컬 핀 등록중 ✓</span>
+                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">데모 정보 · 노출 미연결</span>
                   </>
                 )}
                 {currentUser.role === "general" && (
@@ -215,7 +222,7 @@ export default function MyProfileModal({
                       onClick={() => setTab("upgrade")}
                       className="text-amber-300 hover:underline font-extrabold"
                     >
-                      PRO로 업그레이드하기 →
+                      유료 기능 출시 준비 중 →
                     </button>
                   </>
                 )}
@@ -279,7 +286,7 @@ export default function MyProfileModal({
                 <>
                   <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5 break-keep">
                     <span className="text-emerald-500">🏫</span>
-                    <span>단지 상세페이지 내 '우리동네 대표 학원·맛집' 우선 노출</span>
+                    <span>단지 상세페이지 내 &apos;우리동네 대표 학원·맛집&apos; 우선 노출</span>
                   </div>
                   <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
                     <span className="text-emerald-500">🏫</span>
@@ -288,6 +295,16 @@ export default function MyProfileModal({
                 </>
               )}
             </div>
+
+            {(currentUser.role === "realtor" || currentUser.role === "business") && (
+              <Link
+                href={currentUser.role === "realtor" ? "/dashboard/realtor" : "/dashboard/merchant"}
+                onClick={onClose}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-black text-blue-700 hover:bg-blue-100"
+              >
+                {currentUser.role === "realtor" ? "공인중개사 파트너 센터" : "상권 파트너 센터"} 미리보기 →
+              </Link>
+            )}
 
             {/* 하단 액션 버튼 */}
             <div className="flex gap-2.5 pt-2">
@@ -316,6 +333,9 @@ export default function MyProfileModal({
         {/* ================= 2. 등급 변경 / 업그레이드 탭 ================= */}
         {tab === "upgrade" && (
           <div className="space-y-4">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-950">
+              실제 결제·파트너 인증이 아직 연결되지 않았습니다. 유료 등급은 현재 신청할 수 없습니다.
+            </div>
             <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
               변경하고자 하는 회원 등급을 선택하세요:
             </div>
@@ -335,33 +355,34 @@ export default function MyProfileModal({
                   name: "PRO 유료회원",
                   desc: "AI 분석 & 카톡알림",
                   icon: "⭐",
-                  price: "₩15,900/월",
-                  badge: "인기🔥",
+                  price: "출시 예정 요금",
                 },
                 {
                   id: "realtor" as UserRole,
                   name: "공인중개사",
                   desc: "단지 대표 중개사",
                   icon: "🏢",
-                  price: "₩39,000/월",
+                  price: "출시 예정 요금",
                 },
                 {
                   id: "business" as UserRole,
                   name: "학원 및 식당",
                   desc: "로컬 상권 홍보",
                   icon: "🏫🍽️",
-                  price: "₩23,000/월",
+                  price: "출시 예정 요금",
                 },
               ].map((item) => {
                 const isSelected = targetRole === item.id;
                 const isCurrent = currentUser.role === item.id;
+                const isUnavailable = item.id !== "general" && !isCurrent;
 
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setTargetRole(item.id)}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer relative ${
+                    disabled={isUnavailable}
+                    className={`p-3 rounded-2xl border text-left transition-all relative ${isUnavailable ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${
                       isSelected
                         ? "bg-indigo-50/80 dark:bg-indigo-950/70 border-indigo-600 ring-2 ring-indigo-500/30"
                         : "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 hover:border-slate-300"
@@ -370,11 +391,6 @@ export default function MyProfileModal({
                     {isCurrent && (
                       <span className="absolute top-2 right-2 text-[10px] font-extrabold px-1.5 py-0.2 rounded-md bg-slate-700 text-white">
                         현재 등급
-                      </span>
-                    )}
-                    {item.badge && !isCurrent && (
-                      <span className="absolute top-2 right-2 text-[10px] font-extrabold px-1.5 py-0.2 rounded-md bg-rose-500 text-white">
-                        {item.badge}
                       </span>
                     )}
                     <div className="text-xl mb-1">{item.icon}</div>
@@ -471,7 +487,7 @@ export default function MyProfileModal({
                     </label>
                     <select
                       value={businessCategory}
-                      onChange={(e) => setBusinessCategory(e.target.value as any)}
+                      onChange={(e) => setBusinessCategory(e.target.value as BusinessCategory)}
                       className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 text-xs"
                     >
                       <option value="학원/교육">📚 학원/교육</option>
@@ -501,7 +517,7 @@ export default function MyProfileModal({
               <button
                 type="button"
                 onClick={() => handleUpgradeRole(targetRole)}
-                disabled={loading || targetRole === currentUser.role}
+                disabled={loading || targetRole === currentUser.role || (targetRole !== "general" && targetRole !== currentUser.role)}
                 className={`w-full py-3.5 rounded-2xl font-black text-sm transition-all cursor-pointer shadow-md ${
                   targetRole === currentUser.role
                     ? "bg-slate-200 text-slate-400 cursor-not-allowed"
@@ -512,7 +528,9 @@ export default function MyProfileModal({
                   ? "등급 변경 처리 중..."
                   : targetRole === currentUser.role
                   ? "현재 이미 이용 중인 등급입니다"
-                  : `[${getRoleBadgeName(targetRole)}]으로 등급 즉시 변경하기`}
+                  : targetRole === "general"
+                  ? "일반 데모 등급으로 변경"
+                  : "결제·인증 연동 후 신청 가능"}
               </button>
             </div>
           </div>

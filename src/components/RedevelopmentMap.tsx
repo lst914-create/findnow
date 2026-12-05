@@ -8,6 +8,7 @@ interface RedevelopmentMapProps {
   zones: RedevelopmentZone[];
   selectedZone: RedevelopmentZone | null;
   onSelectZone: (zone: RedevelopmentZone) => void;
+  focusCoord?: { lat: number; lng: number; level?: number; ts: number } | null;
 }
 
 // 좌측 마커 표시 모드
@@ -20,6 +21,7 @@ export default function RedevelopmentMap({
   zones,
   selectedZone,
   onSelectZone,
+  focusCoord,
 }: RedevelopmentMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const kakaoMapInstanceRef = useRef<any>(null);
@@ -600,6 +602,20 @@ export default function RedevelopmentMap({
       map.setLevel(5, { animate: true });
     }
   }, [selectedZone]);
+
+  // 검색창 검색 결과 위치로 지도 중심 이동
+  useEffect(() => {
+    // 검색이 지도 SDK 초기화보다 먼저 끝난 경우에도 준비가 완료되면 이동한다.
+    if (!mapLoaded || !focusCoord || !kakaoMapInstanceRef.current || !window.kakao) return;
+    const kakaoMaps = window.kakao.maps;
+    const map = kakaoMapInstanceRef.current;
+
+    map.relayout();
+    if (focusCoord.level) {
+      map.setLevel(focusCoord.level, { animate: true });
+    }
+    map.panTo(new kakaoMaps.LatLng(focusCoord.lat, focusCoord.lng));
+  }, [focusCoord, mapLoaded]);
 
   return (
     <div className="relative w-full h-full bg-slate-100 overflow-hidden font-sans">

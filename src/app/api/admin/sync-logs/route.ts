@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { DataSyncLog } from "@/types/domainSchema";
+import { isAdminRequest } from "@/lib/adminAuth";
 
 // 수집 실행 로그 인메모리 저장소 (Supabase data_sync_logs 테이블 대응)
 const SYNC_LOGS: DataSyncLog[] = [
@@ -39,6 +40,7 @@ const SYNC_LOGS: DataSyncLog[] = [
  * 수집 실행 로그 조회
  */
 export async function GET(req: NextRequest) {
+  if (!isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   const { searchParams } = new URL(req.url);
   const sourceId = searchParams.get("sourceId");
   const limit = parseInt(searchParams.get("limit") || "20", 10);
@@ -60,6 +62,7 @@ export async function GET(req: NextRequest) {
  * 신규 수집 로그 기록
  */
 export async function POST(req: NextRequest) {
+  if (!isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   try {
     const body = await req.json();
     const newLog: DataSyncLog = {

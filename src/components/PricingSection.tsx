@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { PRICING_PLANS, UserRole } from "@/types/auth";
 
 interface PricingSectionProps {
@@ -41,8 +42,9 @@ export default function PricingSection({
           귀하에게 맞는 요금제 선택
         </h2>
         <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-xl mx-auto">
-          일반 개인 회원부터 프로 투자자, 단지 대표 공인중개사, 학원 및 식당 로컬 비즈니스까지 꼭 필요한 맞춤 기능을 제공합니다.
+          요금제와 혜택은 출시 준비 중입니다. 현재 로그인·SNS 인증과 실제 결제는 연결되어 있지 않습니다.
         </p>
+        <p className="mt-3 text-xs font-bold text-amber-300">유료 요금은 예정 가격이며 지금 결제되거나 유료회원 권한이 적용되지 않습니다.</p>
 
         {/* 결제 주기 스위처 (매월 결제 vs 매년 결제 [절약하기 20%]) */}
         <div className="mt-6 inline-flex p-1.5 rounded-2xl bg-slate-900 border border-slate-800 shadow-inner">
@@ -144,8 +146,8 @@ export default function PricingSection({
                     {displayPrice > 0 ? (
                       <div className="text-[11px] text-slate-400 mt-1">
                         {billingCycle === "yearly"
-                          ? `₩${plan.yearlyTotal.toLocaleString()} 매년 청구 (20% 할인)`
-                          : `₩${plan.monthlyPrice.toLocaleString()} 매월 청구`}
+                          ? `예정 연간 가격 ₩${plan.yearlyTotal.toLocaleString()} (출시 전)`
+                          : `예정 월간 가격 ₩${plan.monthlyPrice.toLocaleString()} (출시 전)`}
                       </div>
                     ) : (
                       <div className="text-[11px] text-emerald-400 mt-1 font-semibold">
@@ -159,7 +161,9 @@ export default function PricingSection({
                     <button
                       type="button"
                       onClick={() => onSelectPlan(plan.id, billingCycle)}
-                      className={`w-full py-3.5 px-4 rounded-2xl font-black text-xs sm:text-sm transition-all duration-150 cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98] ${
+                      disabled={plan.id !== "general"}
+                      title={plan.id === "general" ? "데모 프로필을 엽니다" : "유료 기능은 결제 연동 후 제공됩니다"}
+                      className={`w-full py-3.5 px-4 rounded-2xl font-black text-xs sm:text-sm transition-all duration-150 flex items-center justify-center gap-1.5 ${plan.id !== "general" ? "cursor-not-allowed opacity-50" : "cursor-pointer active:scale-[0.98]"} ${
                         isPro
                           ? "bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-slate-950 shadow-lg shadow-amber-400/20 font-black"
                           : plan.id === "general"
@@ -169,8 +173,8 @@ export default function PricingSection({
                           : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20"
                       }`}
                     >
-                      <span>{plan.ctaText}</span>
-                      <span>→</span>
+                      <span>{plan.id === "general" ? "무료 데모 열기" : "출시 준비 중"}</span>
+                      {plan.id === "general" && <span>→</span>}
                     </button>
                   </div>
 
@@ -191,9 +195,9 @@ export default function PricingSection({
                             onChange={() => setBillingCycle("yearly")}
                             className="accent-amber-400 cursor-pointer"
                           />
-                          <span>연간 결제 (20% 할인)</span>
+                          <span>연간 예정 요금 (출시 시 20% 할인)</span>
                         </div>
-                        <span className="text-[11px]">₩{plan.yearlyPricePerMonth.toLocaleString()}/월</span>
+                        <span className="text-[11px]">₩{plan.yearlyPricePerMonth.toLocaleString()}/월 예정</span>
                       </label>
 
                       <label
@@ -210,9 +214,9 @@ export default function PricingSection({
                             onChange={() => setBillingCycle("monthly")}
                             className="accent-amber-400 cursor-pointer"
                           />
-                          <span>월간 결제</span>
+                          <span>월간 예정 요금</span>
                         </div>
-                        <span className="text-[11px]">₩{plan.monthlyPrice.toLocaleString()}/월</span>
+                        <span className="text-[11px]">₩{plan.monthlyPrice.toLocaleString()}/월 예정</span>
                       </label>
                     </div>
                   )}
@@ -252,10 +256,8 @@ export default function PricingSection({
 
                 {/* 하단 보증 뱃지 */}
                 <div className="pt-6 mt-6 border-t border-slate-800/80 text-[11px] text-slate-500 text-center">
-                  {plan.id === "general" && "가입 후 바로 무료 검색 가능"}
-                  {plan.id === "premium" && "14일 무료 체험 · 언제든 해지 가능"}
-                  {plan.id === "realtor" && "사업자등록증/중개등록증 확인 후 인증 마크 부여"}
-                  {plan.id === "business" && "상호명 및 상권 맵 즉시 등록 지원"}
+                  {plan.id === "general" && "실제 인증 없는 브라우저 데모"}
+                  {plan.id !== "general" && "출시 전 · 실제 결제 및 권한 미제공"}
                 </div>
               </div>
             </div>
@@ -266,15 +268,15 @@ export default function PricingSection({
       {/* 요금제 하단 자주 묻는 질문(FAQ) 힌트 */}
       <div className="mt-12 pt-8 border-t border-slate-800/80 max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
         <div className="flex items-center gap-2">
-          <span>🔒</span>
-          <span>안전한 256비트 암호화 결제 · 영수증 및 세금계산서 발행 가능</span>
+          <span>ℹ️</span>
+          <span>현재 실제 결제와 자동 갱신은 제공하지 않습니다.</span>
         </div>
         <div className="flex items-center gap-4">
-          <span className="hover:text-slate-200 cursor-pointer">이용약관</span>
+          <Link href="/terms" className="hover:text-slate-200">이용 안내</Link>
           <span>·</span>
-          <span className="hover:text-slate-200 cursor-pointer">개인정보처리방침</span>
+          <Link href="/privacy" className="hover:text-slate-200">개인정보 처리 안내</Link>
           <span>·</span>
-          <span className="hover:text-slate-200 cursor-pointer">고객센터 문의하기</span>
+          <Link href="/data" className="hover:text-slate-200">데이터 기준</Link>
         </div>
       </div>
     </div>

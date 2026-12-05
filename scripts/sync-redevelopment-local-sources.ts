@@ -209,10 +209,10 @@ function makeRecord(sourceId: string, sourceName: string, publisher: string, sco
     : sourceId === "incheon-maintenance-monthly"
       ? pick(row, ["구명", "자치구", "군구", "시군구명"])
       : sourceId === "busan-maintenance-api"
-      ? (pick(row, ["location", "위치"]).match(/[가-힣]+구/)?.[0] || "관할 구 미확인")
+      ? (pick(row, ["location", "loc", "address", "위치", "소재지", "주소"]).match(/[가-힣]+구/)?.[0] || "관할 구 미확인")
       : pick(row, ["시군구명", "시군구", "자치구", "기초자치단체", "관할구역", "SGG_NM"]);
   const title = pick(row, sourceId === "busan-maintenance-api"
-    ? ["areaName", "구역명", "사업명"]
+    ? ["areaName", "areaNm", "zoneName", "구역명", "사업명"]
     : ["구역명", "구역명칭", "사업명", "정비사업명", "사업장명", "명칭", "TTL", "ZONE_NM"]);
   const projectName = sourceId === "seoul-upis-notices" ? extractZoneNameFromTitle(title) || title : title;
   const review = classifyRecord(sourceId, row, title);
@@ -220,7 +220,7 @@ function makeRecord(sourceId: string, sourceName: string, publisher: string, sco
     || (sourceId === "busan-maintenance-api" ? (title.match(/재개발|재건축|주거환경개선|소규모주택정비/)?.[0] || "") : "");
   const issuedAt = pick(row, ["고시일자", "고시일", "공고일", "ANCMNT_YMD", "지정일자"]);
   const sourceRecordId = sourceRecordIdHint || pick(row, ["고시관리코드", "ANCMNT_MNG_CD", "사업관리번호", "관리번호", "고시번호", "ANCMNT_NO", "연번"])
-    || (sourceId === "busan-maintenance-api" ? createHash("sha256").update([title, pick(row, ["location"]), pick(row, ["businessEntities"])].join("|"), "utf8").digest("hex") : "");
+    || (sourceId === "busan-maintenance-api" ? createHash("sha256").update([title, pick(row, ["location", "loc", "address", "위치", "소재지", "주소"]), pick(row, ["businessEntities", "businessEntity", "사업주체"])].join("|"), "utf8").digest("hex") : "");
   const id = createHash("sha256").update([sourceId, sourceRecordId || province, municipality, projectName, issuedAt].join("|"), "utf8").digest("hex");
   const stage = pick(row, sourceId === "busan-maintenance-api" ? ["step", "사업추진단계"] : ["현사업추진단계", "추진단계", "진행단계내용", "사업추진단계", "사업단계", "PRGRS_STP_CN"]) || extractStatusFromNotice(`${projectName} ${pick(row, ["내용", "CN", "고시내용"])}`) || "";
   // Avoid assigning unrelated planning notices to a project just because their short title
@@ -237,7 +237,7 @@ function makeRecord(sourceId: string, sourceName: string, publisher: string, sco
     projectName,
     projectId: makeProjectId(province, municipality, projectName),
     projectType,
-    location: pick(row, ["location", "위치", "소재지", "주소", "사업위치"]),
+    location: pick(row, ["location", "loc", "address", "위치", "소재지", "주소", "사업위치"]),
     stage,
     stageCode: normalizeProjectStage(stage),
     areaM2: numberValue(pick(row, sourceId === "busan-maintenance-api" ? ["areaUnit", "구역면적"] : ["총면적", "구역면적", "면적(제곱미터)", "면적", "정비구역면적", "GFA"])),
@@ -351,10 +351,12 @@ async function fetchBusanMaintenanceApi(key: string, source: (typeof REDEVELOPME
   }
   if (!rows.length) throw new Error("부산시 정비사업 API에서 자료 행을 받지 못했습니다.");
   if (totalCount && rows.length !== totalCount) throw new Error(`부산시 API 전체 건수 불일치: 전체 ${totalCount}건, 수집 ${rows.length}건.`);
-  if (!rows.every((row) => pick(row, ["areaName"]) && pick(row, ["location"]))) throw new Error("부산시 API 행에서 구역명 또는 위치 필드가 누락되었습니다.");
+  if (!rows.every((row) => pick(row, ["areaName", "areaNm", "zoneName", "구역명", "사업명"]))) {
+    throw new Error(`부산시 API 행에서 구역명이 누락되었습니다. 응답 필드: ${Object.keys(rows[0] || {}).join(", ")}`);
+  }
   const records = rows.map((row) => makeRecord(
     source.id, source.name, source.publisher, "local", source.sourceUrl, row, fetchedAt,
-    createHash("sha256").update([pick(row, ["areaName"]), pick(row, ["location"]), pick(row, ["businessEntities"])].join("|"), "utf8").digest("hex")
+    createHash("sha256").update([pick(row, ["areaName", "areaNm", "zoneName", "구역명", "사업명"]), pick(row, ["location", "loc", "address", "위치", "소재지", "주소"]), pick(row, ["businessEntities", "businessEntity", "사업주체"])].join("|"), "utf8").digest("hex")
   ));
   return { records, bytes: Buffer.from(JSON.stringify({ sourceUrl: source.sourceUrl, fetchedAt, totalCount: totalCount || rows.length, pages }), "utf8"), headers: [...new Set(rows.flatMap((row) => Object.keys(row)))].sort() };
 }
@@ -366,9 +368,11 @@ async function fetchIncheonMaintenanceApi(key: string, source: (typeof REDEVELOP
   let totalCount = 0;
   // This is the official ODCloud OpenAPI operation documented for data.go.kr dataset 15055212.
   const endpoint = "https://api.odcloud.kr/api/15055212/v1/uddi:17c88ad7-c2dc-465d-867e-de9148541064_201910241039";
+  let serviceKey = key.trim();
+  try { serviceKey = decodeURIComponent(serviceKey); } catch { /* 원문 키일 수 있음 */ }
   for (let page = 1; page <= 1000; page += 1) {
     const url = new URL(endpoint);
-    url.searchParams.set("serviceKey", key.trim());
+    url.searchParams.set("serviceKey", serviceKey);
     url.searchParams.set("page", String(page));
     url.searchParams.set("perPage", String(perPage));
     url.searchParams.set("returnType", "JSON");
@@ -380,7 +384,7 @@ async function fetchIncheonMaintenanceApi(key: string, source: (typeof REDEVELOP
       throw new Error(`인천시 OpenAPI 요청 연결 실패${cause}`);
     }
     const body = await response.text();
-    if (!response.ok) throw new Error(`인천시 OpenAPI HTTP ${response.status}: ${body.replaceAll(key, "[REDACTED]").slice(0, 300)}`);
+    if (!response.ok) throw new Error(`인천시 OpenAPI HTTP ${response.status}: ${body.replaceAll(key, "[REDACTED]").replaceAll(serviceKey, "[REDACTED]").slice(0, 300)}`);
     let payload: Record<string, unknown>;
     try { payload = JSON.parse(body) as Record<string, unknown>; }
     catch { throw new Error(`인천시 OpenAPI JSON 응답 파싱 실패: ${body.slice(0, 200)}`); }

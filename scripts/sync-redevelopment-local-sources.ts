@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { TextDecoder } from "node:util";
 import { REDEVELOPMENT_DATA } from "../src/lib/redevelopment";
 import { extractStatusFromNotice, extractZoneNameFromTitle } from "../src/lib/redevelopmentSync";
 import { LOCAL_GOVERNMENT_COVERAGE_UNITS, REDEVELOPMENT_SOURCE_CATALOG } from "../src/lib/redevelopmentSourceCatalog";
@@ -81,11 +80,11 @@ function matchExistingZones(name: string, province: string, municipality: string
 
 function makeRecord(sourceId: string, sourceName: string, publisher: string, scope: "national" | "local", sourceUrl: string, row: SourceRow, fetchedAt: string, sourceRecordIdHint = ""): LocalSourceRecord {
   const issuer = pick(row, ["ANCMNT_INST", "고시기관", "TKCG_INST", "담당기관"]);
-  const province = sourceId === "seoul-upis-notices" ? "서울특별시" : pick(row, ["시도명", "시도", "광역시도", "광역자치단체"]);
+  const province = sourceId === "seoul-upis-notices" ? "서울특별시" : pick(row, ["시도명", "시도", "광역시도", "광역자치단체", "CTPV_NM"]);
   const municipality = sourceId === "seoul-upis-notices"
     ? (issuer.includes("구") ? issuer : "")
-    : pick(row, ["시군구명", "시군구", "자치구", "기초자치단체", "관할구역"]);
-  const title = pick(row, ["구역명", "구역명칭", "사업명", "정비사업명", "사업장명", "명칭", "TTL"]);
+    : pick(row, ["시군구명", "시군구", "자치구", "기초자치단체", "관할구역", "SGG_NM"]);
+  const title = pick(row, ["구역명", "구역명칭", "사업명", "정비사업명", "사업장명", "명칭", "TTL", "ZONE_NM"]);
   const projectName = sourceId === "seoul-upis-notices" ? extractZoneNameFromTitle(title) || title : title;
   const projectType = pick(row, ["사업유형", "사업구분", "정비사업유형", "유형"]);
   const issuedAt = pick(row, ["고시일자", "고시일", "공고일", "ANCMNT_YMD", "지정일자"]);
@@ -102,10 +101,10 @@ function makeRecord(sourceId: string, sourceName: string, publisher: string, sco
     municipality,
     projectName,
     projectType,
-    stage: pick(row, ["현사업추진단계", "추진단계", "진행단계내용", "사업추진단계", "사업단계"]) || extractStatusFromNotice(`${projectName} ${pick(row, ["내용", "CN", "고시내용"])}`) || "",
-    areaM2: numberValue(pick(row, ["총면적", "구역면적", "면적", "정비구역면적"])),
-    plannedUnits: numberValue(pick(row, ["세대수", "공급예정세대수", "예정세대수", "계획세대수"])),
-    designationDate: pick(row, ["구역지정일자", "지정일자", "정비구역지정일", "고시일자"]),
+    stage: pick(row, ["현사업추진단계", "추진단계", "진행단계내용", "사업추진단계", "사업단계", "PRGRS_STP_CN"]) || extractStatusFromNotice(`${projectName} ${pick(row, ["내용", "CN", "고시내용"])}`) || "",
+    areaM2: numberValue(pick(row, ["총면적", "구역면적", "면적", "정비구역면적", "GFA"])),
+    plannedUnits: numberValue(pick(row, ["세대수", "공급예정세대수", "예정세대수", "계획세대수", "HH_CNT"])),
+    designationDate: pick(row, ["구역지정일자", "지정일자", "정비구역지정일", "고시일자", "DSGN_YMD"]),
     issuedAt,
     sourceUpdatedAt: pick(row, ["데이터기준일", "데이터기준일자", "DATA_CRTR_YMD", "수정일자", "최종수정일", "기준일자"]),
     sourceRecordId,
@@ -139,51 +138,8 @@ async function fetchSeoulNotices(key: string, source: (typeof REDEVELOPMENT_SOUR
   return rows.map((row) => makeRecord(source.id, source.name, source.publisher, "local", source.sourceUrl, row, fetchedAt));
 }
 
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let quoted = false;
-  const input = text.replace(/^\uFEFF/, "");
-  for (let i = 0; i < input.length; i += 1) {
-    const char = input[i];
-    if (char === '"') {
-      if (quoted && input[i + 1] === '"') { cell += '"'; i += 1; }
-      else quoted = !quoted;
-    } else if (char === "," && !quoted) {
-      row.push(cell); cell = "";
-    } else if ((char === "\n" || char === "\r") && !quoted) {
-      if (char === "\r" && input[i + 1] === "\n") i += 1;
-      row.push(cell); cell = "";
-      if (row.some((value) => value.trim())) rows.push(row);
-      row = [];
-    } else cell += char;
-  }
-  row.push(cell);
-  if (row.some((value) => value.trim())) rows.push(row);
-  if (quoted) throw new Error("공식 CSV에 닫히지 않은 따옴표가 있습니다.");
-  return rows;
-}
-
-function findOfficialCsvDownloadUrl(html: string): string {
-  const decoded = html.replaceAll("&amp;", "&").replaceAll("\\u0026", "&");
-  const candidates = [...decoded.matchAll(/(?:href|data-url|data-href)\s*=\s*["']([^"']+)["']/gi)]
-    .map((match) => match[1].replaceAll("\\/", "/"))
-    .filter((value) => /\.csv(?:[?#]|$)|fileDownload\.do|download/i.test(value));
-  for (const candidate of candidates) {
-    try {
-      const url = new URL(candidate, "https://www.data.go.kr");
-      if (["www.data.go.kr", "data.go.kr"].includes(url.hostname) && (/fileDownload\.do/i.test(url.pathname) || /\.csv$/i.test(url.pathname))) return url.toString();
-    } catch { /* ignore non-URL page attributes */ }
-  }
-  throw new Error("공식 표준데이터 페이지에서 CSV 원문 다운로드 링크를 확인하지 못했습니다. 페이지 구조가 바뀌었을 수 있어 기존 R2 원장은 유지했습니다.");
-}
-
 async function fetchOfficialStandardFile(fetchedAt: string): Promise<{ records: LocalSourceRecord[]; bytes: Buffer; metadata: { sourceUrl: string; fileUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; headers: string[] } }> {
   const source = REDEVELOPMENT_SOURCE_CATALOG.find((item) => item.id === "local-standard-national")!;
-  const pageResponse = await fetch(source.sourceUrl, { signal: AbortSignal.timeout(60_000), headers: { accept: "text/html" } });
-  if (!pageResponse.ok) throw new Error(`공식 표준데이터 상세페이지 HTTP ${pageResponse.status}`);
-  const html = await pageResponse.text();
   let portalModifiedAt: string | null = null;
   try {
     const catalogResponse = await fetch("https://www.data.go.kr/catalog/15155703/standard.json", { signal: AbortSignal.timeout(30_000), headers: { accept: "application/ld+json,application/json" } });
@@ -192,37 +148,56 @@ async function fetchOfficialStandardFile(fetchedAt: string): Promise<{ records: 
       portalModifiedAt = catalog.dateModified || null;
     }
   } catch { /* 행별 데이터 기준일은 별도로 보존 */ }
-  const fileUrl = findOfficialCsvDownloadUrl(html);
-  const fileResponse = await fetch(fileUrl, { signal: AbortSignal.timeout(90_000), headers: { accept: "text/csv,text/plain,application/octet-stream,*/*" } });
-  if (!fileResponse.ok) throw new Error(`공식 CSV 원문 다운로드 HTTP ${fileResponse.status}`);
-  const bytes = Buffer.from(await fileResponse.arrayBuffer());
-  if (bytes.length < 16) throw new Error("공식 CSV 다운로드 파일이 비어 있거나 너무 작습니다.");
-  const contentType = fileResponse.headers.get("content-type") || "";
-  const utf8Text = bytes.toString("utf8");
-  const text = utf8Text.includes("\uFFFD") ? new TextDecoder("euc-kr").decode(bytes) : utf8Text;
-  if (/text\/html/i.test(contentType) || /<!doctype html|<html/i.test(text.slice(0, 500))) throw new Error("CSV 대신 HTML 응답을 받았습니다. 다운로드 URL/권한을 확인하세요.");
-  const table = parseCsv(text);
-  if (table.length < 2) throw new Error(`공식 CSV 데이터 행이 없습니다 (${Math.max(0, table.length - 1)}건). 기존 원장은 유지했습니다.`);
-  const headers = table[0].map((value) => value.trim());
-  if (!headers.some((header) => /시도명|시도/i.test(header)) || !headers.some((header) => /시군구명|시군구/i.test(header)) || !headers.some((header) => /구역명|사업명/i.test(header))) {
-    throw new Error(`공식 CSV 헤더를 확인할 수 없습니다. 파일 인코딩/형식이 바뀐 것으로 보고 기존 원장을 유지합니다 (${headers.slice(0, 8).join(", ")}).`);
+  // These endpoints are the same-origin requests used by data.go.kr's official CSV download button
+  // (verified in /js/biz/mvc/std/std-download-manager.js on the dataset page).
+  const headersResponse = await fetch("https://www.data.go.kr/download/columList.json?pk=15155703&ext=CSV", { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
+  if (!headersResponse.ok) throw new Error(`공식 CSV 헤더 조회 HTTP ${headersResponse.status}`);
+  const header = await headersResponse.json() as { fileName?: string; totalCount?: number; columList?: Array<{ columCode: string; columNm: string }>; tableVO?: { colNmList?: string[]; svcTableNm?: string } };
+  const totalCount = Number(header.totalCount || 0);
+  const columnCodes = header.tableVO?.colNmList || [];
+  const serviceTable = header.tableVO?.svcTableNm || "";
+  if (!totalCount || !columnCodes.length || !serviceTable) throw new Error("공식 CSV 다운로드 메타데이터에서 전체 행 수/컬럼을 확인할 수 없습니다.");
+  const headers = (header.columList || []).map((column) => column.columCode);
+  const rawPages: Buffer[] = [];
+  const rows: SourceRow[] = [];
+  const perPage = 10_000;
+  const pageCount = Math.ceil(totalCount / perPage);
+  for (let page = 1; page <= pageCount; page += 1) {
+    const url = new URL("https://www.data.go.kr/download/standard.json");
+    url.searchParams.set("publicDataPk", "15155703");
+    url.searchParams.set("totalCount", String(totalCount));
+    url.searchParams.set("svcTableNm", serviceTable);
+    url.searchParams.set("perPage", String(perPage));
+    url.searchParams.set("page", String(page));
+    for (const code of columnCodes) url.searchParams.append("colNmList", code);
+    const response = await fetch(url, { signal: AbortSignal.timeout(90_000), headers: { accept: "application/json" } });
+    if (!response.ok) throw new Error(`공식 CSV 원문 데이터 페이지 ${page}/${pageCount} HTTP ${response.status}`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    rawPages.push(bytes);
+    const payload = JSON.parse(bytes.toString("utf8")) as SourceRow[];
+    if (!Array.isArray(payload)) throw new Error("공식 CSV 다운로드 데이터 응답 형식이 배열이 아닙니다.");
+    rows.push(...payload);
   }
-  const rows = table.slice(1).map((cells) => Object.fromEntries(headers.map((header, index) => [header, cells[index] ?? ""])));
-  const records = rows.map((row) => makeRecord(source.id, source.name, source.publisher, "national", source.sourceUrl, row, fetchedAt));
-  const metadataMatch = html.match(/"dateModified"\s*:\s*"([^"]+)"/) || html.match(/수정일\s*[:：]?\s*(\d{4}-\d{2}-\d{2})/);
+  const bytes = Buffer.concat(rawPages.flatMap((page, index) => index ? [Buffer.from("\n"), page] : [page]));
+  if (rows.length !== totalCount) throw new Error(`공식 원문 행 수 불일치: 메타데이터 ${totalCount}건, 수집 ${rows.length}건. 기존 원장을 유지했습니다.`);
+  if (!rows.every((row) => row.CTPV_NM && row.SGG_NM && row.ZONE_NM)) throw new Error("공식 표준데이터 행에서 필수 시도·시군구·구역명 필드가 누락되었습니다.");
+  const records = rows.map((row) => makeRecord(
+    source.id, source.name, source.publisher, "national", source.sourceUrl, row, fetchedAt,
+    createHash("sha256").update(JSON.stringify(row)).digest("hex")
+  ));
   const rowDates = records.map((record) => record.sourceUpdatedAt).filter((value) => /^\d{4}[-./]?\d{2}[-./]?\d{2}$/.test(value)).sort();
   return {
     records,
     bytes,
     metadata: {
       sourceUrl: source.sourceUrl,
-      fileUrl,
-      sourceModifiedAt: portalModifiedAt || metadataMatch?.[1] || null,
+      fileUrl: `https://www.data.go.kr/download/standard.json?publicDataPk=15155703&svcTableNm=${encodeURIComponent(serviceTable)}&perPage=${perPage}&page=1`,
+      sourceModifiedAt: portalModifiedAt,
       sourceDataDateMin: rowDates[0] || null,
       sourceDataDateMax: rowDates.at(-1) || null,
       fileRowCount: records.length,
       fileSha256: createHash("sha256").update(bytes).digest("hex"),
-      headers,
+      headers: headers.length ? headers : columnCodes,
     },
   };
 }
@@ -231,7 +206,7 @@ async function main() {
   loadEnvLocal();
   assertR2TransactionArchiveConfigured();
   const fetchedAt = new Date().toISOString();
-  const sources = REDEVELOPMENT_SOURCE_CATALOG.map((source) => ({
+  const sources = REDEVELOPMENT_SOURCE_CATALOG.filter((source) => source.id !== "molit-national-baseline").map((source) => ({
     id: source.id,
     name: source.name,
     publisher: source.publisher,
@@ -266,7 +241,7 @@ async function main() {
   try {
       const { records, bytes, metadata } = await fetchOfficialStandardFile(fetchedAt);
       allRecords.push(...records);
-      const sourceFileKey = `redevelopment/local-sources/v1/source-files/15155703/${metadata.fileSha256}.csv.gz`;
+      const sourceFileKey = `redevelopment/local-sources/v1/source-files/15155703/${metadata.fileSha256}.json.gz`;
       await putR2GzippedSourceFile(sourceFileKey, bytes);
       sourceFileMetadata["local-standard-national"] = { ...metadata, objectKey: sourceFileKey };
       const status = sources.find((source) => source.id === "local-standard-national")!;
@@ -284,14 +259,16 @@ async function main() {
     for (const source of sourceFailures) console.error(`[${source.id}] ${source.error || "수집 실패"}`);
   }
   const refreshedSourceIds = new Set(sources.filter((source) => source.status === "synced").map((source) => source.id));
-  const previousSnapshot = await getR2JsonObject<{ records?: LocalSourceRecord[]; sources?: Array<{ id: string; fetchedAt?: string | null; receivedCount?: number }>; sourceFileMetadata?: typeof sourceFileMetadata } | null>(CURRENT_KEY, null);
+  const previousSnapshot = await getR2JsonObject<{ records?: LocalSourceRecord[]; sources?: Array<{ id: string; status?: string; fetchedAt?: string | null; receivedCount?: number }>; sourceFileMetadata?: typeof sourceFileMetadata } | null>(CURRENT_KEY, null);
   if (refreshedSourceIds.size === 0) {
     throw new Error("새 원문 수집에 성공한 출처가 없습니다. R2의 마지막 정상 원장은 보존했습니다.");
   }
   const retainedRecords = (previousSnapshot?.records || []).filter((record) => !refreshedSourceIds.has(record.sourceId));
   const combinedRecords = [...allRecords, ...retainedRecords];
   const deduplicated = [...new Map(combinedRecords.map((record) => [record.id, record])).values()];
-  const lastSuccessfulBySource = new Map((previousSnapshot?.sources || []).map((source) => [source.id, source]));
+  const lastSuccessfulBySource = new Map((previousSnapshot?.sources || [])
+    .filter((source) => Boolean(source.fetchedAt) && ["synced", "stale_retained"].includes(source.status || ""))
+    .map((source) => [source.id, source]));
   for (const [sourceId, metadata] of Object.entries(previousSnapshot?.sourceFileMetadata || {})) {
     if (!refreshedSourceIds.has(sourceId) && !sourceFileMetadata[sourceId]) sourceFileMetadata[sourceId] = metadata;
   }

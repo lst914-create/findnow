@@ -36,7 +36,7 @@ export const REDEVELOPMENT_SOURCE_CATALOG: RedevelopmentSourceDefinition[] = [
     sourceUrl: "https://www.data.go.kr/data/15155703/standard.do",
     updateCycle: "수시",
     status: "automated",
-    collectionMethod: "공공데이터포털 공식 상세페이지에서 CSV 원문 다운로드 링크를 확인해 원본 파일과 행별 기준일을 R2에 보관",
+    collectionMethod: "공공데이터포털 공식 CSV 다운로드 버튼이 사용하는 표준데이터 응답을 수집해 원문 JSON 페이지와 행별 기준일을 R2에 보관",
     limitation: "개별 지자체의 등록 행만 포함될 수 있어 전국 완전성을 보장하지 않습니다. 누락 지역은 미수집/미확인으로 표시합니다.",
   },
   {

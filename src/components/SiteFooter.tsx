@@ -13,7 +13,7 @@ export default function SiteFooter() {
         <div>
           <Link href="/" className="text-lg font-black tracking-tight text-slate-900">찾아줘</Link>
           <p className="mt-2 max-w-md text-xs leading-6 text-slate-500">
-            아파트 실거래와 재개발, 청약 정보를 한곳에서 비교하는 베타 서비스입니다.
+            아파트 실거래와 재개발, 청약 정보를 한곳에서 비교할 수 있습니다.
             거래 신고·공개 시차와 데이터 매칭 오류가 있을 수 있으니 계약 전 원자료를 확인해 주세요.
           </p>
           <p className="mt-3 text-[11px] leading-5 text-amber-800">

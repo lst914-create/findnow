@@ -3,14 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const LINKS = [
-  { href: "/search", label: "아파트 찾기" },
-  { href: "/redevelopment", label: "재개발" },
-  { href: "/subscriptions", label: "분양·청약" },
-  { href: "/regional", label: "지역정보" },
-  { href: "/community", label: "커뮤니티" },
-];
-
 export default function SiteFooter() {
   const pathname = usePathname();
   if (pathname === "/redevelopment") return null;
@@ -28,24 +20,23 @@ export default function SiteFooter() {
             정식 운영자·사업자 정보와 개인정보 처리 문서는 확인 후 게시해야 합니다.
           </p>
         </div>
-        <nav aria-label="사이트 메뉴">
-          <h2 className="text-xs font-extrabold text-slate-900">서비스</h2>
-          <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-            {LINKS.map((link) => <li key={link.href}><Link className="hover:text-blue-700" href={link.href}>{link.label}</Link></li>)}
-            <li><Link className="hover:text-blue-700" href="/pricing">요금제</Link></li>
-          </ul>
-        </nav>
+        <section aria-labelledby="footer-business-info">
+          <h2 id="footer-business-info" className="text-xs font-extrabold text-slate-900">사업자 정보</h2>
+          <div className="mt-3 min-h-16 rounded-xl border border-dashed border-slate-300 px-3 py-3 text-xs leading-5 text-slate-400">
+            사업자 정보를 게시할 공간입니다.
+          </div>
+        </section>
         <nav aria-label="정책 및 데이터 안내">
           <h2 className="text-xs font-extrabold text-slate-900">안내</h2>
           <ul className="mt-3 space-y-2 text-xs">
             <li><Link className="hover:text-blue-700" href="/data">데이터 출처·갱신 기준</Link></li>
             <li><Link className="hover:text-blue-700" href="/terms">이용 안내</Link></li>
-            <li><Link className="hover:text-blue-700" href="/privacy">개인정보 처리 안내</Link></li>
+            <li>
+              <Link className="hover:text-blue-700" href="/privacy">개인정보 처리문서</Link>
+              <p className="mt-1 text-[11px] leading-5 text-slate-400">개인정보 처리 내용을 게시할 공간입니다.</p>
+            </li>
           </ul>
         </nav>
-      </div>
-      <div className="mx-auto mt-7 max-w-7xl border-t border-slate-100 pt-4 text-[10px] text-slate-400">
-        찾아줘 · 베타 서비스
       </div>
     </footer>
   );

@@ -1,8 +1,8 @@
-name: Redevelopment Nationwide Public Data Daily Sync
+name: Redevelopment National Baseline Sync
 
 on:
   schedule:
-    # 매일 한국 시간 새벽 4시 (UTC 19:00) 자동 실행
+    # 매일 한국 시간 새벽 4시: 전국 기준선과 수시 갱신 지자체 원천을 확인
     - cron: '0 19 * * *'
   workflow_dispatch: # 관리자 수동 실행 트리거 지원
 
@@ -24,6 +24,19 @@ jobs:
 
       - name: Run Redevelopment Public Data Sync
         env:
-          SEOUL_OPENAPI_KEY: ${{ secrets.SEOUL_OPENAPI_KEY }}
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run sync:redevelopment
+
+      - name: Collect Local Government Sources with Provenance
+        if: always()
+        env:
+          SEOUL_OPENAPI_KEY: ${{ secrets.SEOUL_OPENAPI_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+        run: npm run sync:redevelopment:local-sources

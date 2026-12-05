@@ -1,0 +1,98 @@
+export type RedevelopmentSourceStatus = "automated" | "needs_endpoint" | "manual_review";
+
+export type RedevelopmentSourceDefinition = {
+  id: string;
+  name: string;
+  publisher: string;
+  scope: "national" | "local";
+  coverage: string;
+  sourceUrl: string;
+  updateCycle: string;
+  status: RedevelopmentSourceStatus;
+  collectionMethod: string;
+  limitation: string;
+};
+
+/** Verified source inventory. Status describes our connector, not source availability. */
+export const REDEVELOPMENT_SOURCE_CATALOG: RedevelopmentSourceDefinition[] = [
+  {
+    id: "molit-national-baseline",
+    name: "국토교통부 전국 도시정비사업 통합 데이터 (15160169)",
+    publisher: "국토교통부",
+    scope: "national",
+    coverage: "전국 기준 목록",
+    sourceUrl: "https://www.data.go.kr/data/15160169/fileData.do",
+    updateCycle: "연간 원본 갱신, 월 1회 변경 확인",
+    status: "automated",
+    collectionMethod: "OpenAPI 전체 페이지 수집 후 원본 행과 정규화 필드를 R2 버전 스냅샷으로 보관",
+    limitation: "사업 명부이며 지도 좌표와 정비구역 경계를 제공하지 않습니다.",
+  },
+  {
+    id: "local-standard-national",
+    name: "전국재개발재건축정비사업 표준데이터 (15155703)",
+    publisher: "지방자치단체 / 공공데이터포털",
+    scope: "national",
+    coverage: "표준데이터를 등록한 지자체",
+    sourceUrl: "https://www.data.go.kr/data/15155703/standard.do",
+    updateCycle: "수시",
+    status: "automated",
+    collectionMethod: "공공데이터포털 공식 상세페이지에서 CSV 원문 다운로드 링크를 확인해 원본 파일과 행별 기준일을 R2에 보관",
+    limitation: "개별 지자체의 등록 행만 포함될 수 있어 전국 완전성을 보장하지 않습니다. 누락 지역은 미수집/미확인으로 표시합니다.",
+  },
+  {
+    id: "seoul-upis-notices",
+    name: "서울시 도시계획 고시·공고 (UPIS)",
+    publisher: "서울특별시",
+    scope: "local",
+    coverage: "서울특별시",
+    sourceUrl: "https://data.seoul.go.kr/dataList/OA-20283/A/1/datasetView.do",
+    updateCycle: "수시",
+    status: "automated",
+    collectionMethod: "서울 열린데이터광장 upisAnnouncement API 페이지 전체 수집",
+    limitation: "고시·공고 전체에서 정비사업 관련 항목을 식별해야 하며, 제목 유사도만으로 지도 구역을 자동 변경하지 않습니다.",
+  },
+  {
+    id: "seoul-cleanup-status",
+    name: "정비사업 정보몽땅 통합 추진현황",
+    publisher: "서울특별시",
+    scope: "local",
+    coverage: "서울특별시 정비사업",
+    sourceUrl: "https://cleanup.seoul.go.kr/cleanup/view/publicIntgrPlanSttn.do",
+    updateCycle: "수시",
+    status: "manual_review",
+    collectionMethod: "공식 포털 현황표와 사업장 공개 자료를 교차 확인",
+    limitation: "로그인 권한별 공개 범위가 다르므로 공개 시민 자료만 사용하고 비공개 조합원 자료는 수집하지 않습니다.",
+  },
+  {
+    id: "seoul-quarterly-statistics",
+    name: "서울특별시 도시정비사업 통계 (OA-22856)",
+    publisher: "서울특별시",
+    scope: "local",
+    coverage: "서울특별시",
+    sourceUrl: "https://data.seoul.go.kr/dataList/OA-22856/F/1/datasetView.do",
+    updateCycle: "분기",
+    status: "manual_review",
+    collectionMethod: "분기별 공개 파일을 수집해 기준 시점과 파일 수정일을 함께 보관",
+    limitation: "기준시점 통계 파일이므로 최신 진행 상황이나 구역 경계의 대체 자료가 아닙니다.",
+  },
+  {
+    id: "seoul-plan-boundaries",
+    name: "서울시 도시계획사업 현황(서울플랜+) 공간정보 (OA-22712)",
+    publisher: "서울특별시",
+    scope: "local",
+    coverage: "서울특별시 도시계획사업 공간정보",
+    sourceUrl: "https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do",
+    updateCycle: "수시 변경",
+    status: "manual_review",
+    collectionMethod: "공식 SHP 배포본의 레이어·좌표계·사업유형·경계 유효성을 확인한 후 별도 공간 원장으로 적재",
+    limitation: "도시계획사업 참고 공간정보이며, 실제 정비구역 경계와 다를 수 있어 최신 고시도면 교차 검증이 필요합니다.",
+  },
+];
+
+export const LOCAL_GOVERNMENT_COVERAGE_UNITS = [
+  "서울특별시", "부산광역시", "대구광역시", "인천광역시", "광주광역시", "대전광역시", "울산광역시", "세종특별자치시",
+  "경기도", "강원특별자치도", "충청북도", "충청남도", "전북특별자치도", "전라남도", "경상북도", "경상남도", "제주특별자치도",
+].map((name) => ({
+  name,
+  status: name === "서울특별시" ? "partial" as const : "not_inventoried" as const,
+}));

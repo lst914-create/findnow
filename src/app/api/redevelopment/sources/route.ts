@@ -2,6 +2,24 @@ import { NextResponse } from "next/server";
 import { publicRedevelopmentApi } from "@/lib/publicRedevelopmentApi";
 import { isRoneApiActive } from "@/lib/roneMarketApi";
 import { isStoreApiActive } from "@/lib/storeInfoApi";
+import { getR2JsonObject, isR2TransactionArchiveConfigured } from "@/lib/r2TransactionArchive";
+import { REDEVELOPMENT_SOURCE_CATALOG } from "@/lib/redevelopmentSourceCatalog";
+
+export const dynamic = "force-dynamic";
+
+type LocalSourceManifest = {
+  sources?: Array<{ id: string; status: string; fetchedAt: string | null; receivedCount: number; error?: string }>;
+  fetchedAt?: string;
+};
+
+async function readLocalSourceManifest(): Promise<LocalSourceManifest | null> {
+  if (!isR2TransactionArchiveConfigured()) return null;
+  try {
+    return await getR2JsonObject<LocalSourceManifest | null>("redevelopment/local-sources/v1/manifest.json.gz", null);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * 찾아줘 데이터 출처 메타데이터 및 연동 상태 통합 API
@@ -20,11 +38,53 @@ export async function GET() {
   const isDataGoActive = !publicRedevelopmentApi.isMockMode;
   const isRoneActive = isRoneApiActive();
   const isStoreActive = isStoreApiActive();
+  let nationalBaselineLoaded = false;
+  const localSourcesManifest = await readLocalSourceManifest();
+  if (isR2TransactionArchiveConfigured()) {
+    try {
+      nationalBaselineLoaded = Boolean(await getR2JsonObject("redevelopment/national-baseline/v1/manifest.json.gz", null));
+    } catch {
+      nationalBaselineLoaded = false;
+    }
+  }
 
   return NextResponse.json({
     service: "찾아줘",
     dataSourcesVersion: "2.0",
     dataSources: [
+      ...REDEVELOPMENT_SOURCE_CATALOG.filter((source) => source.id !== "molit-national-baseline").map((source) => {
+        const run = localSourcesManifest?.sources?.find((entry) => entry.id === source.id);
+        const status = run?.status === "synced"
+          ? "SYNCED"
+          : run?.status === "failed"
+            ? "SYNC_FAILED"
+            : run?.status === "stale_retained"
+              ? "STALE_RETAINED"
+            : source.status === "manual_review"
+              ? "MANUAL_REVIEW_REQUIRED"
+              : source.status === "needs_endpoint"
+                ? "ENDPOINT_REQUIRED"
+                : source.id === "seoul-upis-notices" && !process.env.SEOUL_OPENAPI_KEY
+                  ? "KEY_REQUIRED"
+                  : "NOT_COLLECTED";
+        return {
+          id: source.id,
+          category: source.name,
+          priority: "보완",
+          sourceName: source.publisher,
+          portal: source.sourceUrl,
+          apiName: source.name,
+          dataRole: source.collectionMethod,
+          dataLimitationNotice: source.limitation,
+          routePath: "/api/redevelopment/coverage",
+          status,
+          updateCycle: source.updateCycle,
+          coverage: source.coverage,
+          lastFetchedAt: run?.fetchedAt || null,
+          receivedCount: run?.receivedCount || 0,
+          error: run?.error || null,
+        };
+      }),
       // ── [1] 아파트 매매 실거래가 ──────────────────────────────────────────
       {
         id: "apt-trade",
@@ -100,20 +160,35 @@ export async function GET() {
         id: "national-redevelopment",
         category: "전국 정비사업",
         priority: "필수",
-        sourceName: "국토교통부 전국 도시정비사업 통합 데이터",
+        sourceName: "국토교통부 전국 도시정비사업 통합 데이터 (15160169)",
         portal: "공공데이터포털 (data.go.kr)",
-        apiEndpoint: "https://www.data.go.kr/data/15044691/fileData.do",
+        apiEndpoint: "https://api.odcloud.kr/api/15160169/v1/uddi:4d7f16a9-b0fd-4d07-b266-d0ad82aeaf34",
         apiName: [
-          "전국재개발재건축정비사업표준데이터 (CSV/파일)",
-          "서울시 정비사업 추진현황 (HsmpInfo Open API)",
+          "국토교통부 전국 도시정비사업 통합 데이터 (CSV/OpenAPI)",
+          "전국재개발재건축정비사업 표준데이터 (교차 점검용)",
         ],
-        dataRole: "전국 정비구역 마스터 베이스라인 확보 (사업유형, 추진단계, 예정세대수)",
-        governanceArchitecture: "전국 기본 목록은 국토교통부 연간 갱신 데이터로 베이스라인을 확보하고, 최근 사업단계 변경 사항은 지자체 고시·공고 및 서울 정보몽땅 등으로 보완하는 2-Tier 하이브리드 거버넌스를 적용합니다.",
-        verifiedFields: ["구역명", "사업 유형 (재개발/재건축 등)", "추진 단계", "예정 세대수 (PLAN_HSHLD_CO)", "위치 식별 가능 여부 (hasLocation)", "사업면적 (HSMP_AR)", "시공사"],
-        routePath: "/api/redevelopment",
-        status: "LIVE_CONNECTED",
-        updateCycle: "연간 갱신 (전국 기본 목록 베이스라인)",
-        coverage: "전국 정비구역",
+        dataRole: "전국 사업 목록 기준선과 기존 지도구역 매칭/미매칭 검수. 지도 좌표와 경계는 제공하지 않습니다.",
+        governanceArchitecture: "국토부 전국 목록을 R2에 원본 행과 함께 버전 적재하고, 지도 위치가 없는 레코드는 별도 검수 대상으로 관리합니다. 지자체 공고와 경계 자료는 지역별 보완 출처로 분리합니다.",
+        verifiedFields: ["시도", "시군구", "구역명칭", "현 사업추진단계", "사업유형", "사업시행자", "공급 예정 세대수"],
+        routePath: "/api/redevelopment/coverage",
+        status: nationalBaselineLoaded ? "SYNCED" : isDataGoActive ? "API_APPROVAL_REQUIRED" : "KEY_REQUIRED",
+        configKey: "DATA_GO_KR_API_KEY",
+        updateCycle: "주 1회 변경 확인 (원본은 연간 갱신)",
+        coverage: "전국 기준 목록. 좌표·구역 경계 제공 없음",
+      },
+      {
+        id: "national-redevelopment-standard",
+        category: "전국 정비사업 교차 점검",
+        priority: "보완",
+        sourceName: "전국재개발재건축정비사업 표준데이터 (15155703)",
+        portal: "공공데이터포털 (data.go.kr)",
+        apiEndpoint: "https://www.data.go.kr/data/15155703/standard.do",
+        apiName: "전국재개발재건축정비사업 표준데이터",
+        dataRole: "지자체 표준데이터 등록분을 전국 기준선과 대조할 때 사용하는 보조 자료",
+        verifiedFields: ["사업명", "사업유형", "진행단계", "소재지"],
+        status: "REVIEW_SOURCE",
+        updateCycle: "수시 (지자체별 상이)",
+        coverage: "등록·제공 지자체 기준. 전국 완전성 보장 자료 아님",
       },
       // ── [6] 서울 정비사업 ─────────────────────────────────────────────────
       {
@@ -130,7 +205,7 @@ export async function GET() {
         dataRole: "최근 추진현황 및 인허가 고시·공고 실시간/수시 보완 패치",
         verifiedFields: ["구역 위치 (SGG_NM + 주소)", "사업 단계 (HSMP_STTS_NM)", "고시·공고 (title/date/org)", "변경 이력 (hasChangeHistory)"],
         routePath: "/api/redevelopment/notices",
-        status: "LIVE_CONNECTED",
+        status: process.env.SEOUL_OPENAPI_KEY ? "LIVE_CONNECTED" : "KEY_REQUIRED",
         configKey: "SEOUL_OPENAPI_KEY",
         updateCycle: "일별 / 수시",
         coverage: "서울시 전체 정비구역",
@@ -173,17 +248,22 @@ export async function GET() {
       },
     ],
     summary: {
-      totalSources: 8,
+      totalSources: 9 + REDEVELOPMENT_SOURCE_CATALOG.filter((source) => source.id !== "molit-national-baseline").length,
       liveConnected: [
         isDataGoActive && "apt-trade",
         isDataGoActive && "apt-rent",
         isDataGoActive && "kapt-info",
         isRoneActive && "rone-stats",
-        "national-redevelopment",
-        "seoul-redevelopment",
+        false,
+        Boolean(process.env.SEOUL_OPENAPI_KEY) && "seoul-redevelopment",
         isStoreActive && "store-info",
         "geocoding",
       ].filter(Boolean),
+      scheduledSync: [
+        ...(nationalBaselineLoaded ? ["national-redevelopment"] : []),
+        ...(localSourcesManifest?.sources || []).filter((source) => source.status === "synced").map((source) => source.id),
+      ],
+      approvalRequired: !nationalBaselineLoaded && isDataGoActive ? ["national-redevelopment (15160169)"] : [],
       keyRequired: [
         !isRoneActive && "RONE_API_KEY (한국부동산원 R-ONE)",
         !isDataGoActive && "DATA_GO_KR_API_KEY (국토교통부/소상공인)",

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/adminAuth";
 import {
+  getR2JsonObject,
   getTransactionCoverageFromR2,
   isR2TransactionArchiveConfigured,
   listR2TransactionObjectKeys,
@@ -47,14 +48,28 @@ export async function GET(request: NextRequest) {
       generatedAt: new Date().toISOString(),
       storage: { configured: false, reachable: false, coverageObjects: null, markerIndexes: null },
       coverage: { regions: 0, completeRegionTypes: 0, expectedRegionTypes: 0, transactions: 0, latestMonth: null, windowMonths: 60 },
+      redevelopment: { loaded: false, receivedCount: 0, expectedCount: null, fetchedAt: null, provinceCounts: {}, matchCounts: { matched: 0, ambiguous: 0, unmatched: 0 }, missingRequired: 0, coordinatesAvailable: false },
+      localRedevelopment: { loaded: false, fetchedAt: null, totalUnique: 0, activeSourceCount: 0, failedSourceCount: 0, matchCounts: { matched: 0, ambiguous: 0, unmatched: 0 }, sourceFileMetadata: {}, sources: [], coverageUnits: [] },
       automation: { workflowUrl: "https://github.com/lst914-create/findnow/actions/workflows/sync-transactions-db.yml", schedule: "매일 03:00 (한국시간)", lastRun: null },
     });
   }
 
   try {
-    const [coverageKeys, markerKeys] = await Promise.all([
+    const [coverageKeys, markerKeys, redevelopment, localRedevelopment] = await Promise.all([
       listR2TransactionObjectKeys("transactions/coverage/"),
       listR2TransactionObjectKeys("transactions/marker-index/v1/"),
+      getR2JsonObject<{
+        fetchedAt?: string; expectedCount?: number | null; receivedCount?: number;
+        provinceCounts?: Record<string, number>; matchCounts?: { matched: number; ambiguous: number; unmatched: number };
+        missingRequired?: number; coordinatesAvailable?: boolean;
+      } | null>("redevelopment/national-baseline/v1/manifest.json.gz", null),
+      getR2JsonObject<{
+        fetchedAt?: string; totalUnique?: number; activeSourceCount?: number; failedSourceCount?: number;
+        matchCounts?: { matched: number; ambiguous: number; unmatched: number };
+        sourceFileMetadata?: Record<string, { sourceUrl: string; fileUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; objectKey: string }>;
+        sources?: Array<{ id: string; name: string; publisher: string; scope: string; coverage: string; sourceUrl: string; updateCycle: string; status: string; fetchedAt: string | null; receivedCount: number; error?: string }>;
+        coverageUnits?: Array<{ name: string; status: string; reportedRecordCount?: number; retainedRecordCount?: number; checkedSources?: string[] }>;
+      } | null>("redevelopment/local-sources/v1/manifest.json.gz", null),
     ]);
     const lawdCodes = coverageKeys
       .map((key) => key.match(/^transactions\/coverage\/(\d+)\.json\.gz$/)?.[1])
@@ -85,6 +100,27 @@ export async function GET(request: NextRequest) {
         transactions,
         latestMonth,
         windowMonths: 60,
+      },
+      redevelopment: {
+        loaded: Boolean(redevelopment),
+        receivedCount: redevelopment?.receivedCount || 0,
+        expectedCount: redevelopment?.expectedCount ?? null,
+        fetchedAt: redevelopment?.fetchedAt || null,
+        provinceCounts: redevelopment?.provinceCounts || {},
+        matchCounts: redevelopment?.matchCounts || { matched: 0, ambiguous: 0, unmatched: 0 },
+        missingRequired: redevelopment?.missingRequired || 0,
+        coordinatesAvailable: redevelopment?.coordinatesAvailable || false,
+      },
+      localRedevelopment: {
+        loaded: Boolean(localRedevelopment),
+        fetchedAt: localRedevelopment?.fetchedAt || null,
+        totalUnique: localRedevelopment?.totalUnique || 0,
+        activeSourceCount: localRedevelopment?.activeSourceCount || 0,
+        failedSourceCount: localRedevelopment?.failedSourceCount || 0,
+        matchCounts: localRedevelopment?.matchCounts || { matched: 0, ambiguous: 0, unmatched: 0 },
+        sourceFileMetadata: localRedevelopment?.sourceFileMetadata || {},
+        sources: localRedevelopment?.sources || [],
+        coverageUnits: localRedevelopment?.coverageUnits || [],
       },
       automation: {
         workflowUrl: "https://github.com/lst914-create/findnow/actions/workflows/sync-transactions-db.yml",

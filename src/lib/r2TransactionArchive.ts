@@ -217,6 +217,17 @@ export async function putR2JsonObject(key: string, value: unknown): Promise<void
   await writeJsonObject(key, value);
 }
 
+/** Store an unmodified source file as gzip bytes so its provenance can be audited later. */
+export async function putR2GzippedSourceFile(key: string, bytes: Buffer): Promise<void> {
+  assertR2TransactionArchiveConfigured();
+  const compressed = gzipSync(bytes, { level: 9 });
+  const response = await requestObject("PUT", key, compressed);
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 500);
+    throw new Error(`R2 원문 파일 저장 실패 (${key}): ${response.status} ${detail}`);
+  }
+}
+
 async function deleteObject(key: string): Promise<void> {
   const response = await requestObject("DELETE", key);
   if (!response.ok && response.status !== 404) {

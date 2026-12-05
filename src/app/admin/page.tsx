@@ -8,6 +8,8 @@ type Dashboard = {
   storage: { configured: boolean; reachable: boolean; coverageObjects: number | null; markerIndexes: number | null };
   coverage: { regions: number; completeRegionTypes: number; expectedRegionTypes: number; transactions: number; latestMonth: string | null; windowMonths: number };
   automation: { workflowUrl: string; schedule: string; lastRun: string | null };
+  redevelopment: { loaded: boolean; receivedCount: number; expectedCount: number | null; fetchedAt: string | null; provinceCounts: Record<string, number>; matchCounts: { matched: number; ambiguous: number; unmatched: number }; missingRequired: number; coordinatesAvailable: boolean };
+  localRedevelopment: { loaded: boolean; fetchedAt: string | null; totalUnique: number; activeSourceCount: number; failedSourceCount: number; matchCounts: { matched: number; ambiguous: number; unmatched: number }; sourceFileMetadata: Record<string, { sourceUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; objectKey: string }>; sources: Array<{ id: string; name: string; publisher: string; scope: string; coverage: string; sourceUrl: string; updateCycle: string; status: string; fetchedAt: string | null; receivedCount: number; error?: string }>; coverageUnits: Array<{ name: string; status: string; reportedRecordCount?: number; retainedRecordCount?: number; checkedSources?: string[] }> };
   error?: string;
 };
 
@@ -172,6 +174,56 @@ export default function AdminDashboardPage() {
             <p className="mt-3 text-sm text-slate-600">이 화면에는 GitHub 인증 연동이 없어 실제 마지막 실행 결과를 표시하지 않습니다.</p>
             <a href={dashboard?.automation.workflowUrl || "https://github.com/lst914-create/findnow/actions/workflows/sync-transactions-db.yml"} target="_blank" rel="noreferrer" className="mt-5 inline-flex rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white">적재 실행 내역 열기 ↗</a>
           </article>
+        </section>
+
+        <section className={panelStyle}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><h2 className="text-xl font-black">지자체 정비사업 출처별 적재</h2><p className="mt-1 text-sm text-slate-500">국토부 기준선과 분리해 지자체 표준데이터·고시·공식 현황의 수집 여부와 원문 출처를 추적합니다.</p></div>
+            <a href="https://github.com/lst914-create/findnow/actions/workflows/redevelopment-sync.yml" target="_blank" rel="noreferrer" className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">지자체 수집 실행 내역 ↗</a>
+          </div>
+          {!dashboard?.localRedevelopment.loaded ? (
+            <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">출처별 수집 스냅샷이 아직 없습니다. 최신 Actions 실행 후 이곳에서 연결된 출처와 갱신 시각을 확인할 수 있습니다.</p>
+          ) : (
+            <>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">고유 수집 레코드</p><p className="mt-2 text-2xl font-black">{numberFormat.format(dashboard.localRedevelopment.totalUnique)}</p></div>
+                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">현재 적재된 출처</p><p className="mt-2 text-2xl font-black">{dashboard.localRedevelopment.activeSourceCount}</p></div>
+                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">기존 지도와 정확 매칭</p><p className="mt-2 text-2xl font-black">{numberFormat.format(dashboard.localRedevelopment.matchCounts.matched)}</p><p className="text-xs text-amber-700">미매칭·다중 매칭 {numberFormat.format(dashboard.localRedevelopment.matchCounts.unmatched + dashboard.localRedevelopment.matchCounts.ambiguous)}</p></div>
+                <div className="rounded-2xl bg-amber-50 p-4"><p className="text-xs text-amber-800">출처 오류</p><p className="mt-2 text-2xl font-black text-amber-900">{dashboard.localRedevelopment.failedSourceCount}</p><p className="text-xs text-amber-800">자동 수집 실패 건</p></div>
+              </div>
+              <p className="mt-4 text-xs text-slate-500">최근 확인: {dashboard.localRedevelopment.fetchedAt ? new Date(dashboard.localRedevelopment.fetchedAt).toLocaleString("ko-KR") : "—"} · 매칭 후보는 검수 전까지 지도에 자동 반영하지 않습니다.</p>
+              {Object.entries(dashboard.localRedevelopment.sourceFileMetadata || {}).map(([sourceId, file]) => <div key={sourceId} className="mt-3 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-950"><b>공식 원문 파일 검증</b> · 출처 {sourceId} · 포털 수정일 {file.sourceModifiedAt || "미제공"} · 파일 내 기준일 {file.sourceDataDateMin || "미확인"}{file.sourceDataDateMax && file.sourceDataDateMax !== file.sourceDataDateMin ? ` ~ ${file.sourceDataDateMax}` : ""} · 행 수 {numberFormat.format(file.fileRowCount)} · SHA-256 {file.fileSha256} · 원문 파일 R2 보관 완료</div>)}
+              <div className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200">
+                {dashboard.localRedevelopment.sources.map((source) => (
+                  <div key={source.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                    <div className="min-w-0"><p className="font-bold">{source.name}</p><p className="mt-1 text-xs text-slate-500">{source.publisher} · {source.coverage} · 갱신 주기: {source.updateCycle}</p><p className="mt-1 text-xs text-slate-500">{source.fetchedAt ? `수집 ${new Date(source.fetchedAt).toLocaleString("ko-KR")} · ${numberFormat.format(source.receivedCount)}건` : source.status === "manual_review" ? "자동 적재 전 · 공식 자료 검수 필요" : "자동 연결 설정 전"}{source.error ? ` · ${source.error}` : ""}</p></div>
+                    <div className="flex items-center gap-3"><span className={`rounded-full px-3 py-1 text-xs font-bold ${source.status === "synced" ? "bg-emerald-100 text-emerald-700" : source.status === "failed" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-800"}`}>{source.status === "synced" ? "이번 실행 적재 완료" : source.status === "failed" ? "수집 실패" : source.status === "manual_review" ? "수동 검수" : source.status === "stale_retained" ? "이전 적재 유지" : source.id === "seoul-upis-notices" && source.status === "not_configured" ? "서울 API 키 미설정" : "미수집·미확인"}</span><a href={source.sourceUrl} target="_blank" rel="noreferrer" className="text-xs font-bold text-blue-700">원문 ↗</a></div>
+                  </div>
+                ))}
+              </div>
+              <h3 className="mt-6 font-bold">전국 17개 시·도 출처 인벤토리</h3>
+              <p className="mt-1 text-xs text-slate-500">표준 CSV에 행이 없다는 뜻은 사업이 없다는 뜻이 아닙니다. 개별 공시 원천과 대조되지 않은 시·도는 미수집·미확인으로 남깁니다.</p>
+              <div className="mt-3 flex flex-wrap gap-2">{dashboard.localRedevelopment.coverageUnits.map((unit) => <span key={unit.name} className={`rounded-full px-3 py-1 text-xs font-semibold ${unit.status === "reported" ? "bg-emerald-100 text-emerald-800" : unit.status === "queried" ? "bg-blue-100 text-blue-800" : unit.status === "stale" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{unit.name} · {unit.status === "reported" ? `이번 수집 원문 ${numberFormat.format(unit.reportedRecordCount || 0)}건` : unit.status === "stale" ? `이전 원장 ${numberFormat.format(unit.retainedRecordCount || 0)}건 · 이번 실행 미갱신` : unit.status === "queried" ? "서울 고시 원문 조회·사업 행 미발견" : "미수집·미확인 · 지자체 대조 필요"}</span>)}</div>
+            </>
+          )}
+        </section>
+
+        <section className={panelStyle}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><h2 className="text-xl font-black">전국 정비사업 기준 데이터</h2><p className="mt-1 text-sm text-slate-500">국토교통부 전국 목록과 현재 지도 마스터의 이름 매칭을 비교합니다.</p></div>
+            <div className="flex gap-2"><a href="/api/admin/redevelopment/review?status=unmatched" target="_blank" rel="noreferrer" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800">미매칭 검수 목록 ↗</a><a href="https://github.com/lst914-create/findnow/actions/workflows/redevelopment-sync.yml" target="_blank" rel="noreferrer" className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">적재 실행 내역 ↗</a></div>
+          </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">기준 목록</p><p className="mt-2 text-2xl font-black">{dashboard?.redevelopment?.loaded ? numberFormat.format(dashboard.redevelopment.receivedCount) : "미적재"}</p><p className="text-xs text-slate-500">{dashboard?.redevelopment?.expectedCount ? "API 전체 " + numberFormat.format(dashboard.redevelopment.expectedCount) + "건" : "국토교통부 15160169"}</p></div>
+            <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">기존 지도구역 이름 매칭</p><p className="mt-2 font-bold text-emerald-700">일치 {numberFormat.format(dashboard?.redevelopment?.matchCounts.matched || 0)}</p><p className="text-xs text-amber-700">검수 후보 {numberFormat.format((dashboard?.redevelopment?.matchCounts.ambiguous || 0) + (dashboard?.redevelopment?.matchCounts.unmatched || 0))}</p></div>
+            <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">필수 식별값 누락</p><p className="mt-2 text-2xl font-black">{numberFormat.format(dashboard?.redevelopment?.missingRequired || 0)}</p><p className="text-xs text-slate-500">시도·시군구·구역명 확인</p></div>
+            <div className="rounded-2xl bg-amber-50 p-4"><p className="text-xs font-semibold text-amber-800">지도 좌표/경계</p><p className="mt-2 font-bold text-amber-900">공식 기준 데이터에 없음</p><p className="text-xs text-amber-800">미매칭 사업은 위치 검증 후 지도 반영</p></div>
+          </div>
+          {dashboard?.redevelopment?.loaded && <>
+            <p className="mt-4 text-xs text-slate-500">최근 적재: {dashboard.redevelopment.fetchedAt ? new Date(dashboard.redevelopment.fetchedAt).toLocaleString("ko-KR") : "—"}</p>
+            <div className="mt-3 flex flex-wrap gap-2">{Object.entries(dashboard.redevelopment.provinceCounts).map(([province, count]) => <span key={province} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">{province} {numberFormat.format(count)}</span>)}</div>
+          </>}
+          {!dashboard?.redevelopment?.loaded && <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">R2에 전국 기준 데이터가 아직 없습니다. Actions에서 최초 수동 실행 후 적재 여부를 확인할 수 있습니다.</p>}
         </section>
 
         <section className={panelStyle}>

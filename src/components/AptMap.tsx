@@ -252,6 +252,7 @@ export default function AptMap({
     dealCount: number;
     jeonsePriceStr: string;
     gapPriceStr: string;
+    jeonseRatio: number | null;
     monthlyRentStr?: string;
     monthlyDepositStr?: string;
     isLoading: boolean;
@@ -280,28 +281,31 @@ export default function AptMap({
       builtYear: selectedApt.builtYear,
     });
 
-    // [단일 출처 원칙] 카드 가격은 R2 거래 응답에서만 사용합니다.
-    const resolvedPriceNum = selectedApt.priceNum || 0;
-    const resolvedPriceStr = selectedApt.avgPrice;
-    const resolvedPyeong = selectedApt.pyeong;
-
-    const ratio = selectedApt.jeonseRatio ?? 56;
-    const jeonseNum = selectedApt.rentNum || Math.round(resolvedPriceNum * (ratio / 100));
-    const gapNum = selectedApt.gapPrice ?? Math.max(0, resolvedPriceNum - jeonseNum);
+    // [단일 출처 원칙] 매매·전세 모두 R2의 같은 단지별 실거래에서 가져옵니다.
+    // 초기 마스터 마커의 gapPrice=0, 기본 전세가율 56%는 실거래값으로 취급하지 않습니다.
+    const archived = markerPriceCacheRef.current.get(selectedApt.id);
+    const resolvedPriceNum = archived?.sale?.amount || selectedApt.priceNum || 0;
+    const resolvedPriceStr = resolvedPriceNum > 0 ? formatPrice(resolvedPriceNum) : selectedApt.avgPrice;
+    const resolvedPyeong = archived?.sale?.pyeong || selectedApt.pyeong;
+    const jeonseNum = archived?.jeonse?.amount || 0;
+    const hasVerifiedSaleAndJeonse = resolvedPriceNum > 0 && jeonseNum > 0;
+    const gapNum = hasVerifiedSaleAndJeonse ? Math.max(0, resolvedPriceNum - jeonseNum) : 0;
+    const jeonseRatio = hasVerifiedSaleAndJeonse ? Math.round((jeonseNum / resolvedPriceNum) * 100) : null;
 
     setRealtimeTx({
       avgPriceStr: resolvedPriceStr,
       latestPriceStr: resolvedPriceStr,
       latestDateStr: "",
       dealCount: 1,
-      jeonsePriceStr: resolvedPriceNum > 0 ? formatPrice(jeonseNum) : "가격없음",
-      gapPriceStr: resolvedPriceNum > 0 ? formatPrice(gapNum) : "가격없음",
+      jeonsePriceStr: jeonseNum > 0 ? formatPrice(jeonseNum) : "가격없음",
+      gapPriceStr: hasVerifiedSaleAndJeonse ? formatPrice(gapNum) : "가격없음",
+      jeonseRatio,
       isLoading: false,
       isRealConnected: true,
     });
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedApt]);
+  }, [selectedApt, livePriceLoaded]);
 
   // 14개 조건 필터 State
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
@@ -346,6 +350,8 @@ export default function AptMap({
         ? archived?.jeonse
         : archived?.wolse;
     const amount = apt.isRentalOnly && filters.tradeType === "매매" ? 0 : activeTrade?.amount || 0;
+    const saleAmount = apt.isRentalOnly ? 0 : archived?.sale?.amount || 0;
+    const jeonseAmount = archived?.jeonse?.amount || 0;
     return {
       ...apt,
       priceNum: amount,
@@ -356,6 +362,8 @@ export default function AptMap({
       pyeong: activeTrade?.pyeong || apt.pyeong,
       areaSqm: activeTrade?.areaSqm || apt.areaSqm,
       isRealPrice: amount > 0,
+      gapPrice: saleAmount > 0 && jeonseAmount > 0 ? Math.max(0, saleAmount - jeonseAmount) : undefined,
+      jeonseRatio: saleAmount > 0 && jeonseAmount > 0 ? Math.round((jeonseAmount / saleAmount) * 100) : undefined,
     };
   };
 
@@ -410,8 +418,8 @@ export default function AptMap({
         if (apt.jeonseRatio < filters.jeonseRatio) return false;
       }
       // 8. 갭가격
-      if (filters.gapPrice > 0 && apt.gapPrice) {
-        if (apt.gapPrice > filters.gapPrice) return false;
+      if (filters.gapPrice > 0) {
+        if (typeof apt.gapPrice !== "number" || apt.gapPrice > filters.gapPrice) return false;
       }
       // 9. 임대사업율
       if (filters.rentalBizRatio > 0 && apt.rentalBizRatio) {
@@ -1798,7 +1806,7 @@ export default function AptMap({
           // 전세/갭: realtimeTx가 live 기반으로 이미 계산된 값 → 그대로 사용
           const jeonseStr = isRentalOnly ? undefined : realtimeTx?.jeonsePriceStr;
           const gapStr = isRentalOnly ? undefined : realtimeTx?.gapPriceStr;
-          const jeonseRatio = selectedApt.jeonseRatio ?? 56;
+          const jeonseRatio = realtimeTx?.jeonseRatio ?? selectedApt.jeonseRatio;
           const hasJeonse = !isRentalOnly && jeonseStr && jeonseStr !== "가격없음";
 
           return (
@@ -1860,7 +1868,7 @@ export default function AptMap({
                     {hasJeonse ? jeonseStr : "-"}
                   </div>
                   <div className="text-[9px] text-blue-500 mt-0.5 font-bold">
-                    {hasJeonse ? `전세가율 ${jeonseRatio}%` : "가격없음"}
+                    {hasJeonse ? `전세가율 ${jeonseRatio !== undefined && jeonseRatio !== null ? `${jeonseRatio}%` : "-"}` : "가격없음"}
                   </div>
                 </div>
                 <div className="bg-emerald-50/80 rounded-2xl p-2.5 border border-emerald-100/90 text-center">

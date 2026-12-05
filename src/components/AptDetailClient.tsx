@@ -618,7 +618,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     return `${sqmLabel}㎡${supplyLabel}`;
   }, [officialAreaDistributions]);
 
-  const formatAreaOptionLabel = (area: string) => {
+  const formatAreaOptionLabel = useMemo(() => (area: string) => {
     if (area === "전체") return "전체 평형";
     const supplyPyeong = area.match(/공급\s*(\d+(?:\.\d+)?)\s*평형/);
     if (supplyPyeong) return `${supplyPyeong[1]}평`;
@@ -638,7 +638,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       ? nearestOfficial.pyeong
       : fallback;
     return pyeong > 0 ? `${pyeong}평` : area;
-  };
+  }, [officialAreaDistributions]);
+
+  const selectedAreaOptionLabel = useMemo(
+    () => formatAreaOptionLabel(selectedArea),
+    [formatAreaOptionLabel, selectedArea],
+  );
 
   // 단지 고유 ID로 연결된 거래를 모두 사용합니다. API 면적만으로 거래를 버리지 않습니다.
   const realSaleTxs = useMemo(() => {
@@ -715,14 +720,19 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       const numB = parseInt(b.replace(/[^0-9]/g, ""), 10) || 0;
       return numA - numB;
     });
-    return ["전체", ...sorted];
-  }, [allActiveTxs, officialAreaDistributions, formatTransactionArea]);
+    const uniquePyeongOptions = new Map<string, string>();
+    sorted.forEach((area) => {
+      const label = formatAreaOptionLabel(area);
+      if (!uniquePyeongOptions.has(label)) uniquePyeongOptions.set(label, area);
+    });
+    return ["전체", ...uniquePyeongOptions.values()];
+  }, [allActiveTxs, formatAreaOptionLabel, officialAreaDistributions, formatTransactionArea]);
 
   // 평형 필터 적용된 거래 목록
   const activeTxs = useMemo(() => {
     if (selectedArea === "전체") return allActiveTxs;
-    return allActiveTxs.filter((tx: any) => tx.area === selectedArea);
-  }, [allActiveTxs, selectedArea]);
+    return allActiveTxs.filter((tx: any) => formatAreaOptionLabel(tx.area) === selectedAreaOptionLabel);
+  }, [allActiveTxs, selectedArea, selectedAreaOptionLabel]);
 
   // 평형 필터 적용된 원본 API 데이터 (그래프 및 통계 계산용)
   const filteredApiTrades = useMemo(() => {
@@ -732,8 +742,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       const sameArea = representativeArea ? source.filter((t) => formatTransactionArea(t.excluUseAr) === representativeArea) : [];
       return sameArea.length ? sameArea : source;
     }
-    return source.filter((t) => formatTransactionArea(t.excluUseAr) === selectedArea);
-  }, [apiTrades, selectedArea, formatTransactionArea, apt.area_sqm]);
+    return source.filter((t) => formatAreaOptionLabel(formatTransactionArea(t.excluUseAr)) === selectedAreaOptionLabel);
+  }, [apiTrades, selectedArea, selectedAreaOptionLabel, formatAreaOptionLabel, formatTransactionArea, apt.area_sqm]);
 
   const filteredApiRents = useMemo(() => {
     const source = apiRents;
@@ -742,8 +752,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       const sameArea = representativeArea ? source.filter((r) => formatTransactionArea(r.excluUseAr) === representativeArea) : [];
       return sameArea.length ? sameArea : source;
     }
-    return source.filter((r) => formatTransactionArea(r.excluUseAr) === selectedArea);
-  }, [apiRents, selectedArea, formatTransactionArea, apt.area_sqm]);
+    return source.filter((r) => formatAreaOptionLabel(formatTransactionArea(r.excluUseAr)) === selectedAreaOptionLabel);
+  }, [apiRents, selectedArea, selectedAreaOptionLabel, formatAreaOptionLabel, formatTransactionArea, apt.area_sqm]);
 
   // 36개월 풀 타임라인 기반 국토부 실거래가 월별 추이 (호갱노노 스타일: 매매선 + 전세선 동시 비교 지원)
   const activeTrend = useMemo(() => {
@@ -1041,7 +1051,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
   // 실거래 매매가 밴드 (선택된 평형 기준 최근 실거래가 최소~최대 범위)
   const realSaleRange = useMemo(() => {
-    const targetTxs = selectedArea === "전체" ? realSaleTxs : realSaleTxs.filter((t) => t.area === selectedArea);
+    const targetTxs = selectedArea === "전체" ? realSaleTxs : realSaleTxs.filter((t) => formatAreaOptionLabel(t.area) === selectedAreaOptionLabel);
     if (targetTxs.length > 0) {
       const recent = targetTxs.slice(0, Math.min(10, targetTxs.length));
       const validAmounts = recent
@@ -1061,7 +1071,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       }
     }
     return null;
-  }, [realSaleTxs, selectedArea]);
+  }, [realSaleTxs, selectedArea, selectedAreaOptionLabel, formatAreaOptionLabel]);
 
   const fallbackSaleRange = useMemo(() => {
     if (selectedArea !== "전체") {
@@ -1129,7 +1139,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       return { min: realJeonseStats.min, max: realJeonseStats.max };
     }
     const targetSaleAvg = (() => {
-      const targetTxs = selectedArea === "전체" ? realSaleTxs : realSaleTxs.filter((t) => t.area === selectedArea);
+      const targetTxs = selectedArea === "전체" ? realSaleTxs : realSaleTxs.filter((t) => formatAreaOptionLabel(t.area) === selectedAreaOptionLabel);
       if (targetTxs.length > 0) {
         const recent = targetTxs.slice(0, Math.min(5, targetTxs.length));
         const valid = recent.map((t: any) => t.rawPrice).filter((p: any): p is number => typeof p === "number" && p > 0);
@@ -1144,7 +1154,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       min: Math.round((estJeonseAvg * 0.95) / 100) * 100,
       max: Math.round((estJeonseAvg * 1.05) / 100) * 100,
     };
-  }, [realJeonseStats, selectedArea, realSaleTxs, realSaleAvgManwon, apt.price_min, apt.price_max, apt.jeonseRatio]);
+  }, [realJeonseStats, selectedArea, selectedAreaOptionLabel, formatAreaOptionLabel, realSaleTxs, realSaleAvgManwon, apt.price_min, apt.price_max, apt.jeonseRatio]);
 
   // 전세 기준 현재 평균 표시값 (currentAverageDisplay 전월세 탭용, 선택된 평형 반영)
   const currentRentAvgDisplay = useMemo(() => {

@@ -324,14 +324,19 @@ async function fetchBusanMaintenanceApi(key: string, source: (typeof REDEVELOPME
   const pages: unknown[] = [];
   let totalCount = 0;
   const pageSize = 1000;
+  let serviceKey = key.trim();
+  try { serviceKey = decodeURIComponent(serviceKey); } catch { /* 저장된 키가 이미 원문일 수 있음 */ }
   for (let pageNo = 1; pageNo <= 1000; pageNo += 1) {
     const url = new URL("https://apis.data.go.kr/6260000/MaintenanceBusinessStatus1");
-    url.searchParams.set("ServiceKey", key);
+    url.searchParams.set("ServiceKey", serviceKey);
     url.searchParams.set("pageNo", String(pageNo));
     url.searchParams.set("numOfRows", String(pageSize));
     url.searchParams.set("resultType", "json");
     const response = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
-    if (!response.ok) throw new Error(`부산시 정비사업 API HTTP ${response.status}`);
+    if (!response.ok) {
+      const detail = (await response.text()).replaceAll(key, "[REDACTED]").replaceAll(serviceKey, "[REDACTED]").slice(0, 300);
+      throw new Error(`부산시 정비사업 API HTTP ${response.status}: ${detail}`);
+    }
     const payload = await response.json() as unknown;
     const pageRows = findApiRows(payload);
     if (!pageRows) throw new Error(`부산시 정비사업 API 응답에서 item 목록을 찾지 못했습니다 (페이지 ${pageNo}).`);

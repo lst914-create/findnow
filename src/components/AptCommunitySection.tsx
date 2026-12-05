@@ -149,11 +149,12 @@ export default function AptCommunitySection({
   }, [aptId, aptName]);
 
   const handleVote = (type: "up" | "down") => {
-    if (recommendVotes.userVote) return;
+    const previousVote = recommendVotes.userVote;
+    const nextVote = previousVote === type ? null : type;
     const updated = {
-      up: type === "up" ? recommendVotes.up + 1 : recommendVotes.up,
-      down: type === "down" ? recommendVotes.down + 1 : recommendVotes.down,
-      userVote: type,
+      up: Math.max(0, recommendVotes.up + (previousVote === "up" ? -1 : 0) + (nextVote === "up" ? 1 : 0)),
+      down: Math.max(0, recommendVotes.down + (previousVote === "down" ? -1 : 0) + (nextVote === "down" ? 1 : 0)),
+      userVote: nextVote,
     };
     setRecommendVotes(updated);
     try {
@@ -313,7 +314,6 @@ export default function AptCommunitySection({
           {/* 추천해요 버튼 */}
           <button
             onClick={() => handleVote("up")}
-            disabled={!!recommendVotes.userVote}
             className={`flex-1 md:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
               recommendVotes.userVote === "up"
                 ? "bg-blue-600 text-white shadow-sm ring-2 ring-blue-300"
@@ -327,7 +327,6 @@ export default function AptCommunitySection({
           {/* 아쉬워요 버튼 */}
           <button
             onClick={() => handleVote("down")}
-            disabled={!!recommendVotes.userVote}
             className={`flex-1 md:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
               recommendVotes.userVote === "down"
                 ? "bg-slate-700 text-white shadow-sm ring-2 ring-slate-300"

@@ -14,6 +14,10 @@
     "sync:redevelopment": "node scripts/sync-redevelopment.js",
     "sync:subscriptions": "tsx scripts/sync-subscriptions.ts",
     "sync:transactions-db": "tsx scripts/sync-transactions-db.ts",
+    "sync:transactions-r2": "tsx scripts/sync-transactions-db.ts",
+    "build:marker-index": "tsx scripts/build-r2-marker-index.ts",
+    "status:transactions-r2": "tsx scripts/status-transactions-r2.ts",
+    "verify:transactions-r2": "tsx scripts/verify-transactions-r2.ts",
     "migrate:architecture": "tsx scripts/migrate-to-recommended-architecture.ts"
   },
   "dependencies": {

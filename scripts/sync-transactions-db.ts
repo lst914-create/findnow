@@ -2,17 +2,27 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { createClient } from "@supabase/supabase-js";
 import masterApartments from "../src/lib/apartments-master.json";
+import apartmentOverrides from "../src/lib/apartment-overrides.json";
 import { LAWD_CODES } from "../src/lib/publicDataApi";
 import { normalizeAptName } from "../src/lib/normalizeAptName";
-import { normalizeJibun } from "../src/lib/fetchTransactionsServer";
+import {
+  assertR2TransactionArchiveConfigured,
+  getR2TransactionArchiveBytes,
+  getTransactionCoverageFromR2,
+  getUnmatchedTransactionsFromR2,
+  markTransactionMonthInR2,
+  replaceUnmatchedTransactionsInR2,
+  upsertTransactionsToR2,
+} from "../src/lib/r2TransactionArchive";
 
 const PAGE_SIZE = 1000;
-const DB_BATCH_SIZE = 100;
 const THROTTLE_MS = 300;
+const RATE_LIMIT_BACKOFF_MS = 5_000;
 const TRADE_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade";
 const RENT_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataSvcAptRent";
+// Stop with 2 GB of headroom below R2's 10 GB-month free storage allowance.
+const ARCHIVE_STOP_BYTES = 8_000_000_000;
 
 type SourceType = "매매" | "전월세";
 type MasterApartment = {
@@ -54,6 +64,20 @@ function xmlItems(xml: string): string[] {
 
 function normalizeDong(value: string) {
   return value.replace(/[\s0-9]/g, "").replace(/(동|읍|면|리)$/, "");
+}
+
+function normalizeJibun(raw: string): string {
+  if (!raw) return "";
+  let value = raw.trim().replace(/\s+/g, "");
+  const isMountain = value.startsWith("산");
+  if (isMountain) value = value.slice(1);
+  const parts = value.split("-");
+  const main = Number.parseInt(parts[0], 10);
+  if (Number.isNaN(main)) return raw.trim();
+  let sub = parts.length > 1 ? Number.parseInt(parts[1], 10) : 0;
+  if (Number.isNaN(sub)) sub = 0;
+  const normalized = sub > 0 ? `${main}-${sub}` : `${main}`;
+  return isMountain ? `산${normalized}` : normalized;
 }
 
 function canonicalName(value: string) {
@@ -149,7 +173,7 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
   };
 }
 
-function matchApartment(transaction: any, candidates: MasterApartment[], validDbIds: Set<string>): string | null {
+function matchApartment(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>): string | null {
   const txName = canonicalName(transaction._match.aptName);
   const txMatchName = matchNameIdentity(transaction._match.aptName);
   const txJibun = normalizeJibun(transaction._match.jibun);
@@ -166,7 +190,7 @@ function matchApartment(transaction: any, candidates: MasterApartment[], validDb
       // identify exactly one current catalog entry; never use this for fuzzy name matches.
       const txYear = Number(transaction._match.buildYear || 0);
       const renamedLotCandidates = sameDong.filter((apt) => {
-        if (!validDbIds.has(apt.id) || matchNameIdentity(apt.name) !== txMatchName) return false;
+        if (!validAptIds.has(apt.id) || matchNameIdentity(apt.name) !== txMatchName) return false;
         const aptYear = Number(apt.built_year || 0);
         return !txYear || !aptYear || Math.abs(txYear - aptYear) <= 4;
       });
@@ -177,18 +201,25 @@ function matchApartment(transaction: any, candidates: MasterApartment[], validDb
 
   let scored = sameLot.map((apt) => {
     const aptName = canonicalName(apt.name);
+    const nameCompatible = Boolean(
+      aptName.length >= 2
+      && txName.length >= 2
+      && (aptName === txName || aptName.includes(txName) || txName.includes(aptName))
+    );
     let score = aptName === txName ? 100 : 0;
-    if (aptName && txName && (aptName.includes(txName) || txName.includes(aptName))) score = Math.max(score, 75);
+    if (nameCompatible) score = Math.max(score, 75);
     if (txJibun && normalizeJibun(apt.jibun || "") === txJibun) score += 20;
     const txYear = Number(transaction._match.buildYear || 0);
     const aptYear = Number(apt.built_year || 0);
     if (txYear && aptYear) {
-      if (Math.abs(txYear - aptYear) > 4) score = 0;
+      // A wrong catalog build year must not hide a record when exact parcel + legal dong
+      // and a compatible complex name still identify this single apartment.
+      if (Math.abs(txYear - aptYear) > 4 && !(txJibun && nameCompatible)) score = 0;
       else score += 5;
     }
     if (apt.kapt_code || apt.id.startsWith("kapt-")) score += 1;
     return { apt, score };
-  }).filter(({ apt, score }) => score > 0 && validDbIds.has(apt.id));
+  }).filter(({ apt, score }) => score > 0 && validAptIds.has(apt.id));
 
   scored.sort((a, b) => b.score - a.score || a.apt.id.localeCompare(b.apt.id));
   if (scored.length === 0 && txJibun) {
@@ -196,7 +227,7 @@ function matchApartment(transaction: any, candidates: MasterApartment[], validDb
     // exact legal dong + parcel + build year point to one catalog apartment.
     const txYear = Number(transaction._match.buildYear || 0);
     const uniqueParcelMatch = sameLot.filter((apt) =>
-      validDbIds.has(apt.id) && txYear > 0 && Number(apt.built_year || 0) === txYear
+      validAptIds.has(apt.id) && txYear > 0 && Number(apt.built_year || 0) === txYear
     );
     if (uniqueParcelMatch.length === 1) return uniqueParcelMatch[0].id;
   }
@@ -243,9 +274,32 @@ async function fetchEndpointMonth(
         const response = await fetch(url);
         xml = await response.text();
         if (response.status === 429 || response.status >= 500) {
-          lastError = `HTTP ${response.status}`;
+          const errorBody = xml.replace(/\s+/g, " ").trim().slice(0, 500);
+          lastError = `HTTP ${response.status}${errorBody ? `: ${errorBody}` : ""}`;
+          const quotaRejected = response.status === 429 &&
+            /LIMITED_NUMBER_OF_SERVICE_REQUESTS|LIMIT_EXCEEDED|SERVICE_KEY|요청 제한|트래픽 초과|사용량 초과/i.test(errorBody);
           xml = "";
-          await new Promise((resolve) => setTimeout(resolve, THROTTLE_MS * attempt * 2));
+          if (quotaRejected) {
+            console.error(`  API 사용 한도 응답: ${lastError}`);
+            fs.writeFileSync(
+              path.resolve(process.cwd(), "nationwide-sync-r2-blocker.txt"),
+              `${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}\n${lastError}\n`,
+              "utf8"
+            );
+            break;
+          }
+          if (attempt < 5) {
+            const retryAfterSeconds = Number(response.headers.get("retry-after"));
+            const retryAfterMs = Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+              ? retryAfterSeconds * 1_000
+              : 0;
+            const exponentialBackoff = response.status === 429
+              ? RATE_LIMIT_BACKOFF_MS * 2 ** (attempt - 1)
+              : THROTTLE_MS * attempt * 2;
+            const delay = Math.min(60_000, Math.max(exponentialBackoff, retryAfterMs));
+            console.warn(`  HTTP ${response.status}: ${lawdCode}/${dealMonth} ${attempt}/5 재시도 대기 ${Math.ceil(delay / 1_000)}초`);
+            await new Promise((resolve) => setTimeout(resolve, delay));
+          }
           continue;
         }
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -310,64 +364,33 @@ async function fetchEndpointMonth(
   return { records, totalCount: totalCount || 0, pageCount };
 }
 
-async function upsertRows(client: any, rows: any[]) {
-  let saved = 0;
-  for (let i = 0; i < rows.length; i += DB_BATCH_SIZE) {
-    const batch = rows.slice(i, i + DB_BATCH_SIZE).map(({ _match, ...row }) => row);
-    const { error } = await client.from("transactions").upsert(batch, { onConflict: "source_record_id" });
-    if (error) throw new Error(`transactions 적재 실패: ${error.message}`);
-    saved += batch.length;
-  }
-  return saved;
-}
-
-async function markMonthComplete(client: any, lawdCode: string, dealMonth: string, type: SourceType, totalCount: number, storedCount: number, pageCount: number) {
-  const { error } = await client.from("transaction_sync_months").upsert({
-    lawd_code: lawdCode,
-    deal_month: dealMonth,
-    trade_type: type,
-    total_count: totalCount,
-    stored_count: storedCount,
-    page_count: pageCount,
-    completed_at: new Date().toISOString(),
-  }, { onConflict: "lawd_code,deal_month,trade_type" });
-  if (error) throw new Error(`수집 완료표시 실패: ${error.message}`);
-}
-
-async function relinkUnmatchedRows(client: any, lawdCode: string, candidates: MasterApartment[], validDbIds: Set<string>) {
-  const byApartment = new Map<string, string[]>();
-  for (let offset = 0; ; offset += PAGE_SIZE) {
-    const { data, error } = await client.from("transactions")
-      .select("id,apt_name_raw,umd_name,jibun_raw,build_year")
-      .eq("lawd_code", lawdCode)
-      .is("apartment_id", null)
-      .range(offset, offset + PAGE_SIZE - 1);
-    if (error) throw new Error(`[${lawdCode}] 미연결 거래 조회 실패: ${error.message}`);
-    for (const row of data || []) {
+async function rematchUnmatchedTransactions(
+  lawdCode: string,
+  years: string[],
+  candidates: MasterApartment[],
+  validAptIds: Set<string>
+) {
+  let linked = 0;
+  for (const year of years) {
+    const existing = await getUnmatchedTransactionsFromR2(lawdCode, year);
+    if (!existing.length) continue;
+    const remaining: any[] = [];
+    const rematched: any[] = [];
+    for (const row of existing) {
       const apartmentId = matchApartment({ _match: {
         aptName: row.apt_name_raw,
         umdName: row.umd_name,
         jibun: row.jibun_raw,
         buildYear: row.build_year,
-      } }, candidates, validDbIds);
-      if (apartmentId) {
-        const ids = byApartment.get(apartmentId) || [];
-        ids.push(row.id);
-        byApartment.set(apartmentId, ids);
-      }
+      } }, candidates, validAptIds);
+      if (apartmentId) rematched.push({ ...row, apartment_id: apartmentId });
+      else remaining.push(row);
     }
-    if (!data || data.length < PAGE_SIZE) break;
-  }
-
-  let linked = 0;
-  for (const [apartmentId, ids] of byApartment) {
-    for (let i = 0; i < ids.length; i += DB_BATCH_SIZE) {
-      const { error } = await client.from("transactions")
-        .update({ apartment_id: apartmentId })
-        .in("id", ids.slice(i, i + DB_BATCH_SIZE));
-      if (error) throw new Error(`[${lawdCode}] 단지 재연결 실패: ${error.message}`);
-      linked += Math.min(DB_BATCH_SIZE, ids.length - i);
+    if (rematched.length) {
+      await upsertTransactionsToR2(rematched);
+      linked += rematched.length;
     }
+    await replaceUnmatchedTransactionsInR2(lawdCode, year, remaining);
   }
   return linked;
 }
@@ -384,74 +407,96 @@ async function main() {
   if (codes.length === 0) throw new Error("실행 범위를 지정하세요: --all 또는 5자리 시군구 코드");
 
   const apiKeyRaw = process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY;
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!apiKeyRaw || !supabaseUrl || !serviceKey) {
-    throw new Error("DATA_GO_KR_API_KEY, NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 설정이 필요합니다.");
-  }
+  if (!apiKeyRaw) throw new Error("DATA_GO_KR_API_KEY 설정이 필요합니다.");
+  assertR2TransactionArchiveConfigured();
+  const quotaBlockerPath = path.resolve(process.cwd(), "nationwide-sync-r2-blocker.txt");
+  if (fs.existsSync(quotaBlockerPath)) fs.unlinkSync(quotaBlockerPath);
   let apiKey = apiKeyRaw.trim();
   try { apiKey = decodeURIComponent(apiKey); } catch {}
-  const client = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
-  const { error: tableError } = await client.from("transaction_sync_months").select("lawd_code").limit(1);
-  if (tableError) throw new Error(`먼저 supabase/migrations/20261202_transaction_history.sql 을 적용하세요: ${tableError.message}`);
-
-  const validDbIds = new Set<string>();
-  for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await client.from("apartments").select("id").range(offset, offset + 999);
-    if (error) throw new Error(`apartments 단지 ID 조회 실패: ${error.message}`);
-    for (const row of data || []) validDbIds.add(row.id);
-    if (!data || data.length < 1000) break;
-  }
-  if (validDbIds.size === 0) throw new Error("Supabase apartments 테이블에 단지가 없습니다. 먼저 단지 ID를 적재하세요.");
-
-  const master = masterApartments as MasterApartment[];
+  const master = [
+    ...(masterApartments as MasterApartment[]),
+    ...(apartmentOverrides as MasterApartment[]),
+  ];
+  const validAptIds = new Set(master.map((apartment) => apartment.id));
   const monthsList = getMonthsBack(months);
+  const yearsList = [...new Set(monthsList.map((month) => month.slice(0, 4)))];
   const endpoints: { type: SourceType; url: string }[] = [
     { type: "매매", url: TRADE_ENDPOINT },
     { type: "전월세", url: RENT_ENDPOINT },
   ];
   let totalUpserted = 0;
   let totalUnmatched = 0;
+  let storageLimitHit = false;
+  let lastKnownArchiveBytes = 0;
+  let lastStorageCheckAt = 0;
+  let storageCheckPromise: Promise<boolean> | null = null;
+
+  const checkArchiveStorage = async () => {
+    lastKnownArchiveBytes = await getR2TransactionArchiveBytes();
+    const gib = (lastKnownArchiveBytes / 1_000_000_000).toFixed(2);
+    console.log(`R2 현재 저장량: ${gib} GB / 안전 중지선 8.00 GB`);
+    if (lastKnownArchiveBytes >= ARCHIVE_STOP_BYTES) storageLimitHit = true;
+    return !storageLimitHit;
+  };
+
+  const checkArchiveStorageIfDue = async () => {
+    if (storageLimitHit) return false;
+    if (Date.now() - lastStorageCheckAt < 60_000) return true;
+    if (storageCheckPromise) return storageCheckPromise;
+    storageCheckPromise = checkArchiveStorage()
+      .then((hasRoom) => {
+        lastStorageCheckAt = Date.now();
+        return hasRoom;
+      })
+      .finally(() => { storageCheckPromise = null; });
+    return storageCheckPromise;
+  };
 
   const concurrencyArg = args.find((arg) => arg.startsWith("--concurrency"));
   const concurrency = Math.min(4, Math.max(1, Number(concurrencyArg?.split("=")[1] || 1) || 1));
 
   const syncLawdCode = async (lawdCode: string) => {
+    if (storageLimitHit || !(await checkArchiveStorageIfDue())) return;
     const lawdEntry = LAWD_CODES.find((entry) => entry.code === lawdCode);
     const candidates = master.filter((apt) =>
       apt.sgg_cd === lawdCode || String(apt.bjd_code || "").startsWith(lawdCode) || apt.region === lawdEntry?.region
     );
     console.log(`[${lawdCode}] ${months}개월 수집 시작 · 후보 단지 ${candidates.length}개`);
     if (rematchOnly) {
-      const relinked = await relinkUnmatchedRows(client, lawdCode, candidates, validDbIds);
-      if (relinked) console.log(`  기존 미연결 거래 ${relinked}건을 단지에 재연결`);
+      const relinked = await rematchUnmatchedTransactions(lawdCode, yearsList, candidates, validAptIds);
+      if (relinked) console.log(`  R2 미연결 거래 ${relinked}건을 단지에 재연결`);
       return;
     }
 
     let completed = new Set<string>();
     if (resume) {
-      const { data, error } = await client.from("transaction_sync_months")
-        .select("deal_month,trade_type")
-        .eq("lawd_code", lawdCode)
-        .in("deal_month", monthsList);
-      if (error) throw new Error(`[${lawdCode}] 완료 이력 조회 실패: ${error.message}`);
-      completed = new Set((data || []).map((row: any) => `${row.deal_month}:${row.trade_type}`));
+      const coverage = await getTransactionCoverageFromR2(lawdCode);
+      completed = new Set(monthsList.flatMap((month) =>
+        Object.keys(coverage[month] || {}).map((tradeType) => `${month}:${tradeType}`)
+      ));
     }
 
     for (const dealMonth of monthsList) {
+      if (storageLimitHit) return;
       for (const endpoint of endpoints) {
+        if (storageLimitHit) return;
         if (completed.has(`${dealMonth}:${endpoint.type}`)) continue;
         const result = await fetchEndpointMonth(endpoint.url, apiKey, lawdCode, dealMonth, endpoint.type);
         let unmatched = 0;
         for (const row of result.records) {
-          const apartmentId = matchApartment(row, candidates, validDbIds);
+          const apartmentId = matchApartment(row, candidates, validAptIds);
           row.apartment_id = apartmentId;
           if (!apartmentId) unmatched++;
         }
 
-        const storedCount = await upsertRows(client, result.records);
-        await markMonthComplete(client, lawdCode, dealMonth, endpoint.type, result.totalCount, storedCount, result.pageCount);
+        const storedCount = await upsertTransactionsToR2(result.records);
+        await markTransactionMonthInR2(lawdCode, dealMonth, endpoint.type, {
+          total_count: result.totalCount,
+          stored_count: storedCount,
+          page_count: result.pageCount,
+          completed_at: new Date().toISOString(),
+        });
         totalUpserted += storedCount;
         totalUnmatched += unmatched;
         console.log(`  ${dealMonth} ${endpoint.type}: 원본 ${result.totalCount}, 저장 ${storedCount}, 미연결 ${unmatched}, 페이지 ${result.pageCount}`);
@@ -462,11 +507,12 @@ async function main() {
   const queue = [...codes];
   const failures: string[] = [];
   const worker = async () => {
-    while (queue.length > 0) {
+    while (!storageLimitHit && queue.length > 0) {
       const lawdCode = queue.shift();
       if (!lawdCode) return;
       try {
         await syncLawdCode(lawdCode);
+        if (!storageLimitHit) await checkArchiveStorageIfDue();
       } catch (error: any) {
         const message = error?.message || String(error);
         failures.push(`${lawdCode}: ${message}`);
@@ -476,11 +522,15 @@ async function main() {
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, codes.length) }, () => worker()));
 
-  console.log(`완료: ${codes.length}개 지역, ${months}개월, upsert ${totalUpserted}건, 단지 미연결 ${totalUnmatched}건`);
+  console.log(`완료: ${codes.length}개 지역, ${months}개월, R2 저장 ${totalUpserted}건, 단지 미연결 ${totalUnmatched}건`);
+  if (storageLimitHit) {
+    console.log(`무료 저장 한도 보호를 위해 적재를 멈췄습니다. 마지막 확인 용량: ${(lastKnownArchiveBytes / 1_000_000_000).toFixed(2)} GB. --resume로 이어서 진행할 수 있습니다.`);
+  }
   if (failures.length > 0) throw new Error(`${failures.length}개 지역 실패. --resume로 재실행하세요.`);
 }
 
 main().catch((error) => {
-  console.error("거래 DB 동기화 실패:", error.message || error);
+  console.error("R2 거래 아카이브 동기화 실패:", error.message || error);
   process.exitCode = 1;
 });
+

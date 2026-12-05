@@ -1,0 +1,385 @@
+import { createHash, createHmac } from "node:crypto";
+import { gunzipSync, gzipSync } from "node:zlib";
+
+export interface TransactionCoverageEntry {
+  total_count: number;
+  stored_count: number;
+  page_count: number;
+  completed_at: string;
+}
+
+export type TransactionCoverage = Record<string, Record<string, TransactionCoverageEntry>>;
+
+export interface R2MarkerPriceIndex {
+  version: 1;
+  generatedAt: string;
+  complete: boolean;
+  prices: Record<string, unknown>;
+}
+
+type TransactionRow = Record<string, any> & {
+  id: string;
+  source_record_id?: string;
+  apartment_id?: string | null;
+  lawd_code?: string;
+  deal_date: string;
+};
+
+type R2Config = {
+  accountId: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  bucket: string;
+};
+
+function getConfig(): R2Config | null {
+  const accountId = process.env.R2_ACCOUNT_ID?.trim();
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
+  const bucket = process.env.R2_BUCKET_NAME?.trim();
+  if (!accountId || !accessKeyId || !secretAccessKey || !bucket) return null;
+  return { accountId, accessKeyId, secretAccessKey, bucket };
+}
+
+export function isR2TransactionArchiveConfigured(): boolean {
+  return getConfig() !== null;
+}
+
+export function assertR2TransactionArchiveConfigured(): void {
+  if (!getConfig()) {
+    throw new Error(
+      "R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME 설정이 필요합니다."
+    );
+  }
+}
+
+function sha256(value: Buffer | string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function hmac(key: Buffer | string, value: string): Buffer {
+  return createHmac("sha256", key).update(value).digest();
+}
+
+function awsEncode(value: string): string {
+  return encodeURIComponent(value).replace(/[!'()*]/g, (character) =>
+    `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
+function encodeObjectKey(key: string): string {
+  return key.split("/").map(awsEncode).join("/");
+}
+
+async function requestObject(
+  method: "GET" | "PUT" | "DELETE",
+  key: string,
+  body?: Buffer,
+  query = new URLSearchParams()
+): Promise<Response> {
+  const config = getConfig();
+  if (!config) throw new Error("R2 저장소 설정이 없습니다.");
+
+  const host = `${config.accountId}.r2.cloudflarestorage.com`;
+  const canonicalUri = `/${awsEncode(config.bucket)}${key ? `/${encodeObjectKey(key)}` : ""}`;
+  const canonicalQuery = [...query.entries()]
+    .map(([name, value]) => [awsEncode(name), awsEncode(value)] as const)
+    .sort(([leftName, leftValue], [rightName, rightValue]) =>
+      leftName.localeCompare(rightName) || leftValue.localeCompare(rightValue)
+    )
+    .map(([name, value]) => `${name}=${value}`)
+    .join("&");
+  const url = `https://${host}${canonicalUri}${canonicalQuery ? `?${canonicalQuery}` : ""}`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const payloadHash = sha256(body || Buffer.alloc(0));
+  const contentType = method === "PUT" ? "application/gzip" : "";
+  const canonicalHeaders = [
+    ...(contentType ? [`content-type:${contentType}`] : []),
+    `host:${host}`,
+    `x-amz-content-sha256:${payloadHash}`,
+    `x-amz-date:${amzDate}`,
+  ].sort().join("\n") + "\n";
+  const signedHeaders = (contentType
+    ? "content-type;host;x-amz-content-sha256;x-amz-date"
+    : "host;x-amz-content-sha256;x-amz-date");
+  const canonicalRequest = [
+    method,
+    canonicalUri,
+    canonicalQuery,
+    canonicalHeaders,
+    signedHeaders,
+    payloadHash,
+  ].join("\n");
+  const scope = `${dateStamp}/auto/s3/aws4_request`;
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    scope,
+    sha256(canonicalRequest),
+  ].join("\n");
+
+  const dateKey = hmac(`AWS4${config.secretAccessKey}`, dateStamp);
+  const regionKey = hmac(dateKey, "auto");
+  const serviceKey = hmac(regionKey, "s3");
+  const signingKey = hmac(serviceKey, "aws4_request");
+  const signature = createHmac("sha256", signingKey).update(stringToSign).digest("hex");
+  const authorization = `AWS4-HMAC-SHA256 Credential=${config.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+
+  const headers: Record<string, string> = {
+    authorization,
+    "x-amz-content-sha256": payloadHash,
+    "x-amz-date": amzDate,
+  };
+  if (contentType) headers["content-type"] = contentType;
+
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+      const response = await fetch(url, {
+        method,
+        headers,
+        body: method === "PUT" && body ? new Uint8Array(body) : undefined,
+        cache: "no-store",
+      });
+      if (response.status !== 429 && response.status < 500) return response;
+      lastError = new Error(`R2 HTTP ${response.status} ${response.statusText}`);
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < 5) await new Promise((resolve) => setTimeout(resolve, 400 * 2 ** (attempt - 1)));
+  }
+  throw new Error(`R2 요청 재시도 초과 (${method} ${key || "버킷"}): ${String(lastError)}`);
+}
+
+/** Current bucket bytes, used to pause bulk imports before the R2 free storage allowance is reached. */
+export async function getR2TransactionArchiveBytes(): Promise<number> {
+  assertR2TransactionArchiveConfigured();
+  let totalBytes = 0;
+  let continuationToken = "";
+  let isTruncated = false;
+
+  do {
+    const query = new URLSearchParams({ "list-type": "2", "max-keys": "1000" });
+    if (continuationToken) query.set("continuation-token", continuationToken);
+    const response = await requestObject("GET", "", undefined, query);
+    if (!response.ok) {
+      throw new Error(`R2 객체 용량 확인 실패: ${response.status} ${response.statusText}`);
+    }
+    const xml = await response.text();
+    const objectBlocks = xml.match(/<Contents>[\s\S]*?<\/Contents>/gi) || [];
+    for (const objectBlock of objectBlocks) {
+      const sizeText = objectBlock.match(/<Size>(\d+)<\/Size>/i)?.[1];
+      const size = Number(sizeText || 0);
+      if (Number.isSafeInteger(size) && size > 0) totalBytes += size;
+    }
+    isTruncated = /<IsTruncated>true<\/IsTruncated>/i.test(xml);
+    continuationToken = xml.match(/<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/i)?.[1] || "";
+  } while (isTruncated && continuationToken);
+
+  return totalBytes;
+}
+
+async function readJsonObject<T>(key: string, fallback: T): Promise<T> {
+  const response = await requestObject("GET", key);
+  if (response.status === 404) return fallback;
+  if (!response.ok) {
+    throw new Error(`R2 읽기 실패 (${key}): ${response.status} ${response.statusText}`);
+  }
+  const compressed = Buffer.from(await response.arrayBuffer());
+  try {
+    return JSON.parse(gunzipSync(compressed).toString("utf8")) as T;
+  } catch (error) {
+    throw new Error(`R2 압축 데이터 해석 실패 (${key}): ${String(error)}`);
+  }
+}
+
+async function writeJsonObject(key: string, value: unknown): Promise<void> {
+  const compressed = gzipSync(Buffer.from(JSON.stringify(value), "utf8"), { level: 9 });
+  const response = await requestObject("PUT", key, compressed);
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 500);
+    throw new Error(`R2 저장 실패 (${key}): ${response.status} ${detail}`);
+  }
+}
+
+async function deleteObject(key: string): Promise<void> {
+  const response = await requestObject("DELETE", key);
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`R2 삭제 실패 (${key}): ${response.status} ${response.statusText}`);
+  }
+}
+
+function safeAptId(apartmentId: string): string {
+  return apartmentId;
+}
+
+function yearOf(row: TransactionRow): string {
+  return String(row.deal_date || "").slice(0, 4);
+}
+
+function rowIdentity(row: TransactionRow): string {
+  return String(row.source_record_id || row.id);
+}
+
+function stripInternalFields(row: TransactionRow): TransactionRow {
+  const { _match, ...stored } = row;
+  return stored as TransactionRow;
+}
+
+async function mergeRows(key: string, updates: TransactionRow[]): Promise<void> {
+  const existing = await readJsonObject<TransactionRow[]>(key, []);
+  const merged = new Map(existing.map((row) => [rowIdentity(row), row]));
+  for (const row of updates) merged.set(rowIdentity(row), stripInternalFields(row));
+  const sorted = [...merged.values()].sort((a, b) =>
+    String(b.deal_date).localeCompare(String(a.deal_date)) || String(a.id).localeCompare(String(b.id))
+  );
+  await writeJsonObject(key, sorted);
+}
+
+async function runLimited<T>(items: T[], limit: number, task: (item: T) => Promise<void>): Promise<void> {
+  let index = 0;
+  const worker = async () => {
+    while (index < items.length) {
+      const current = items[index++];
+      await task(current);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+}
+
+/** Stores apartment histories as compressed apartment/year objects and keeps unmatched records for later rematching. */
+export async function upsertTransactionsToR2(rows: TransactionRow[]): Promise<number> {
+  assertR2TransactionArchiveConfigured();
+  const matched = new Map<string, TransactionRow[]>();
+  const unmatched = new Map<string, TransactionRow[]>();
+  const matchedIdsByLawdYear = new Map<string, Set<string>>();
+
+  for (const row of rows) {
+    const year = yearOf(row);
+    if (!/^\d{4}$/.test(year)) throw new Error(`거래 연도가 유효하지 않습니다: ${row.deal_date}`);
+    if (row.apartment_id) {
+      const key = `${row.apartment_id}/${year}`;
+      const group = matched.get(key) || [];
+      group.push(row);
+      matched.set(key, group);
+      const unmatchedKey = `${row.lawd_code || "unknown"}/${year}`;
+      const ids = matchedIdsByLawdYear.get(unmatchedKey) || new Set<string>();
+      ids.add(rowIdentity(row));
+      matchedIdsByLawdYear.set(unmatchedKey, ids);
+    } else {
+      const key = `${row.lawd_code || "unknown"}/${year}`;
+      const group = unmatched.get(key) || [];
+      group.push(row);
+      unmatched.set(key, group);
+    }
+  }
+
+  const unmatchedKeys = new Set([...unmatched.keys(), ...matchedIdsByLawdYear.keys()]);
+  const unmatchedTasks = [...unmatchedKeys].map(async (groupKey) => {
+    const [lawdCode, year] = groupKey.split("/");
+    const objectKey = `transactions/unmatched/${lawdCode}/${year}.json.gz`;
+    const existing = await readJsonObject<TransactionRow[]>(objectKey, []);
+    const resolvedIds = matchedIdsByLawdYear.get(groupKey) || new Set<string>();
+    const merged = new Map(existing.filter((row) => !resolvedIds.has(rowIdentity(row))).map((row) => [rowIdentity(row), row]));
+    for (const row of unmatched.get(groupKey) || []) merged.set(rowIdentity(row), stripInternalFields(row));
+    const records = [...merged.values()].sort((a, b) =>
+      String(b.deal_date).localeCompare(String(a.deal_date)) || String(a.id).localeCompare(String(b.id))
+    );
+    if (records.length) await writeJsonObject(objectKey, records);
+    else if (existing.length) await deleteObject(objectKey);
+  });
+  await Promise.all(unmatchedTasks);
+
+  const matchedTasks = [...matched.entries()];
+  await runLimited(matchedTasks, 4, async ([groupKey, groupRows]) => {
+    const slash = groupKey.lastIndexOf("/");
+    const apartmentId = groupKey.slice(0, slash);
+    const year = groupKey.slice(slash + 1);
+    await mergeRows(`transactions/apartments/${safeAptId(apartmentId)}/${year}.json.gz`, groupRows);
+  });
+
+  return rows.length;
+}
+
+export async function getApartmentTransactionsFromR2(
+  apartmentId: string,
+  years: number[]
+): Promise<TransactionRow[]> {
+  assertR2TransactionArchiveConfigured();
+  const objects = await Promise.all(years.map((year) =>
+    readJsonObject<TransactionRow[]>(`transactions/apartments/${safeAptId(apartmentId)}/${year}.json.gz`, [])
+  ));
+  return objects.flat();
+}
+
+/** Lists archive keys for offline materialization jobs; never downloads object bodies. */
+export async function listR2TransactionObjectKeys(prefix: string): Promise<string[]> {
+  assertR2TransactionArchiveConfigured();
+  const keys: string[] = [];
+  let continuationToken = "";
+  let isTruncated = false;
+  do {
+    const query = new URLSearchParams({ "list-type": "2", "max-keys": "1000", prefix });
+    if (continuationToken) query.set("continuation-token", continuationToken);
+    const response = await requestObject("GET", "", undefined, query);
+    if (!response.ok) throw new Error(`R2 객체 목록 실패: ${response.status} ${response.statusText}`);
+    const xml = await response.text();
+    const blocks = xml.match(/<Key>[\s\S]*?<\/Key>/gi) || [];
+    for (const block of blocks) {
+      const key = block.replace(/^<Key>/i, "").replace(/<\/Key>$/i, "")
+        .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+      keys.push(key);
+    }
+    isTruncated = /<IsTruncated>true<\/IsTruncated>/i.test(xml);
+    continuationToken = xml.match(/<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/i)?.[1] || "";
+  } while (isTruncated && continuationToken);
+  return keys;
+}
+
+export async function getR2MarkerPriceIndex(lawdCode: string): Promise<R2MarkerPriceIndex | null> {
+  assertR2TransactionArchiveConfigured();
+  return readJsonObject<R2MarkerPriceIndex | null>(`transactions/marker-index/v1/${lawdCode}.json.gz`, null);
+}
+
+export async function saveR2MarkerPriceIndex(lawdCode: string, index: R2MarkerPriceIndex): Promise<void> {
+  assertR2TransactionArchiveConfigured();
+  await writeJsonObject(`transactions/marker-index/v1/${lawdCode}.json.gz`, index);
+}
+
+export async function getTransactionCoverageFromR2(lawdCode: string): Promise<TransactionCoverage> {
+  assertR2TransactionArchiveConfigured();
+  return readJsonObject<TransactionCoverage>(`transactions/coverage/${lawdCode}.json.gz`, {});
+}
+
+export async function markTransactionMonthInR2(
+  lawdCode: string,
+  dealMonth: string,
+  tradeType: string,
+  entry: TransactionCoverageEntry
+): Promise<void> {
+  assertR2TransactionArchiveConfigured();
+  const key = `transactions/coverage/${lawdCode}.json.gz`;
+  const coverage = await readJsonObject<TransactionCoverage>(key, {});
+  coverage[dealMonth] ||= {};
+  coverage[dealMonth][tradeType] = entry;
+  await writeJsonObject(key, coverage);
+}
+
+export async function getUnmatchedTransactionsFromR2(lawdCode: string, year: string): Promise<TransactionRow[]> {
+  assertR2TransactionArchiveConfigured();
+  return readJsonObject<TransactionRow[]>(`transactions/unmatched/${lawdCode}/${year}.json.gz`, []);
+}
+
+export async function replaceUnmatchedTransactionsInR2(
+  lawdCode: string,
+  year: string,
+  rows: TransactionRow[]
+): Promise<void> {
+  assertR2TransactionArchiveConfigured();
+  const key = `transactions/unmatched/${lawdCode}/${year}.json.gz`;
+  if (rows.length) await writeJsonObject(key, rows.map(stripInternalFields));
+  else await deleteObject(key);
+}
+

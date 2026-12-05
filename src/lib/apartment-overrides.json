@@ -1,0 +1,30 @@
+[
+  {
+    "id": "rtms-11650-8-37-2002",
+    "name": "양재파크뷰",
+    "region": "서울 서초구",
+    "district": "양재동",
+    "umd_nm": "양재동",
+    "sgg_cd": "11650",
+    "jibun": "8-37",
+    "jibun_address": "서울 서초구 양재동 8-37",
+    "lat": 37.483593,
+    "lng": 127.039166,
+    "price_min": 0,
+    "price_max": 0,
+    "avgPrice": 0,
+    "rent_min": 0,
+    "rent_max": 0,
+    "is_real_price": false,
+    "isRentalOnly": false,
+    "area_sqm": 84.99,
+    "area_pyeong": 34,
+    "built_year": 2002,
+    "household_count": 0,
+    "school_score": 0,
+    "traffic_score": 0,
+    "nature_score": 0,
+    "tags": ["공동주택"]
+  }
+]
+

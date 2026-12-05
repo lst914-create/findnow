@@ -1,0 +1,114 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import masterApartments from "@/lib/apartments-master.json";
+import apartmentOverrides from "@/lib/apartment-overrides.json";
+import {
+  buildR2MarkerPriceForApartment,
+  getDateWindow,
+  resolveLawdCode,
+} from "@/lib/markerPriceLogic";
+import {
+  assertR2TransactionArchiveConfigured,
+  listR2TransactionObjectKeys,
+  saveR2MarkerPriceIndex,
+  type R2MarkerPriceIndex,
+} from "@/lib/r2TransactionArchive";
+
+export interface MarkerIndexBuildProgress {
+  stage: "listing_r2_objects" | "materializing" | "saving_indexes" | "complete" | "complete_with_errors";
+  catalogApartments: number;
+  apartmentsWithR2Rows: number;
+  completedApartments: number;
+  failedApartments: number;
+  completedLawds: number;
+  totalLawds: number;
+}
+
+export async function buildR2MarkerIndexes(
+  concurrency = 8,
+  onProgress: (progress: MarkerIndexBuildProgress) => void = () => {},
+): Promise<MarkerIndexBuildProgress> {
+  assertR2TransactionArchiveConfigured();
+  const catalog = [...(masterApartments as any[]), ...(apartmentOverrides as any[])];
+  const apartments = [...new Map(catalog.map((apt) => [String(apt.id), apt])).values()];
+  const byId = new Map(apartments.map((apt) => [String(apt.id), apt]));
+  const lawdById = new Map<string, string>();
+  const pricesByLawd = new Map<string, Record<string, unknown>>();
+  for (const apt of apartments) {
+    const lawdCode = resolveLawdCode(apt);
+    if (!lawdCode) continue;
+    lawdById.set(String(apt.id), lawdCode);
+    const prices = pricesByLawd.get(lawdCode) || {};
+    prices[String(apt.id)] = null;
+    pricesByLawd.set(lawdCode, prices);
+  }
+
+  const progress: MarkerIndexBuildProgress = {
+    stage: "listing_r2_objects",
+    catalogApartments: apartments.length,
+    apartmentsWithR2Rows: 0,
+    completedApartments: 0,
+    failedApartments: 0,
+    completedLawds: 0,
+    totalLawds: pricesByLawd.size,
+  };
+  onProgress({ ...progress });
+
+  const wantedYears = new Set(getDateWindow(60).years.map(String));
+  const keys = await listR2TransactionObjectKeys("transactions/apartments/");
+  const yearsByApartment = new Map<string, Set<number>>();
+  for (const key of keys) {
+    const match = key.match(/^transactions\/apartments\/([^/]+)\/(\d{4})\.json\.gz$/);
+    if (!match || !wantedYears.has(match[2]) || !byId.has(match[1])) continue;
+    const years = yearsByApartment.get(match[1]) || new Set<number>();
+    years.add(Number(match[2]));
+    yearsByApartment.set(match[1], years);
+  }
+
+  const targets = [...yearsByApartment.entries()];
+  progress.stage = "materializing";
+  progress.apartmentsWithR2Rows = targets.length;
+  onProgress({ ...progress });
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, async () => {
+    while (cursor < targets.length) {
+      const [aptId, years] = targets[cursor++];
+      const apt = byId.get(aptId);
+      const lawdCode = lawdById.get(aptId);
+      if (apt && lawdCode) {
+        try {
+          const price = await buildR2MarkerPriceForApartment(apt, [...years].sort((a, b) => b - a));
+          (pricesByLawd.get(lawdCode) || {})[aptId] = price;
+        } catch (error) {
+          progress.failedApartments += 1;
+          console.warn(`[R2 marker index] ${aptId} lookup failed:`, error);
+        }
+      }
+      progress.completedApartments += 1;
+      if (progress.completedApartments % 100 === 0 || progress.completedApartments === targets.length) {
+        onProgress({ ...progress });
+      }
+    }
+  }));
+
+  progress.stage = "saving_indexes";
+  onProgress({ ...progress });
+  const generatedAt = new Date().toISOString();
+  for (const [lawdCode, prices] of pricesByLawd) {
+    const index: R2MarkerPriceIndex = {
+      version: 1,
+      generatedAt,
+      complete: progress.failedApartments === 0,
+      prices,
+    };
+    await saveR2MarkerPriceIndex(lawdCode, index);
+    progress.completedLawds += 1;
+    if (progress.completedLawds % 20 === 0 || progress.completedLawds === progress.totalLawds) {
+      onProgress({ ...progress });
+    }
+  }
+
+  progress.stage = progress.failedApartments ? "complete_with_errors" : "complete";
+  onProgress({ ...progress });
+  return progress;
+}
+

@@ -5,8 +5,8 @@
 1. `redevelopment/national-baseline/v1/*`: 국토교통부 전국 통합 명부. 연간 성격의 기준선이며 위치·경계 원장은 아닙니다.
 2. `redevelopment/local-sources/v1/*`: 지자체 표준데이터와 고시 등 출처별 보완 원장. 출처, 원문 URL, 수집 시각, 신고/고시일, 원천 레코드 ID, 매칭 상태를 유지합니다.
 3. `redevelopment/local-sources/v1/snapshots/*`: 보완 원장 내용이 바뀔 때만 만드는 불변 버전 스냅샷입니다.
-4. `redevelopment/database/v1/current.json.gz`: 출처 레코드를 프로젝트 단위로 정규화한 조회용 R2 원장입니다. 사업 ID, 지역, 표준 단계, 단계별 출처 근거, 연결 후보, 경계 검증 상태를 보관합니다.
-5. `redevelopment/database/v1/history/YYYY-MM.json.gz`: 수집 시 확인한 신규·변경·단계 변경·원문 제외 이벤트를 월별로 추가합니다. 원문에서 사라진 것은 사업 해제가 아니라 원천 레코드가 더 이상 보이지 않는다는 뜻입니다.
+4. `redevelopment/database/v1/versions/{sourceDigest}.json.gz`: 출처 레코드를 프로젝트 단위로 정규화한 조회용 R2 원장입니다. 사업 ID, 지역, 표준 단계, 단계별 출처 근거, 연결 후보, 경계 검증 상태를 보관하며 manifest가 검증된 버전을 가리킵니다.
+5. `redevelopment/database/v1/history/YYYY-MM/{historyDigest}.json.gz`: 수집 시 확인한 신규·변경·단계 변경·원문 제외 이벤트를 월별 불변 버전으로 보관합니다. 원문에서 사라진 것은 사업 해제가 아니라 원천 레코드가 더 이상 보이지 않는다는 뜻입니다.
 6. 공간 경계는 별도 계층이어야 합니다. 프로젝트 원장에는 경계 상태를 `unverified`로 두고 geometry를 비워 둡니다. 사업 경계로 확인되지 않은 행정동 경계나 주소 좌표를 정비구역 폴리곤으로 대체하지 않습니다.
 
 ## 현재 연결된 어댑터

@@ -9,6 +9,7 @@ import { useR2MarkerPrices } from "@/hooks/useR2MarkerPrices";
 import { RedevelopmentZone } from "@/lib/redevelopment";
 import { SubscriptionNotice } from "@/lib/applyhome";
 import { RegionalPlace } from "@/lib/regionalApi";
+import { formatBillionPriceText } from "@/lib/representativePrice";
 
 interface UnifiedSearchResultsViewProps {
   results: UnifiedSearchOutput;
@@ -40,7 +41,7 @@ export default function UnifiedSearchResultsView({
     const uk = Math.floor(price / 10000);
     const cheon = price % 10000;
     if (uk > 0 && cheon > 0) return `${uk}억 ${cheon.toLocaleString()}만`;
-    if (uk > 0) return `${uk}억원`;
+    if (uk > 0) return `${(price / 10000).toFixed(1)}억원`;
     return `${price.toLocaleString()}만원`;
   };
 
@@ -52,7 +53,7 @@ export default function UnifiedSearchResultsView({
     const formatSingle = (val: number) => {
       const uk = val / 10000;
       if (uk >= 1) {
-        return uk % 1 === 0 ? `${Math.floor(uk)}억` : `${uk.toFixed(1)}억`;
+        return `${uk.toFixed(1)}억`;
       }
       return `${Math.round(val).toLocaleString()}만`;
     };
@@ -65,8 +66,8 @@ export default function UnifiedSearchResultsView({
     const maxUk = maxVal / 10000;
 
     if (minUk >= 1) {
-      const minStr = minUk % 1 === 0 ? `${Math.floor(minUk)}억` : `${minUk.toFixed(1)}억`;
-      const maxStr = maxUk % 1 === 0 ? `${Math.floor(maxUk)}억` : `${maxUk.toFixed(1)}억`;
+      const minStr = `${minUk.toFixed(1)}억`;
+      const maxStr = `${maxUk.toFixed(1)}억`;
       return `${minStr} ~ ${maxStr}`;
     }
 
@@ -253,7 +254,7 @@ export default function UnifiedSearchResultsView({
                 <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-xs">
                   <span className="text-slate-500 font-medium">최저 투자/실거래</span>
                   <span className="font-black text-rose-600 text-sm">
-                    {zone.minInvestmentDisplay || zone.recentTradePriceDisplay || "상세확인"}
+                    {formatBillionPriceText(zone.minInvestmentDisplay || zone.recentTradePriceDisplay || "상세확인")}
                   </span>
                 </div>
               </Link>

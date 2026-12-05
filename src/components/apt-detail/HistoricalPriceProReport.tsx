@@ -6,6 +6,7 @@ import {
   HistoricalPriceResult,
 } from "@/lib/historicalPriceCalc";
 import { fmtWon } from "@/lib/fairValueCalc";
+import { formatBillionPriceText } from "@/lib/representativePrice";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -21,11 +22,11 @@ import {
 function fmtShortEok(manwon: number): string {
   if (Math.abs(manwon) >= 10000) {
     const val = Math.round((manwon / 10000) * 10) / 10;
-    return `${val}억`;
+    return `${val.toFixed(1)}억`;
   }
   if (Math.abs(manwon) >= 1000) {
     const val = Math.round((manwon / 10000) * 10) / 10;
-    return `${val}억`;
+    return `${val.toFixed(1)}억`;
   }
   return `${manwon.toLocaleString()}만원`;
 }
@@ -281,7 +282,7 @@ export function HistoricalPriceProReportModal({
                     yAxisId="price"
                     tick={{ fill: "#94a3b8", fontSize: 10 }}
                     tickLine={false}
-                    unit="억"
+                    tickFormatter={(value) => `${Number(value).toFixed(1)}억`}
                   />
                   <YAxis
                     yAxisId="count"
@@ -293,6 +294,7 @@ export function HistoricalPriceProReportModal({
                   <Tooltip
                     contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", borderRadius: "12px", fontSize: "11px" }}
                     labelStyle={{ color: "#ffffff", fontWeight: 700 }}
+                    formatter={(value, name) => name === "평균 실거래가(억)" ? [`${Number(value).toFixed(1)}억`, name] : [value, name]}
                   />
                   <Bar yAxisId="count" dataKey="dealCount" name="거래건수(건)" fill="#334155" radius={[4, 4, 0, 0]} opacity={0.6} />
                   <Line
@@ -435,7 +437,7 @@ export function HistoricalPriceProReportModal({
               {result.aiHistoricalBriefing.map((comment, idx) => (
                 <div key={idx} className="text-slate-200 leading-relaxed flex items-start gap-2">
                   <span className="text-rose-400 font-bold shrink-0 mt-0.5">▸</span>
-                  <span className="break-keep">{comment}</span>
+                  <span className="break-keep">{formatBillionPriceText(comment)}</span>
                 </div>
               ))}
             </div>

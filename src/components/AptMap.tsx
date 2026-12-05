@@ -12,7 +12,7 @@ import { preloadApartmentTransactions, rememberApartmentMarkerPrices } from "@/l
 function formatPrice(manwon: number): string {
   if (manwon >= 10000) {
     const ukVal = Number((manwon / 10000).toFixed(1));
-    return `${ukVal}억`;
+    return `${ukVal.toFixed(1)}억`;
   }
   return `${manwon.toLocaleString()}만`;
 }
@@ -1112,13 +1112,13 @@ export default function AptMap({
   const getFilterLabel = (key: keyof FilterState) => {
     const val = filters[key];
     if (key === "pyeong") return val === 0 ? "평형 ∨" : `${val}평대`;
-    if (key === "price" && typeof val === "number") return val === 0 ? "가격 ∨" : `${val / 10000}억 이하`;
+    if (key === "price" && typeof val === "number") return val === 0 ? "가격 ∨" : `${(val / 10000).toFixed(1)}억 이하`;
     if (key === "household") return val === 0 ? "세대수 ∨" : `${val}세대↑`;
     if (key === "builtYear") return val === 0 ? "입주년차 ∨" : `${val}년 이내`;
     if (key === "far") return val === 0 ? "용적률 ∨" : `${val}% 이하`;
     if (key === "bcr") return val === 0 ? "건폐율 ∨" : `${val}% 이하`;
     if (key === "jeonseRatio") return val === 0 ? "전세가율 ∨" : `${val}% 이상`;
-    if (key === "gapPrice" && typeof val === "number") return val === 0 ? "갭가격 ∨" : `${val / 10000}억 이하`;
+    if (key === "gapPrice" && typeof val === "number") return val === 0 ? "갭가격 ∨" : `${(val / 10000).toFixed(1)}억 이하`;
     if (key === "rentalBizRatio") return val === 0 ? "임대사업율 ∨" : `${val}% 이상`;
     if (key === "monthlyYield" && typeof val === "number") return val === 0 ? "월세수익률 ∨" : `${val / 10}% 이상`;
     if (key === "parking" && typeof val === "number") return val === 0 ? "주차공간 ∨" : `${val / 10}대 이상`;
@@ -1348,7 +1348,7 @@ export default function AptMap({
               <div className="space-y-3 py-1">
                 <div className="flex justify-between text-xs font-black text-indigo-600">
                   <span>최대 갭금액</span>
-                  <span>{filters.gapPrice === 0 ? "전체 무관" : `${filters.gapPrice / 10000}억 이하`}</span>
+                  <span>{filters.gapPrice === 0 ? "전체 무관" : `${(filters.gapPrice / 10000).toFixed(1)}억 이하`}</span>
                 </div>
                 <input
                   type="range"
@@ -1360,11 +1360,11 @@ export default function AptMap({
                   className="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
                 />
                 <div className="flex justify-between text-[11px] text-slate-400 font-bold px-0.5">
-                  <span>0억</span>
-                  <span>4억</span>
-                  <span>8억</span>
-                  <span>12억</span>
-                  <span>15억 이상</span>
+                  <span>0.0억</span>
+                  <span>4.0억</span>
+                  <span>8.0억</span>
+                  <span>12.0억</span>
+                  <span>15.0억 이상</span>
                 </div>
               </div>
             )}
@@ -1448,7 +1448,7 @@ export default function AptMap({
               <div className="space-y-3 py-1">
                 <div className="flex justify-between text-xs font-black text-indigo-600">
                   <span>최대 매매가</span>
-                  <span>{filters.price === 0 ? "전체 (금액 무관)" : `${filters.price / 10000}억 이하`}</span>
+                  <span>{filters.price === 0 ? "전체 (금액 무관)" : `${(filters.price / 10000).toFixed(1)}억 이하`}</span>
                 </div>
                 <input
                   type="range"
@@ -1460,20 +1460,20 @@ export default function AptMap({
                   className="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
                 />
                 <div className="flex justify-between text-[11px] text-slate-400 font-bold px-0.5">
-                  <span>0억</span>
-                  <span>5억</span>
-                  <span>10억</span>
-                  <span>20억</span>
-                  <span>30억</span>
+                  <span>0.0억</span>
+                  <span>5.0억</span>
+                  <span>10.0억</span>
+                  <span>20.0억</span>
+                  <span>30.0억</span>
                 </div>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 pt-1">
                   {[
                     { label: "전체", val: 0 },
-                    { label: "5억↓", val: 50000 },
-                    { label: "10억↓", val: 100000 },
-                    { label: "15억↓", val: 150000 },
-                    { label: "20억↓", val: 200000 },
-                    { label: "30억↓", val: 300000 },
+                    { label: "5.0억↓", val: 50000 },
+                    { label: "10.0억↓", val: 100000 },
+                    { label: "15.0억↓", val: 150000 },
+                    { label: "20.0억↓", val: 200000 },
+                    { label: "30.0억↓", val: 300000 },
                   ].map((opt) => (
                     <button
                       key={opt.label}

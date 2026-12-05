@@ -239,7 +239,7 @@ function CustomTooltip({ active, payload, label }: any) {
             </div>
           </div>
           <div className="mt-2 pt-1.5 border-t border-slate-700/60 flex items-center justify-between text-[11px]">
-            <span className="text-slate-400">갭 {gap > 0 ? `${gap}억` : "0억"}</span>
+            <span className="text-slate-400">갭 {gap > 0 ? `${gap.toFixed(1)}억` : "0.0억"}</span>
             <span className="text-amber-400 font-bold">전세가율 {ratio}%</span>
           </div>
           {(volVal > 0 || rentVol > 0) && (
@@ -256,7 +256,7 @@ function CustomTooltip({ active, payload, label }: any) {
         <p className="text-slate-400 font-medium text-[11px] mb-1">{label}</p>
         {priceVal ? (
           <p className="font-extrabold text-indigo-300 text-sm tracking-tight">
-            {typeof priceVal === "number" ? `${+(priceVal.toFixed(1))}억원` : `${priceVal}억원`}
+            {typeof priceVal === "number" ? `${priceVal.toFixed(1)}억원` : `${priceVal}억원`}
           </p>
         ) : null}
         {volVal > 0 ? (
@@ -1324,7 +1324,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   {displayLatestPrice > 0 && displayLatestRentPrice > 0 && (
                     <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
                       <span className="bg-amber-50 text-amber-700 px-2 py-0.5 rounded-md font-bold text-[11px] border border-amber-200/60 whitespace-nowrap">
-                        갭 {+(Math.max(0, displayLatestPrice - displayLatestRentPrice).toFixed(1))}억 (전세가율 {Math.round((displayLatestRentPrice / displayLatestPrice) * 100)}%)
+                        갭 {Math.max(0, displayLatestPrice - displayLatestRentPrice).toFixed(1)}억 (전세가율 {Math.round((displayLatestRentPrice / displayLatestPrice) * 100)}%)
                       </span>
                     </div>
                   )}
@@ -1408,11 +1408,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               {chartData.length > 0 && displayMaxPrice > 0 && !(isRentalOnly && tradeType === "매매") && (
                 <div className="flex flex-wrap items-center justify-between gap-y-1.5 mb-2.5 text-xs">
                   <div className="flex items-center gap-x-3 text-slate-500">
-                    <span>최저 <strong className="text-blue-600 font-bold">{typeof displayMinPrice === "number" ? +(displayMinPrice.toFixed(1)) : displayMinPrice}억</strong></span>
+                    <span>최저 <strong className="text-blue-600 font-bold">{typeof displayMinPrice === "number" ? displayMinPrice.toFixed(1) : displayMinPrice}억</strong></span>
                     <span className="text-slate-300">|</span>
-                    <span>최고 <strong className="text-red-500 font-bold">{typeof displayMaxPrice === "number" ? +(displayMaxPrice.toFixed(1)) : displayMaxPrice}억</strong></span>
+                    <span>최고 <strong className="text-red-500 font-bold">{typeof displayMaxPrice === "number" ? displayMaxPrice.toFixed(1) : displayMaxPrice}억</strong></span>
                     <span className="text-slate-300">|</span>
-                    <span>최근 <strong className="text-indigo-600 font-bold">{typeof displayLatestPrice === "number" ? +(displayLatestPrice.toFixed(1)) : displayLatestPrice}억</strong></span>
+                    <span>최근 <strong className="text-indigo-600 font-bold">{typeof displayLatestPrice === "number" ? displayLatestPrice.toFixed(1) : displayLatestPrice}억</strong></span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
@@ -1444,7 +1444,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         tick={{ fontSize: 10, fill: "#94a3b8" }}
                         tickLine={false}
                         axisLine={false}
-                        tickFormatter={(v) => `${v}억`}
+                        tickFormatter={(v) => `${Number(v).toFixed(1)}억`}
                         domain={[
                           (dataMin: number) => {
                             if (!isFinite(dataMin) || dataMin <= 0) return 0;
@@ -1577,7 +1577,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 <div className="h-[180px] flex flex-col items-center justify-center rounded-2xl bg-slate-50 border border-slate-100 text-center px-4">
                   <span className="text-2xl mb-1">📈</span>
                   <p className="text-xs font-semibold text-slate-700">
-                    최근 실거래가: {typeof chartData[0].price === "number" ? +(chartData[0].price.toFixed(1)) : chartData[0].price}억원 ({chartData[0].date})
+                    최근 실거래가: {typeof chartData[0].price === "number" ? chartData[0].price.toFixed(1) : chartData[0].price}억원 ({chartData[0].date})
                   </p>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     {selectedArea !== "전체" ? `${selectedArea} 평형의 ` : ""}추가 거래가 신고되면 월별 변동 추이 차트가 자동으로 표시됩니다.
@@ -1765,10 +1765,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           function formatPriceApt(manwon: number): string {
             if (!manwon || manwon <= 0) return "-";
             const uk = Math.floor(manwon / 10000);
-            const remainder = manwon % 10000;
-            const cheon = Math.floor(remainder / 1000);
-            if (uk > 0 && cheon > 0) return `${uk}.${cheon}억`;
-            if (uk > 0) return `${uk}억`;
+            if (uk > 0) return `${(manwon / 10000).toFixed(1)}억`;
             return `${manwon.toLocaleString()}만`;
           }
 

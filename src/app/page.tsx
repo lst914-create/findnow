@@ -12,6 +12,7 @@ import ApartmentListingCard from "@/components/ApartmentListingCard";
 import { useR2MarkerPrices } from "@/hooks/useR2MarkerPrices";
 import { getStoredUser, saveStoredUser } from "@/lib/authStore";
 import { UserProfile, UserRole } from "@/types/auth";
+import { formatPriceToKorean } from "@/lib/representativePrice";
 
 const AptMap = dynamic(() => import("@/components/AptMap"), {
   ssr: false,
@@ -633,7 +634,7 @@ export default function Home() {
     const uk = Math.floor(price / 10000);
     const cheon = price % 10000;
     if (uk > 0 && cheon > 0) return `${uk}억 ${cheon.toLocaleString()}만`;
-    if (uk > 0) return `${uk}억원`;
+    if (uk > 0) return `${(price / 10000).toFixed(1)}억원`;
     return `${price.toLocaleString()}만원`;
   };
 
@@ -645,7 +646,7 @@ export default function Home() {
     const formatSingle = (val: number) => {
       const uk = val / 10000;
       if (uk >= 1) {
-        return uk % 1 === 0 ? `${Math.floor(uk)}억` : `${uk.toFixed(1)}억`;
+        return `${uk.toFixed(1)}억`;
       }
       return `${Math.round(val).toLocaleString()}만`;
     };
@@ -659,8 +660,8 @@ export default function Home() {
 
     if (minUk >= 1) {
       // 억 단위 범위: '33.8억 ~ 34.5억' 형태로 간결하고 정돈되게 표시 (모바일 줄바꿈 원천 방지)
-      const minStr = minUk % 1 === 0 ? `${Math.floor(minUk)}억` : `${minUk.toFixed(1)}억`;
-      const maxStr = maxUk % 1 === 0 ? `${Math.floor(maxUk)}억` : `${maxUk.toFixed(1)}억`;
+      const minStr = `${minUk.toFixed(1)}억`;
+      const maxStr = `${maxUk.toFixed(1)}억`;
       return `${minStr} ~ ${maxStr}`;
     }
 
@@ -994,25 +995,17 @@ export default function Home() {
                 <div className="bg-brand-50 rounded-xl p-3.5 border border-brand-100">
                   <div className="text-[11px] font-semibold text-brand-400 mb-1">💰 평균 실거래가</div>
                   <div className="text-2xl font-extrabold text-brand-700 tracking-tight">
-                    {(() => {
-                      const uk = Math.floor(searchResultStats.avgPrice / 10000);
-                      const cheon = Math.round((searchResultStats.avgPrice % 10000) / 1000) * 1000;
-                      return uk > 0 ? `${uk}억${cheon > 0 ? ` ${(cheon/1000).toFixed(0)}천` : ""}` : `${searchResultStats.avgPrice.toLocaleString()}만`;
-                    })()}
+                    {formatPriceToKorean(searchResultStats.avgPrice)}
                   </div>
                   <div className="text-[11px] text-brand-400 mt-1">
-                    최저 {Math.floor(searchResultStats.minPrice/10000)}억 ~ 최고 {Math.floor(searchResultStats.maxPrice/10000)}억
+                    최저 {(searchResultStats.minPrice/10000).toFixed(1)}억 ~ 최고 {(searchResultStats.maxPrice/10000).toFixed(1)}억
                   </div>
                 </div>
 
                 <div className="bg-blue-50 rounded-xl p-3.5 border border-blue-100">
                   <div className="text-[11px] font-semibold text-blue-400 mb-1">🏠 평균 전세가</div>
                   <div className="text-2xl font-extrabold text-blue-700 tracking-tight">
-                    {(() => {
-                      const uk = Math.floor(searchResultStats.avgRent / 10000);
-                      const cheon = Math.round((searchResultStats.avgRent % 10000) / 1000) * 1000;
-                      return uk > 0 ? `${uk}억${cheon > 0 ? ` ${(cheon/1000).toFixed(0)}천` : ""}` : `${searchResultStats.avgRent.toLocaleString()}만`;
-                    })()}
+                    {formatPriceToKorean(searchResultStats.avgRent)}
                   </div>
                   <div className="text-[11px] text-blue-400 mt-1">전세가율 평균 {searchResultStats.avgJeonseRatio}%</div>
                 </div>

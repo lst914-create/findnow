@@ -258,7 +258,7 @@ export function fmtWon(manwon: number): string {
   if (manwon >= 10000) {
     const eok = Math.floor(manwon / 10000);
     const rem = manwon % 10000;
-    return rem > 0 ? `${eok}억 ${rem.toLocaleString()}만원` : `${eok}억원`;
+    return rem > 0 ? `${eok}억 ${rem.toLocaleString()}만원` : `${eok.toFixed(1)}억원`;
   }
   return `${manwon.toLocaleString()}만원`;
 }

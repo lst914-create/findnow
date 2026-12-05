@@ -372,10 +372,10 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
 
   if (intent.primaryDomain === "redev") {
     summaryBadge = "🔨 재개발·정비사업";
-    summaryTitle = `${regionKeyword || "전국"} ${priceMaxManwon ? `${Math.round(priceMaxManwon / 10000)}억 이하 ` : ""}추천 정비구역`;
+    summaryTitle = `${regionKeyword || "전국"} ${priceMaxManwon ? `${(priceMaxManwon / 10000).toFixed(1)}억 이하 ` : ""}추천 정비구역`;
   } else if (intent.primaryDomain === "subscription") {
     summaryBadge = "🏗️ 분양·청약 정보";
-    summaryTitle = `${regionKeyword || "전국"} ${priceMaxManwon ? `분양가 ${Math.round(priceMaxManwon / 10000)}억 이내 ` : ""}청약 공고`;
+    summaryTitle = `${regionKeyword || "전국"} ${priceMaxManwon ? `분양가 ${(priceMaxManwon / 10000).toFixed(1)}억 이내 ` : ""}청약 공고`;
   } else if (intent.primaryDomain === "regional") {
     summaryBadge = "📍 지역 명소·추천";
     summaryTitle = `${regionKeyword || "지역"} 꼭 가봐야 할 추천 명소 및 인프라`;

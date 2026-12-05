@@ -7,6 +7,7 @@ import RedevelopmentPriceTrendChart from "@/components/RedevelopmentPriceTrendCh
 import AuthModal from "@/components/AuthModal";
 import RedevelopmentFooter from "@/components/RedevelopmentFooter";
 import RedevelopmentCommunitySection from "@/components/RedevelopmentCommunitySection";
+import { formatBillionPriceText } from "@/lib/representativePrice";
 
 interface RedevelopmentDetailViewProps {
   zone: RedevelopmentZone;
@@ -161,7 +162,7 @@ export default function RedevelopmentDetailView({
       tradePriceManwon: t.tradePriceManwon,
       tradePriceDisplay:
         t.tradePriceManwon >= 10000
-          ? `${(t.tradePriceManwon / 10000).toFixed(1).replace(".0", "")}억`
+          ? formatBillionPriceText(`${(t.tradePriceManwon / 10000).toFixed(1)}억`)
           : `${t.tradePriceManwon.toLocaleString()}만`,
       landPyeong: Number(
         (t.landAreaM2
@@ -336,11 +337,11 @@ export default function RedevelopmentDetailView({
             </div>
             <div className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold flex items-center gap-1 shrink-0">
               <span>초기투자</span>
-              <span className="text-slate-900 font-bold">{zone.minInvestmentDisplay}~</span>
+              <span className="text-slate-900 font-bold">{formatBillionPriceText(zone.minInvestmentDisplay)}~</span>
             </div>
             <div className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold flex items-center gap-1 shrink-0">
               <span>프리미엄(P)</span>
-              <span className="text-purple-600 font-bold">{zone.estimatedPremiumDisplay}</span>
+              <span className="text-purple-600 font-bold">{formatBillionPriceText(zone.estimatedPremiumDisplay)}</span>
             </div>
             {zone.zoneStatus && (
               <div className="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 font-semibold flex items-center gap-1 shrink-0 border border-red-100">
@@ -520,11 +521,11 @@ export default function RedevelopmentDetailView({
                       </td>
                       <td className="py-3 px-3 text-right whitespace-nowrap align-top">
                         <div className="font-black text-slate-900 text-sm">
-                          {tx.tradePriceDisplay}
+                          {formatBillionPriceText(tx.tradePriceDisplay)}
                         </div>
                         {tx.officialPriceDisplay && (
                           <div className="text-[10px] text-slate-400 mt-0.5">
-                            공시 {tx.officialPriceDisplay}
+                            공시 {formatBillionPriceText(tx.officialPriceDisplay)}
                           </div>
                         )}
                       </td>
@@ -1021,7 +1022,7 @@ export default function RedevelopmentDetailView({
                   <div className="flex-1 flex items-center justify-center font-bold text-slate-800 text-xs sm:text-sm whitespace-nowrap z-0 pr-2">
                     {zone.avgLandPricePerPyeongManwon
                       ? `${Math.round(zone.avgLandPricePerPyeongManwon).toLocaleString()}만/평`
-                      : zone.recentTradePriceDisplay}
+                      : formatBillionPriceText(zone.recentTradePriceDisplay)}
                   </div>
                 </div>
 
@@ -1038,7 +1039,7 @@ export default function RedevelopmentDetailView({
 
                   const nzPriceText = nz.pricePerPyeongManwon
                     ? `${nz.pricePerPyeongManwon.toLocaleString()}만/평`
-                    : nz.recentPriceDisplay;
+                    : formatBillionPriceText(nz.recentPriceDisplay);
 
                   return (
                     <div key={i} className="relative w-full h-11 bg-[#f4f5f7] rounded-xl flex items-center overflow-hidden">
@@ -1224,7 +1225,7 @@ export default function RedevelopmentDetailView({
                     </div>
                     <div className="text-right">
                       <div className="font-black text-blue-600 text-sm">
-                        {apt.recentPriceDisplay}
+                        {formatBillionPriceText(apt.recentPriceDisplay)}
                       </div>
                       <div className="text-[10px] text-slate-400">최근 실거래</div>
                     </div>
@@ -1473,7 +1474,7 @@ export default function RedevelopmentDetailView({
             zoneId={zone.id}
             zoneStep={zone.status}
             zoneLocation={zone.address}
-            premium={zone.estimatedPremiumDisplay}
+            premium={formatBillionPriceText(zone.estimatedPremiumDisplay)}
           />
         </section>
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RedevelopmentZone, NearbyApartment } from "@/lib/redevelopment";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
+import { formatBillionPriceText } from "@/lib/representativePrice";
 
 interface RedevelopmentMapProps {
   zones: RedevelopmentZone[];
@@ -455,6 +456,9 @@ export default function RedevelopmentMap({
         mainPriceLine = `진행 경매 ${zone.auctionCount || 0}건`;
         subLine = `커뮤니티 ${zone.communityCount || 0}개 의견`;
       }
+      mainPriceLine = formatBillionPriceText(mainPriceLine);
+      topBadgeText = formatBillionPriceText(topBadgeText);
+      subLine = formatBillionPriceText(subLine);
 
       contentDiv.innerHTML = `
         <div style="
@@ -551,7 +555,7 @@ export default function RedevelopmentMap({
             white-space: nowrap;
           ">
             <span style="opacity: 0.8; font-size: 9px; margin-right: 3px;">84</span>
-            <span>${apt.recentPriceDisplay}</span>
+            <span>${formatBillionPriceText(apt.recentPriceDisplay)}</span>
           </div>
           <div style="
             background: rgba(15,23,42,0.85);

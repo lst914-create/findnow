@@ -400,9 +400,9 @@ export async function searchApartmentsWithNlp(
 
   // 가격 요약 텍스트
   if (queryInfo.isPriceUpperBound && queryInfo.priceMaxManwon) {
-    summaryParts.push(`${Math.round(queryInfo.priceMaxManwon / 10000)}억 이하`);
+    summaryParts.push(`${(queryInfo.priceMaxManwon / 10000).toFixed(1)}억 이하`);
   } else if (queryInfo.isPriceLowerBound && queryInfo.priceMinManwon) {
-    summaryParts.push(`${Math.round(queryInfo.priceMinManwon / 10000)}억 이상`);
+    summaryParts.push(`${(queryInfo.priceMinManwon / 10000).toFixed(1)}억 이상`);
   } else if (queryInfo.targetPriceManwon) {
     summaryParts.push(`${Math.round(queryInfo.targetPriceManwon / 10000)}억대`);
   }

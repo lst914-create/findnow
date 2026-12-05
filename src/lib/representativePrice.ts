@@ -24,14 +24,28 @@ export function formatPriceToKorean(manwon: number): string {
   const uk = Math.floor(manwon / 10000);
   const cheon = manwon % 10000;
   if (uk > 0 && cheon > 0) return `${uk}억 ${cheon.toLocaleString()}만`;
-  if (uk > 0) return `${uk}억원`;
+  if (uk > 0) return `${formatEok(manwon / 10000)}억원`;
   return `${manwon.toLocaleString()}만원`;
+}
+
+export function formatEok(value: number): string {
+  return `${value.toFixed(1)}억`;
 }
 
 export function formatPriceToUk(manwon: number): string {
   if (!manwon || manwon <= 0) return "가격없음";
-  const ukVal = Number((manwon / 10000).toFixed(1));
-  return `${ukVal}억`;
+  return formatEok(manwon / 10000);
+}
+
+/** Normalize standalone displayed billion amounts while leaving mixed 억·만원 amounts intact. */
+export function formatBillionPriceText(value: string): string {
+  return value
+    .replace(/(\d+(?:\.\d+)?)억\s*[~～–—-]\s*(\d+(?:\.\d+)?)억/g, (_match, min: string, max: string) => `${Number(min).toFixed(1)}억~${Number(max).toFixed(1)}억`)
+    .replace(/(?<![\d.])(\d+(?:\.\d+)?)\s*[~～–—-]\s*(\d+(?:\.\d+)?)억/g, (_match, min: string, max: string) => `${Number(min).toFixed(1)}억~${Number(max).toFixed(1)}억`)
+    .replace(
+      /(?<![\d.])(\d+(?:\.\d+)?)억(?=원|\s*(?:~|～|–|—|-|이하|이상|미만|초과|이내|기준|[),.\]}]|$))/g,
+      (_match, amount: string) => `${Number(amount).toFixed(1)}억`,
+    );
 }
 
 /** Average the five most recent valid transactions for one already-selected area. */
@@ -164,7 +178,7 @@ export function calculateRepresentativePrice(apt: any, trades: any[] = []): Repr
     return {
       priceNum: repPriceNum,
       priceUk,
-      markerStr: `${priceUk}억`,
+      markerStr: formatEok(priceUk),
       detailStr: formatPriceToKorean(repPriceNum),
       isReal: true,
       latestTx,

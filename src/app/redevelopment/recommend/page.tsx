@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { REDEVELOPMENT_DATA, RedevelopmentZone } from "@/lib/redevelopment";
+import { formatBillionPriceText } from "@/lib/representativePrice";
 
 // 설문 선택지 타입
 type BudgetOption = "3억 미만" | "3~5억" | "5~7억" | "7~10억" | "10억 이상";
@@ -222,7 +223,7 @@ export default function RedevelopmentRecommendPage() {
                         : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                     }`}
                   >
-                    {opt}
+                    {formatBillionPriceText(opt)}
                   </button>
                 ))}
               </div>
@@ -542,7 +543,7 @@ export default function RedevelopmentRecommendPage() {
                         <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
                           <span className="text-[10px] text-slate-400 font-bold">초기 투자금</span>
                           <div className="text-sm sm:text-base font-black text-blue-600">
-                            {topZone.minInvestmentDisplay || "3.5억~"}
+                            {formatBillionPriceText(topZone.minInvestmentDisplay || "3.5억~")}
                           </div>
                         </div>
                         <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
@@ -626,7 +627,7 @@ export default function RedevelopmentRecommendPage() {
                       <div>
                         <div className="text-base font-black text-slate-900">{subZones[0].name}</div>
                         <div className="text-xs text-slate-500 font-medium">
-                          {subZones[0].district} · {subZones[0].status} · 초기 {subZones[0].minInvestmentDisplay}
+                          {subZones[0].district} · {subZones[0].status} · 초기 {formatBillionPriceText(subZones[0].minInvestmentDisplay)}
                         </div>
                       </div>
                     ) : (
@@ -659,7 +660,7 @@ export default function RedevelopmentRecommendPage() {
                       <div>
                         <div className="text-base font-black text-slate-900">{subZones[1].name}</div>
                         <div className="text-xs text-slate-500 font-medium">
-                          {subZones[1].district} · {subZones[1].status} · 초기 {subZones[1].minInvestmentDisplay}
+                          {subZones[1].district} · {subZones[1].status} · 초기 {formatBillionPriceText(subZones[1].minInvestmentDisplay)}
                         </div>
                       </div>
                     ) : (

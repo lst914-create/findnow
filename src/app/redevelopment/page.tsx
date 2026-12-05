@@ -5,6 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { REDEVELOPMENT_DATA, RedevelopmentZone } from "@/lib/redevelopment";
 import RedevelopmentDetailView from "@/components/RedevelopmentDetailView";
+import { formatBillionPriceText } from "@/lib/representativePrice";
 
 const RedevelopmentMap = dynamic(() => import("@/components/RedevelopmentMap"), {
   ssr: false,
@@ -570,7 +571,7 @@ export default function RedevelopmentPage() {
                         <div className="shrink-0 whitespace-nowrap">
                           <span className="text-slate-400 block text-[10px]">최근 실거래</span>
                           <strong className="text-slate-900 font-bold text-sm">
-                            {zone.recentTradePriceDisplay}
+                            {formatBillionPriceText(zone.recentTradePriceDisplay)}
                           </strong>
                         </div>
                         <div className="text-right shrink-0 whitespace-nowrap">
@@ -585,7 +586,7 @@ export default function RedevelopmentPage() {
                       {/* 투자 메트릭스 요약 (초투 & 매물) */}
                       <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg whitespace-nowrap">
                         <span className="shrink-0">
-                          초기투자: <strong className="text-slate-800 font-bold">{zone.minInvestmentDisplay}~</strong>
+                          초기투자: <strong className="text-slate-800 font-bold">{formatBillionPriceText(zone.minInvestmentDisplay)}~</strong>
                         </span>
                         <span className="shrink-0">
                           매물 <strong className="text-blue-600 font-bold">{zone.askCount}건</strong>

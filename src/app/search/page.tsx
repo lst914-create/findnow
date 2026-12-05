@@ -389,7 +389,7 @@ function ApartmentSearchContent() {
     const uk = Math.floor(price / 10000);
     const cheon = price % 10000;
     if (uk > 0 && cheon > 0) return `${uk}억 ${cheon.toLocaleString()}만`;
-    if (uk > 0) return `${uk}억원`;
+    if (uk > 0) return `${(price / 10000).toFixed(1)}억원`;
     return `${price.toLocaleString()}만원`;
   };
 
@@ -401,7 +401,7 @@ function ApartmentSearchContent() {
     const formatSingle = (val: number) => {
       const uk = val / 10000;
       if (uk >= 1) {
-        return uk % 1 === 0 ? `${Math.floor(uk)}억` : `${uk.toFixed(1)}억`;
+        return `${uk.toFixed(1)}억`;
       }
       return `${Math.round(val).toLocaleString()}만`;
     };
@@ -414,8 +414,8 @@ function ApartmentSearchContent() {
     const maxUk = maxVal / 10000;
 
     if (minUk >= 1) {
-      const minStr = minUk % 1 === 0 ? `${Math.floor(minUk)}억` : `${minUk.toFixed(1)}억`;
-      const maxStr = maxUk % 1 === 0 ? `${Math.floor(maxUk)}억` : `${maxUk.toFixed(1)}억`;
+      const minStr = `${minUk.toFixed(1)}억`;
+      const maxStr = `${maxUk.toFixed(1)}억`;
       return `${minStr} ~ ${maxStr}`;
     }
 
@@ -686,11 +686,11 @@ function ApartmentSearchContent() {
                   className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
                 >
                   <option value="전체">전체 (가격 무관)</option>
-                  <option value="10억 이하">10억 이하 (가성비·실속)</option>
-                  <option value="10억~15억">10억 ~ 15억 (중상위)</option>
-                  <option value="15억~20억">15억 ~ 20억 (상위권)</option>
-                  <option value="20억~30억">20억 ~ 30억 (하이엔드)</option>
-                  <option value="30억 이상">30억 이상 (초고가 랜드마크)</option>
+                  <option value="10억 이하">10.0억 이하 (가성비·실속)</option>
+                  <option value="10억~15억">10.0억 ~ 15.0억 (중상위)</option>
+                  <option value="15억~20억">15.0억 ~ 20.0억 (상위권)</option>
+                  <option value="20억~30억">20.0억 ~ 30.0억 (하이엔드)</option>
+                  <option value="30억 이상">30.0억 이상 (초고가 랜드마크)</option>
                 </select>
               </div>
 

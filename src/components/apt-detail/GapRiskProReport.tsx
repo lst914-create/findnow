@@ -6,6 +6,7 @@ import {
   GapRiskResult,
 } from "@/lib/gapRiskCalc";
 import { fmtWon } from "@/lib/fairValueCalc";
+import { formatBillionPriceText } from "@/lib/representativePrice";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -153,7 +154,7 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
               <div className="text-[10px] text-slate-400 font-semibold whitespace-nowrap">순수 갭</div>
               <div className="text-sm sm:text-lg font-black text-blue-400 mt-0.5 tracking-tight whitespace-nowrap">
                 {result.pureGap >= 10000
-                  ? `${+(result.pureGap / 10000).toFixed(1)}억`
+                  ? `${(result.pureGap / 10000).toFixed(1)}억`
                   : fmtWon(result.pureGap)}
               </div>
             </div>
@@ -252,7 +253,7 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
               <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                 <CartesianGrid stroke="#334155" vertical={false} />
                 <XAxis dataKey="year" tick={{ fill: "#94a3b8", fontSize: 10 }} tickLine={false} />
-                <YAxis yAxisId="price" tick={{ fill: "#94a3b8", fontSize: 10 }} tickLine={false} unit="억" />
+                <YAxis yAxisId="price" tick={{ fill: "#94a3b8", fontSize: 10 }} tickLine={false} tickFormatter={(value) => `${Number(value).toFixed(1)}억`} />
                 <YAxis yAxisId="ratio" orientation="right" tick={{ fill: "#f59e0b", fontSize: 9 }} tickLine={false} unit="%" domain={[30, 90]} />
                 <Tooltip
                   contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", borderRadius: "12px", fontSize: "11px" }}
@@ -399,7 +400,7 @@ export function GapRiskProReportModal({ apt, onClose, isInline = false }: Props)
               {result.exitStrategy.map((comment, idx) => (
                 <div key={idx} className="text-slate-200 leading-relaxed flex items-start gap-2">
                   <span className="text-amber-400 font-bold shrink-0 mt-0.5">▸</span>
-                  <span className="break-keep">{comment}</span>
+                  <span className="break-keep">{formatBillionPriceText(comment)}</span>
                 </div>
               ))}
             </div>

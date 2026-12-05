@@ -70,7 +70,7 @@ export default function RedevelopmentInvestmentCalculator({
     const uk = Math.floor(manwon / 10000);
     const cheon = Math.round((manwon % 10000) / 1000) * 1000;
     if (uk === 0) return `${(cheon / 1000).toFixed(0)}천만원`;
-    if (cheon === 0) return `${uk}억원`;
+    if (cheon === 0) return `${uk.toFixed(1)}억원`;
     return `${uk}억 ${(cheon / 1000).toFixed(0)}천만원`;
   };
 

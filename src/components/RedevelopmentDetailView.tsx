@@ -1500,7 +1500,7 @@ export default function RedevelopmentDetailView({
         subtitle={
           authModalReason === "more"
             ? "간편가입 후 20년간의 정비구역 실거래 내역을 무료로 확인하세요."
-            : "새로운 실거래 계약이 등록되는 즉시 실시간 알림을 보내드립니다."
+            : "새로운 실거래 계약이 등록되면 실시간 알림을 드립니다."
         }
       />
     </div>

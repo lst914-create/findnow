@@ -280,6 +280,9 @@ async function main() {
   }
 
   const sourceFailures = sources.filter((source) => source.status === "failed");
+  if (sourceFailures.length) {
+    for (const source of sourceFailures) console.error(`[${source.id}] ${source.error || "수집 실패"}`);
+  }
   const refreshedSourceIds = new Set(sources.filter((source) => source.status === "synced").map((source) => source.id));
   const previousSnapshot = await getR2JsonObject<{ records?: LocalSourceRecord[]; sources?: Array<{ id: string; fetchedAt?: string | null; receivedCount?: number }>; sourceFileMetadata?: typeof sourceFileMetadata } | null>(CURRENT_KEY, null);
   if (refreshedSourceIds.size === 0) {

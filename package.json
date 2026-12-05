@@ -11,6 +11,7 @@
     "sync-kapt": "tsx scripts/build-kapt-nationwide.ts",
     "sync:redevelopment": "tsx scripts/sync-nationwide-redevelopment.ts",
     "sync:redevelopment:local-sources": "tsx scripts/sync-redevelopment-local-sources.ts",
+    "verify:redevelopment:r2": "tsx scripts/verify-redevelopment-r2.ts",
     "sync:redevelopment:seoul-notices-dry-run": "node scripts/sync-redevelopment.js",
     "sync:subscriptions": "tsx scripts/sync-subscriptions.ts",
     "sync:transactions-r2": "tsx scripts/sync-transactions-db.ts",

@@ -228,6 +228,15 @@ export async function putR2GzippedSourceFile(key: string, bytes: Buffer): Promis
   }
 }
 
+/** Read and decompress a stored source file for provenance verification. */
+export async function getR2GzippedSourceFile(key: string): Promise<Buffer | null> {
+  assertR2TransactionArchiveConfigured();
+  const response = await requestObject("GET", key);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`R2 원문 파일 읽기 실패 (${key}): ${response.status} ${response.statusText}`);
+  return gunzipSync(Buffer.from(await response.arrayBuffer()));
+}
+
 async function deleteObject(key: string): Promise<void> {
   const response = await requestObject("DELETE", key);
   if (!response.ok && response.status !== 404) {

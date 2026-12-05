@@ -370,7 +370,7 @@ export default function CommunityPage() {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 text-xs font-bold mb-3">
                 <span className="w-2 h-2 rounded-full bg-amber-400" />
-                <span>커뮤니티 베타 · 브라우저 데모</span>
+                <span>커뮤니티 이용 안내</span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
                 아파트·재개발·분양·지역 커뮤니티

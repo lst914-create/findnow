@@ -86,7 +86,7 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
         <AptCardActionButtons apt={apt} className="absolute top-3 left-3" />
         <div className="absolute inset-x-3 bottom-3 text-white">
           <div className="mb-1 flex flex-wrap gap-1">
-            {apt.tags?.filter((tag) => !/실거래가?연동|실거래인증/.test(tag)).slice(0, 3).map((tag) => (
+            {apt.tags?.filter((tag) => tag.trim() !== "공동주택" && !/실거래가?연동|실거래인증/.test(tag)).slice(0, 3).map((tag) => (
               <span key={tag} className="rounded-full border border-white/40 bg-white/25 px-2 py-0.5 text-[10px] font-bold backdrop-blur-sm">#{tag}</span>
             ))}
           </div>

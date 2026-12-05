@@ -1220,7 +1220,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
             <div className="text-white">
               <div className="flex flex-wrap gap-2 mb-2">
                 {apt.tags
-                  .filter((t: string) => t !== "실거래가연동" && t !== "실거래연동" && t !== "실거래인증")
+                  .filter((t: string) => t.trim() !== "공동주택" && t !== "실거래가연동" && t !== "실거래연동" && t !== "실거래인증")
                   .map((t: string) => (
                     <span key={t} className="px-2.5 py-0.5 bg-white/25 backdrop-blur text-white text-xs font-bold rounded-full border border-white/30">
                       #{t}

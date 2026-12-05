@@ -14,7 +14,7 @@ export default function RedevelopmentFooter({ className = "" }: RedevelopmentFoo
   const handleAction = (type: "cs" | "feedback" | "ad" | "zones") => {
     switch (type) {
       case "cs":
-        setModalContent("정식 고객센터 연락처를 확정하는 중입니다. 현재 베타 서비스로 문의 접수 기능은 준비 중입니다.");
+        setModalContent("고객센터 연락처와 문의 접수 기능을 준비하고 있습니다.");
         break;
       case "feedback":
         setModalContent("현재 의견·오류 제보 접수 기능을 준비 중입니다. 데이터 기준과 원천 기관은 데이터 안내 페이지에서 확인해 주세요.");
@@ -35,7 +35,7 @@ export default function RedevelopmentFooter({ className = "" }: RedevelopmentFoo
         <h4 className="font-black text-slate-900 text-base sm:text-lg tracking-tight flex items-center gap-1.5 whitespace-nowrap">
           <span className="text-blue-600">🔨</span> 찾아줘 재개발
         </h4>
-        <p className="mt-1 text-[10px] text-amber-700">베타 서비스 · 운영자 정보와 데이터 최신성은 확인 중입니다.</p>
+        <p className="mt-1 text-[10px] text-amber-700">운영자 정보와 데이터 갱신 기준을 확인해 주세요.</p>
       </div>
 
       {/* 2. 링크 메뉴 바 (글자가 깨지거나 세로로 꺾이지 않도록 한 줄 가로 배치) */}

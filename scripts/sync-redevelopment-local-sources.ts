@@ -174,6 +174,9 @@ function classifyRecord(sourceId: string, row: SourceRow, title: string): { revi
   if (sourceId === "busan-maintenance-api") {
     return { reviewClass: "likely_redevelopment", reviewReasons: ["부산광역시 공식 정비사업 추진현황 API 행; 사업구역 경계·자치구는 별도 검수 필요"] };
   }
+  if (sourceId === "incheon-maintenance-monthly") {
+    return { reviewClass: "likely_redevelopment", reviewReasons: ["인천광역시 공식 도시·주거환경 정비사업 추진현황 API 행; 지도 연결은 군·구와 구역명 일치 여부를 별도 확인"] };
+  }
   if (sourceId !== "seoul-upis-notices") {
     return { reviewClass: "needs_review", reviewReasons: ["출처별 사업 데이터 의미 검수 필요"] };
   }

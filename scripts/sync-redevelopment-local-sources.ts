@@ -120,7 +120,8 @@ async function fetchSeoulNotices(key: string, source: (typeof REDEVELOPMENT_SOUR
   let totalCount = 0;
   for (let start = 1; start <= 100_000; start += PAGE_SIZE) {
     const end = start + PAGE_SIZE - 1;
-    // The official Seoul OpenAPI uses HTTP on port 8088; HTTPS handshakes fail in Node runners.\n    const url = `http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/upisAnnouncement/${start}/${end}/`;
+    // The official Seoul OpenAPI uses HTTP on port 8088; HTTPS handshakes fail in Node runners.
+    const url = `http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/upisAnnouncement/${start}/${end}/`;
     const response = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
     if (!response.ok) throw new Error(`서울 UPIS API HTTP ${response.status}`);
     const payload = await response.json() as Record<string, { list_total_count?: number; row?: SourceRow[]; RESULT?: { CODE?: string; MESSAGE?: string } }>;

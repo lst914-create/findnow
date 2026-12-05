@@ -71,9 +71,9 @@ export const REDEVELOPMENT_SOURCE_CATALOG: RedevelopmentSourceDefinition[] = [
     coverage: "인천광역시 및 10개 군·구",
     sourceUrl: "https://www.data.go.kr/data/15055212/fileData.do",
     updateCycle: "월간",
-    status: "manual_review",
-    collectionMethod: "인천시가 매월 공개하는 군·구·구역명·위치·면적·유형·단계 파일. 파일 원문 다운로드 경로를 검증한 후 자동 수집기로 연결해야 합니다.",
-    limitation: "정식 원문 파일의 자동 다운로드·파싱을 아직 검증하지 않아 수집 완료로 계산하지 않습니다. 인천시 월간 게시물 및 소규모주택정비 자료와 대조가 필요합니다.",
+    status: "automated",
+    collectionMethod: "공공데이터포털에 공개된 인천시 월간 OpenAPI 전체 페이지를 수집하고 R2에 원문 응답·행 수·해시·수집시각을 보관합니다.",
+    limitation: "구역 경계 geometry는 제공하지 않습니다. 인천시 월간 게시물 및 별도 소규모주택정비 자료와 대조가 필요합니다.",
   },
   {
     id: "incheon-small-housing-monthly",

@@ -327,7 +327,7 @@ async function fetchBusanMaintenanceApi(key: string, source: (typeof REDEVELOPME
   let serviceKey = key.trim();
   try { serviceKey = decodeURIComponent(serviceKey); } catch { /* 저장된 키가 이미 원문일 수 있음 */ }
   for (let pageNo = 1; pageNo <= 1000; pageNo += 1) {
-    const url = new URL("https://apis.data.go.kr/6260000/MaintenanceBusinessStatus1");
+    const url = new URL("https://apis.data.go.kr/6260000/MaintenanceBusinessStatus1/getMaintenanceBusiness1");
     url.searchParams.set("ServiceKey", serviceKey);
     url.searchParams.set("pageNo", String(pageNo));
     url.searchParams.set("numOfRows", String(pageSize));
@@ -483,7 +483,7 @@ async function main() {
       allRecords.push(...records);
       sourceFileMetadata[busanSource.id] = {
         sourceUrl: busanSource.sourceUrl,
-        fileUrl: "https://apis.data.go.kr/6260000/MaintenanceBusinessStatus1",
+        fileUrl: "https://apis.data.go.kr/6260000/MaintenanceBusinessStatus1/getMaintenanceBusiness1",
         sourceModifiedAt: null,
         sourceDataDateMin: null,
         sourceDataDateMax: null,

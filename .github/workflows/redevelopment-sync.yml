@@ -1,6 +1,14 @@
 name: Redevelopment National Baseline Sync
 
 on:
+  push:
+    branches:
+      - master
+    paths:
+      - .github/workflows/redevelopment-sync.yml
+      - scripts/sync-redevelopment-local-sources.ts
+      - scripts/sync-nationwide-redevelopment.ts
+      - src/lib/redevelopmentSourceCatalog.ts
   schedule:
     # 매일 한국 시간 새벽 4시: 전국 기준선과 수시 갱신 지자체 원천을 확인
     - cron: '0 19 * * *'

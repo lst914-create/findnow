@@ -143,8 +143,8 @@ export default function AuthModal({
 
         {/* 약관 안내 */}
         <p className="text-[10px] text-slate-400 text-center mt-5 leading-relaxed">
-          가입 시 찾아줘의 <span className="underline cursor-pointer">서비스 이용약관</span> 및{" "}
-          <span className="underline cursor-pointer">개인정보 처리방침</span>에 동의하게 됩니다.
+          가입 시 <span className="underline cursor-pointer">서비스 이용약관</span> 및{" "}
+          <span className="underline cursor-pointer">개인정보 처리방침</span>에 동의합니다.
         </p>
       </div>
     </div>

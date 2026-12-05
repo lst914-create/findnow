@@ -53,7 +53,9 @@ export default function RedevelopmentMap({
   const [showApartments, setShowApartments] = useState(true); // '단지' 토글
 
   // 🔴 [우측 빨간 상자] 레이어 및 지도 분석 도구
-  const [showVirtualZone, setShowVirtualZone] = useState(true); // 가상구역 (폴리곤)
+  // The bundled polygons are reference approximations. Only show them on request;
+  // official legal boundaries are loaded from VWorld when available.
+  const [showVirtualZone, setShowVirtualZone] = useState(false);
   const [useDistrict, setUseDistrict] = useState(false); // 지적도
   const [isSkyview, setIsSkyview] = useState(false); // 위성뷰
   const [showDeterioration, setShowDeterioration] = useState(false); // 노후도
@@ -169,8 +171,7 @@ export default function RedevelopmentMap({
     }
   }, [mapLoaded, useDistrict, isSkyview, showTerrain, showRoadview]);
 
-  // 🏛️ [국토부 공식 지적 경계선 WFS API 실시간 연동]
-  // 아실, 재개발닷컴과 동일하게 화면 이동/확대 시 국토교통부 브이월드(LT_C_UQ111) GeoJSON 벡터를 실시간 로드
+  // 공식 정비구역 경계는 VWorld 정비사업 레이어의 원본 GeoJSON을 사용한다.
   useEffect(() => {
     if (!mapLoaded || !window.kakao || !kakaoMapInstanceRef.current) return;
     const kakaoMaps = window.kakao.maps;
@@ -233,36 +234,33 @@ export default function RedevelopmentMap({
           if (!geom || !geom.coordinates) return;
 
           const props = feature.properties || {};
-          const zoneName = props.uq_nm || props.UQ_NM || props.zone_nm || props.name || "국토부 정비구역";
-          const stageName = props.status || props.step || props.uq_st || "정비사업구역";
+          const propertyText = (keys: string[]) => {
+            const key = keys.find((candidate) => props[candidate] != null && String(props[candidate]).trim());
+            return key ? String(props[key]) : "";
+          };
+          const zoneName = propertyText(["NAM", "NAM_", "UQ_NM", "UQ_NM_K", "ZONE_NM", "name", "NAME"]) || "정비사업구역";
+          const sourceName = String(props.__boundaryLayer || "법적 정비구역");
+          const polygons: number[][][][] =
+            geom.type === "Polygon"
+              ? [geom.coordinates]
+              : geom.type === "MultiPolygon"
+                ? geom.coordinates
+                : [];
 
-          // GeoJSON 좌표를 카카오맵 폴리곤 경로로 변환
-          const rings: any[][] = [];
-          if (geom.type === "Polygon") {
-            const outerRing = geom.coordinates[0];
-            if (Array.isArray(outerRing)) {
-              rings.push(outerRing.map((c: number[]) => new kakaoMaps.LatLng(c[1], c[0])));
-            }
-          } else if (geom.type === "MultiPolygon") {
-            geom.coordinates.forEach((polygonCoords: any) => {
-              const outerRing = polygonCoords[0];
-              if (Array.isArray(outerRing)) {
-                rings.push(outerRing.map((c: number[]) => new kakaoMaps.LatLng(c[1], c[0])));
-              }
-            });
-          }
-
-          rings.forEach((path) => {
-            if (path.length < 3) return;
+          polygons.forEach((polygonCoords) => {
+            const paths = polygonCoords
+              .filter((ring: number[][]) => Array.isArray(ring) && ring.length >= 4)
+              .map((ring: number[][]) => ring.map((c) => new kakaoMaps.LatLng(c[1], c[0])));
+            if (!paths.length) return;
 
             const polygon = new kakaoMaps.Polygon({
-              path: path,
-              strokeWeight: 2.8,
-              strokeColor: "#1d4ed8", // 국토부 법적 경계선 진한 블루
-              strokeOpacity: 0.95,
+              path: paths,
+              strokeWeight: 1.5,
+              strokeColor: "#0f766e",
+              strokeOpacity: 0.92,
               strokeStyle: "solid",
-              fillColor: "#3b82f6",
-              fillOpacity: 0.24,
+              fillColor: "#14b8a6",
+              fillOpacity: 0.13,
               zIndex: 10,
             });
 
@@ -271,16 +269,16 @@ export default function RedevelopmentMap({
             // 호버 인터랙션
             kakaoMaps.event.addListener(polygon, "mouseover", (mouseEvent: any) => {
               polygon.setOptions({
-                strokeWeight: 4,
-                strokeColor: "#0f172a",
-                fillOpacity: 0.45,
+                strokeWeight: 2.5,
+                strokeColor: "#115e59",
+                fillOpacity: 0.24,
               });
 
               if (!wfsInfoOverlayRef.current) {
                 const infoDiv = document.createElement("div");
                 infoDiv.className = "wfs-tooltip";
                 infoDiv.style.cssText =
-                  "background: rgba(15,23,42,0.92); color: #fff; padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.2); pointer-events: none; white-space: nowrap;";
+                  "background: rgba(15,23,42,0.94); color: #fff; padding: 7px 10px; border-radius: 9px; font-size: 11px; font-weight: 700; box-shadow: 0 5px 16px rgba(15,23,42,0.24); border: 1px solid rgba(255,255,255,0.2); pointer-events: none; white-space: nowrap;";
                 wfsInfoOverlayRef.current = new kakaoMaps.CustomOverlay({
                   content: infoDiv,
                   yAnchor: 1.3,
@@ -290,7 +288,7 @@ export default function RedevelopmentMap({
 
               const tooltipEl = wfsInfoOverlayRef.current.getContent() as HTMLElement;
               if (tooltipEl) {
-                tooltipEl.innerHTML = `🏛️ <span style="color:#60a5fa;">[국토부 공식 고시구역]</span> ${zoneName} (${stageName})`;
+                tooltipEl.textContent = `🏛️ ${sourceName} · ${zoneName}`;
               }
               wfsInfoOverlayRef.current.setPosition(mouseEvent.latLng);
               wfsInfoOverlayRef.current.setMap(map);
@@ -298,9 +296,9 @@ export default function RedevelopmentMap({
 
             kakaoMaps.event.addListener(polygon, "mouseout", () => {
               polygon.setOptions({
-                strokeWeight: 2.8,
-                strokeColor: "#1d4ed8",
-                fillOpacity: 0.24,
+                strokeWeight: 1.5,
+                strokeColor: "#0f766e",
+                fillOpacity: 0.13,
               });
               if (wfsInfoOverlayRef.current) {
                 wfsInfoOverlayRef.current.setMap(null);
@@ -759,7 +757,7 @@ export default function RedevelopmentMap({
             )}
           </button>
 
-          {/* 가상구역 (폴리곤) */}
+          {/* 참고 경계 (정확한 법적 경계가 아닌 기존 참고용 도형) */}
           <button
             onClick={() => setShowVirtualZone((prev) => !prev)}
             className={`px-2.5 py-2 rounded-xl flex flex-col items-center justify-center transition-all ${
@@ -767,9 +765,9 @@ export default function RedevelopmentMap({
                 ? "bg-blue-600 text-white shadow-sm"
                 : "text-slate-600 hover:bg-slate-100"
             }`}
-            title="구역 경계선(폴리곤) 표시"
+            title="공식 경계 자료가 없는 구역에 참고용 도형을 표시합니다. 법적 경계와 다를 수 있습니다."
           >
-            <span>가상구역</span>
+            <span>참고경계</span>
           </button>
 
           {/* 지적도 */}

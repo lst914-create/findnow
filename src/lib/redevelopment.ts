@@ -1756,33 +1756,11 @@ for (const z of BASE_REDEVELOPMENT_DATA) {
   }
 }
 
-// 사실적인 도로망 블록 다각형 fallback 생성 함수 (직사각형 및 원형 박스 완전 배제)
-function createPreciseFallbackPolygon(lat: number, lng: number, areaM2: number = 85000, id: string = "zone") {
-  const radiusMeters = Math.min(380, Math.max(130, Math.sqrt(areaM2) * 0.52));
-  const rLat = radiusMeters / 111000;
-  const rLng = radiusMeters / 88000;
-  let seed = 0;
-  for (let i = 0; i < id.length; i++) seed = (seed * 37 + id.charCodeAt(i)) & 0xffffffff;
-  const numPoints = 12 + (Math.abs(seed) % 5);
-  const roadAngle = ((Math.sin(seed) * 10000 % 1) * 0.8) - 0.4;
-  const aspect = 0.75 + (Math.sin(seed + 1) * 10000 % 1) * 0.5;
-  const points: { lat: number; lng: number }[] = [];
-  for (let i = 0; i < numPoints; i++) {
-    const angle = roadAngle + (i / numPoints) * 2 * Math.PI;
-    const variance = 0.80 + ((Math.sin(seed + i + 10) * 10000 % 1) * 0.40);
-    points.push({
-      lat: Number((lat + Math.sin(angle) * rLat * variance).toFixed(6)),
-      lng: Number((lng + Math.cos(angle) * rLng * aspect * variance).toFixed(6)),
-    });
-  }
-  return points;
-}
-
 for (const mz of (masterZonesRaw as any[])) {
   if (mz && mz.id && (mz.status as string) !== "준공" && (mz.status as string) !== "입주") {
     const validPolygon = (mz.polygon && Array.isArray(mz.polygon) && mz.polygon.length > 4)
       ? mz.polygon
-      : createPreciseFallbackPolygon(mz.lat, mz.lng, mz.zoneAreaM2, mz.id);
+      : [];
 
     if (zoneMap.has(mz.id)) {
       const existing = zoneMap.get(mz.id)!;

@@ -2,103 +2,133 @@ import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-/**
- * 국토교통부 브이월드(VWorld) 도시계획 정비구역 (LT_C_UQ111) WFS 및 Data API 프록시
- * 
- * 아실, 재개발닷컴과 동일한 국토부 공식 법적 정비구역 지적 경계선(GeoJSON)을 제공합니다.
- * 
- * 호출 예시:
- * GET /api/redevelopment/wfs?bbox=126.94,37.54,126.98,37.58
- */
+// VWorld LMIS layers: redevelopment area, designated maintenance area,
+// and residential-environment improvement district. LT_C_UQ111 is a
+// general urban-area land-use layer, so it must not be used as a boundary.
+const BOUNDARY_LAYERS = [
+  { id: "LT_C_UD501", label: "재개발구역" },
+  { id: "LT_C_UD602", label: "정비구역" },
+  { id: "LT_C_UD601", label: "주거환경개선지구" },
+] as const;
+
+type GeoFeature = { type?: string; geometry?: unknown; properties?: Record<string, unknown> };
+
+function normalizeFeatureCollection(payload: any): GeoFeature[] | null {
+  const collection =
+    payload?.response?.result?.featureCollection ??
+    payload?.featureCollection ??
+    (Array.isArray(payload?.features) ? payload : null);
+  return Array.isArray(collection?.features) ? collection.features : null;
+}
+
+function errorMessage(payload: any) {
+  return String(
+    payload?.response?.err?.text ?? payload?.response?.message ?? payload?.message ?? ""
+  );
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const bbox = searchParams.get("bbox") || "126.8,37.4,127.2,37.7";
+  const bboxValue = searchParams.get("bbox");
+  const coords = bboxValue?.split(",").map((value) => Number(value.trim()));
+
+  if (
+    !coords ||
+    coords.length !== 4 ||
+    coords.some((value) => !Number.isFinite(value)) ||
+    coords[0] < 123 || coords[2] > 132 || coords[1] < 32 || coords[3] > 39 ||
+    coords[0] >= coords[2] || coords[1] >= coords[3]
+  ) {
+    return NextResponse.json({ success: false, message: "유효하지 않은 지도 범위입니다.", features: [] }, { status: 400 });
+  }
+
+  const [minLng, minLat, maxLng, maxLat] = coords;
   const apiKey = process.env.VWORLD_API_KEY || process.env.NEXT_PUBLIC_VWORLD_API_KEY;
   const domain = process.env.VWORLD_DOMAIN || "localhost";
 
-  // bbox: minx,miny,maxx,maxy (경도최소, 위도최소, 경도최대, 위도최대)
-  const coords = bbox.split(",").map((c) => parseFloat(c.trim()));
-  const minLng = coords[0] || 126.8;
-  const minLat = coords[1] || 37.4;
-  const maxLng = coords[2] || 127.2;
-  const maxLat = coords[3] || 37.7;
-
   if (!apiKey) {
-    // VWorld API Key가 아직 .env.local에 설정되지 않았을 때의 안내 및 구조화된 응답
     return NextResponse.json({
       success: false,
       hasApiKey: false,
-      message:
-        "VWorld API 키(VWORLD_API_KEY)가 등록되지 않았습니다. 브이월드(vworld.kr) 무료 인증키를 .env.local에 등록하면 국토부 공식 지적 경계가 100% 자동 연동됩니다.",
+      message: "공식 구역 경계를 불러오려면 VWorld API 키가 필요합니다.",
       features: [],
-      bbox: [minLng, minLat, maxLng, maxLat],
+      bbox: coords,
     });
   }
 
-  try {
-    // 방법 1: 브이월드 Data API 2.0 (GeoJSON) - 최신 표준
-    const dataApiUrl =
-      `https://api.vworld.kr/req/data?` +
-      `service=data&request=GetFeature&data=LT_C_UQ111&key=${apiKey}&format=json&` +
-      `geomFilter=BOX(${minLng},${minLat},${maxLng},${maxLat})&geometry=true&size=1000` +
-      (domain ? `&domain=${encodeURIComponent(domain)}` : "");
+  const layerResults = await Promise.all(BOUNDARY_LAYERS.map(async ({ id, label }) => {
+    const params = new URLSearchParams({
+      service: "data",
+      request: "GetFeature",
+      data: id,
+      key: apiKey,
+      format: "json",
+      geomFilter: `BOX(${minLng},${minLat},${maxLng},${maxLat})`,
+      geometry: "true",
+      size: "1000",
+      domain,
+    });
 
-    const res = await fetch(dataApiUrl, { next: { revalidate: 3600 } });
-
-    if (res.ok) {
-      const json = await res.json();
-      
-      // VWorld Data 2.0 응답 포맷 정규화
-      const featureCollection =
-        json?.response?.result?.featureCollection ||
-        json?.featureCollection ||
-        (Array.isArray(json?.features) ? json : null);
-
-      if (featureCollection && Array.isArray(featureCollection.features)) {
-        return NextResponse.json({
-          success: true,
-          hasApiKey: true,
-          source: "국토교통부 브이월드 Data API 2.0 (LT_C_UQ111)",
-          count: featureCollection.features.length,
-          features: featureCollection.features,
-          bbox: [minLng, minLat, maxLng, maxLat],
-        });
-      }
-    }
-
-    // 방법 2: 브이월드 WFS 1.1.0 프록시 Fallback
-    const wfsUrl =
-      `https://api.vworld.kr/req/wfs?` +
-      `SERVICE=WFS&REQUEST=GetFeature&TYPENAME=lt_c_uq111&VERSION=1.1.0&` +
-      `OUTPUT=application/json&SRSNAME=EPSG:4326&BBOX=${minLng},${minLat},${maxLng},${maxLat},EPSG:4326&` +
-      `KEY=${apiKey}` +
-      (domain ? `&DOMAIN=${encodeURIComponent(domain)}` : "");
-
-    const wfsRes = await fetch(wfsUrl, { next: { revalidate: 3600 } });
-    if (wfsRes.ok) {
-      const geojson = await wfsRes.json();
-      return NextResponse.json({
-        success: true,
-        hasApiKey: true,
-        source: "국토교통부 브이월드 WFS 1.1.0 (lt_c_uq111)",
-        count: (geojson.features || []).length,
-        features: geojson.features || [],
-        bbox: [minLng, minLat, maxLng, maxLat],
+    try {
+      const response = await fetch(`https://api.vworld.kr/req/data?${params}`, {
+        next: { revalidate: 3600 },
       });
-    }
+      const payload = await response.json();
+      const features = normalizeFeatureCollection(payload);
+      if (response.ok && features) return { id, label, features, error: "" };
 
+      // Some VWorld accounts expose the same dataset through WFS only.
+      const wfsParams = new URLSearchParams({
+        SERVICE: "WFS",
+        REQUEST: "GetFeature",
+        TYPENAME: id.toLowerCase(),
+        VERSION: "1.1.0",
+        OUTPUT: "application/json",
+        SRSNAME: "EPSG:4326",
+        BBOX: `${minLng},${minLat},${maxLng},${maxLat},EPSG:4326`,
+        KEY: apiKey,
+        DOMAIN: domain,
+      });
+      const wfsResponse = await fetch(`https://api.vworld.kr/req/wfs?${wfsParams}`, {
+        next: { revalidate: 3600 },
+      });
+      const wfsPayload = await wfsResponse.json();
+      const wfsFeatures = normalizeFeatureCollection(wfsPayload);
+      return {
+        id,
+        label,
+        features: wfsResponse.ok ? wfsFeatures ?? [] : [],
+        error: errorMessage(payload) || errorMessage(wfsPayload),
+      };
+    } catch (error) {
+      return { id, label, features: [], error: error instanceof Error ? error.message : String(error) };
+    }
+  }));
+
+  const successfulLayers = layerResults.filter((result) => !result.error);
+  const features = layerResults.flatMap((result) =>
+    result.features.map((feature) => ({
+      ...feature,
+      properties: { ...(feature.properties ?? {}), __boundaryLayer: result.label },
+    }))
+  );
+
+  if (successfulLayers.length === 0) {
     return NextResponse.json({
       success: false,
       hasApiKey: true,
-      message: "브이월드 API 호출 실패. 응답을 받지 못했습니다.",
+      message: layerResults.map((result) => result.error).filter(Boolean).join(" · ") || "VWorld 경계 데이터를 불러오지 못했습니다.",
       features: [],
+      bbox: coords,
     }, { status: 502 });
-
-  } catch (err: any) {
-    console.error("[VWorld API Proxy Error]:", err);
-    return NextResponse.json(
-      { success: false, hasApiKey: true, error: err?.message || String(err), features: [] },
-      { status: 500 }
-    );
   }
+
+  return NextResponse.json({
+    success: true,
+    hasApiKey: true,
+    source: "VWorld 법적 정비사업 경계 (LT_C_UD501, LT_C_UD602, LT_C_UD601)",
+    count: features.length,
+    features,
+    bbox: coords,
+  });
 }

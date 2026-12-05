@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { findLawdCode } from "@/lib/publicDataApi";
-import { isRentalOnlyApt } from "@/lib/representativePrice";
+import { averageLatestFiveTransactions, excludeLowPriceOutliers, isRentalOnlyApt } from "@/lib/representativePrice";
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import { getApartmentTransactionsFromR2 } from "@/lib/r2TransactionArchive";
 
@@ -17,6 +17,7 @@ export type TransactionRow = Record<string, any> & {
 
 export type MarkerTrade = {
   amount: number;
+  tradeCount?: number;
   monthlyRent: number;
   areaSqm: number;
   pyeong: number;
@@ -143,12 +144,17 @@ export function selectLatestTrade(
 
   const nonFirstFloor = candidates.filter((row) => Number(row.floor || 0) > 1);
   if (nonFirstFloor.length) candidates = nonFirstFloor;
+  candidates = excludeLowPriceOutliers(candidates, (row) => Number(row.price || 0));
   candidates.sort((a, b) => String(b.deal_date).localeCompare(String(a.deal_date)));
   const latest = candidates[0];
   if (!latest) return null;
   const areaSqm = Number(latest.area_sqm);
+  const average = tradeType === "매매"
+    ? averageLatestFiveTransactions(candidates, (row) => Number(row.price || 0), (row) => String(row.deal_date || ""))
+    : { amount: Number(latest.price || 0), count: 1 };
   return {
-    amount: Number(latest.price || 0),
+    amount: average.amount,
+    tradeCount: average.count,
     monthlyRent: Number(latest.monthly_rent || 0),
     areaSqm,
     pyeong: supplyPyeong(areaSqm),

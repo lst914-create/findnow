@@ -10,10 +10,11 @@ export interface ApartmentTransactionsPayload {
 const memoryCache = new Map<string, Promise<ApartmentTransactionsPayload>>();
 const STORAGE_PREFIX = "findnow:r2-transactions:v1:";
 const STORAGE_TTL_MS = 15 * 60 * 1000;
-const MARKER_PRICE_CACHE_KEY = "findnow:r2-marker-prices:v1";
+const MARKER_PRICE_CACHE_KEY = "findnow:r2-marker-prices:v2";
 
 export interface CachedMarkerTrade {
   amount: number;
+  tradeCount?: number;
   monthlyRent: number;
   areaSqm: number;
   pyeong: number;

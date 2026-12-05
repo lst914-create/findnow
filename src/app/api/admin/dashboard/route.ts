@@ -66,9 +66,11 @@ export async function GET(request: NextRequest) {
       getR2JsonObject<{
         fetchedAt?: string; totalUnique?: number; activeSourceCount?: number; failedSourceCount?: number;
         matchCounts?: { matched: number; ambiguous: number; unmatched: number };
-        sourceFileMetadata?: Record<string, { sourceUrl: string; fileUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; objectKey: string }>;
+        reviewCounts?: { likelyRedevelopment: number; needsReview: number; excludedWithoutEvidence: number };
+        sourceReviewCounts?: Record<string, { likelyRedevelopment: number; needsReview: number; excludedWithoutEvidence: number }>;
+        sourceFileMetadata?: Record<string, { sourceUrl: string; fileUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; objectKey: string; readbackVerified?: boolean }>;
         sources?: Array<{ id: string; name: string; publisher: string; scope: string; coverage: string; sourceUrl: string; updateCycle: string; status: string; fetchedAt: string | null; receivedCount: number; error?: string }>;
-        coverageUnits?: Array<{ name: string; status: string; reportedRecordCount?: number; retainedRecordCount?: number; checkedSources?: string[] }>;
+        coverageUnits?: Array<{ name: string; status: string; reportedRecordCount?: number; retainedRecordCount?: number; needsReviewCount?: number; checkedSources?: string[] }>;
       } | null>("redevelopment/local-sources/v1/manifest.json.gz", null),
     ]);
     const lawdCodes = coverageKeys
@@ -118,6 +120,8 @@ export async function GET(request: NextRequest) {
         activeSourceCount: localRedevelopment?.activeSourceCount || 0,
         failedSourceCount: localRedevelopment?.failedSourceCount || 0,
         matchCounts: localRedevelopment?.matchCounts || { matched: 0, ambiguous: 0, unmatched: 0 },
+        reviewCounts: localRedevelopment?.reviewCounts || { likelyRedevelopment: 0, needsReview: 0, excludedWithoutEvidence: 0 },
+        sourceReviewCounts: localRedevelopment?.sourceReviewCounts || {},
         sourceFileMetadata: localRedevelopment?.sourceFileMetadata || {},
         sources: localRedevelopment?.sources || [],
         coverageUnits: localRedevelopment?.coverageUnits || [],

@@ -48,8 +48,8 @@ export const REDEVELOPMENT_SOURCE_CATALOG: RedevelopmentSourceDefinition[] = [
     sourceUrl: "https://data.seoul.go.kr/dataList/OA-20283/A/1/datasetView.do",
     updateCycle: "수시",
     status: "automated",
-    collectionMethod: "서울 열린데이터광장 upisAnnouncement API 페이지 전체 수집",
-    limitation: "고시·공고 전체에서 정비사업 관련 항목을 식별해야 하며, 제목 유사도만으로 지도 구역을 자동 변경하지 않습니다.",
+    collectionMethod: "서울 열린데이터광장 upisAnnouncement 전체 원문 행을 R2 원본 파일로 보관하고, 정비사업 키워드·단계 단서로 후보/검수/제외를 구분합니다.",
+    limitation: "고시·공고 전체 중 키워드로 정비사업 가능 후보를 선별할 뿐 확정 사업 목록은 아닙니다. 구·사업유형·위치와 최신 현황은 정보몽땅 및 공식 고시·경계 자료로 교차 검증해야 합니다.",
   },
   {
     id: "seoul-cleanup-status",

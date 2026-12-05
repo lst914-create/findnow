@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { REDEVELOPMENT_DATA } from "../src/lib/redevelopment";
 import { extractStatusFromNotice, extractZoneNameFromTitle } from "../src/lib/redevelopmentSync";
 import { LOCAL_GOVERNMENT_COVERAGE_UNITS, REDEVELOPMENT_SOURCE_CATALOG } from "../src/lib/redevelopmentSourceCatalog";
-import { assertR2TransactionArchiveConfigured, getR2JsonObject, putR2GzippedSourceFile, putR2JsonObject } from "../src/lib/r2TransactionArchive";
+import { assertR2TransactionArchiveConfigured, getR2GzippedSourceFile, getR2JsonObject, putR2GzippedSourceFile, putR2JsonObject } from "../src/lib/r2TransactionArchive";
 
 const MANIFEST_KEY = "redevelopment/local-sources/v1/manifest.json.gz";
 const CURRENT_KEY = "redevelopment/local-sources/v1/current.json.gz";
@@ -32,6 +32,21 @@ type LocalSourceRecord = {
   fetchedAt: string;
   matchStatus: "matched" | "ambiguous" | "unmatched";
   matchedZoneIds: string[];
+  reviewClass: "likely_redevelopment" | "needs_review" | "not_redevelopment";
+  reviewReasons: string[];
+};
+
+type SourceFileMetadata = {
+  sourceUrl: string;
+  fileUrl: string;
+  sourceModifiedAt: string | null;
+  sourceDataDateMin: string | null;
+  sourceDataDateMax: string | null;
+  fileRowCount: number;
+  fileSha256: string;
+  headers: string[];
+  objectKey: string;
+  readbackVerified: boolean;
 };
 
 function loadEnvLocal() {
@@ -43,6 +58,14 @@ function loadEnvLocal() {
   }
 }
 
+async function archiveAndVerifySourceFile(key: string, bytes: Buffer, expectedSha256: string): Promise<void> {
+  await putR2GzippedSourceFile(key, bytes);
+  const stored = await getR2GzippedSourceFile(key);
+  if (!stored) throw new Error(`R2 원문 사후 읽기 실패: ${key}`);
+  const readbackSha256 = createHash("sha256").update(stored).digest("hex");
+  if (readbackSha256 !== expectedSha256) throw new Error(`R2 원문 해시 불일치: ${key}`);
+}
+
 function pick(row: SourceRow, aliases: string[]): string {
   const wanted = new Set(aliases.map((name) => name.replace(/[\s_]/g, "").toLowerCase()));
   const key = Object.keys(row).find((candidate) => wanted.has(candidate.replace(/[\s_]/g, "").toLowerCase()));
@@ -52,6 +75,11 @@ function pick(row: SourceRow, aliases: string[]): string {
 function numberValue(value: string): number | null {
   const parsed = Number(value.replace(/[^\d.-]/g, ""));
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function dateOnly(value: string): string {
+  const match = value.match(/(\d{4})[-./]?(\d{2})[-./]?(\d{2})/);
+  return match ? `${match[1]}-${match[2]}-${match[3]}` : "";
 }
 
 function normalizeName(value: string): string {
@@ -69,6 +97,9 @@ function matchExistingZones(name: string, province: string, municipality: string
   if (!normalizedName) return [];
   const normalizedProvince = normalizeLocality(province);
   const normalizedMunicipality = normalizeLocality(municipality);
+  // Without both levels of locality, a same-name zone elsewhere in the country/city
+  // is not enough evidence to link a source row to a map feature.
+  if (!normalizedProvince || !normalizedMunicipality) return [];
   return REDEVELOPMENT_DATA.filter((zone) => {
     if (normalizeName(zone.name) !== normalizedName) return false;
     const area = normalizeLocality([zone.region, zone.district, zone.address].join(" "));
@@ -78,19 +109,57 @@ function matchExistingZones(name: string, province: string, municipality: string
   }).map((zone) => zone.id);
 }
 
+const SEOUL_REDEVELOPMENT_TERMS = /재개발|재건축|정비사업|정비구역|정비계획|가로주택|소규모주택정비|소규모재건축|재정비촉진|주거환경개선|주택재개발|주택재건축/;
+const SEOUL_STAGE_TERMS = /추진위원회|조합설립|사업시행|관리처분|이주(?:\s|및)?철거|착공|준공|정비구역\s*지정/;
+const SEOUL_GENERAL_PLAN_TERMS = /지구단위계획|도시계획시설|공원조성계획|도로\s*결정|학교\s*결정/;
+
+function classifyRecord(sourceId: string, row: SourceRow, title: string): { reviewClass: LocalSourceRecord["reviewClass"]; reviewReasons: string[] } {
+  if (sourceId === "local-standard-national") {
+    return { reviewClass: "likely_redevelopment", reviewReasons: ["공공데이터포털 전국 정비사업 표준데이터에 등록된 사업 행"] };
+  }
+  if (sourceId !== "seoul-upis-notices") {
+    return { reviewClass: "needs_review", reviewReasons: ["출처별 사업 데이터 의미 검수 필요"] };
+  }
+
+  const content = pick(row, ["CN", "고시내용", "내용"]);
+  const type = pick(row, ["ANCMNT_TYPE", "고시유형", "공고유형"]);
+  const text = `${title} ${content} ${type}`.replace(/\s+/g, " ");
+  const reasons: string[] = [];
+  const hasProjectTerm = SEOUL_REDEVELOPMENT_TERMS.test(text);
+  const hasStageTerm = SEOUL_STAGE_TERMS.test(text);
+  const hasZoneLikeName = Boolean(extractZoneNameFromTitle(title));
+  const hasGeneralPlanOnly = SEOUL_GENERAL_PLAN_TERMS.test(text) && !hasProjectTerm;
+
+  if (hasProjectTerm) reasons.push("제목·본문·고시유형에서 정비사업 키워드 확인");
+  if (hasStageTerm) reasons.push("사업 추진 단계 키워드 확인");
+  if (hasGeneralPlanOnly) reasons.push("일반 도시계획 키워드 포함 — 정비사업 여부는 별도 확인");
+
+  if (hasProjectTerm) return { reviewClass: "likely_redevelopment", reviewReasons: reasons };
+  if (!hasGeneralPlanOnly && hasStageTerm && hasZoneLikeName) {
+    return { reviewClass: "needs_review", reviewReasons: ["사업 단계·구역명 형태는 있으나 정비사업 유형을 확인할 키워드가 없음"] };
+  }
+  return {
+    reviewClass: "not_redevelopment",
+    reviewReasons: [hasGeneralPlanOnly ? "일반 도시계획 공고로 분류; 정비사업 명시 없음" : "정비사업 근거 키워드 미확인"],
+  };
+}
+
 function makeRecord(sourceId: string, sourceName: string, publisher: string, scope: "national" | "local", sourceUrl: string, row: SourceRow, fetchedAt: string, sourceRecordIdHint = ""): LocalSourceRecord {
   const issuer = pick(row, ["ANCMNT_INST", "고시기관", "TKCG_INST", "담당기관"]);
   const province = sourceId === "seoul-upis-notices" ? "서울특별시" : pick(row, ["시도명", "시도", "광역시도", "광역자치단체", "CTPV_NM"]);
   const municipality = sourceId === "seoul-upis-notices"
-    ? (issuer.includes("구") ? issuer : "")
+    ? (issuer.match(/[가-힣]+구/)?.[0] || "")
     : pick(row, ["시군구명", "시군구", "자치구", "기초자치단체", "관할구역", "SGG_NM"]);
   const title = pick(row, ["구역명", "구역명칭", "사업명", "정비사업명", "사업장명", "명칭", "TTL", "ZONE_NM"]);
   const projectName = sourceId === "seoul-upis-notices" ? extractZoneNameFromTitle(title) || title : title;
+  const review = classifyRecord(sourceId, row, title);
   const projectType = pick(row, ["사업유형", "사업구분", "정비사업유형", "유형"]);
   const issuedAt = pick(row, ["고시일자", "고시일", "공고일", "ANCMNT_YMD", "지정일자"]);
   const sourceRecordId = sourceRecordIdHint || pick(row, ["고시관리코드", "ANCMNT_MNG_CD", "사업관리번호", "관리번호", "고시번호", "ANCMNT_NO", "연번"]);
   const id = createHash("sha256").update([sourceId, sourceRecordId || province, municipality, projectName, issuedAt].join("|"), "utf8").digest("hex");
-  const matchedZoneIds = matchExistingZones(projectName, province, municipality);
+  // Avoid assigning unrelated planning notices to a project just because their short title
+  // happens to resemble a known zone. Only explicitly relevant records can be auto-matched.
+  const matchedZoneIds = review.reviewClass === "likely_redevelopment" ? matchExistingZones(projectName, province, municipality) : [];
   return {
     id,
     sourceId,
@@ -112,15 +181,17 @@ function makeRecord(sourceId: string, sourceName: string, publisher: string, sco
     fetchedAt,
     matchStatus: matchedZoneIds.length === 1 ? "matched" : matchedZoneIds.length > 1 ? "ambiguous" : "unmatched",
     matchedZoneIds,
+    ...review,
   };
 }
 
-async function fetchSeoulNotices(key: string, source: (typeof REDEVELOPMENT_SOURCE_CATALOG)[number], fetchedAt: string): Promise<LocalSourceRecord[]> {
+async function fetchSeoulNotices(key: string, source: (typeof REDEVELOPMENT_SOURCE_CATALOG)[number], fetchedAt: string): Promise<{ records: LocalSourceRecord[]; bytes: Buffer; headers: string[]; dateMin: string | null; dateMax: string | null }> {
   const rows: SourceRow[] = [];
   let totalCount = 0;
   for (let start = 1; start <= 100_000; start += PAGE_SIZE) {
     const end = start + PAGE_SIZE - 1;
-    // The official Seoul OpenAPI uses HTTP on port 8088; HTTPS handshakes fail in Node runners.
+    // Seoul's official OpenAPI examples and the existing redevelopment sync helper
+    // use plain HTTP on port 8088. HTTPS handshakes on this port fail in Node runners.
     const url = `http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/upisAnnouncement/${start}/${end}/`;
     const response = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
     if (!response.ok) throw new Error(`서울 UPIS API HTTP ${response.status}`);
@@ -136,7 +207,15 @@ async function fetchSeoulNotices(key: string, source: (typeof REDEVELOPMENT_SOUR
     if (!result.row?.length || (totalCount && rows.length >= totalCount)) break;
   }
   if (!rows.length) throw new Error("서울 UPIS API에서 공개 행을 받지 못했습니다.");
-  return rows.map((row) => makeRecord(source.id, source.name, source.publisher, "local", source.sourceUrl, row, fetchedAt));
+  const records = rows.map((row) => makeRecord(source.id, source.name, source.publisher, "local", source.sourceUrl, row, fetchedAt));
+  const dates = records.map((record) => dateOnly(record.issuedAt)).filter(Boolean).sort();
+  return {
+    records,
+    bytes: Buffer.from(JSON.stringify(rows), "utf8"),
+    headers: [...new Set(rows.flatMap((row) => Object.keys(row)))].sort(),
+    dateMin: dates[0] || null,
+    dateMax: dates.at(-1) || null,
+  };
 }
 
 async function fetchOfficialStandardFile(fetchedAt: string): Promise<{ records: LocalSourceRecord[]; bytes: Buffer; metadata: { sourceUrl: string; fileUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; headers: string[] } }> {
@@ -222,13 +301,28 @@ async function main() {
     error: "",
   }));
   const allRecords: LocalSourceRecord[] = [];
-  const sourceFileMetadata: Record<string, { sourceUrl: string; fileUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; headers: string[]; objectKey: string }> = {};
+  const sourceFileMetadata: Record<string, SourceFileMetadata> = {};
   const seoulSource = REDEVELOPMENT_SOURCE_CATALOG.find((source) => source.id === "seoul-upis-notices")!;
   const seoulKey = process.env.SEOUL_OPENAPI_KEY?.trim();
   if (seoulKey && seoulKey !== "sample") {
     try {
-      const records = await fetchSeoulNotices(seoulKey, seoulSource, fetchedAt);
+      const { records, bytes, headers, dateMin, dateMax } = await fetchSeoulNotices(seoulKey, seoulSource, fetchedAt);
+      const fileSha256 = createHash("sha256").update(bytes).digest("hex");
+      const objectKey = `redevelopment/local-sources/v1/source-files/seoul-upis-notices/${fileSha256}.json.gz`;
+      await archiveAndVerifySourceFile(objectKey, bytes, fileSha256);
       allRecords.push(...records);
+      sourceFileMetadata["seoul-upis-notices"] = {
+        sourceUrl: seoulSource.sourceUrl,
+        fileUrl: "https://data.seoul.go.kr/dataList/OA-20283/A/1/datasetView.do",
+        sourceModifiedAt: null,
+        sourceDataDateMin: dateMin,
+        sourceDataDateMax: dateMax,
+        fileRowCount: records.length,
+        fileSha256,
+        headers,
+        objectKey,
+        readbackVerified: true,
+      };
       const status = sources.find((source) => source.id === seoulSource.id)!;
       status.status = "synced";
       status.fetchedAt = fetchedAt;
@@ -241,10 +335,10 @@ async function main() {
 
   try {
       const { records, bytes, metadata } = await fetchOfficialStandardFile(fetchedAt);
-      allRecords.push(...records);
       const sourceFileKey = `redevelopment/local-sources/v1/source-files/15155703/${metadata.fileSha256}.json.gz`;
-      await putR2GzippedSourceFile(sourceFileKey, bytes);
-      sourceFileMetadata["local-standard-national"] = { ...metadata, objectKey: sourceFileKey };
+      await archiveAndVerifySourceFile(sourceFileKey, bytes, metadata.fileSha256);
+      allRecords.push(...records);
+      sourceFileMetadata["local-standard-national"] = { ...metadata, objectKey: sourceFileKey, readbackVerified: true };
       const status = sources.find((source) => source.id === "local-standard-national")!;
       status.status = "synced";
       status.fetchedAt = fetchedAt;
@@ -264,7 +358,24 @@ async function main() {
   if (refreshedSourceIds.size === 0) {
     throw new Error("새 원문 수집에 성공한 출처가 없습니다. R2의 마지막 정상 원장은 보존했습니다.");
   }
-  const retainedRecords = (previousSnapshot?.records || []).filter((record) => !refreshedSourceIds.has(record.sourceId));
+  const retainedRecords = (previousSnapshot?.records || [])
+    .filter((record) => !refreshedSourceIds.has(record.sourceId))
+    .map((record) => {
+      if (record.reviewClass) return record;
+      // Legacy UPIS snapshots did not keep original title fields or review evidence.
+      // Keep them for provenance, but downgrade them to manual review instead of trusting
+      // old title-only matches after this stricter policy is introduced.
+      if (record.sourceId === "local-standard-national") {
+        return { ...record, reviewClass: "likely_redevelopment" as const, reviewReasons: ["공식 전국 정비사업 표준데이터 (이전 원장)"] };
+      }
+      return {
+        ...record,
+        matchStatus: "unmatched" as const,
+        matchedZoneIds: [],
+        reviewClass: "needs_review" as const,
+        reviewReasons: ["이전 원장에 원문 제목·분류 근거가 없어 재검수 필요"],
+      };
+    });
   const combinedRecords = [...allRecords, ...retainedRecords];
   const deduplicated = [...new Map(combinedRecords.map((record) => [record.id, record])).values()];
   const lastSuccessfulBySource = new Map((previousSnapshot?.sources || [])
@@ -283,14 +394,28 @@ async function main() {
       if (source.status !== "failed") source.status = "stale_retained" as typeof source.status;
     }
   }
+  const redevelopmentCandidates = deduplicated.filter((record) => record.reviewClass === "likely_redevelopment");
   const matchCounts = {
-    matched: deduplicated.filter((record) => record.matchStatus === "matched").length,
-    ambiguous: deduplicated.filter((record) => record.matchStatus === "ambiguous").length,
-    unmatched: deduplicated.filter((record) => record.matchStatus === "unmatched").length,
+    matched: redevelopmentCandidates.filter((record) => record.matchStatus === "matched").length,
+    ambiguous: redevelopmentCandidates.filter((record) => record.matchStatus === "ambiguous").length,
+    unmatched: redevelopmentCandidates.filter((record) => record.matchStatus === "unmatched").length,
   };
+  const reviewCounts = {
+    likelyRedevelopment: redevelopmentCandidates.length,
+    needsReview: deduplicated.filter((record) => record.reviewClass === "needs_review").length,
+    excludedWithoutEvidence: deduplicated.filter((record) => record.reviewClass === "not_redevelopment").length,
+  };
+  const sourceReviewCounts = Object.fromEntries(sources.map((source) => {
+    const sourceRecords = deduplicated.filter((record) => record.sourceId === source.id);
+    return [source.id, {
+      likelyRedevelopment: sourceRecords.filter((record) => record.reviewClass === "likely_redevelopment").length,
+      needsReview: sourceRecords.filter((record) => record.reviewClass === "needs_review").length,
+      excludedWithoutEvidence: sourceRecords.filter((record) => record.reviewClass === "not_redevelopment").length,
+    }];
+  }));
   const sourceDigests = Object.fromEntries(sources.map((source) => [source.id, createHash("sha256").update(JSON.stringify(deduplicated.filter((record) => record.sourceId === source.id))).digest("hex")]));
   const coverageUnits = LOCAL_GOVERNMENT_COVERAGE_UNITS.map((unit) => {
-    const provinceRecords = deduplicated.filter((record) => normalizeLocality(record.province) === normalizeLocality(unit.name));
+    const provinceRecords = redevelopmentCandidates.filter((record) => normalizeLocality(record.province) === normalizeLocality(unit.name));
     const freshRecords = provinceRecords.filter((record) => refreshedSourceIds.has(record.sourceId));
     const retainedRecordCount = provinceRecords.length - freshRecords.length;
     const checkedSources = sources.filter((source) => refreshedSourceIds.has(source.id) && (
@@ -298,9 +423,12 @@ async function main() {
     )).map((source) => source.id);
     return {
       name: unit.name,
-      status: freshRecords.length ? "reported" as const : retainedRecordCount ? "stale" as const : checkedSources.includes("seoul-upis-notices") ? "queried" as const : "not_inventoried" as const,
+      status: freshRecords.length ? "reported" as const : retainedRecordCount ? "stale" as const
+        : deduplicated.some((record) => normalizeLocality(record.province) === normalizeLocality(unit.name) && record.reviewClass === "needs_review") ? "review_required" as const
+          : checkedSources.includes("seoul-upis-notices") ? "queried" as const : "not_inventoried" as const,
       reportedRecordCount: freshRecords.length,
       retainedRecordCount,
+      needsReviewCount: deduplicated.filter((record) => normalizeLocality(record.province) === normalizeLocality(unit.name) && record.reviewClass === "needs_review").length,
       checkedSources,
     };
   });
@@ -314,10 +442,12 @@ async function main() {
     totalReceived: allRecords.length,
     totalUnique: deduplicated.length,
     matchCounts,
+    reviewCounts,
+    sourceReviewCounts,
     records: deduplicated,
-    policy: "출처별 원본은 분리 보관합니다. 매칭 결과는 검수 후보일 뿐이며, 고시만으로 지도 경계나 사업 단계를 자동 변경하지 않습니다.",
+    policy: "원문 파일과 정규화 레코드를 함께 보관합니다. UPIS 전체 공고는 정비사업 키워드로 분류하며, 미분류·일반 공고는 지도 사업 후보에서 제외합니다. 후보 매칭만으로 지도 경계나 사업 단계를 자동 변경하지 않습니다.",
   };
-  const digest = createHash("sha256").update(JSON.stringify({ sourceDigests, matchCounts, totalUnique: deduplicated.length })).digest("hex");
+  const digest = createHash("sha256").update(JSON.stringify({ sourceDigests, matchCounts, reviewCounts, sourceReviewCounts, totalUnique: deduplicated.length })).digest("hex");
   const existing = await getR2JsonObject<{ sourceDigest?: string } | null>(MANIFEST_KEY, null);
   if (existing?.sourceDigest !== digest) await putR2JsonObject(`redevelopment/local-sources/v1/snapshots/${digest}.json.gz`, snapshot);
   await putR2JsonObject(CURRENT_KEY, snapshot);
@@ -331,6 +461,8 @@ async function main() {
     totalReceived: allRecords.length,
     totalUnique: deduplicated.length,
     matchCounts,
+    reviewCounts,
+    sourceReviewCounts,
     sourceFileMetadata,
     sources,
     coverageUnits,
@@ -338,7 +470,7 @@ async function main() {
     sourceFailures,
   };
   await putR2JsonObject(MANIFEST_KEY, manifest);
-  console.log(JSON.stringify({ success: sourceFailures.length === 0 && allRecords.length > 0, fetchedAt, totalReceived: allRecords.length, totalUnique: deduplicated.length, matchCounts, sources: sources.map(({ id, status, receivedCount, error }) => ({ id, status, receivedCount, error })), coverage: coverageUnits }));
+  console.log(JSON.stringify({ success: sourceFailures.length === 0 && allRecords.length > 0, fetchedAt, totalReceived: allRecords.length, totalUnique: deduplicated.length, reviewCounts, sourceReviewCounts, matchCounts, sources: sources.map(({ id, status, receivedCount, error }) => ({ id, status, receivedCount, error })), coverage: coverageUnits }));
   if (!allRecords.length) throw new Error("이번 실행에서 수집된 지자체 원문이 없습니다. SEOUL_OPENAPI_KEY 설정과 공식 표준 CSV 다운로드 상태를 확인하세요.");
   if (sourceFailures.length) process.exitCode = 1;
 }

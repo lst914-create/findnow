@@ -185,7 +185,7 @@ export async function GET() {
         apiEndpoint: "https://www.data.go.kr/data/15155703/standard.do",
         apiName: "전국재개발재건축정비사업 표준데이터",
         dataRole: "지자체 표준데이터 등록분을 전국 기준선과 대조할 때 사용하는 보조 자료",
-        verifiedFields: ["사업명", "사업유형", "진행단계", "소재지"],
+        verifiedFields: ["구역명 (ZONE_NM)", "시도·시군구", "용도지역 (USG_RGN)", "면적 (GFA)", "추진단계 (PRGRS_STP_CN)", "예정 세대수 (HH_CNT)", "구역 지정일 (DSGN_YMD)", "관리기관", "데이터 기준일"],
         status: "REVIEW_SOURCE",
         updateCycle: "수시 (지자체별 상이)",
         coverage: "등록·제공 지자체 기준. 전국 완전성 보장 자료 아님",

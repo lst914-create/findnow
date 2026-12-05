@@ -203,10 +203,12 @@ function classifyRecord(sourceId: string, row: SourceRow, title: string): { revi
 
 function makeRecord(sourceId: string, sourceName: string, publisher: string, scope: "national" | "local", sourceUrl: string, row: SourceRow, fetchedAt: string, sourceRecordIdHint = ""): LocalSourceRecord {
   const issuer = pick(row, ["ANCMNT_INST", "고시기관", "TKCG_INST", "담당기관"]);
-  const province = sourceId === "seoul-upis-notices" ? "서울특별시" : sourceId === "busan-maintenance-api" ? "부산광역시" : pick(row, ["시도명", "시도", "광역시도", "광역자치단체", "CTPV_NM"]);
+  const province = sourceId === "seoul-upis-notices" ? "서울특별시" : sourceId === "busan-maintenance-api" ? "부산광역시" : sourceId === "incheon-maintenance-monthly" ? "인천광역시" : pick(row, ["시도명", "시도", "광역시도", "광역자치단체", "CTPV_NM"]);
   const municipality = sourceId === "seoul-upis-notices"
     ? (issuer.match(/[가-힣]+구/)?.[0] || "")
-    : sourceId === "busan-maintenance-api"
+    : sourceId === "incheon-maintenance-monthly"
+      ? pick(row, ["구명", "자치구", "군구", "시군구명"])
+      : sourceId === "busan-maintenance-api"
       ? (pick(row, ["location", "위치"]).match(/[가-힣]+구/)?.[0] || "관할 구 미확인")
       : pick(row, ["시군구명", "시군구", "자치구", "기초자치단체", "관할구역", "SGG_NM"]);
   const title = pick(row, sourceId === "busan-maintenance-api"
@@ -238,7 +240,7 @@ function makeRecord(sourceId: string, sourceName: string, publisher: string, sco
     location: pick(row, ["location", "위치", "소재지", "주소", "사업위치"]),
     stage,
     stageCode: normalizeProjectStage(stage),
-    areaM2: numberValue(pick(row, sourceId === "busan-maintenance-api" ? ["areaUnit", "구역면적"] : ["총면적", "구역면적", "면적", "정비구역면적", "GFA"])),
+    areaM2: numberValue(pick(row, sourceId === "busan-maintenance-api" ? ["areaUnit", "구역면적"] : ["총면적", "구역면적", "면적(제곱미터)", "면적", "정비구역면적", "GFA"])),
     plannedUnits: numberValue(pick(row, sourceId === "busan-maintenance-api" ? ["generationJoo", "세대수"] : ["세대수", "공급예정세대수", "예정세대수", "계획세대수", "HH_CNT"])),
     designationDate: pick(row, ["구역지정일자", "지정일자", "정비구역지정일", "고시일자", "DSGN_YMD"]),
     issuedAt,
@@ -355,6 +357,53 @@ async function fetchBusanMaintenanceApi(key: string, source: (typeof REDEVELOPME
     createHash("sha256").update([pick(row, ["areaName"]), pick(row, ["location"]), pick(row, ["businessEntities"])].join("|"), "utf8").digest("hex")
   ));
   return { records, bytes: Buffer.from(JSON.stringify({ sourceUrl: source.sourceUrl, fetchedAt, totalCount: totalCount || rows.length, pages }), "utf8"), headers: [...new Set(rows.flatMap((row) => Object.keys(row)))].sort() };
+}
+
+async function fetchIncheonMaintenanceApi(key: string, source: (typeof REDEVELOPMENT_SOURCE_CATALOG)[number], fetchedAt: string): Promise<{ records: LocalSourceRecord[]; bytes: Buffer; headers: string[]; totalCount: number }> {
+  const rows: SourceRow[] = [];
+  const pages: unknown[] = [];
+  const perPage = 1000;
+  let totalCount = 0;
+  // This is the official ODCloud OpenAPI operation documented for data.go.kr dataset 15055212.
+  const endpoint = "https://api.odcloud.kr/api/15055212/v1/uddi:17c88ad7-c2dc-465d-867e-de9148541064_201910241039";
+  for (let page = 1; page <= 1000; page += 1) {
+    const url = new URL(endpoint);
+    url.searchParams.set("serviceKey", key.trim());
+    url.searchParams.set("page", String(page));
+    url.searchParams.set("perPage", String(perPage));
+    url.searchParams.set("returnType", "JSON");
+    let response: Response;
+    try {
+      response = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
+    } catch (error) {
+      const cause = error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message})` : "";
+      throw new Error(`인천시 OpenAPI 요청 연결 실패${cause}`);
+    }
+    const body = await response.text();
+    if (!response.ok) throw new Error(`인천시 OpenAPI HTTP ${response.status}: ${body.replaceAll(key, "[REDACTED]").slice(0, 300)}`);
+    let payload: Record<string, unknown>;
+    try { payload = JSON.parse(body) as Record<string, unknown>; }
+    catch { throw new Error(`인천시 OpenAPI JSON 응답 파싱 실패: ${body.slice(0, 200)}`); }
+    if (!Array.isArray(payload.data)) {
+      const message = String(payload.message || payload.errMsg || payload.error || "응답에 data 배열이 없습니다.");
+      throw new Error(`인천시 OpenAPI 오류: ${message.replaceAll(key, "[REDACTED]").slice(0, 300)}`);
+    }
+    const pageRows = payload.data as SourceRow[];
+    totalCount = Number(payload.totalCount || payload.matchCount || totalCount);
+    pages.push(payload);
+    rows.push(...pageRows);
+    if (!pageRows.length || (totalCount && rows.length >= totalCount) || pageRows.length < perPage) break;
+  }
+  if (!rows.length) throw new Error("인천시 정비사업 OpenAPI에서 자료 행을 받지 못했습니다.");
+  if (totalCount && rows.length !== totalCount) throw new Error(`인천시 API 전체 건수 불일치: 전체 ${totalCount}건, 수집 ${rows.length}건.`);
+  if (!rows.every((row) => pick(row, ["구명"]) && pick(row, ["구역명"]) && pick(row, ["사업유형"]))) {
+    throw new Error("인천시 API 행에서 구명·구역명·사업유형 필드가 누락되었습니다.");
+  }
+  const records = rows.map((row) => makeRecord(
+    source.id, source.name, source.publisher, "local", source.sourceUrl, row, fetchedAt,
+    createHash("sha256").update([pick(row, ["구명"]), pick(row, ["구역명"]), pick(row, ["위치"]), pick(row, ["사업유형"])].join("|"), "utf8").digest("hex")
+  ));
+  return { records, bytes: Buffer.from(JSON.stringify({ sourceUrl: source.sourceUrl, fetchedAt, totalCount: totalCount || rows.length, pages }), "utf8"), headers: [...new Set(rows.flatMap((row) => Object.keys(row)))].sort(), totalCount: totalCount || rows.length };
 }
 
 async function fetchOfficialStandardFile(fetchedAt: string): Promise<{ records: LocalSourceRecord[]; bytes: Buffer; metadata: { sourceUrl: string; fileUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; headers: string[] } }> {
@@ -499,6 +548,37 @@ async function main() {
       status.receivedCount = records.length;
     } catch (error) {
       const status = sources.find((source) => source.id === busanSource.id)!;
+      status.status = "failed";
+      status.error = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  const incheonSource = REDEVELOPMENT_SOURCE_CATALOG.find((source) => source.id === "incheon-maintenance-monthly")!;
+  if (publicDataKey && publicDataKey !== "sample") {
+    try {
+      const { records, bytes, headers, totalCount } = await fetchIncheonMaintenanceApi(publicDataKey, incheonSource, fetchedAt);
+      const fileSha256 = createHash("sha256").update(bytes).digest("hex");
+      const objectKey = `redevelopment/local-sources/v1/source-files/incheon-maintenance-monthly/${fileSha256}.json.gz`;
+      await archiveAndVerifySourceFile(objectKey, bytes, fileSha256);
+      allRecords.push(...records);
+      sourceFileMetadata[incheonSource.id] = {
+        sourceUrl: incheonSource.sourceUrl,
+        fileUrl: "https://api.odcloud.kr/api/15055212/v1/uddi:17c88ad7-c2dc-465d-867e-de9148541064_201910241039",
+        sourceModifiedAt: null,
+        sourceDataDateMin: null,
+        sourceDataDateMax: null,
+        fileRowCount: totalCount,
+        fileSha256,
+        headers,
+        objectKey,
+        readbackVerified: true,
+      };
+      const status = sources.find((source) => source.id === incheonSource.id)!;
+      status.status = "synced";
+      status.fetchedAt = fetchedAt;
+      status.receivedCount = records.length;
+    } catch (error) {
+      const status = sources.find((source) => source.id === incheonSource.id)!;
       status.status = "failed";
       status.error = error instanceof Error ? error.message : String(error);
     }

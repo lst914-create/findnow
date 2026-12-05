@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
@@ -38,13 +38,11 @@ const AptDetailMap = dynamic(() => import("@/components/AptDetailMap"), {
 });
 
 import { calculateRepresentativePrice, formatPriceToKorean, isRentalOnlyApt } from "@/lib/representativePrice";
-import { normalizeAptName } from "@/lib/normalizeAptName";
 
 interface DetailProps {
   params: Promise<{ id: string }>;
 }
 
-import { APARTMENTS_DATA } from "@/lib/apartments";
 
 // 한국 아파트 전용면적(㎡) → 일반 공급평형(평) 직관적 표준 변환 함수
 export function getSupplyPyeongLabel(sqm: number | string): string {
@@ -206,116 +204,6 @@ function getBusInfo(apt: any): { routes: BusRoute[]; stopName: string; stopId?: 
 }
 
 // 위경도 기반 두 지점 거리 계산 (Haversine, 단위: km)
-function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLng = ((lng2 - lng1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-    Math.cos((lat2 * Math.PI) / 180) *
-    Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-const APARTMENT_DATA: Record<string, any> = Object.fromEntries(
-  APARTMENTS_DATA.map((apt) => [
-    apt.id,
-    {
-      ...apt,
-      // API 호출용: 원본 region 그대로 보존 (법정동 코드 조회에 사용)
-      apiRegion: apt.region,
-      // 표시용: 구+동 합산 (UI 표시에 사용)
-      region: `${apt.region} ${apt.district}`,
-      rent_min: 0,
-      rent_max: 0,
-      // 실데이터만 유지 - 가짜 기본값 미사용
-      construction: (apt.construction && apt.construction !== "시공사 확인") ? apt.construction : null,
-      parking: apt.parking || (apt.parkingRatio ? `세대당 ${apt.parkingRatio}대` : null),
-      floor_area_ratio: apt.floor_area_ratio || (apt.far && apt.far !== 240 ? `${apt.far}%` : null),
-      heating: (apt.heating && apt.heating !== "지역난방") ? apt.heating :
-        apt.heatingType ? apt.heatingType : null,
-      station: apt.station ? `${apt.station} ${apt.station_dist || ""}`.trim() : null,
-      // 학교: 실데이터만 사용, 없으면 null
-      schools: (apt.schools && apt.schools.length > 0) ? apt.schools : null,
-      description: apt.description,
-    }
-  ])
-);
-
-function normalizeNearbyLot(value: unknown): string {
-  const raw = String(value || "").trim().replace(/\s+/g, "");
-  if (!raw) return "";
-  const mountain = raw.startsWith("산");
-  const lot = mountain ? raw.slice(1) : raw;
-  const [mainPart, subPart = "0"] = lot.split("-");
-  const main = Number.parseInt(mainPart, 10);
-  const sub = Number.parseInt(subPart, 10) || 0;
-  if (!Number.isFinite(main)) return raw;
-  return `${mountain ? "산" : ""}${main}${sub > 0 ? `-${sub}` : ""}`;
-}
-
-function getNearbyApartmentIdentity(apartment: any): string {
-  const name = normalizeAptName(String(apartment?.name || ""));
-  const lot = normalizeNearbyLot(apartment?.jibun);
-  // 정규화 과정에서 법정동이 빠지는 단지가 있어, 이름·지번에 가까운 좌표도 함께 확인합니다.
-  return name && lot ? `${name}|${lot}` : "";
-}
-
-function nearbyApartmentPriority(apartment: any): number {
-  return (String(apartment?.id || "").startsWith("kapt-") ? 100 : 0)
-    + (apartment?.is_real_price || apartment?.isRealPrice ? 20 : 0)
-    + (apartment?.jibun ? 8 : 0)
-    + (apartment?.built_year ? 4 : 0)
-    + (apartment?.household_count ? 2 : 0);
-}
-
-function getNearbyApartments(current: any) {
-  const currentLat = Number(current?.lat);
-  const currentLng = Number(current?.lng);
-  if (!Number.isFinite(currentLat) || !Number.isFinite(currentLng)) return [];
-
-  const unique: Array<{ id: string; a: any; identity: string }> = [];
-  for (const source of APARTMENTS_DATA) {
-    const a = APARTMENT_DATA[source.id];
-    const lat = Number(a?.lat);
-    const lng = Number(a?.lng);
-    if (!a || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-
-    const identity = getNearbyApartmentIdentity(a);
-    const normalizedName = normalizeAptName(String(a.name || ""));
-    const duplicateIndex = unique.findIndex((entry) => {
-      const distance = haversineKm(lat, lng, Number(entry.a.lat), Number(entry.a.lng));
-      if (distance > 0.25) return false;
-      if (identity && entry.identity) return identity === entry.identity;
-      const sameName = normalizedName && normalizedName === normalizeAptName(String(entry.a.name || ""));
-      const yearA = Number(a.built_year || 0);
-      const yearB = Number(entry.a.built_year || 0);
-      return Boolean(sameName && (!yearA || !yearB || Math.abs(yearA - yearB) <= 2));
-    });
-
-    if (duplicateIndex < 0) {
-      unique.push({ id: source.id, a, identity });
-    } else if (nearbyApartmentPriority(a) > nearbyApartmentPriority(unique[duplicateIndex].a)) {
-      unique[duplicateIndex] = { id: source.id, a, identity };
-    }
-  }
-
-  const currentIdentity = getNearbyApartmentIdentity(current);
-  return unique
-    .filter(({ id, a, identity }) => {
-      if (id === current.id) return false;
-      const distance = haversineKm(currentLat, currentLng, Number(a.lat), Number(a.lng));
-      if (distance > 0.25) return true;
-      if (currentIdentity && identity) return currentIdentity !== identity;
-      return normalizeAptName(String(current.name || "")) !== normalizeAptName(String(a.name || ""));
-    })
-    .map(({ id, a }) => ({ id, a, dist: haversineKm(currentLat, currentLng, Number(a.lat), Number(a.lng)) }))
-    .filter(({ dist }) => dist <= 15)
-    .sort((left, right) => left.dist - right.dist)
-    .slice(0, 5);
-}
-
 // 호갱노노 스타일 정밀 툴팁 (매매/전세 비교 + 갭/전세가율 + 월간 거래량 표시)
 function CustomTooltip({ active, payload, label }: any) {
   if (active && payload && payload.length) {
@@ -389,12 +277,10 @@ function CustomTooltip({ active, payload, label }: any) {
 
 const EMPTY_TRANSACTIONS: any[] = [];
 
-export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY_TRANSACTIONS, initialRents = EMPTY_TRANSACTIONS, initialCoverageAvailable = false, initialCoverageComplete = false }: { apt: any; initialTrades?: any[]; initialRents?: any[]; initialCoverageAvailable?: boolean; initialCoverageComplete?: boolean; }) {
+export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY_TRANSACTIONS, initialRents = EMPTY_TRANSACTIONS, initialCoverageAvailable = false, initialCoverageComplete = false, initialNearbyApts = [] }: { apt: any; initialTrades?: any[]; initialRents?: any[]; initialCoverageAvailable?: boolean; initialCoverageComplete?: boolean; initialNearbyApts?: Array<{ id: string; a: any; dist: number }>; }) {
   const apt = initialApt;
 
-  const nearbyApts = useMemo(() => getNearbyApartments(apt), [
-    apt.id, apt.name, apt.lat, apt.lng, apt.umd_nm, apt.district, apt.jibun, apt.built_year,
-  ]);
+  const nearbyApts = initialNearbyApts;
   const [nearbyPrices, setNearbyPrices] = useState<Record<string, any> | null>(null);
   const [nearbyCoverage, setNearbyCoverage] = useState<Record<string, { available: boolean; complete: boolean }> | null>(null);
   const [nearbyPriceError, setNearbyPriceError] = useState(false);

@@ -2,6 +2,7 @@
 import { notFound } from "next/navigation";
 import { APARTMENTS_DATA } from "@/lib/apartments";
 import { normalizeAptName } from "@/lib/normalizeAptName";
+import { getNearbyApartments } from "@/lib/nearbyApartments";
 import AptDetailClient from "@/components/AptDetailClient";
 
 interface PageProps {
@@ -51,5 +52,6 @@ export default async function ApartmentDetailPage({ params }: PageProps) {
 
   return <AptDetailClient
     apt={apt}
+    initialNearbyApts={getNearbyApartments(apt)}
   />;
 }

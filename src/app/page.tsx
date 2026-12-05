@@ -671,8 +671,8 @@ export default function Home() {
     <div className="min-h-screen bg-surface-50 text-surface-900 font-sans pb-mobile-nav sm:pb-0">
       {/* Header */}
       <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          scrolled ? "glass shadow-lg shadow-brand-500/5 bg-white/80 backdrop-blur-md" : "bg-transparent"
+        className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-200 ${
+          scrolled ? "bg-white shadow-lg shadow-brand-500/5" : "bg-transparent"
         }`}
         style={{ paddingTop: "var(--safe-top)" }}
       >

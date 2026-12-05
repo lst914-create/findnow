@@ -135,20 +135,23 @@ async function requestObject(
   if (contentType) headers["content-type"] = contentType;
 
   let lastError: unknown;
-  for (let attempt = 1; attempt <= 5; attempt++) {
+  const maxAttempts = method === "GET" ? 2 : 5;
+  const timeoutMs = method === "GET" ? 8_000 : 30_000;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const response = await fetch(url, {
         method,
         headers,
         body: method === "PUT" && body ? new Uint8Array(body) : undefined,
         cache: "no-store",
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (response.status !== 429 && response.status < 500) return response;
       lastError = new Error(`R2 HTTP ${response.status} ${response.statusText}`);
     } catch (error) {
       lastError = error;
     }
-    if (attempt < 5) await new Promise((resolve) => setTimeout(resolve, 400 * 2 ** (attempt - 1)));
+    if (attempt < maxAttempts) await new Promise((resolve) => setTimeout(resolve, 400 * 2 ** (attempt - 1)));
   }
   throw new Error(`R2 요청 재시도 초과 (${method} ${key || "버킷"}): ${String(lastError)}`);
 }

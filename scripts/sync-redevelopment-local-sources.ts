@@ -400,8 +400,9 @@ async function fetchIncheonMaintenanceApi(key: string, source: (typeof REDEVELOP
   }
   if (!rows.length) throw new Error("인천시 정비사업 OpenAPI에서 자료 행을 받지 못했습니다.");
   if (totalCount && rows.length !== totalCount) throw new Error(`인천시 API 전체 건수 불일치: 전체 ${totalCount}건, 수집 ${rows.length}건.`);
-  if (!rows.every((row) => pick(row, ["구명"]) && pick(row, ["구역명"]) && pick(row, ["사업유형"]))) {
-    throw new Error("인천시 API 행에서 구명·구역명·사업유형 필드가 누락되었습니다.");
+  const invalidRowIndex = rows.findIndex((row) => !pick(row, ["구명", "구청", "자치구"]) || !pick(row, ["구역명", "구 역 명", "구역 명"]));
+  if (invalidRowIndex >= 0) {
+    throw new Error(`인천시 API ${invalidRowIndex + 1}번째 행에 군·구 또는 구역명이 없습니다. 응답 필드: ${Object.keys(rows[invalidRowIndex]).join(", ")}`);
   }
   const records = rows.map((row) => makeRecord(
     source.id, source.name, source.publisher, "local", source.sourceUrl, row, fetchedAt,

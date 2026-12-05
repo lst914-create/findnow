@@ -1096,9 +1096,15 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   // ─── 전월세 실거래 분리 통계 (선택된 평형 반영) ─────────────────────────
   // 순수 전세 (monthlyRent < 5): 보증금만 있는 전세 계약
   const realJeonseStats = useMemo(() => {
-    const pure = filteredApiRents.filter((r) => r.monthlyRent < 5);
+    const pure = filteredApiRents
+      .filter((r) => !r.isCanceled && !(r.cdealType === "O") && !r.cdealDay && r.monthlyRent < 5 && r.depositAmount > 0)
+      .sort((a, b) =>
+        (Number(b.dealYear) - Number(a.dealYear))
+        || (Number(b.dealMonth) - Number(a.dealMonth))
+        || (Number(b.dealDay) - Number(a.dealDay))
+      );
     if (pure.length === 0) return null;
-    const recent = pure.slice(0, Math.min(8, pure.length));
+    const recent = pure.slice(0, Math.min(5, pure.length));
     const deposits = recent.map((r) => r.depositAmount);
     return {
       min: Math.min(...deposits),
@@ -1110,12 +1116,20 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
   // 월세 (monthlyRent >= 5): 보증금 + 월세 계약
   const realMonthlyStats = useMemo(() => {
-    const monthly = filteredApiRents.filter((r) => r.monthlyRent >= 5);
+    const monthly = filteredApiRents
+      .filter((r) => !r.isCanceled && !(r.cdealType === "O") && !r.cdealDay && r.monthlyRent >= 5 && r.depositAmount > 0)
+      .sort((a, b) =>
+        (Number(b.dealYear) - Number(a.dealYear))
+        || (Number(b.dealMonth) - Number(a.dealMonth))
+        || (Number(b.dealDay) - Number(a.dealDay))
+      );
     if (monthly.length === 0) return null;
-    const recent = monthly.slice(0, Math.min(8, monthly.length));
+    const recent = monthly.slice(0, Math.min(5, monthly.length));
     const monthlies = recent.map((r) => r.monthlyRent);
     const deposits = recent.map((r) => r.depositAmount);
     return {
+      avgMonthly: Math.round(monthlies.reduce((a, b) => a + b, 0) / monthlies.length),
+      avgDeposit: Math.round(deposits.reduce((a, b) => a + b, 0) / deposits.length),
       minMonthly: Math.min(...monthlies),
       maxMonthly: Math.max(...monthlies),
       minDeposit: Math.min(...deposits),
@@ -1164,10 +1178,13 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   // 전세 기준 현재 평균 표시값 (currentAverageDisplay 전월세 탭용, 선택된 평형 반영)
   const currentRentAvgDisplay = useMemo(() => {
     if (realJeonseStats) return formatPrice(realJeonseStats.avg);
-    if (realMonthlyStats) {
-      // 월세만 있을 때: 보증금 평균 표시
-      return formatPrice(Math.round((realMonthlyStats.minDeposit + realMonthlyStats.maxDeposit) / 2));
-    }
+    return "가격없음";
+  }, [realJeonseStats]);
+
+  // 전월세 탭에서는 순수 전세가 없으면 월세 보증금을 별도 유형으로 보여줍니다.
+  const currentLeaseDepositDisplay = useMemo(() => {
+    if (realJeonseStats) return formatPrice(realJeonseStats.avg);
+    if (realMonthlyStats) return formatPrice(realMonthlyStats.avgDeposit);
     return "가격없음";
   }, [realJeonseStats, realMonthlyStats]);
 
@@ -1325,15 +1342,19 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
               {tradeType === "매매/전월세" ? (
                 <div>
-                  {/* 매매/전세 가격: 한 줄에 무조건 표시 (폰트 축소) */}
-                  <div className="flex items-baseline gap-1 min-w-0 w-full overflow-hidden">
-                    <span className="text-[1.25rem] sm:text-[1.4rem] leading-tight font-black text-indigo-600 tracking-tight whitespace-nowrap shrink-0">
-                      {currentAverageDisplay}
-                    </span>
-                    <span className="text-slate-300 font-bold text-base shrink-0">/</span>
-                    <span className="text-[1.25rem] sm:text-[1.4rem] leading-tight font-black text-emerald-600 tracking-tight whitespace-nowrap shrink-0">
-                      {currentRentAvgDisplay}
-                    </span>
+                  <div className="grid grid-cols-2 gap-3 max-w-xl">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold text-indigo-500 mb-0.5">매매 실거래</p>
+                      <p className="text-[1.2rem] sm:text-[1.4rem] leading-tight font-black text-indigo-600 tracking-tight whitespace-nowrap">
+                        {currentAverageDisplay}
+                      </p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold text-emerald-600 mb-0.5">순수 전세 보증금</p>
+                      <p className="text-[1.2rem] sm:text-[1.4rem] leading-tight font-black text-emerald-600 tracking-tight whitespace-nowrap">
+                        {currentRentAvgDisplay}
+                      </p>
+                    </div>
                   </div>
                   {/* 갭/전세가율 한 줄 */}
                   {displayLatestPrice > 0 && displayLatestRentPrice > 0 && (
@@ -1343,8 +1364,14 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                       </span>
                     </div>
                   )}
+                  {realMonthlyStats && (
+                    <p className="mt-1.5 text-[11px] text-slate-500">
+                      월세 계약 보증금 평균 {formatPrice(realMonthlyStats.avgDeposit)} · 월세 평균 {realMonthlyStats.avgMonthly.toLocaleString()}만원
+                      <span className="ml-1 text-slate-400">(최근 {realMonthlyStats.count}건, 전세와 별도 집계)</span>
+                    </p>
+                  )}
                 </div>
-              ) : ((tradeType === "전월세" ? currentRentAvgDisplay : currentAverageDisplay) === "가격없음" || (isRentalOnly && tradeType !== "전월세")) ? (
+              ) : ((tradeType === "전월세" ? currentLeaseDepositDisplay : currentAverageDisplay) === "가격없음" || (isRentalOnly && tradeType !== "전월세")) ? (
                 <div>
                   <p className="text-4xl font-black text-slate-900 tracking-tight leading-none">-</p>
                   <p className="text-sm font-bold text-slate-500 mt-1.5">
@@ -1353,7 +1380,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 </div>
               ) : (
                 <p className="text-4xl font-black text-slate-900 tracking-tight">
-                  {tradeType === "전월세" ? currentRentAvgDisplay : currentAverageDisplay}
+                  {tradeType === "전월세" ? currentLeaseDepositDisplay : currentAverageDisplay}
                 </p>
               )}
 
@@ -1362,9 +1389,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   {tradeType === "전월세"
                     ? (realJeonseStats
                       ? `전세 기준 · ${selectedArea === "전체" ? "전체 평형" : `${selectedArea}형`} · 최근 ${realJeonseStats.count}건 평균`
-                      : selectedArea === "전체"
-                        ? `전체 평형${apt.area_pyeong ? ` (${apt.area_pyeong}평형 기준)` : ""}`
-                        : `${selectedArea}형 기준`)
+                      : realMonthlyStats
+                        ? `월세 보증금 기준 · ${selectedArea === "전체" ? "전체 평형" : `${selectedArea}형`} · 최근 ${realMonthlyStats.count}건 평균 (월세 별도)`
+                        : selectedArea === "전체"
+                          ? `전체 평형${apt.area_pyeong ? ` (${apt.area_pyeong}평형 기준)` : ""}`
+                          : `${selectedArea}형 기준`)
                     : (priceStatsSummary.isFromRealTxs && priceStatsSummary.latestTx
                       ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 최근 동일 평형 ${priceStatsSummary.recentFiveCount || 1}건 평균 (최근 거래 ${priceStatsSummary.latestTx.date})`
                       : (priceStatsSummary.hasBaselinePrice

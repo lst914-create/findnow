@@ -1133,7 +1133,7 @@ export default function Home() {
         )}
       </section>
 
-      {/* 베타 커뮤니티 예시 섹션 */}
+      {/* 커뮤니티 소개 섹션 */}
       <section className="py-12 bg-linear-to-b from-slate-50 to-indigo-50/40 border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">

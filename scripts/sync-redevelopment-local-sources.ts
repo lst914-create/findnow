@@ -207,7 +207,7 @@ function makeRecord(sourceId: string, sourceName: string, publisher: string, sco
   const municipality = sourceId === "seoul-upis-notices"
     ? (issuer.match(/[가-힣]+구/)?.[0] || "")
     : sourceId === "incheon-maintenance-monthly"
-      ? pick(row, ["구명", "자치구", "군구", "시군구명"])
+      ? pick(row, ["구명", "구별", "자치구", "군구", "시군구명"])
       : sourceId === "busan-maintenance-api"
       ? (pick(row, ["location", "loc", "address", "위치", "소재지", "주소"]).match(/[가-힣]+구/)?.[0] || "관할 구 미확인")
       : pick(row, ["시군구명", "시군구", "자치구", "기초자치단체", "관할구역", "SGG_NM"]);
@@ -400,13 +400,13 @@ async function fetchIncheonMaintenanceApi(key: string, source: (typeof REDEVELOP
   }
   if (!rows.length) throw new Error("인천시 정비사업 OpenAPI에서 자료 행을 받지 못했습니다.");
   if (totalCount && rows.length !== totalCount) throw new Error(`인천시 API 전체 건수 불일치: 전체 ${totalCount}건, 수집 ${rows.length}건.`);
-  const invalidRowIndex = rows.findIndex((row) => !pick(row, ["구명", "구청", "자치구"]) || !pick(row, ["구역명", "구 역 명", "구역 명"]));
+  const invalidRowIndex = rows.findIndex((row) => !pick(row, ["구명", "구별", "구청", "자치구"]) || !pick(row, ["구역명", "구 역 명", "구역 명"]));
   if (invalidRowIndex >= 0) {
     throw new Error(`인천시 API ${invalidRowIndex + 1}번째 행에 군·구 또는 구역명이 없습니다. 응답 필드: ${Object.keys(rows[invalidRowIndex]).join(", ")}`);
   }
   const records = rows.map((row) => makeRecord(
     source.id, source.name, source.publisher, "local", source.sourceUrl, row, fetchedAt,
-    createHash("sha256").update([pick(row, ["구명"]), pick(row, ["구역명"]), pick(row, ["위치"]), pick(row, ["사업유형"])].join("|"), "utf8").digest("hex")
+    createHash("sha256").update([pick(row, ["구명", "구별", "구청", "자치구"]), pick(row, ["구역명"]), pick(row, ["위치"]), pick(row, ["사업유형"])].join("|"), "utf8").digest("hex")
   ));
   return { records, bytes: Buffer.from(JSON.stringify({ sourceUrl: source.sourceUrl, fetchedAt, totalCount: totalCount || rows.length, pages }), "utf8"), headers: [...new Set(rows.flatMap((row) => Object.keys(row)))].sort(), totalCount: totalCount || rows.length };
 }

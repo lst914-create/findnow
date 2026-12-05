@@ -615,8 +615,30 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     const exactSqm = official ? official.sqm : Math.round(sqm * 100) / 100;
     const sqmLabel = Number.isInteger(exactSqm) ? String(exactSqm) : exactSqm.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
     const supplyLabel = official?.pyeong ? ` (공급 ${official.pyeong}평형)` : "";
-    return `전용 ${sqmLabel}㎡${supplyLabel}`;
+    return `${sqmLabel}㎡${supplyLabel}`;
   }, [officialAreaDistributions]);
+
+  const formatAreaOptionLabel = (area: string) => {
+    if (area === "전체") return "전체 평형";
+    const supplyPyeong = area.match(/공급\s*(\d+(?:\.\d+)?)\s*평형/);
+    if (supplyPyeong) return `${supplyPyeong[1]}평`;
+
+    const areaMatch = area.match(/([\d.]+)\s*㎡/);
+    if (!areaMatch) return area;
+    const sqm = Number(areaMatch[1]);
+    const nearestOfficial = officialAreaDistributions?.reduce<{ pyeong: number; diff: number } | null>(
+      (best, item) => {
+        const diff = Math.abs(item.sqm - sqm);
+        return !best || diff < best.diff ? { pyeong: Number(item.pyeong || 0), diff } : best;
+      },
+      null,
+    );
+    const fallback = Number(getSupplyPyeongLabel(sqm).match(/[\d.]+/)?.[0] || 0);
+    const pyeong = nearestOfficial && nearestOfficial.diff <= 1 && nearestOfficial.pyeong > 0
+      ? nearestOfficial.pyeong
+      : fallback;
+    return pyeong > 0 ? `${pyeong}평` : area;
+  };
 
   // 단지 고유 ID로 연결된 거래를 모두 사용합니다. API 면적만으로 거래를 버리지 않습니다.
   const realSaleTxs = useMemo(() => {
@@ -1247,7 +1269,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
                 >
-                  {area === "전체" ? "전체 평형" : area}
+                  {formatAreaOptionLabel(area)}
                 </button>
               ))}
             </div>
@@ -1581,7 +1603,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                       <thead className="bg-slate-50">
                         <tr className="text-xs text-slate-400">
                           <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap text-left font-medium">계약일</th>
-                          <th className="px-2 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap text-center font-medium">평형</th>
+                          <th className="px-2 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap text-center font-medium">평형(전용)</th>
                           <th className="px-2 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap text-center font-medium">층</th>
                           <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap text-right font-medium">거래금액</th>
                         </tr>

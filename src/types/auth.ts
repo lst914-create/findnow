@@ -80,7 +80,7 @@ export const PRICING_PLANS: PricingPlan[] = [
   {
     id: "premium",
     name: "유료 회원 (PRO)",
-    badge: "가장 인기 있는 🔥",
+    badge: "심층 분석 · PRO",
     isPopular: true,
     subtitle: "성공적인 내집마련과 부동산 투자를 위한 프리미엄 AI 분석",
     monthlyPrice: 19900,

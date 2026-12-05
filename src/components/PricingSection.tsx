@@ -110,7 +110,7 @@ export default function PricingSection({
                 </div>
               ) : isPro ? (
                 <div className="bg-gradient-to-r from-rose-500 via-rose-600 to-amber-500 text-white text-xs font-black text-center py-2 rounded-t-[22px] tracking-wide shadow-sm">
-                  🔥 가장 인기 있는 멤버십
+                  🔥 PRO 심층 분석 플랜
                 </div>
               ) : null}
 
@@ -151,7 +151,7 @@ export default function PricingSection({
                       </div>
                     ) : (
                       <div className="text-[11px] text-emerald-400 mt-1 font-semibold">
-                        별도 비용 없이 평생 무료 이용
+                        현재 베타 기간 무료 이용
                       </div>
                     )}
                   </div>

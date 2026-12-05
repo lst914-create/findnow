@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { DataSourceBadge } from "@/components/DataSourceBadge";
 import type { CommercialDistrictResponse, IndustryDistributionItem, IndustryCategoryCode } from "@/types/commercialDistrict";
 import { INDUSTRY_CATEGORY_META } from "@/types/commercialDistrict";
@@ -361,6 +362,16 @@ export function CommercialDistrictSection({ aptId, aptName }: Props) {
             )}
           </div>
         )}
+      </div>
+
+      <div className="mx-6 mb-6 flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-extrabold text-emerald-950">이 지역의 학원·가게를 운영하시나요?</p>
+          <p className="mt-1 text-xs leading-5 text-emerald-800">지역 파트너 입점과 홍보 기능을 준비하고 있습니다. 유료 노출 및 성과 통계는 아직 제공되지 않습니다.</p>
+        </div>
+        <Link href="/pricing?role=business" className="inline-flex shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-xs font-extrabold text-emerald-800 transition hover:bg-emerald-100">
+          로컬 파트너 안내 보기 →
+        </Link>
       </div>
     </div>
   );

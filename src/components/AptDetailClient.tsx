@@ -1755,6 +1755,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               aptId={apt.id}
               aptName={apt.name}
               realAvgPriceNum={realSaleAvgManwon}
+              nearbyPrices={nearbyPrices || undefined}
+              nearbyApartments={nearbyApts}
             />
           </div>
           <div className="px-6 py-3 bg-slate-50 border-t border-slate-100 sm:hidden text-center">

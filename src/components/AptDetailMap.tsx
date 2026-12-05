@@ -14,11 +14,18 @@ interface AptDetailMapProps {
   aptName?: string;
   /** 실거래 매매 평균가 (만원, 없으면 정적 데이터 사용) */
   realAvgPriceNum?: number;
+  /** R2에서 조회한 주변 단지 실거래 마커 가격 (만원) */
+  nearbyPrices?: Record<string, {
+    sale?: { amount?: number; pyeong?: number } | null;
+    jeonse?: { amount?: number; pyeong?: number } | null;
+    wolse?: { amount?: number; pyeong?: number } | null;
+  }>;
+  nearbyApartments?: Array<{ id: string; a: Record<string, any> }>;
   /** 지도 높이 px */
   height?: number;
 }
 
-export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, height = 400 }: AptDetailMapProps) {
+export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, nearbyPrices = {}, nearbyApartments, height = 400 }: AptDetailMapProps) {
   const mapRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const overlaysRef = useRef<any[]>([]);
@@ -41,11 +48,12 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, height =
       : "linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)";
     const borderColor = isMain ? "#fecdd3" : "#c7d2fe";
 
+    const saleTrade = nearbyPrices[apt.id]?.sale;
+    const jeonseTrade = nearbyPrices[apt.id]?.jeonse;
+    const wolseTrade = nearbyPrices[apt.id]?.wolse;
     const effectivePriceNum = isMain && realAvgPriceNum && realAvgPriceNum > 0
       ? realAvgPriceNum
-      : apt.priceNum;
-
-    const rent = Math.round((effectivePriceNum * 0.52) / 10000);
+      : Number(saleTrade?.amount || 0);
 
     // 실거래 가격 라벨: 메인 지도(APT_MARKERS)와 100% 동일하게 일원화
     let priceLabel: string;
@@ -54,13 +62,18 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, height =
         const uk = Math.floor(realAvgPriceNum / 10000);
         priceLabel = uk > 0 ? `${(realAvgPriceNum / 10000).toFixed(1)}억` : `${realAvgPriceNum.toLocaleString()}만`;
       } else {
-        // 주변 단지는 메인 지도와 100% 동일한 apt.avgPrice 사용 (미확인 시 "가격없음")
-        priceLabel = apt.priceNum > 0 ? apt.avgPrice : "가격없음";
+        priceLabel = effectivePriceNum > 0
+          ? effectivePriceNum >= 10000 ? `${(effectivePriceNum / 10000).toFixed(1)}억` : `${effectivePriceNum.toLocaleString()}만`
+          : "가격없음";
       }
     } else {
-      priceLabel = rent > 0 ? `${rent.toFixed(1)}억` : "가격없음";
+      const rentTrade = jeonseTrade?.amount ? jeonseTrade : wolseTrade;
+      const rentAmount = Number(rentTrade?.amount || 0);
+      priceLabel = rentAmount > 0
+        ? rentAmount >= 10000 ? `${(rentAmount / 10000).toFixed(1)}억` : `${rentAmount.toLocaleString()}만`
+        : "가격없음";
     }
-    const displayPyeong = apt.pyeong;
+    const displayPyeong = (tradeType === "매매" ? saleTrade?.pyeong : (jeonseTrade?.pyeong || wolseTrade?.pyeong)) || apt.pyeong;
 
     const isNoPrice = priceLabel === "가격없음";
 
@@ -178,11 +191,24 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, height =
     overlaysRef.current = [];
 
     // 현재 단지 주변 단지들 필터링 (반경 3km 이내)
-    const nearbyApts = APT_MARKERS.filter((apt) => {
-      const dLat = Math.abs(apt.lat - currentApt.lat);
-      const dLng = Math.abs(apt.lng - currentApt.lng);
-      return dLat < 0.035 && dLng < 0.045;
-    });
+    const nearbyApts: AptMarker[] = nearbyApartments
+      ? [
+          currentApt,
+          ...nearbyApartments.map(({ id, a }) => ({
+            ...currentApt,
+            ...a,
+            id,
+            name: String(a.name || "주변 단지"),
+            lat: Number(a.lat),
+            lng: Number(a.lng),
+            pyeong: Number(a.area_pyeong || currentApt.pyeong),
+          })),
+        ].filter((apt, index, list) => list.findIndex((candidate) => candidate.id === apt.id) === index)
+      : APT_MARKERS.filter((apt) => {
+          const dLat = Math.abs(apt.lat - currentApt.lat);
+          const dLng = Math.abs(apt.lng - currentApt.lng);
+          return dLat < 0.035 && dLng < 0.045;
+        });
 
     nearbyApts.forEach((apt) => {
       const isHL = apt.id === currentApt.id;
@@ -212,7 +238,7 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, height =
     if (!isMapReady || !mapRef.current || !window.kakao?.maps) return;
     renderOverlays(window.kakao.maps, mapRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tradeType, isMapReady, realAvgPriceNum]);
+  }, [tradeType, isMapReady, realAvgPriceNum, nearbyPrices, nearbyApartments]);
 
   /* ── 줌 컨트롤 ─────────────────────────────────────────── */
   const handleZoomIn = () => {

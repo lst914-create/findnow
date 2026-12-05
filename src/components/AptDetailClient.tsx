@@ -26,6 +26,7 @@ import CommercialDistrictSection from "@/components/apt-detail/CommercialDistric
 import RealtorAdSection from "@/components/apt-detail/RealtorAdSection";
 import ProReportPreviewSection from "@/components/apt-detail/ProReportPreviewSection";
 import NearbyLocationSummaryCard from "@/components/apt-detail/NearbyLocationSummaryCard";
+import { getCachedApartmentMarkerPrice, loadApartmentTransactions, type CachedMarkerPrice } from "@/lib/apartmentTransactionsClient";
 
 const AptDetailMap = dynamic(() => import("@/components/AptDetailMap"), {
   ssr: false,
@@ -478,12 +479,17 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   // 서버가 R2 아카이브에서 가져온 현재 거래와 60개월 커버리지 상태를 표시합니다.
   const [apiTrades, setApiTrades] = useState<any[]>(initialTrades);
   const [apiRents, setApiRents] = useState<any[]>(initialRents);
+  const [cachedMarkerPrice, setCachedMarkerPrice] = useState<CachedMarkerPrice | null>(null);
   const [hasTransactionCoverage, setHasTransactionCoverage] = useState(initialCoverageAvailable);
   const [hasCompleteTransactionCoverage, setHasCompleteTransactionCoverage] = useState(initialCoverageComplete);
 
   // DB 직접 렌더링 — 실시간 API 호출 없음, 항상 즉시 표출
   const [isLoadingApi, setIsLoadingApi] = useState<boolean>(false);
   const [isApiConnected, setIsApiConnected] = useState(true);
+
+  useEffect(() => {
+    setCachedMarkerPrice(getCachedApartmentMarkerPrice(apt.id || ""));
+  }, [apt.id]);
 
   // 서버 데이터가 아직 없을 때만 R2 기준 조회 API를 호출
   useEffect(() => {
@@ -494,22 +500,17 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     const hasData = (initialTrades?.length || 0) > 0 || (initialRents?.length || 0) > 0;
     if (!hasData && apt.name) {
       let isMounted = true;
-      const params = new URLSearchParams({
-        aptId: apt.id || "",
-        aptName: apt.name || "",
+      loadApartmentTransactions(apt.id || "", {
+        name: apt.name || "",
         region: apt.region || apt.apiRegion || "",
         district: apt.district || "",
-        months: "60",
-      });
-
-      fetch(`/api/transactions?${params.toString()}`)
-        .then((res) => (res.ok ? res.json() : null))
+      })
         .then((data) => {
           if (isMounted && data) {
-            setApiTrades(Array.isArray(data.trades) ? data.trades : []);
-            setApiRents(Array.isArray(data.rents) ? data.rents : []);
-            setHasTransactionCoverage(Boolean(data.coverageAvailable));
-            setHasCompleteTransactionCoverage(Boolean(data.coverageComplete));
+            setApiTrades(data.trades);
+            setApiRents(data.rents);
+            setHasTransactionCoverage(data.coverageAvailable);
+            setHasCompleteTransactionCoverage(data.coverageComplete);
           }
         })
         .catch(() => { });
@@ -1055,6 +1056,22 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   // [단일 출처 원칙 100% 동기화] 마커, 팝업카드, 상세페이지 상단 시세가 완전 동일한 대표 가격 산출 함수 사용
   const priceStatsSummary = useMemo(() => {
     const rep = calculateRepresentativePrice(apt, validPeriodTxs);
+    const cachedSale = cachedMarkerPrice?.sale;
+    if (rep.priceNum <= 0 && selectedArea === "전체" && cachedSale && cachedSale.amount > 0) {
+      const amount = cachedSale.amount;
+      const [year, month, day] = String(cachedSale.dealDate || "").slice(0, 10).split("-");
+      return {
+        ...rep,
+        min: +(amount / 10000).toFixed(1),
+        max: +(amount / 10000).toFixed(1),
+        latest: +(amount / 10000).toFixed(1),
+        isFromRealTxs: true,
+        hasBaselinePrice: true,
+        latestTx: { date: year && month && day ? `${year.slice(-2)}.${month}.${day}` : "", area: cachedSale.areaSqm },
+        priceNum: amount,
+        detailStr: formatPriceToKorean(amount),
+      };
+    }
     return {
       min: +(rep.periodMin / 10000).toFixed(1),
       max: +(rep.periodMax / 10000).toFixed(1),
@@ -1066,7 +1083,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       priceNum: rep.priceNum,
       detailStr: rep.detailStr,
     };
-  }, [validPeriodTxs, apt]);
+  }, [validPeriodTxs, apt, cachedMarkerPrice, selectedArea]);
 
   const displayMinPrice = priceStatsSummary.min;
   const displayMaxPrice = priceStatsSummary.max;

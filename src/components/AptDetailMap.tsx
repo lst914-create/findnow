@@ -5,6 +5,7 @@ import Link from "next/link";
 import { APT_MARKERS, type AptMarker } from "./AptMap";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import { normalizeAptName } from "@/lib/normalizeAptName";
+import { preloadApartmentTransactions } from "@/lib/apartmentTransactionsClient";
 
 interface AptDetailMapProps {
   /** 현재 보고 있는 단지 id */
@@ -306,6 +307,9 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, height =
           </div>
           <Link
             href={`/apt/${selectedApt.id}`}
+            onPointerEnter={() => preloadApartmentTransactions(selectedApt.id, { name: selectedApt.name, region: selectedApt.region, district: selectedApt.district })}
+            onFocus={() => preloadApartmentTransactions(selectedApt.id, { name: selectedApt.name, region: selectedApt.region, district: selectedApt.district })}
+            onTouchStart={() => preloadApartmentTransactions(selectedApt.id, { name: selectedApt.name, region: selectedApt.region, district: selectedApt.district })}
             className="block w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-center rounded-xl text-xs font-bold transition-all cursor-pointer"
           >
             이 단지 보러가기 →

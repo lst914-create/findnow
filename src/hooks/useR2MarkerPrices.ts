@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Apartment } from "@/lib/apartments";
+import { rememberApartmentMarkerPrices } from "@/lib/apartmentTransactionsClient";
 
 export interface R2MarkerTrade {
   amount: number;
@@ -69,6 +70,7 @@ export function useR2MarkerPrices(apartments: Apartment[]) {
           next[apt.id] = resolved.has(apt.id) ? data.prices?.[apt.id] ?? null : null;
         }
       }
+      rememberApartmentMarkerPrices(next);
       setPrices((current) => ({ ...current, ...next }));
       setError(false);
     }).catch((cause) => {

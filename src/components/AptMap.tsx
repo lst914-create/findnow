@@ -7,6 +7,7 @@ import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import { isRentalOnlyApt } from "@/lib/representativePrice";
+import { preloadApartmentTransactions, rememberApartmentMarkerPrices } from "@/lib/apartmentTransactionsClient";
 
 function formatPrice(manwon: number): string {
   if (manwon >= 10000) {
@@ -988,6 +989,9 @@ export default function AptMap({
         el.style.cursor = "pointer";
 
         el.addEventListener("click", () => {
+          const cachedPrice = markerPriceCacheRef.current.get(apt.id);
+          if (cachedPrice) rememberApartmentMarkerPrices({ [apt.id]: cachedPrice });
+          preloadApartmentTransactions(apt.id, { name: apt.name, region: apt.region, district: apt.district });
           const noTradePrice =
             apt.isRentalOnly ||
             (filters.tradeType === "매매" ? apt.priceNum <= 0 : (apt.rentNum || 0) <= 0);
@@ -1887,6 +1891,9 @@ export default function AptMap({
 
               <Link
                 href={`/apt/${selectedApt.id}`}
+                onPointerEnter={() => preloadApartmentTransactions(selectedApt.id, { name: selectedApt.name, region: selectedApt.region, district: selectedApt.district })}
+                onFocus={() => preloadApartmentTransactions(selectedApt.id, { name: selectedApt.name, region: selectedApt.region, district: selectedApt.district })}
+                onTouchStart={() => preloadApartmentTransactions(selectedApt.id, { name: selectedApt.name, region: selectedApt.region, district: selectedApt.district })}
                 className="block w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-center rounded-2xl text-sm font-bold shadow-md shadow-indigo-200 transition-all cursor-pointer"
               >
                 단지 상세 분석 보기 →

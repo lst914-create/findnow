@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { notFound } from "next/navigation";
 import { APARTMENTS_DATA } from "@/lib/apartments";
-import { getTransactionsForApartment } from "@/lib/fetchTransactionsServer";
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import AptDetailClient from "@/components/AptDetailClient";
 
@@ -50,14 +49,7 @@ export default async function ApartmentDetailPage({ params }: PageProps) {
   }
   if (!apt) return notFound();
 
-  // 서버 사이드에서 국토부 실거래 데이터 사전 조회 (0초 즉시 렌더링, 클라이언트 깜빡임 및 지연 0%)
-  const { trades, rents, coverageAvailable, coverageComplete } = await getTransactionsForApartment(apt);
-
   return <AptDetailClient
     apt={apt}
-    initialTrades={trades}
-    initialRents={rents}
-    initialCoverageAvailable={coverageAvailable}
-    initialCoverageComplete={coverageComplete}
   />;
 }

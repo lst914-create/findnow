@@ -6,6 +6,7 @@ import { getApartmentHighlightFeature } from "@/lib/apartments";
 import { formatPriceToUk, isRentalOnlyApt } from "@/lib/representativePrice";
 import AptCardActionButtons from "@/components/AptCardActionButtons";
 import type { R2MarkerPrices, R2MarkerTrade } from "@/hooks/useR2MarkerPrices";
+import { preloadApartmentTransactions } from "@/lib/apartmentTransactionsClient";
 
 interface ApartmentListingCardProps {
   apt: Apartment;
@@ -69,6 +70,9 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
   return (
     <Link
       href={`/apt/${apt.id}`}
+      onPointerEnter={() => preloadApartmentTransactions(apt.id, { name: apt.name, region: apt.region, district: apt.district })}
+      onFocus={() => preloadApartmentTransactions(apt.id, { name: apt.name, region: apt.region, district: apt.district })}
+      onTouchStart={() => preloadApartmentTransactions(apt.id, { name: apt.name, region: apt.region, district: apt.district })}
       className="group relative bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col"
     >
       <div className="relative h-[150px] overflow-hidden">

@@ -2,17 +2,22 @@ name: Redevelopment National Baseline Sync
 
 on:
   push:
-    branches:
-      - master
+    branches: [master]
     paths:
-      - .github/workflows/redevelopment-sync.yml
-      - scripts/sync-redevelopment-local-sources.ts
-      - scripts/sync-nationwide-redevelopment.ts
-      - src/lib/redevelopmentSourceCatalog.ts
+      - ".github/workflows/redevelopment-sync.yml"
+      - "scripts/sync-nationwide-redevelopment.ts"
+      - "scripts/sync-redevelopment-local-sources.ts"
+      - "src/lib/redevelopmentSourceCatalog.ts"
   schedule:
     # 매일 한국 시간 새벽 4시: 전국 기준선과 수시 갱신 지자체 원천을 확인
     - cron: '0 19 * * *'
   workflow_dispatch: # 관리자 수동 실행 트리거 지원
+
+# Prevent overlapping snapshots from racing while updating the current R2 index
+# and monthly lifecycle journal.
+concurrency:
+  group: redevelopment-data-sync
+  cancel-in-progress: false
 
 jobs:
   sync:
@@ -48,3 +53,4 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run sync:redevelopment:local-sources
+

@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
       storage: { configured: false, reachable: false, coverageObjects: null, markerIndexes: null },
       coverage: { regions: 0, completeRegionTypes: 0, expectedRegionTypes: 0, transactions: 0, latestMonth: null, windowMonths: 60 },
       redevelopment: { loaded: false, receivedCount: 0, expectedCount: null, fetchedAt: null, provinceCounts: {}, matchCounts: { matched: 0, ambiguous: 0, unmatched: 0 }, missingRequired: 0, coordinatesAvailable: false },
-      localRedevelopment: { loaded: false, fetchedAt: null, totalUnique: 0, activeSourceCount: 0, failedSourceCount: 0, matchCounts: { matched: 0, ambiguous: 0, unmatched: 0 }, sourceFileMetadata: {}, sources: [], coverageUnits: [] },
+      localRedevelopment: { loaded: false, fetchedAt: null, totalUnique: 0, activeSourceCount: 0, failedSourceCount: 0, matchCounts: { matched: 0, ambiguous: 0, unmatched: 0 }, sourceFileMetadata: {}, sources: [], coverageUnits: [], municipalityCoverage: [], database: { projectCount: 0, observedMunicipalityCount: 0, changeEventCount: 0, monthlyHistoryEventCount: 0, boundaryReviewCount: 0, stageConflictCount: 0, databaseReadbackVerified: false, historyReadbackVerified: false, recentChanges: [] } },
       automation: { workflowUrl: "https://github.com/lst914-create/findnow/actions/workflows/sync-transactions-db.yml", schedule: "매일 03:00 (한국시간)", lastRun: null },
     });
   }
@@ -71,6 +71,10 @@ export async function GET(request: NextRequest) {
         sourceFileMetadata?: Record<string, { sourceUrl: string; fileUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; objectKey: string; readbackVerified?: boolean }>;
         sources?: Array<{ id: string; name: string; publisher: string; scope: string; coverage: string; sourceUrl: string; updateCycle: string; status: string; fetchedAt: string | null; receivedCount: number; error?: string }>;
         coverageUnits?: Array<{ name: string; status: string; reportedRecordCount?: number; retainedRecordCount?: number; needsReviewCount?: number; checkedSources?: string[] }>;
+        municipalityCoverage?: Array<{ province: string; municipality: string; candidateCount: number; needsReviewCount: number; sourceIds: string[]; lastFetchedAt: string | null; coverageMeaning: "observed_records_only" }>;
+        projectCount?: number; observedMunicipalityCount?: number; changeEventCount?: number; monthlyHistoryEventCount?: number; boundaryReviewCount?: number; stageConflictCount?: number;
+        databaseReadbackVerified?: boolean; historyReadbackVerified?: boolean;
+        recentChanges?: Array<{ id: string; observedAt: string; projectId: string; sourceId: string; type: string; projectName: string; municipality: string; previousStage: string; currentStage: string }>;
       } | null>("redevelopment/local-sources/v1/manifest.json.gz", null),
     ]);
     const lawdCodes = coverageKeys
@@ -125,6 +129,18 @@ export async function GET(request: NextRequest) {
         sourceFileMetadata: localRedevelopment?.sourceFileMetadata || {},
         sources: localRedevelopment?.sources || [],
         coverageUnits: localRedevelopment?.coverageUnits || [],
+        municipalityCoverage: localRedevelopment?.municipalityCoverage || [],
+        database: {
+          projectCount: localRedevelopment?.projectCount || 0,
+          observedMunicipalityCount: localRedevelopment?.observedMunicipalityCount || 0,
+          changeEventCount: localRedevelopment?.changeEventCount || 0,
+          monthlyHistoryEventCount: localRedevelopment?.monthlyHistoryEventCount || 0,
+          boundaryReviewCount: localRedevelopment?.boundaryReviewCount || 0,
+          stageConflictCount: localRedevelopment?.stageConflictCount || 0,
+          databaseReadbackVerified: localRedevelopment?.databaseReadbackVerified || false,
+          historyReadbackVerified: localRedevelopment?.historyReadbackVerified || false,
+          recentChanges: localRedevelopment?.recentChanges || [],
+        },
       },
       automation: {
         workflowUrl: "https://github.com/lst914-create/findnow/actions/workflows/sync-transactions-db.yml",
@@ -140,3 +156,4 @@ export async function GET(request: NextRequest) {
     }, { status: 502, headers: { "Cache-Control": "no-store" } });
   }
 }
+

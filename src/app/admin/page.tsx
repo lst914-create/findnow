@@ -9,7 +9,7 @@ type Dashboard = {
   coverage: { regions: number; completeRegionTypes: number; expectedRegionTypes: number; transactions: number; latestMonth: string | null; windowMonths: number };
   automation: { workflowUrl: string; schedule: string; lastRun: string | null };
   redevelopment: { loaded: boolean; receivedCount: number; expectedCount: number | null; fetchedAt: string | null; provinceCounts: Record<string, number>; matchCounts: { matched: number; ambiguous: number; unmatched: number }; missingRequired: number; coordinatesAvailable: boolean };
-  localRedevelopment: { loaded: boolean; fetchedAt: string | null; totalUnique: number; activeSourceCount: number; failedSourceCount: number; matchCounts: { matched: number; ambiguous: number; unmatched: number }; reviewCounts: { likelyRedevelopment: number; needsReview: number; excludedWithoutEvidence: number }; sourceReviewCounts: Record<string, { likelyRedevelopment: number; needsReview: number; excludedWithoutEvidence: number }>; sourceFileMetadata: Record<string, { sourceUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; objectKey: string; readbackVerified?: boolean }>; sources: Array<{ id: string; name: string; publisher: string; scope: string; coverage: string; sourceUrl: string; updateCycle: string; status: string; fetchedAt: string | null; receivedCount: number; error?: string }>; coverageUnits: Array<{ name: string; status: string; reportedRecordCount?: number; retainedRecordCount?: number; needsReviewCount?: number; checkedSources?: string[] }> };
+  localRedevelopment: { loaded: boolean; fetchedAt: string | null; totalUnique: number; activeSourceCount: number; failedSourceCount: number; matchCounts: { matched: number; ambiguous: number; unmatched: number }; reviewCounts: { likelyRedevelopment: number; needsReview: number; excludedWithoutEvidence: number }; sourceReviewCounts: Record<string, { likelyRedevelopment: number; needsReview: number; excludedWithoutEvidence: number }>; sourceFileMetadata: Record<string, { sourceUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; objectKey: string; readbackVerified?: boolean }>; sources: Array<{ id: string; name: string; publisher: string; scope: string; coverage: string; sourceUrl: string; updateCycle: string; status: string; fetchedAt: string | null; receivedCount: number; error?: string }>; coverageUnits: Array<{ name: string; status: string; reportedRecordCount?: number; retainedRecordCount?: number; needsReviewCount?: number; checkedSources?: string[] }>; municipalityCoverage: Array<{ province: string; municipality: string; candidateCount: number; needsReviewCount: number; sourceIds: string[]; lastFetchedAt: string | null; coverageMeaning: string }>; database: { projectCount: number; observedMunicipalityCount: number; changeEventCount: number; monthlyHistoryEventCount: number; boundaryReviewCount: number; stageConflictCount: number; databaseReadbackVerified: boolean; historyReadbackVerified: boolean; recentChanges: Array<{ id: string; observedAt: string; projectId: string; sourceId: string; type: string; projectName: string; municipality: string; previousStage: string; currentStage: string }> } };
   error?: string;
 };
 
@@ -207,6 +207,30 @@ export default function AdminDashboardPage() {
               <h3 className="mt-6 font-bold">전국 17개 시·도 출처 인벤토리</h3>
               <p className="mt-1 text-xs text-slate-500">표준 CSV에 행이 없다는 뜻은 사업이 없다는 뜻이 아닙니다. 개별 공시 원천과 대조되지 않은 시·도는 미수집·미확인으로 남깁니다.</p>
               <div className="mt-3 flex flex-wrap gap-2">{dashboard.localRedevelopment.coverageUnits.map((unit) => <span key={unit.name} className={`rounded-full px-3 py-1 text-xs font-semibold ${unit.status === "reported" ? "bg-emerald-100 text-emerald-800" : unit.status === "queried" ? "bg-blue-100 text-blue-800" : unit.status === "stale" || unit.status === "review_required" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{unit.name} · {unit.status === "reported" ? `정비사업 후보 ${numberFormat.format(unit.reportedRecordCount || 0)}건` : unit.status === "stale" ? `이전 후보 ${numberFormat.format(unit.retainedRecordCount || 0)}건 · 이번 실행 미갱신` : unit.status === "review_required" ? `검수 대기 ${numberFormat.format(unit.needsReviewCount || 0)}건 · 확정 미표시` : unit.status === "queried" ? "고시 원문 조회 · 확정 후보 없음" : "미수집·미확인 · 지자체 대조 필요"}</span>)}</div>
+              <div className="mt-6 rounded-2xl border border-slate-200 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><h3 className="font-bold">정규화 사업 원장 · 변경 이력 · 경계 검수</h3><p className="mt-1 text-xs text-slate-500">R2에 프로젝트별 데이터베이스 형태로 저장합니다. 시군구 목록은 자료에서 관측된 곳만이며 전체 행정구역 커버리지로 해석하지 않습니다.</p></div>
+                  <a href="/api/admin/redevelopment/database?view=projects&page=1&pageSize=50" target="_blank" rel="noreferrer" className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white">사업 원장 조회 ↗</a>
+                </div>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  <p className="rounded-xl bg-slate-50 p-3 text-sm">사업 통합 후보 <b>{numberFormat.format(dashboard.localRedevelopment.database.projectCount)}</b>개</p>
+                  <p className="rounded-xl bg-slate-50 p-3 text-sm">관측 시군구 <b>{numberFormat.format(dashboard.localRedevelopment.database.observedMunicipalityCount)}</b>곳</p>
+                  <p className="rounded-xl bg-slate-50 p-3 text-sm">이번 실행 변경 <b>{numberFormat.format(dashboard.localRedevelopment.database.changeEventCount)}</b>건</p>
+                  <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">단계 정보 충돌 <b>{numberFormat.format(dashboard.localRedevelopment.database.stageConflictCount)}</b>개 · 출처 대조 필요</p>
+                  <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">경계 검증 대기 <b>{numberFormat.format(dashboard.localRedevelopment.database.boundaryReviewCount)}</b>개</p>
+                </div>
+                <p className="mt-2 text-xs text-slate-500">R2 DB 읽기 검증 {dashboard.localRedevelopment.database.databaseReadbackVerified ? "완료" : "미확인"} · 변경 이력 읽기 검증 {dashboard.localRedevelopment.database.historyReadbackVerified ? "완료" : "미확인"}. 후보 매칭은 공식 경계 검증과 별개입니다.</p>
+                {dashboard.localRedevelopment.municipalityCoverage.length > 0 && <>
+                  <h4 className="mt-5 text-sm font-bold">원문에서 관측된 시군구</h4>
+                  <div className="mt-2 max-h-56 overflow-auto rounded-xl border border-slate-100">
+                    {dashboard.localRedevelopment.municipalityCoverage.slice(0, 100).map((unit) => <div key={`${unit.province}-${unit.municipality}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3 py-2 text-xs last:border-b-0"><span className="font-semibold">{unit.province} {unit.municipality}</span><span>후보 {numberFormat.format(unit.candidateCount)} · 검수 {numberFormat.format(unit.needsReviewCount)} · 출처 {unit.sourceIds.join(", ")}</span></div>)}
+                  </div>
+                </>}
+                {dashboard.localRedevelopment.database.recentChanges.length > 0 && <>
+                  <h4 className="mt-5 text-sm font-bold">최근 사업 변경 감지</h4>
+                  <div className="mt-2 space-y-2">{dashboard.localRedevelopment.database.recentChanges.slice(0, 8).map((change) => <div key={change.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs"><span className="font-semibold">{change.municipality} · {change.projectName}</span><span>{change.type === "stage_changed" ? `${change.previousStage || "단계 미확인"} → ${change.currentStage || "단계 미확인"}` : change.type === "record_added" ? "새 원문 확인" : change.type === "source_record_removed" ? "원문에서 제외됨 · 사업 해제로 단정하지 않음" : "사업 정보 변경"} · {new Date(change.observedAt).toLocaleString("ko-KR")}</span></div>)}</div>
+                </>}
+              </div>
             </>
           )}
         </section>
@@ -243,3 +267,4 @@ export default function AdminDashboardPage() {
     </main>
   );
 }
+

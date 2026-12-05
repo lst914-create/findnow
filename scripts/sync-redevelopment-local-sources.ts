@@ -8,7 +8,20 @@ import { assertR2TransactionArchiveConfigured, getR2GzippedSourceFile, getR2Json
 
 const MANIFEST_KEY = "redevelopment/local-sources/v1/manifest.json.gz";
 const CURRENT_KEY = "redevelopment/local-sources/v1/current.json.gz";
+const DATABASE_VERSION_PREFIX = "redevelopment/database/v1/versions";
 const PAGE_SIZE = 1000;
+
+type ProjectStageCode = "district_designated" | "committee_formed" | "union_established" | "project_implementation" | "management_disposition" | "relocation_demolition" | "construction" | "completed" | "cancelled" | "unknown";
+type ProjectChangeEvent = {
+  id: string;
+  observedAt: string;
+  projectId: string;
+  sourceId: string;
+  sourceRecordId: string;
+  type: "record_added" | "stage_changed" | "project_data_changed" | "source_record_removed";
+  previous?: Record<string, unknown>;
+  current?: Record<string, unknown>;
+};
 
 type SourceRow = Record<string, unknown>;
 type LocalSourceRecord = {
@@ -20,8 +33,10 @@ type LocalSourceRecord = {
   province: string;
   municipality: string;
   projectName: string;
+  projectId: string;
   projectType: string;
   stage: string;
+  stageCode: ProjectStageCode;
   areaM2: number | null;
   plannedUnits: number | null;
   designationDate: string;
@@ -92,6 +107,44 @@ function normalizeLocality(value: string): string {
     .replace(/(도|시|군|구)$/g, "");
 }
 
+function normalizeProjectStage(value: string): ProjectStageCode {
+  const stage = value.replace(/\s+/g, "");
+  if (/해제|취소|폐지|실효/.test(stage)) return "cancelled";
+  if (/준공|입주/.test(stage)) return "completed";
+  if (/착공|공사중/.test(stage)) return "construction";
+  if (/이주|철거/.test(stage)) return "relocation_demolition";
+  if (/관리처분/.test(stage)) return "management_disposition";
+  if (/사업시행|시행인가/.test(stage)) return "project_implementation";
+  if (/조합설립/.test(stage)) return "union_established";
+  if (/추진위원회|추진위/.test(stage)) return "committee_formed";
+  if (/정비구역.*지정|구역지정/.test(stage)) return "district_designated";
+  return "unknown";
+}
+
+function makeProjectId(province: string, municipality: string, projectName: string): string {
+  const identity = [normalizeLocality(province), normalizeLocality(municipality), normalizeName(projectName)].join("|");
+  return createHash("sha256").update(identity, "utf8").digest("hex").slice(0, 24);
+}
+
+function stageLabel(code: ProjectStageCode): string {
+  const labels: Record<ProjectStageCode, string> = {
+    district_designated: "정비구역 지정", committee_formed: "추진위원회", union_established: "조합설립",
+    project_implementation: "사업시행인가", management_disposition: "관리처분인가", relocation_demolition: "이주·철거",
+    construction: "착공·공사", completed: "준공·입주", cancelled: "해제·취소", unknown: "단계 미확인",
+  };
+  return labels[code];
+}
+
+function semanticRecord(record: LocalSourceRecord): Record<string, unknown> {
+  return {
+    province: record.province, municipality: record.municipality, projectName: record.projectName,
+    projectType: record.projectType, stage: record.stage, stageCode: record.stageCode || normalizeProjectStage(record.stage),
+    areaM2: record.areaM2, plannedUnits: record.plannedUnits, designationDate: record.designationDate,
+    issuedAt: record.issuedAt, sourceUpdatedAt: record.sourceUpdatedAt, sourceUrl: record.sourceUrl,
+    reviewClass: record.reviewClass,
+  };
+}
+
 function matchExistingZones(name: string, province: string, municipality: string): string[] {
   const normalizedName = normalizeName(name);
   if (!normalizedName) return [];
@@ -157,6 +210,7 @@ function makeRecord(sourceId: string, sourceName: string, publisher: string, sco
   const issuedAt = pick(row, ["고시일자", "고시일", "공고일", "ANCMNT_YMD", "지정일자"]);
   const sourceRecordId = sourceRecordIdHint || pick(row, ["고시관리코드", "ANCMNT_MNG_CD", "사업관리번호", "관리번호", "고시번호", "ANCMNT_NO", "연번"]);
   const id = createHash("sha256").update([sourceId, sourceRecordId || province, municipality, projectName, issuedAt].join("|"), "utf8").digest("hex");
+  const stage = pick(row, ["현사업추진단계", "추진단계", "진행단계내용", "사업추진단계", "사업단계", "PRGRS_STP_CN"]) || extractStatusFromNotice(`${projectName} ${pick(row, ["내용", "CN", "고시내용"])}`) || "";
   // Avoid assigning unrelated planning notices to a project just because their short title
   // happens to resemble a known zone. Only explicitly relevant records can be auto-matched.
   const matchedZoneIds = review.reviewClass === "likely_redevelopment" ? matchExistingZones(projectName, province, municipality) : [];
@@ -169,8 +223,10 @@ function makeRecord(sourceId: string, sourceName: string, publisher: string, sco
     province,
     municipality,
     projectName,
+    projectId: makeProjectId(province, municipality, projectName),
     projectType,
-    stage: pick(row, ["현사업추진단계", "추진단계", "진행단계내용", "사업추진단계", "사업단계", "PRGRS_STP_CN"]) || extractStatusFromNotice(`${projectName} ${pick(row, ["내용", "CN", "고시내용"])}`) || "",
+    stage,
+    stageCode: normalizeProjectStage(stage),
     areaM2: numberValue(pick(row, ["총면적", "구역면적", "면적", "정비구역면적", "GFA"])),
     plannedUnits: numberValue(pick(row, ["세대수", "공급예정세대수", "예정세대수", "계획세대수", "HH_CNT"])),
     designationDate: pick(row, ["구역지정일자", "지정일자", "정비구역지정일", "고시일자", "DSGN_YMD"]),
@@ -354,7 +410,7 @@ async function main() {
     for (const source of sourceFailures) console.error(`[${source.id}] ${source.error || "수집 실패"}`);
   }
   const refreshedSourceIds = new Set(sources.filter((source) => source.status === "synced").map((source) => source.id));
-  const previousSnapshot = await getR2JsonObject<{ records?: LocalSourceRecord[]; sources?: Array<{ id: string; status?: string; fetchedAt?: string | null; receivedCount?: number }>; sourceFileMetadata?: typeof sourceFileMetadata } | null>(CURRENT_KEY, null);
+  const previousSnapshot = await getR2JsonObject<{ records?: LocalSourceRecord[]; sources?: Array<{ id: string; status?: string; fetchedAt?: string | null; receivedCount?: number }>; sourceFileMetadata?: typeof sourceFileMetadata; changeHistoryKey?: string } | null>(CURRENT_KEY, null);
   if (refreshedSourceIds.size === 0) {
     throw new Error("새 원문 수집에 성공한 출처가 없습니다. R2의 마지막 정상 원장은 보존했습니다.");
   }
@@ -414,6 +470,8 @@ async function main() {
     }];
   }));
   const sourceDigests = Object.fromEntries(sources.map((source) => [source.id, createHash("sha256").update(JSON.stringify(deduplicated.filter((record) => record.sourceId === source.id))).digest("hex")]));
+  const digest = createHash("sha256").update(JSON.stringify({ sourceDigests, matchCounts, reviewCounts, sourceReviewCounts, totalUnique: deduplicated.length })).digest("hex");
+  const databaseKey = `${DATABASE_VERSION_PREFIX}/${digest}.json.gz`;
   const coverageUnits = LOCAL_GOVERNMENT_COVERAGE_UNITS.map((unit) => {
     const provinceRecords = redevelopmentCandidates.filter((record) => normalizeLocality(record.province) === normalizeLocality(unit.name));
     const freshRecords = provinceRecords.filter((record) => refreshedSourceIds.has(record.sourceId));
@@ -432,10 +490,149 @@ async function main() {
       checkedSources,
     };
   });
+
+  // Municipality coverage is explicitly observational: it lists only localities present
+  // in source rows and never treats an absent row as proof that no project exists.
+  const municipalityGroups = new Map<string, LocalSourceRecord[]>();
+  for (const record of deduplicated.filter((item) => item.reviewClass !== "not_redevelopment" && item.province && item.municipality)) {
+    const key = `${normalizeLocality(record.province)}|${normalizeLocality(record.municipality)}`;
+    municipalityGroups.set(key, [...(municipalityGroups.get(key) || []), record]);
+  }
+  const municipalityCoverage = [...municipalityGroups.values()].map((records) => {
+    const first = records[0];
+    const sourcesSeen = [...new Set(records.map((record) => record.sourceId))];
+    return {
+      province: first.province,
+      municipality: first.municipality,
+      candidateCount: records.filter((record) => record.reviewClass === "likely_redevelopment").length,
+      needsReviewCount: records.filter((record) => record.reviewClass === "needs_review").length,
+      sourceIds: sourcesSeen,
+      lastFetchedAt: records.map((record) => record.fetchedAt).sort().at(-1) || null,
+      coverageMeaning: "observed_records_only" as const,
+    };
+  }).sort((left, right) => left.province.localeCompare(right.province, "ko") || left.municipality.localeCompare(right.municipality, "ko"));
+
+  const projectGroups = new Map<string, LocalSourceRecord[]>();
+  for (const record of deduplicated.filter((item) => item.reviewClass !== "not_redevelopment")) {
+    const projectId = record.projectId || makeProjectId(record.province, record.municipality, record.projectName);
+    projectGroups.set(projectId, [...(projectGroups.get(projectId) || []), record]);
+  }
+  const projects = [...projectGroups.entries()].map(([projectId, records]) => {
+    const stageReports = records.map((record) => ({
+      sourceId: record.sourceId,
+      sourceRecordId: record.sourceRecordId,
+      stage: record.stage,
+      stageCode: record.stageCode || normalizeProjectStage(record.stage),
+      observedAt: record.fetchedAt,
+      sourceUpdatedAt: record.sourceUpdatedAt,
+      issuedAt: record.issuedAt,
+    })).sort((left, right) => (right.sourceUpdatedAt || right.issuedAt || right.observedAt).localeCompare(left.sourceUpdatedAt || left.issuedAt || left.observedAt));
+    const knownStages = [...new Set(stageReports.map((report) => report.stageCode).filter((stage) => stage !== "unknown"))];
+    const currentStage = stageReports.find((report) => report.stageCode !== "unknown") || stageReports[0];
+    return {
+      id: projectId,
+      province: records[0].province,
+      municipality: records[0].municipality,
+      name: records[0].projectName,
+      projectType: records.find((record) => record.projectType)?.projectType || "",
+      currentStage: currentStage?.stageCode || "unknown",
+      currentStageLabel: stageLabel(currentStage?.stageCode || "unknown"),
+      stageConflict: knownStages.length > 1,
+      stageReports,
+      sourceRecordIds: records.map((record) => ({ sourceId: record.sourceId, id: record.sourceRecordId || record.id })),
+      sourceCount: new Set(records.map((record) => record.sourceId)).size,
+      lastObservedAt: records.map((record) => record.fetchedAt).sort().at(-1) || null,
+      reviewClass: records.some((record) => record.reviewClass === "likely_redevelopment") ? "likely_redevelopment" : "needs_review",
+      candidateMapZoneIds: [...new Set(records.flatMap((record) => record.matchedZoneIds))],
+      boundaryStatus: "unverified" as const,
+      geometry: null,
+    };
+  }).sort((left, right) => left.province.localeCompare(right.province, "ko") || left.municipality.localeCompare(right.municipality, "ko") || left.name.localeCompare(right.name, "ko"));
+
+  const previousBySourceIdentity = new Map((previousSnapshot?.records || []).map((record) => [
+    `${record.sourceId}|${record.sourceRecordId || record.id}`, record,
+  ]));
+  const currentRefreshed = deduplicated.filter((record) => refreshedSourceIds.has(record.sourceId));
+  const currentSourceIdentities = new Set(currentRefreshed.map((record) => `${record.sourceId}|${record.sourceRecordId || record.id}`));
+  const changeEvents: ProjectChangeEvent[] = [];
+  const addChange = (event: Omit<ProjectChangeEvent, "id" | "observedAt">) => {
+    const observedAt = fetchedAt;
+    const stableChange = { ...event, previous: event.previous || null, current: event.current || null };
+    const id = createHash("sha256").update(JSON.stringify(stableChange), "utf8").digest("hex");
+    changeEvents.push({ ...event, id, observedAt });
+  };
+  for (const record of currentRefreshed) {
+    if (record.reviewClass === "not_redevelopment") continue;
+    const sourceIdentity = `${record.sourceId}|${record.sourceRecordId || record.id}`;
+    const previous = previousBySourceIdentity.get(sourceIdentity);
+    const currentData = semanticRecord(record);
+    if (!previous) {
+      addChange({ projectId: record.projectId || makeProjectId(record.province, record.municipality, record.projectName), sourceId: record.sourceId, sourceRecordId: record.sourceRecordId || record.id, type: "record_added", current: currentData });
+      continue;
+    }
+    const previousData = semanticRecord(previous);
+    const beforeStage = previous.stageCode || normalizeProjectStage(previous.stage);
+    const afterStage = record.stageCode || normalizeProjectStage(record.stage);
+    if (beforeStage !== afterStage && afterStage !== "unknown") {
+      addChange({ projectId: record.projectId || makeProjectId(record.province, record.municipality, record.projectName), sourceId: record.sourceId, sourceRecordId: record.sourceRecordId || record.id, type: "stage_changed", previous: previousData, current: currentData });
+    } else if (JSON.stringify(previousData) !== JSON.stringify(currentData)) {
+      addChange({ projectId: record.projectId || makeProjectId(record.province, record.municipality, record.projectName), sourceId: record.sourceId, sourceRecordId: record.sourceRecordId || record.id, type: "project_data_changed", previous: previousData, current: currentData });
+    }
+  }
+  for (const previous of previousSnapshot?.records || []) {
+    if (!refreshedSourceIds.has(previous.sourceId) || currentSourceIdentities.has(`${previous.sourceId}|${previous.sourceRecordId || previous.id}`) || previous.reviewClass === "not_redevelopment") continue;
+    addChange({ projectId: previous.projectId || makeProjectId(previous.province, previous.municipality, previous.projectName), sourceId: previous.sourceId, sourceRecordId: previous.sourceRecordId || previous.id, type: "source_record_removed", previous: semanticRecord(previous) });
+  }
+  const historyMonth = fetchedAt.slice(0, 7);
+  const monthHistoryPrefix = `redevelopment/database/v1/history/${historyMonth}/`;
+  const previousHistoryKey = previousSnapshot?.changeHistoryKey?.startsWith(monthHistoryPrefix)
+    ? previousSnapshot.changeHistoryKey
+    : `redevelopment/database/v1/history/${historyMonth}.json.gz`;
+  const previousHistory = await getR2JsonObject<{ events?: ProjectChangeEvent[] } | null>(previousHistoryKey, null);
+  const historicalEvents = [...(previousHistory?.events || []), ...changeEvents];
+  const uniqueEvents = [...new Map(historicalEvents.map((event) => [event.id, event])).values()].slice(-20_000);
+  const historyDigest = createHash("sha256").update(JSON.stringify(uniqueEvents), "utf8").digest("hex");
+  const historyKey = `redevelopment/database/v1/history/${historyMonth}/${historyDigest}.json.gz`;
+  const history = { version: 1, month: historyMonth, updatedAt: fetchedAt, eventCount: uniqueEvents.length, events: uniqueEvents };
+  const recentChanges = uniqueEvents.slice(-30).reverse().map((event) => ({
+    id: event.id,
+    observedAt: event.observedAt,
+    projectId: event.projectId,
+    sourceId: event.sourceId,
+    type: event.type,
+    projectName: String(event.current?.projectName || event.previous?.projectName || "사업명 미확인"),
+    municipality: String(event.current?.municipality || event.previous?.municipality || "관할 미확인"),
+    previousStage: String(event.previous?.stage || ""),
+    currentStage: String(event.current?.stage || ""),
+  }));
+  const database = {
+    schemaVersion: 1,
+    generatedAt: fetchedAt,
+    sourceManifestKey: MANIFEST_KEY,
+    storageKey: databaseKey,
+    projectCount: projects.length,
+    observedMunicipalityCount: municipalityCoverage.length,
+    changeEventCount: changeEvents.length,
+    boundaryReviewCount: projects.filter((project) => project.boundaryStatus === "unverified").length,
+    stageConflictCount: projects.filter((project) => project.stageConflict).length,
+    completeness: "incomplete_until_locality_inventory_and_official_sources_are_cross_checked",
+    projects,
+    sourceRecords: deduplicated.filter((record) => record.reviewClass !== "not_redevelopment"),
+    municipalityCoverage,
+  };
   const snapshot = {
     version: 1,
     fetchedAt,
     coverageUnits,
+    municipalityCoverage,
+    databaseKey,
+    changeHistoryKey: historyKey,
+    changeEventCount: changeEvents.length,
+    monthlyHistoryEventCount: uniqueEvents.length,
+    projectCount: projects.length,
+    observedMunicipalityCount: municipalityCoverage.length,
+    boundaryReviewCount: projects.length,
+    stageConflictCount: projects.filter((project) => project.stageConflict).length,
     sources,
     sourceDigests,
     sourceFileMetadata,
@@ -447,10 +644,10 @@ async function main() {
     records: deduplicated,
     policy: "원문 파일과 정규화 레코드를 함께 보관합니다. UPIS 전체 공고는 정비사업 키워드로 분류하며, 미분류·일반 공고는 지도 사업 후보에서 제외합니다. 후보 매칭만으로 지도 경계나 사업 단계를 자동 변경하지 않습니다.",
   };
-  const digest = createHash("sha256").update(JSON.stringify({ sourceDigests, matchCounts, reviewCounts, sourceReviewCounts, totalUnique: deduplicated.length })).digest("hex");
   const existing = await getR2JsonObject<{ sourceDigest?: string } | null>(MANIFEST_KEY, null);
   if (existing?.sourceDigest !== digest) await putR2JsonObject(`redevelopment/local-sources/v1/snapshots/${digest}.json.gz`, snapshot);
-  await putR2JsonObject(CURRENT_KEY, snapshot);
+  await putR2JsonObject(databaseKey, database);
+  await putR2JsonObject(historyKey, history);
   const manifest = {
     version: 1,
     fetchedAt,
@@ -466,11 +663,34 @@ async function main() {
     sourceFileMetadata,
     sources,
     coverageUnits,
+    municipalityCoverage,
+    databaseKey,
+    changeHistoryKey: historyKey,
+    changeEventCount: changeEvents.length,
+    monthlyHistoryEventCount: uniqueEvents.length,
+    projectCount: projects.length,
+    observedMunicipalityCount: municipalityCoverage.length,
+    boundaryReviewCount: projects.length,
+    stageConflictCount: projects.filter((project) => project.stageConflict).length,
+    databaseReadbackVerified: true,
+    historyReadbackVerified: true,
+    recentChanges,
     storageKey: CURRENT_KEY,
     sourceFailures,
   };
+  // Publish the manifest last so readers never see metadata for a database/history
+  // object that was not successfully written and read back.
+  const databaseReadback = await getR2JsonObject<typeof database | null>(databaseKey, null);
+  if (!databaseReadback || databaseReadback.projectCount !== projects.length || databaseReadback.observedMunicipalityCount !== municipalityCoverage.length) {
+    throw new Error("정비사업 정규화 DB R2 사후 읽기 검증에 실패했습니다. 기존 manifest는 유지했습니다.");
+  }
+  const historyReadback = await getR2JsonObject<typeof history | null>(historyKey, null);
+  if (!historyReadback || historyReadback.eventCount !== uniqueEvents.length) {
+    throw new Error("정비사업 변경 이력 R2 사후 읽기 검증에 실패했습니다. 기존 manifest는 유지했습니다.");
+  }
+  await putR2JsonObject(CURRENT_KEY, snapshot);
   await putR2JsonObject(MANIFEST_KEY, manifest);
-  console.log(JSON.stringify({ success: sourceFailures.length === 0 && allRecords.length > 0, fetchedAt, totalReceived: allRecords.length, totalUnique: deduplicated.length, reviewCounts, sourceReviewCounts, matchCounts, sources: sources.map(({ id, status, receivedCount, error }) => ({ id, status, receivedCount, error })), coverage: coverageUnits }));
+  console.log(JSON.stringify({ success: sourceFailures.length === 0 && allRecords.length > 0, fetchedAt, totalReceived: allRecords.length, totalUnique: deduplicated.length, projectCount: projects.length, observedMunicipalityCount: municipalityCoverage.length, changeEventCount: changeEvents.length, databaseReadbackVerified: true, historyReadbackVerified: true, reviewCounts, sourceReviewCounts, matchCounts, sources: sources.map(({ id, status, receivedCount, error }) => ({ id, status, receivedCount, error })), coverage: coverageUnits }));
   if (!allRecords.length) throw new Error("이번 실행에서 수집된 지자체 원문이 없습니다. SEOUL_OPENAPI_KEY 설정과 공식 표준 CSV 다운로드 상태를 확인하세요.");
   if (sourceFailures.length) process.exitCode = 1;
 }
@@ -479,3 +699,4 @@ main().catch((error) => {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
 });
+

@@ -23,8 +23,27 @@ function normalizeFeatureCollection(payload: any): GeoFeature[] | null {
 
 function errorMessage(payload: any) {
   return String(
-    payload?.response?.err?.text ?? payload?.response?.message ?? payload?.message ?? ""
+    payload?.response?.err?.text ??
+    payload?.response?.error?.text ??
+    payload?.response?.error?.message ??
+    payload?.response?.message ??
+    payload?.message ??
+    ""
   );
+}
+
+async function readJsonResponse(response: Response) {
+  const body = await response.text();
+  try {
+    return { payload: JSON.parse(body), parseError: "" };
+  } catch {
+    // VWorld may return an XML/HTML error even when JSON was requested.
+    // Avoid echoing provider bodies or URLs, which can contain request details.
+    return {
+      payload: null,
+      parseError: `응답 형식 오류 (HTTP ${response.status}, ${response.headers.get("content-type") || "content-type 없음"})`,
+    };
+  }
 }
 
 export async function GET(request: Request) {
@@ -83,9 +102,9 @@ export async function GET(request: Request) {
 
     try {
       const response = await fetch(`https://api.vworld.kr/req/data?${params}`, {
-        next: { revalidate: 3600 },
+        cache: "no-store",
       });
-      const payload = await response.json();
+      const { payload, parseError } = await readJsonResponse(response);
       const features = normalizeFeatureCollection(payload);
       if (response.ok && features) return { id, label, features, error: "" };
 
@@ -102,19 +121,21 @@ export async function GET(request: Request) {
         DOMAIN: domain,
       });
       const wfsResponse = await fetch(`https://api.vworld.kr/req/wfs?${wfsParams}`, {
-        next: { revalidate: 3600 },
+        cache: "no-store",
       });
-      const wfsPayload = await wfsResponse.json();
+      const { payload: wfsPayload, parseError: wfsParseError } = await readJsonResponse(wfsResponse);
       const wfsFeatures = normalizeFeatureCollection(wfsPayload);
       return {
         id,
         label,
         features: wfsResponse.ok ? wfsFeatures ?? [] : [],
         error: errorMessage(payload) || errorMessage(wfsPayload) ||
-          (!wfsResponse.ok ? `WFS HTTP ${wfsResponse.status}` : !wfsFeatures ? "WFS 응답 형식에 경계 피처가 없습니다." : ""),
+          (!response.ok ? `Data API HTTP ${response.status}` : parseError) ||
+          (!wfsResponse.ok ? `WFS HTTP ${wfsResponse.status}` : wfsParseError || (!wfsFeatures ? "WFS 응답 형식에 경계 피처가 없습니다." : "")),
       };
     } catch (error) {
-      return { id, label, features: [], error: error instanceof Error ? error.message : String(error) };
+      const cause = error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message})` : "";
+      return { id, label, features: [], error: `${error instanceof Error ? error.message : String(error)}${cause}` };
     }
   }));
 

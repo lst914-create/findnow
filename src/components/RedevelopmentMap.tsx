@@ -241,6 +241,10 @@ export default function RedevelopmentMap({
           const sourceName = String(props.__boundaryLayer || "법적 정비구역");
           const matchedZoneId = String(props.__matchedZoneId || "");
           const matchedZone = matchedZoneId ? zones.find((zone) => zone.id === matchedZoneId) || null : null;
+          // 이름/위치가 확인되지 않은 VWorld 경계와 일반 도시계획 폴리곤은
+          // 정비사업 구역처럼 보일 수 있어 사업 데이터와 연결된 경계만 표시한다.
+          const eligibleProjectTypes = new Set(["재개발", "재건축", "공공재개발", "신속통합기획", "모아타운"]);
+          if (!matchedZone || !eligibleProjectTypes.has(matchedZone.type)) return;
           const polygons: number[][][][] =
             geom.type === "Polygon"
               ? [geom.coordinates]
@@ -922,3 +926,4 @@ export default function RedevelopmentMap({
     </div>
   );
 }
+

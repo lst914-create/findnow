@@ -10,7 +10,6 @@ export const dynamic = "force-dynamic";
 const BOUNDARY_LAYERS = [
   { id: "LT_C_UD501", label: "재개발구역" },
   { id: "LT_C_UD602", label: "정비구역" },
-  { id: "LT_C_UD601", label: "주거환경개선지구" },
 ] as const;
 
 type GeoFeature = { type?: string; geometry?: unknown; properties?: Record<string, unknown> };
@@ -222,3 +221,4 @@ export async function GET(request: Request) {
     bbox: coords,
   });
 }
+

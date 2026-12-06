@@ -1803,4 +1803,21 @@ for (const mz of (masterZonesRaw as any[])) {
   }
 }
 
-export const REDEVELOPMENT_DATA: RedevelopmentZone[] = Array.from(zoneMap.values());
+// 전국 마스터에는 진행 정보만 있고 거래/고시 자료가 아직 없는 구역도 있다.
+// 상세 패널은 거래·고시 배열을 바로 순회하므로 모든 유입 경로에서 안전한 기본값을 보장한다.
+export const REDEVELOPMENT_DATA: RedevelopmentZone[] = Array.from(zoneMap.values()).map((zone) => ({
+  ...zone,
+  stages: Array.isArray(zone.stages) ? zone.stages : [],
+  transactions: Array.isArray(zone.transactions) ? zone.transactions : [],
+  notices: Array.isArray(zone.notices) ? zone.notices : [],
+  schools: Array.isArray(zone.schools) ? zone.schools : [],
+  transit: Array.isArray(zone.transit) ? zone.transit : [],
+  faq: Array.isArray(zone.faq) ? zone.faq : [],
+  supplyPlan: Array.isArray(zone.supplyPlan) ? zone.supplyPlan : undefined,
+  landAreaStats: zone.landAreaStats && {
+    byType: Array.isArray(zone.landAreaStats.byType) ? zone.landAreaStats.byType : [],
+    byUse: Array.isArray(zone.landAreaStats.byUse) ? zone.landAreaStats.byUse : [],
+    byOwner: Array.isArray(zone.landAreaStats.byOwner) ? zone.landAreaStats.byOwner : [],
+  },
+}));
+

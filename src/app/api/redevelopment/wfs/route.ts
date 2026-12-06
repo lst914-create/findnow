@@ -44,7 +44,19 @@ export async function GET(request: Request) {
 
   const [minLng, minLat, maxLng, maxLat] = coords;
   const apiKey = process.env.VWORLD_API_KEY || process.env.NEXT_PUBLIC_VWORLD_API_KEY;
-  const domain = process.env.VWORLD_DOMAIN || "localhost";
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const requestHost = forwardedHost || new URL(request.url).host;
+  const origin = request.headers.get("origin");
+  let originHost = "";
+  try {
+    originHost = origin ? new URL(origin).host : "";
+  } catch {
+    // Ignore malformed Origin and use the host serving this request.
+  }
+  // VWorld validates the calling domain against the domain registered for the key.
+  // Falling back to localhost made production requests fail whenever VWORLD_DOMAIN
+  // was not explicitly configured, even though a valid key was present.
+  const domain = process.env.VWORLD_DOMAIN || originHost || requestHost;
 
   if (!apiKey) {
     return NextResponse.json({
@@ -98,7 +110,8 @@ export async function GET(request: Request) {
         id,
         label,
         features: wfsResponse.ok ? wfsFeatures ?? [] : [],
-        error: errorMessage(payload) || errorMessage(wfsPayload),
+        error: errorMessage(payload) || errorMessage(wfsPayload) ||
+          (!wfsResponse.ok ? `WFS HTTP ${wfsResponse.status}` : !wfsFeatures ? "WFS 응답 형식에 경계 피처가 없습니다." : ""),
       };
     } catch (error) {
       return { id, label, features: [], error: error instanceof Error ? error.message : String(error) };
@@ -128,6 +141,11 @@ export async function GET(request: Request) {
     hasApiKey: true,
     source: "VWorld 법적 정비사업 경계 (LT_C_UD501, LT_C_UD602, LT_C_UD601)",
     count: features.length,
+    layerCounts: Object.fromEntries(layerResults.map((result) => [result.id, result.features.length])),
+    layerErrors: layerResults.filter((result) => result.error).map(({ id, label, error }) => ({ id, label, error })),
+    message: features.length === 0
+      ? "현재 화면 범위에서 VWorld 정비구역 경계가 조회되지 않았습니다. 키의 등록 도메인과 데이터 범위를 확인하세요."
+      : undefined,
     features,
     bbox: coords,
   });

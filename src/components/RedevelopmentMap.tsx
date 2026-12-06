@@ -212,20 +212,15 @@ export default function RedevelopmentMap({
 
         const bbox = `${sw.getLng().toFixed(5)},${sw.getLat().toFixed(5)},${ne.getLng().toFixed(5)},${ne.getLat().toFixed(5)}`;
         const res = await fetch(`/api/redevelopment/wfs?bbox=${bbox}`);
-        if (!res.ok) {
-          setWfsStatus((prev) => ({ ...prev, loading: false }));
-          return;
-        }
-
         const data = await res.json();
         setWfsStatus({
           loading: false,
           hasKey: data.hasApiKey !== false,
           count: data.count || 0,
-          message: data.message,
+          message: data.message || (!res.ok ? "VWorld 경계 조회에 실패했습니다." : undefined),
         });
 
-        if (!data.success || !Array.isArray(data.features) || data.features.length === 0) {
+        if (!res.ok || !data.success || !Array.isArray(data.features) || data.features.length === 0) {
           return;
         }
 
@@ -749,7 +744,7 @@ export default function RedevelopmentMap({
                 ? "bg-indigo-600 text-white shadow-md ring-2 ring-indigo-300"
                 : "text-slate-600 hover:bg-slate-100"
             }`}
-            title="국토교통부 공식 법적 정비구역 지적 경계(WFS GeoJSON) 실시간 렌더링"
+            title={wfsStatus.message || "국토교통부 공식 법적 정비구역 지적 경계(VWorld) 조회"}
           >
             <div className="flex items-center gap-1">
               <span>법적경계</span>
@@ -759,6 +754,9 @@ export default function RedevelopmentMap({
             </div>
             {useOfficialWfs && wfsStatus.count > 0 && (
               <span className="text-[9px] font-extrabold opacity-90">{wfsStatus.count}개</span>
+            )}
+            {useOfficialWfs && !wfsStatus.loading && wfsStatus.count === 0 && (
+              <span className="text-[9px] font-extrabold text-amber-600">확인 필요</span>
             )}
           </button>
 

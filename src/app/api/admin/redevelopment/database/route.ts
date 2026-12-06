@@ -29,6 +29,7 @@ type ProjectDatabase = {
   completeness: string;
   projects: ProjectRow[];
   municipalityCoverage: Array<Record<string, unknown>>;
+  municipalityAudit?: Array<Record<string, unknown>>;
 };
 
 export async function GET(request: NextRequest) {
@@ -70,7 +71,18 @@ export async function GET(request: NextRequest) {
         records: database.municipalityCoverage,
       }, { headers: { "Cache-Control": "no-store" } });
     }
-    if (view !== "projects") return NextResponse.json({ error: "view는 projects, municipalities, changes 중 하나여야 합니다." }, { status: 400 });
+    if (view === "jurisdiction-audit") {
+      const records = database.municipalityAudit || [];
+      return NextResponse.json({
+        loaded: true,
+        generatedAt: database.generatedAt,
+        completeness: database.completeness,
+        count: records.length,
+        verifiedCompleteCount: records.filter((record) => record.auditStatus === "verified_complete").length,
+        records,
+      }, { headers: { "Cache-Control": "no-store" } });
+    }
+    if (view !== "projects") return NextResponse.json({ error: "view는 projects, municipalities, jurisdiction-audit, changes 중 하나여야 합니다." }, { status: 400 });
 
     const query = (searchParams.get("q") || "").trim().toLocaleLowerCase("ko-KR");
     const province = (searchParams.get("province") || "").trim();
@@ -99,4 +111,3 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "정비사업 데이터베이스를 읽지 못했습니다." }, { status: 502 });
   }
 }
-

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import ReportPrintButton from "@/components/apt-detail/ReportPrintButton";
 import {
   calcLocationComprehensiveScore,
   LocationScoreResult,
@@ -82,7 +83,7 @@ export function LocationScoreProReportModal({
   }, [result]);
 
   const content = (
-    <div className="bg-slate-950 text-white rounded-3xl border border-slate-800 shadow-2xl overflow-hidden max-w-4xl w-full mx-auto relative max-h-[90vh] flex flex-col break-keep">
+    <div data-pro-report-print-root="true" className="bg-slate-950 text-white rounded-3xl border border-slate-800 shadow-2xl overflow-hidden max-w-4xl w-full mx-auto relative max-h-[90vh] flex flex-col break-keep">
       {/* 배경 장식 발광체 */}
       <div className="absolute -top-32 -right-32 w-80 h-80 bg-blue-600/15 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -left-32 w-80 h-80 bg-emerald-600/15 rounded-full blur-3xl pointer-events-none" />
@@ -106,6 +107,8 @@ export function LocationScoreProReportModal({
           </p>
         </div>
 
+        <div className="flex items-center gap-2">
+        <ReportPrintButton />
         {onClose && !isInline && (
           <button
             onClick={onClose}
@@ -115,6 +118,7 @@ export function LocationScoreProReportModal({
             ✕
           </button>
         )}
+        </div>
       </div>
 
       {/* 2. 스크롤 본문 섹션 */}

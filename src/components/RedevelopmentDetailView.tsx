@@ -573,7 +573,7 @@ export default function RedevelopmentDetailView({
               </button>
               {!isLoggedIn && (
                 <p className="text-[10px] text-slate-400 mt-1">
-                  🔒 회원가입 시 전체 과거 20년간 실거래 내역을 무료로 열람할 수 있습니다.
+                  🔒 회원가입 후 제공되는 기간의 실거래 내역을 더 확인할 수 있습니다.
                 </p>
               )}
             </div>

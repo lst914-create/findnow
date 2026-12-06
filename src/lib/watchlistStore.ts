@@ -109,6 +109,14 @@ export function setAlertEnabled(aptId: string, enabled: boolean): void {
   notify();
 }
 
+export function updateWatchlistPriceBaseline(aptId: string, price: number): void {
+  const updated = getWatchlist().map((w) =>
+    w.aptId === aptId ? { ...w, priceAtSave: price } : w
+  );
+  safeWrite(STORAGE_KEYS.WATCHLIST, updated);
+  notify();
+}
+
 // ────────────────────────────────────────────────────────────────
 // 단지 비교 API
 // ────────────────────────────────────────────────────────────────

@@ -1,9 +1,13 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { REDEVELOPMENT_DATA, RedevelopmentZone } from "@/lib/redevelopment";
 import { formatBillionPriceText } from "@/lib/representativePrice";
+import type { UserProfile } from "@/types/auth";
+import { getStoredUser } from "@/lib/authStore";
+import { claimOneTimeProTrial, hasProAccess, hasProTrialAvailable } from "@/lib/planAccess";
+import ProPaywallModal from "@/components/ProPaywallModal";
 
 // 설문 선택지 타입
 type BudgetOption = "3억 미만" | "3~5억" | "5~7억" | "7~10억" | "10억 이상";
@@ -27,8 +31,21 @@ export default function RedevelopmentRecommendPage() {
 
   // 결과 화면 전환 상태
   const [showResult, setShowResult] = useState(false);
-  // Paid unlock is unavailable until real authentication and payment verification are connected.
-  const isUnlocked = false;
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [trialUnlock, setTrialUnlock] = useState(false);
+  const [paywallOpen, setPaywallOpen] = useState(false);
+  const isUnlocked = hasProAccess(user) || trialUnlock;
+
+  useEffect(() => {
+    const syncUser = () => setUser(getStoredUser());
+    syncUser();
+    window.addEventListener("chajwo-auth-change", syncUser);
+    window.addEventListener("storage", syncUser);
+    return () => {
+      window.removeEventListener("chajwo-auth-change", syncUser);
+      window.removeEventListener("storage", syncUser);
+    };
+  }, []);
 
   // 추천 구역 알고리즘 매칭
   const recommendedZones = useMemo(() => {
@@ -104,16 +121,16 @@ export default function RedevelopmentRecommendPage() {
       if (!usedIds.has(z.id)) {
         usedIds.add(z.id);
         results.push(z);
-        if (results.length >= 3) break;
+        if (results.length >= 5) break;
       }
     }
 
-    if (results.length < 3) {
+    if (results.length < 5) {
       for (const z of REDEVELOPMENT_DATA) {
         if (!usedIds.has(z.id)) {
           usedIds.add(z.id);
           results.push(z);
-          if (results.length >= 3) break;
+          if (results.length >= 5) break;
         }
       }
     }
@@ -123,8 +140,8 @@ export default function RedevelopmentRecommendPage() {
 
   // 상위 1순위 공개 구역
   const topZone = recommendedZones[0];
-  // 2, 3순위 잠금 구역
-  const subZones = recommendedZones.slice(1, 3);
+  // 2~5순위는 PRO 전용 추천 구역
+  const subZones = recommendedZones.slice(1, 5);
 
   // 투자/실거주 라벨
   const investRatioLabel = useMemo(() => {
@@ -137,6 +154,18 @@ export default function RedevelopmentRecommendPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-20">
+      <ProPaywallModal
+        open={paywallOpen}
+        feature="맞춤 추천 2~5순위와 구역 비교"
+        trialAvailable={hasProTrialAvailable()}
+        onTry={() => {
+          if (claimOneTimeProTrial()) {
+            setTrialUnlock(true);
+            setPaywallOpen(false);
+          }
+        }}
+        onClose={() => setPaywallOpen(false)}
+      />
       {/* 1. 상단 글로벌 네비게이션 바 */}
       <header className="h-14 md:h-16 bg-white border-b border-slate-200 px-4 md:px-8 flex items-center justify-between sticky top-0 z-30 shadow-xs">
         <div className="flex items-center gap-6">
@@ -188,7 +217,7 @@ export default function RedevelopmentRecommendPage() {
             <div className="border-b border-slate-100 pb-6">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-extrabold mb-3">
                 <span>🎯</span>
-                <span>맞춤 정비구역 AI 매칭</span>
+                <span>내 조건에 맞춘 정비구역 분석</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                 내 조건에 딱 맞는 재개발 구역 추천
@@ -610,7 +639,7 @@ export default function RedevelopmentRecommendPage() {
                         나머지 추천 구역과 추천 이유는 전체 목록에서 제공합니다.
                       </h4>
                       <p className="text-xs text-blue-800/80 font-medium mt-0.5 leading-relaxed">
-                        추천 구역 2곳과 3곳의 이름, 세 구역 모두의 조건별 추천 이유, 비교표와 다음 확인사항이
+                        추천 구역 2~5순위의 이름과 조건별 추천 이유, 비교표와 다음 확인사항이
                         포함됩니다.
                       </p>
                     </div>
@@ -618,71 +647,37 @@ export default function RedevelopmentRecommendPage() {
                 </div>
               ) : null}
 
-              {/* 02 추천 구역 (잠금 또는 오픈) */}
-              <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <span className="text-slate-300 font-black text-lg">02</span>
-                  <div>
-                    {isUnlocked && subZones[0] ? (
-                      <div>
-                        <div className="text-base font-black text-slate-900">{subZones[0].name}</div>
-                        <div className="text-xs text-slate-500 font-medium">
-                          {subZones[0].district} · {subZones[0].status} · 초기 {formatBillionPriceText(subZones[0].minInvestmentDisplay)}
+              {subZones.map((zone, index) => (
+                <div
+                  key={zone.id}
+                  className={`p-6 flex items-center justify-between ${index < subZones.length - 1 ? "border-b border-slate-100" : ""}`}
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="text-slate-300 font-black text-lg">{String(index + 2).padStart(2, "0")}</span>
+                    <div>
+                      {isUnlocked ? (
+                        <div>
+                          <div className="text-base font-black text-slate-900">{zone.name}</div>
+                          <div className="text-xs text-slate-500 font-medium">
+                            {zone.district} · {zone.status} · 초기 {formatBillionPriceText(zone.minInvestmentDisplay)}
+                          </div>
                         </div>
-                      </div>
-                    ) : (
-                      <div className="text-sm font-bold text-slate-500">추천 구역 2</div>
-                    )}
+                      ) : (
+                        <div className="text-sm font-bold text-slate-500">추천 구역 {index + 2}</div>
+                      )}
+                    </div>
                   </div>
+                  {!isUnlocked ? (
+                    <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
+                      <span>🔒</span><span>PRO에서 공개</span>
+                    </span>
+                  ) : (
+                    <Link href={`/redevelopment?zone=${zone.id}`} className="text-xs font-bold text-blue-600 hover:underline">
+                      상세보기 →
+                    </Link>
+                  )}
                 </div>
-
-                {!isUnlocked ? (
-                  <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
-                    <span>🔒</span>
-                    <span>전체 목록에서 공개</span>
-                  </span>
-                ) : (
-                  <Link
-                    href={`/redevelopment?zone=${subZones[0]?.id}`}
-                    className="text-xs font-bold text-blue-600 hover:underline"
-                  >
-                    상세보기 →
-                  </Link>
-                )}
-              </div>
-
-              {/* 03 추천 구역 (잠금 또는 오픈) */}
-              <div className="p-6 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <span className="text-slate-300 font-black text-lg">03</span>
-                  <div>
-                    {isUnlocked && subZones[1] ? (
-                      <div>
-                        <div className="text-base font-black text-slate-900">{subZones[1].name}</div>
-                        <div className="text-xs text-slate-500 font-medium">
-                          {subZones[1].district} · {subZones[1].status} · 초기 {formatBillionPriceText(subZones[1].minInvestmentDisplay)}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="text-sm font-bold text-slate-500">추천 구역 3</div>
-                    )}
-                  </div>
-                </div>
-
-                {!isUnlocked ? (
-                  <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
-                    <span>🔒</span>
-                    <span>전체 목록에서 공개</span>
-                  </span>
-                ) : (
-                  <Link
-                    href={`/redevelopment?zone=${subZones[1]?.id}`}
-                    className="text-xs font-bold text-blue-600 hover:underline"
-                  >
-                    상세보기 →
-                  </Link>
-                )}
-              </div>
+              ))}
             </div>
 
             {/* 하단 결제/액션 바 (이미지 3 하단 동일) */}
@@ -691,17 +686,16 @@ export default function RedevelopmentRecommendPage() {
                 <div>
                   <h4 className="text-base font-black text-slate-900">나머지 추천구역과 투자전략 확인하기</h4>
                   <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    구역 2, 3곳의 상세 분석 및 3개 구역 비교 리포트를 즉시 열람할 수 있습니다.
+                    추천 2~5순위와 구역별 분석, 비교 정보를 확인할 수 있습니다.
                   </p>
                 </div>
 
                 <button
                   type="button"
-                  disabled
-                  title="실제 결제 연동 후 제공됩니다"
-                  className="w-full sm:w-auto px-6 py-3.5 bg-slate-300 text-slate-600 font-black text-sm rounded-2xl shrink-0 text-center cursor-not-allowed"
+                  onClick={() => setPaywallOpen(true)}
+                  className="w-full sm:w-auto px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-2xl shrink-0 text-center"
                 >
-                  유료 리포트 출시 준비 중
+                  PRO로 전체 추천 확인 →
                 </button>
               </div>
             ) : null}

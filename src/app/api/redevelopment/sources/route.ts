@@ -8,7 +8,13 @@ import { REDEVELOPMENT_SOURCE_CATALOG } from "@/lib/redevelopmentSourceCatalog";
 export const dynamic = "force-dynamic";
 
 type LocalSourceManifest = {
-  sources?: Array<{ id: string; status: string; fetchedAt: string | null; receivedCount: number; error?: string }>;
+  sources?: Array<{
+    id: string; status: string; fetchedAt: string | null; receivedCount: number; error?: string;
+    lastCheckedAt?: string | null; lastSuccessfulAt?: string | null; sourceModifiedAt?: string | null;
+    sourceDataDateMin?: string | null; sourceDataDateMax?: string | null; contentChanged?: boolean | null; changeState?: string;
+  }>;
+  sourceFileMetadata?: Record<string, { sourceModifiedAt?: string | null; sourceDataDateMin?: string | null; sourceDataDateMax?: string | null }>;
+  runHealth?: { status: string; runStartedAt: string; completedAt: string; durationSeconds: number; allRequiredSourcesChecked: boolean; r2ReadbackVerified: boolean };
   fetchedAt?: string;
 };
 
@@ -47,6 +53,14 @@ export async function GET() {
       nationalBaselineLoaded = false;
     }
   }
+  const checkedAt = localSourcesManifest?.runHealth?.completedAt || localSourcesManifest?.fetchedAt || null;
+  const checkedAgeHours = checkedAt ? (Date.now() - Date.parse(checkedAt)) / 3_600_000 : null;
+  const scheduleMonitorStatus = !checkedAt ? "not_started"
+    : localSourcesManifest?.runHealth?.status !== "success"
+      || !localSourcesManifest.runHealth.allRequiredSourcesChecked
+      || !localSourcesManifest.runHealth.r2ReadbackVerified ? "failed"
+      : checkedAgeHours !== null && checkedAgeHours > 36 ? "stale"
+        : "healthy";
 
   return NextResponse.json({
     service: "찾아줘",
@@ -54,7 +68,12 @@ export async function GET() {
     dataSources: [
       ...REDEVELOPMENT_SOURCE_CATALOG.filter((source) => source.id !== "molit-national-baseline").map((source) => {
         const run = localSourcesManifest?.sources?.find((entry) => entry.id === source.id);
-        const status = run?.status === "synced"
+        const file = localSourcesManifest?.sourceFileMetadata?.[source.id];
+        const sourceLastCheckedAt = run?.lastCheckedAt || run?.fetchedAt || null;
+        const runIsLate = sourceLastCheckedAt && (Date.now() - Date.parse(sourceLastCheckedAt)) / 3_600_000 > 36;
+        const status = run?.status === "synced" && runIsLate
+          ? "STALE_RETAINED"
+          : run?.status === "synced"
           ? "SYNCED"
           : run?.status === "failed"
             ? "SYNC_FAILED"
@@ -81,6 +100,18 @@ export async function GET() {
           updateCycle: source.updateCycle,
           coverage: source.coverage,
           lastFetchedAt: run?.fetchedAt || null,
+          lastCheckedAt: sourceLastCheckedAt,
+          lastSuccessfulAt: run?.lastSuccessfulAt || run?.fetchedAt || null,
+          sourceModifiedAt: run?.sourceModifiedAt || file?.sourceModifiedAt || null,
+          sourceDataDateMin: run?.sourceDataDateMin || file?.sourceDataDateMin || null,
+          sourceDataDateMax: run?.sourceDataDateMax || file?.sourceDataDateMax || null,
+          contentChanged: run?.contentChanged ?? null,
+          changeState: run?.changeState || "not_checked",
+          sourceDataCategory: source.sourceDataCategory,
+          sourceDataDateMeaning: source.sourceDataCategory === "notices" ? "원문에서 확인된 최신 고시일" : "원문 행에서 확인된 최신 자료일",
+          freshnessNote: source.updateCycle.includes("월간") || source.updateCycle.includes("분기")
+            ? `수집기는 매일 확인하며 원천은 ${source.updateCycle} 주기로 공개됩니다.`
+            : `수집기는 매일 확인하며 원천 갱신은 ${source.updateCycle} 기준입니다.`,
           receivedCount: run?.receivedCount || 0,
           error: run?.error || null,
         };
@@ -268,6 +299,13 @@ export async function GET() {
         !isRoneActive && "RONE_API_KEY (한국부동산원 R-ONE)",
         !isDataGoActive && "DATA_GO_KR_API_KEY (국토교통부/소상공인)",
       ].filter(Boolean),
+    },
+    redevelopmentSync: {
+      schedule: "매일 04:17 Asia/Seoul 기준 (GitHub 예약 실행, 지연 가능)",
+      lastRun: localSourcesManifest?.runHealth || null,
+      monitorStatus: scheduleMonitorStatus,
+      staleAfterHours: 36,
+      sourceFreshnessMeaning: "매일 확인 시각과 출처가 실제 자료를 공개한 기준일은 별도입니다. 원문 기준일이 비어 있으면 미제공으로 표시합니다.",
     },
     legalDisclaimer:
       "찾아줘의 정보는 공공데이터와 공개 자료를 바탕으로 한 참고용 정보이며 법적 효력이 없습니다. 정확한 내용은 관할 기관에서 확인하시기 바랍니다. 투자 판단과 그 결과에 대한 책임은 이용자 본인에게 있습니다.",

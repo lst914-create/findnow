@@ -530,32 +530,32 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   };
   const displayAreaSqm = apt.area_sqm ? normalizeAreaSqm(apt.area_sqm) : 0;
 
-  // [사용자 핵심 요구사항] 상세분석 진입 시 주력 평형(예: 34평, 25평) 자동 계산
+  // 지도 대표 가격과 맞추기 위해 평형별 세대수가 가장 많은 평형을 기본값으로 사용합니다.
   const majorArea = useMemo(() => {
-    if (apt.area_pyeong) {
-      return `${apt.area_pyeong}평`;
-    }
     if (apt.area_distributions && apt.area_distributions.length > 0) {
-      const sorted = [...apt.area_distributions].sort((a: any, b: any) => (b.units || 0) - (a.units || 0));
-      const top = sorted[0];
+      const top = [...apt.area_distributions]
+        .filter((area: any) => Number(area.units) > 0)
+        .sort((a: any, b: any) => Number(b.units) - Number(a.units))[0];
       if (top) {
+        if (Number(top.pyeong) > 0) return `${Math.round(Number(top.pyeong))}평`;
         const m = (top.label || "").match(/전용\s*([\d.]+)㎡/);
         if (m) {
           return getSupplyPyeongLabel(parseFloat(m[1]));
         }
       }
     }
+    if (apt.area_pyeong) return `${apt.area_pyeong}평`;
     if (apt.area_sqm) {
       return getSupplyPyeongLabel(apt.area_sqm);
     }
     return "전체";
   }, [apt]);
 
-  // 평형별 필터 상태: 기본값 '전체'
-  const [selectedArea, setSelectedArea] = useState<string>("전체");
+  // 상세분석 진입 시 지도마커 대표 평형과 동일한 평형을 기본 선택합니다.
+  const [selectedArea, setSelectedArea] = useState<string>(majorArea);
   useEffect(() => {
-    setSelectedArea("전체");
-  }, [apt.id]);
+    setSelectedArea(majorArea);
+  }, [apt.id, majorArea]);
 
   useEffect(() => {
     let isMounted = true;
@@ -711,9 +711,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     allActiveTxs.forEach((tx: any) => {
       if (tx.area) areas.add(tx.area);
     });
-    if (areas.size === 0) {
-      officialAreaDistributions?.forEach((dist) => areas.add(formatTransactionArea(dist.sqm)));
-    }
+    officialAreaDistributions?.forEach((dist) => areas.add(formatTransactionArea(dist.sqm)));
 
     const sorted = Array.from(areas).sort((a, b) => {
       // Sort by the pyeong value shown in the selector, not the raw sqm value.
@@ -1317,7 +1315,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 <button
                   key={area}
                   onClick={() => { setSelectedArea(area); setShowCount(5); }}
-                  className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${selectedArea === area
+                  className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${selectedAreaOptionLabel === formatAreaOptionLabel(area)
                     ? "bg-blue-600 text-white shadow-sm"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
@@ -1391,9 +1389,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                       ? `전세 기준 · ${selectedArea === "전체" ? "전체 평형" : `${selectedArea}형`} · 최근 ${realJeonseStats.count}건 평균`
                       : realMonthlyStats
                         ? `월세 보증금 기준 · ${selectedArea === "전체" ? "전체 평형" : `${selectedArea}형`} · 최근 ${realMonthlyStats.count}건 평균 (월세 별도)`
-                        : selectedArea === "전체"
-                          ? `전체 평형${apt.area_pyeong ? ` (${apt.area_pyeong}평형 기준)` : ""}`
-                          : `${selectedArea}형 기준`)
+                      : selectedArea === "전체"
+                        ? `전체 평형${apt.area_pyeong ? ` (${apt.area_pyeong}평형 기준)` : ""}`
+                        : `${selectedArea}형 기준`)
                     : (priceStatsSummary.isFromRealTxs && priceStatsSummary.latestTx
                       ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 최근 동일 평형 ${priceStatsSummary.recentFiveCount || 1}건 평균 (최근 거래 ${priceStatsSummary.latestTx.date})`
                       : (priceStatsSummary.hasBaselinePrice

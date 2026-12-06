@@ -65,11 +65,11 @@ export default function AuthModal({
         <div className="bg-slate-50 rounded-2xl p-3 mb-6 border border-slate-100 text-xs space-y-1.5">
           <div className="flex items-center gap-2 text-slate-700 font-medium">
             <span className="text-emerald-500 font-bold">✓</span>
-            <span>과거 20년간 전체 실거래 내역 열람</span>
+            <span>저장된 기간의 실거래 내역 열람</span>
           </div>
           <div className="flex items-center gap-2 text-slate-700 font-medium">
             <span className="text-emerald-500 font-bold">✓</span>
-            <span>관심 구역 실시간 실거래가 카톡 알림</span>
+            <span>관심 구역 거래 정보 확인</span>
           </div>
           <div className="flex items-center gap-2 text-slate-700 font-medium">
             <span className="text-emerald-500 font-bold">✓</span>

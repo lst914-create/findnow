@@ -8,12 +8,14 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useWatchlist, clearCompare, removeFromWatchlist, removeFromCompare } from "@/lib/watchlistStore";
+import { useWatchlist, clearCompare, removeFromWatchlist, removeFromCompare, setAlertEnabled, updateWatchlistPriceBaseline } from "@/lib/watchlistStore";
 import { APARTMENTS_DATA } from "@/lib/apartments";
 import type { CompareCategory } from "@/types/watchlist";
 import { MAX_COMPARE_COUNT } from "@/types/watchlist";
+import { getStoredUser } from "@/lib/authStore";
+import { hasProAccess } from "@/lib/planAccess";
 
 const COMPARE_CATEGORIES: CompareCategory[] = [
   "기본정보", "가격·시세", "단지시설", "교통·역세권", "학군", "주변정비사업", "상권",
@@ -31,9 +33,70 @@ export default function WatchlistComparePanel() {
 
   const [panelOpen, setPanelOpen] = useState(false);
   const [tab, setTab] = useState<PanelTab>("watchlist");
+  const [proAccess, setProAccess] = useState(false);
+  const [alertMessage, setAlertMessage] = useState("");
+
+  const togglePriceAlert = async (item: (typeof watchlist)[number]) => {
+    if (!proAccess) return;
+    if (item.alertEnabled) {
+      setAlertEnabled(item.aptId, false);
+      setAlertMessage("가격 변동 알림을 껐습니다.");
+      return;
+    }
+    if (!("Notification" in window)) {
+      setAlertMessage("이 브라우저는 알림을 지원하지 않습니다.");
+      return;
+    }
+    const permission = Notification.permission === "granted"
+      ? "granted"
+      : await Notification.requestPermission();
+    if (permission !== "granted") {
+      setAlertMessage("브라우저 알림 권한을 허용해야 사용할 수 있습니다.");
+      return;
+    }
+    setAlertEnabled(item.aptId, true);
+    const apt = APARTMENTS_DATA.find((a) => a.id === item.aptId);
+    const currentPrice = apt ? Math.round(((apt.price_min || 0) + (apt.price_max || 0)) / 2) : 0;
+    if (currentPrice && item.priceAtSave && currentPrice !== item.priceAtSave) {
+      const delta = currentPrice - item.priceAtSave;
+      new Notification(`${item.aptName} 가격 정보 변경`, {
+        body: `저장 시점 대비 ${delta > 0 ? "상승" : "하락"}했습니다. 현재 기준 ${(currentPrice / 10000).toFixed(1)}억`,
+      });
+    }
+    if (currentPrice) updateWatchlistPriceBaseline(item.aptId, currentPrice);
+    setAlertMessage("알림을 켰습니다. 앱에 다시 방문하면 저장 시점 대비 가격 변화를 확인합니다.");
+  };
+
+  useEffect(() => {
+    const syncPlan = () => setProAccess(hasProAccess(getStoredUser()));
+    syncPlan();
+    window.addEventListener("chajwo-auth-change", syncPlan);
+    window.addEventListener("storage", syncPlan);
+    return () => {
+      window.removeEventListener("chajwo-auth-change", syncPlan);
+      window.removeEventListener("storage", syncPlan);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!panelOpen || !proAccess || !watchlist.length || !("Notification" in window) || Notification.permission !== "granted") return;
+    for (const item of watchlist) {
+      if (!item.alertEnabled) continue;
+      const apt = APARTMENTS_DATA.find((a) => a.id === item.aptId);
+      const currentPrice = apt ? Math.round(((apt.price_min || 0) + (apt.price_max || 0)) / 2) : 0;
+      if (!currentPrice || !item.priceAtSave || currentPrice === item.priceAtSave) continue;
+      const delta = currentPrice - item.priceAtSave;
+      new Notification(`${item.aptName} 가격 정보 변경`, {
+        body: `저장 시점 대비 ${delta > 0 ? "상승" : "하락"}했습니다. 현재 기준 ${(currentPrice / 10000).toFixed(1)}억`,
+      });
+      updateWatchlistPriceBaseline(item.aptId, currentPrice);
+    }
+  }, [panelOpen, proAccess, watchlist]);
 
   // 비교 단지 데이터 조회
+  const visibleCompareLimit = proAccess ? MAX_COMPARE_COUNT : 2;
   const compareApts = compareState.selectedIds
+    .slice(0, visibleCompareLimit)
     .map((id) => APARTMENTS_DATA.find((a) => a.id === id))
     .filter(Boolean) as (typeof APARTMENTS_DATA)[0][];
 
@@ -105,7 +168,7 @@ export default function WatchlistComparePanel() {
                         : "text-slate-400 hover:text-slate-600"
                     }`}
                   >
-                    ⚖️ 비교 {compareCount}/{MAX_COMPARE_COUNT}
+                    ⚖️ 비교 {Math.min(compareCount, visibleCompareLimit)}/{visibleCompareLimit}
                   </button>
                 )}
               </div>
@@ -123,6 +186,8 @@ export default function WatchlistComparePanel() {
               {/* ── 관심단지 탭 ── */}
               {tab === "watchlist" && (
                 <div className="space-y-3">
+                  {proAccess && <p className="text-xs text-slate-500">브라우저 알림 · 앱 방문 시 저장 기준가와 현재 표시 가격을 비교합니다. 실시간·카카오톡 알림은 제공하지 않습니다.</p>}
+                  {alertMessage && <p role="status" className="text-xs font-medium text-indigo-600">{alertMessage}</p>}
                   {watchlist.length === 0 ? (
                     <div className="text-center text-slate-400 py-10 text-sm">
                       <div className="text-3xl mb-2">💔</div>
@@ -147,13 +212,10 @@ export default function WatchlistComparePanel() {
                             </div>
                           )}
                         </Link>
-                        <button
-                          onClick={() => removeFromWatchlist(item.aptId)}
-                          className="ml-3 text-slate-300 hover:text-red-400 transition-colors text-lg"
-                          title="관심단지 삭제"
-                        >
-                          ×
-                        </button>
+                        <div className="ml-3 flex items-center gap-2">
+                          {proAccess && <button type="button" onClick={() => void togglePriceAlert(item)} className={`rounded-lg px-2 py-1 text-[11px] font-bold ${item.alertEnabled ? "bg-indigo-100 text-indigo-700" : "bg-white text-slate-500 border border-slate-200"}`} aria-pressed={item.alertEnabled}>{item.alertEnabled ? "🔔 알림 켬" : "알림 켜기"}</button>}
+                          <button onClick={() => removeFromWatchlist(item.aptId)} className="text-slate-300 hover:text-red-400 transition-colors text-lg" title="관심단지 삭제">×</button>
+                        </div>
                       </div>
                     ))
                   )}
@@ -163,10 +225,16 @@ export default function WatchlistComparePanel() {
               {/* ── 비교 탭 ── */}
               {tab === "compare" && (
                 <div>
+                  {!proAccess && (
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50 p-4">
+                      <div><p className="text-sm font-extrabold text-indigo-950">무료회원은 단지 2개까지 비교할 수 있어요.</p><p className="mt-1 text-xs text-indigo-700">3개 단지 동시 비교는 PRO 기능입니다.</p></div>
+                      <Link href="/pricing?role=premium" className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white">PRO 혜택 보기</Link>
+                    </div>
+                  )}
                   {compareApts.length === 0 ? (
                     <div className="text-center text-slate-400 py-10 text-sm">
                       <div className="text-3xl mb-2">⚖️</div>
-                      비교할 단지를 선택하세요.<br />단지 카드의 ⊕ 버튼으로 최대 {MAX_COMPARE_COUNT}개 추가
+                      비교할 단지를 선택하세요.<br />무료는 2개, PRO는 최대 {MAX_COMPARE_COUNT}개 비교
                     </div>
                   ) : (
                     <>

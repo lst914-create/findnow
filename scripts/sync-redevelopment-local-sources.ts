@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { REDEVELOPMENT_DATA } from "../src/lib/redevelopment";
+import { SIDO_LIST } from "../src/lib/regionData";
 import { extractStatusFromNotice, extractZoneNameFromTitle } from "../src/lib/redevelopmentSync";
-import { LOCAL_GOVERNMENT_COVERAGE_UNITS, REDEVELOPMENT_SOURCE_CATALOG } from "../src/lib/redevelopmentSourceCatalog";
+import { LOCAL_GOVERNMENT_COVERAGE_UNITS, LOCAL_MUNICIPALITY_AUDIT_UNITS, REDEVELOPMENT_SOURCE_CATALOG } from "../src/lib/redevelopmentSourceCatalog";
 import { assertR2TransactionArchiveConfigured, getR2GzippedSourceFile, getR2JsonObject, putR2GzippedSourceFile, putR2JsonObject } from "../src/lib/r2TransactionArchive";
 
 const MANIFEST_KEY = "redevelopment/local-sources/v1/manifest.json.gz";
@@ -98,6 +99,11 @@ function dateOnly(value: string): string {
   return match ? `${match[1]}-${match[2]}-${match[3]}` : "";
 }
 
+function sourceDateRange(records: LocalSourceRecord[]): { min: string | null; max: string | null } {
+  const dates = records.map((record) => dateOnly(record.sourceUpdatedAt || record.issuedAt)).filter(Boolean).sort();
+  return { min: dates[0] || null, max: dates.at(-1) || null };
+}
+
 function normalizeName(value: string): string {
   return value.toLowerCase().replace(/[\s·ㆍ,()（）]/g, "").replace(/제\d+/g, "").replace(/(주택재개발|주택재건축|재개발|재건축|정비사업|정비구역|구역|지구|아파트)$/g, "");
 }
@@ -106,6 +112,12 @@ function normalizeLocality(value: string): string {
   return value.toLowerCase().replace(/[\s·ㆍ,()（）]/g, "")
     .replace(/특별자치도|특별자치시|특별시|광역시|자치구/g, "")
     .replace(/(도|시|군|구)$/g, "");
+}
+
+function provinceCode(value: string): string {
+  const normalized = normalizeLocality(value);
+  return SIDO_LIST.find((item) => item.code !== "전체" &&
+    (normalized === normalizeLocality(item.code) || normalized === normalizeLocality(item.fullName)))?.code || normalized;
 }
 
 function normalizeProjectStage(value: string): ProjectStageCode {
@@ -493,6 +505,13 @@ async function main() {
     connectorStatus: source.status,
     status: (source.status === "manual_review" ? "manual_review" : "not_configured") as "not_configured" | "synced" | "failed" | "manual_review" | "stale_retained",
     fetchedAt: null as string | null,
+    lastCheckedAt: null as string | null,
+    lastSuccessfulAt: null as string | null,
+    sourceModifiedAt: null as string | null,
+    sourceDataDateMin: null as string | null,
+    sourceDataDateMax: null as string | null,
+    contentChanged: null as boolean | null,
+    changeState: "not_checked" as "not_checked" | "changed" | "no_change" | "first_observation" | "failed" | "manual_review",
     receivedCount: 0,
     error: "",
   }));
@@ -527,6 +546,10 @@ async function main() {
       sources.find((source) => source.id === seoulSource.id)!.status = "failed";
       sources.find((source) => source.id === seoulSource.id)!.error = error instanceof Error ? error.message : String(error);
     }
+  } else {
+    const status = sources.find((source) => source.id === seoulSource.id)!;
+    status.status = "failed";
+    status.error = "필수 비밀변수 SEOUL_OPENAPI_KEY가 설정되지 않았습니다.";
   }
 
   const busanSource = REDEVELOPMENT_SOURCE_CATALOG.find((source) => source.id === "busan-maintenance-api")!;
@@ -542,8 +565,8 @@ async function main() {
         sourceUrl: busanSource.sourceUrl,
         fileUrl: "https://apis.data.go.kr/6260000/MaintenanceBusinessStatus1/getMaintenanceBusiness1",
         sourceModifiedAt: null,
-        sourceDataDateMin: null,
-        sourceDataDateMax: null,
+        sourceDataDateMin: sourceDateRange(records).min,
+        sourceDataDateMax: sourceDateRange(records).max,
         fileRowCount: records.length,
         fileSha256,
         headers,
@@ -559,6 +582,10 @@ async function main() {
       status.status = "failed";
       status.error = error instanceof Error ? error.message : String(error);
     }
+  } else {
+    const status = sources.find((source) => source.id === busanSource.id)!;
+    status.status = "failed";
+    status.error = "필수 비밀변수 DATA_GO_KR_API_KEY가 설정되지 않았습니다.";
   }
 
   const incheonSource = REDEVELOPMENT_SOURCE_CATALOG.find((source) => source.id === "incheon-maintenance-monthly")!;
@@ -573,8 +600,8 @@ async function main() {
         sourceUrl: incheonSource.sourceUrl,
         fileUrl: "https://api.odcloud.kr/api/15055212/v1/uddi:17c88ad7-c2dc-465d-867e-de9148541064_201910241039",
         sourceModifiedAt: null,
-        sourceDataDateMin: null,
-        sourceDataDateMax: null,
+        sourceDataDateMin: sourceDateRange(records).min,
+        sourceDataDateMax: sourceDateRange(records).max,
         fileRowCount: totalCount,
         fileSha256,
         headers,
@@ -590,6 +617,10 @@ async function main() {
       status.status = "failed";
       status.error = error instanceof Error ? error.message : String(error);
     }
+  } else {
+    const status = sources.find((source) => source.id === incheonSource.id)!;
+    status.status = "failed";
+    status.error = "필수 비밀변수 DATA_GO_KR_API_KEY가 설정되지 않았습니다.";
   }
 
   try {
@@ -613,7 +644,7 @@ async function main() {
     for (const source of sourceFailures) console.error(`[${source.id}] ${source.error || "수집 실패"}`);
   }
   const refreshedSourceIds = new Set(sources.filter((source) => source.status === "synced").map((source) => source.id));
-  const previousSnapshot = await getR2JsonObject<{ records?: LocalSourceRecord[]; sources?: Array<{ id: string; status?: string; fetchedAt?: string | null; receivedCount?: number }>; sourceFileMetadata?: typeof sourceFileMetadata; changeHistoryKey?: string } | null>(CURRENT_KEY, null);
+  const previousSnapshot = await getR2JsonObject<{ records?: LocalSourceRecord[]; sources?: Array<{ id: string; status?: string; fetchedAt?: string | null; lastSuccessfulAt?: string | null; receivedCount?: number }>; sourceDigests?: Record<string, string>; sourceFileMetadata?: typeof sourceFileMetadata; changeHistoryKey?: string } | null>(CURRENT_KEY, null);
   if (refreshedSourceIds.size === 0) {
     throw new Error("새 원문 수집에 성공한 출처가 없습니다. R2의 마지막 정상 원장은 보존했습니다.");
   }
@@ -673,7 +704,24 @@ async function main() {
     }];
   }));
   const sourceDigests = Object.fromEntries(sources.map((source) => [source.id, createHash("sha256").update(JSON.stringify(deduplicated.filter((record) => record.sourceId === source.id))).digest("hex")]));
-  const digest = createHash("sha256").update(JSON.stringify({ sourceDigests, matchCounts, reviewCounts, sourceReviewCounts, totalUnique: deduplicated.length })).digest("hex");
+  for (const source of sources) {
+    const currentDigest = sourceDigests[source.id];
+    const previousDigest = previousSnapshot?.sourceDigests?.[source.id];
+    const previousRun = previousSnapshot?.sources?.find((item) => item.id === source.id);
+    const file = sourceFileMetadata[source.id];
+    if (source.status === "synced" || source.status === "failed") source.lastCheckedAt = fetchedAt;
+    source.lastSuccessfulAt = source.status === "synced" ? fetchedAt : previousRun?.lastSuccessfulAt || previousRun?.fetchedAt || null;
+    source.sourceModifiedAt = file?.sourceModifiedAt || null;
+    source.sourceDataDateMin = file?.sourceDataDateMin || null;
+    source.sourceDataDateMax = file?.sourceDataDateMax || null;
+    source.contentChanged = source.status === "synced" && previousDigest ? currentDigest !== previousDigest : null;
+    source.changeState = source.status === "failed" ? "failed"
+      : source.status === "manual_review" ? "manual_review"
+        : source.status !== "synced" ? "not_checked"
+          : !previousDigest ? "first_observation"
+            : currentDigest !== previousDigest ? "changed" : "no_change";
+  }
+  const digest = createHash("sha256").update(JSON.stringify({ sourceDigests, matchCounts, reviewCounts, sourceReviewCounts, localityAuditUnits: LOCAL_MUNICIPALITY_AUDIT_UNITS.map((unit) => unit.id), totalUnique: deduplicated.length })).digest("hex");
   const databaseKey = `${DATABASE_VERSION_PREFIX}/${digest}.json.gz`;
   const coverageUnits = LOCAL_GOVERNMENT_COVERAGE_UNITS.map((unit) => {
     const localSourceIds = new Set(REDEVELOPMENT_SOURCE_CATALOG.filter((source) => source.scope === "local").map((source) => source.id));
@@ -714,6 +762,121 @@ async function main() {
       coverageMeaning: "observed_records_only" as const,
     };
   }).sort((left, right) => left.province.localeCompare(right.province, "ko") || left.municipality.localeCompare(right.municipality, "ko"));
+
+  // Full audit scaffold: every locality in the site's current administrative selector
+  // is listed, while inventory/notices/boundaries stay unverified until there is
+  // jurisdiction-specific evidence of a complete official source review.
+  const municipalityAudit = LOCAL_MUNICIPALITY_AUDIT_UNITS.map((unit) => {
+    const provinceKey = provinceCode(unit.province);
+    const municipalityKey = normalizeLocality(unit.municipality);
+    const observedRows = deduplicated.filter((record) => {
+      if (record.reviewClass === "not_redevelopment" || !record.province || !record.municipality) return false;
+      const recordProvinceKey = provinceCode(record.province);
+      const provinceMatches = recordProvinceKey === provinceKey;
+      if (!provinceMatches) return false;
+      const recordMunicipalityKey = normalizeLocality(record.municipality);
+      return recordMunicipalityKey === municipalityKey ||
+        (recordMunicipalityKey.length >= 2 && municipalityKey.endsWith(recordMunicipalityKey));
+    });
+    const evidence = observedRows.filter((record) => record.sourceId !== "molit-national-baseline");
+    const observedSourceIds = [...new Set(evidence.map((record) => record.sourceId))];
+    const sourceReferences = (ids: string[]) => ids.map((id) => {
+      const definition = REDEVELOPMENT_SOURCE_CATALOG.find((source) => source.id === id);
+      const run = sources.find((source) => source.id === id);
+      const file = sourceFileMetadata[id];
+      const currentDigest = sourceDigests[id];
+      const previousDigest = previousSnapshot?.sourceDigests?.[id];
+      return {
+        id,
+        name: definition?.name || id,
+        publisher: definition?.publisher || "발행기관 미확인",
+        url: definition?.sourceUrl || "",
+        sourceDataCategory: definition?.sourceDataCategory || "baseline",
+        updateCycle: definition?.updateCycle || "갱신주기 미확인",
+        connectorStatus: definition?.status || "needs_endpoint",
+        runStatus: run?.status || "not_collected",
+        lastCheckedAt: run?.status === "synced" ? run.fetchedAt : null,
+        lastSuccessfulAt: run?.status === "synced" ? run.fetchedAt : previousSnapshot?.sources?.find((item) => item.id === id)?.fetchedAt || null,
+        sourceModifiedAt: file?.sourceModifiedAt || null,
+        sourceDataDateMin: file?.sourceDataDateMin || null,
+        sourceDataDateMax: file?.sourceDataDateMax || null,
+        receivedCount: run?.status === "synced" ? run.receivedCount : previousSnapshot?.sources?.find((item) => item.id === id)?.receivedCount || 0,
+        contentChanged: currentDigest && previousDigest ? currentDigest !== previousDigest : null,
+        changeState: currentDigest && previousDigest ? (currentDigest !== previousDigest ? "changed" : "no_change") : "first_observation",
+        error: run?.status === "failed" ? run.error : "",
+      };
+    });
+    const cityPrefix = unit.municipality.split(/\s+/)[0];
+    const regionSourceCatalog = REDEVELOPMENT_SOURCE_CATALOG.filter((source) =>
+      source.scope === "local" && (source.coverage.includes(unit.province) || source.coverage.includes(cityPrefix)));
+    const categorySourceIds = (category: "project_inventory" | "notices" | "boundary") => regionSourceCatalog
+      .filter((source) => source.sourceDataCategory === category).map((source) => source.id);
+    const withObserved = (ids: string[], observed: string[]) => [...new Set([...ids, ...observed])];
+    const inventorySourceIds = withObserved(categorySourceIds("project_inventory"), observedSourceIds.filter((id) => {
+      const definition = REDEVELOPMENT_SOURCE_CATALOG.find((source) => source.id === id);
+      return definition?.sourceDataCategory === "project_inventory";
+    }));
+    const noticeSourceIds = withObserved(categorySourceIds("notices"), observedSourceIds.filter((id) => {
+      const definition = REDEVELOPMENT_SOURCE_CATALOG.find((source) => source.id === id);
+      return definition?.sourceDataCategory === "notices";
+    }));
+    const boundarySourceIds = withObserved(categorySourceIds("boundary"), observedSourceIds.filter((id) => {
+      const definition = REDEVELOPMENT_SOURCE_CATALOG.find((source) => source.id === id);
+      return definition?.sourceDataCategory === "boundary";
+    }));
+    const sourceCategoryStatus = (ids: string[]) => {
+      if (!ids.length) return "not_inventoried" as const;
+      const states = ids.map((id) => sources.find((source) => source.id === id)?.status || "not_configured");
+      if (states.includes("synced")) return "source_checked_completeness_unverified" as const;
+      if (states.includes("failed")) return "source_check_failed" as const;
+      if (states.includes("stale_retained")) return "stale_source_retained" as const;
+      if (states.includes("manual_review")) return "known_source_manual_review" as const;
+      return "known_source_not_collected" as const;
+    };
+    const makeSourceType = (category: "project_inventory" | "notices" | "boundary", ids: string[], records: LocalSourceRecord[]) => ({
+      status: sourceCategoryStatus(ids),
+      officialSourceName: ids.map((id) => REDEVELOPMENT_SOURCE_CATALOG.find((source) => source.id === id)?.name).filter(Boolean).join("; ") || null,
+      officialSourceUrl: ids.map((id) => REDEVELOPMENT_SOURCE_CATALOG.find((source) => source.id === id)?.sourceUrl).filter(Boolean).join("; ") || null,
+      sourceDataAsOf: records.map((record) => dateOnly(record.sourceUpdatedAt || record.issuedAt)).filter(Boolean).sort().at(-1) || null,
+      lastReviewedAt: null as string | null,
+      recordCountObserved: records.length,
+      sourceIdsObserved: observedSourceIds.filter((id) => ids.includes(id)),
+      sourceReferences: sourceReferences(ids),
+      completeness: "not_proven_by_observed_rows" as const,
+    });
+    const sourceTypes = {
+      officialProjectInventory: makeSourceType("project_inventory", inventorySourceIds, evidence.filter((record) => inventorySourceIds.includes(record.sourceId))),
+      officialNotices: makeSourceType("notices", noticeSourceIds, evidence.filter((record) => noticeSourceIds.includes(record.sourceId))),
+      officialBoundary: {
+        ...makeSourceType("boundary", boundarySourceIds, evidence.filter((record) => boundarySourceIds.includes(record.sourceId))),
+        geometryFeatureCount: 0,
+        coordinateReferenceSystem: null as string | null,
+      },
+    };
+    return {
+      id: unit.id,
+      province: unit.province,
+      municipality: unit.municipality,
+      seedSource: unit.seedSource,
+      jurisdictionRosterStatus: unit.baselineStatus,
+      auditStatus: "needs_source_audit" as const,
+      projectCountObserved: evidence.filter((record) => record.reviewClass === "likely_redevelopment").length,
+      reviewCountObserved: evidence.filter((record) => record.reviewClass === "needs_review").length,
+      observedSourceIds,
+      sourceRegister: {
+        registryBasis: "known official endpoints and the application's current municipality roster; unknown municipalities stay explicitly not inventoried",
+        nationalBaselineSources: sourceReferences(["molit-national-baseline", "local-standard-national"]),
+        projectInventory: sourceTypes.officialProjectInventory,
+        notices: sourceTypes.officialNotices,
+        boundaries: sourceTypes.officialBoundary,
+      },
+      projectInventory: sourceTypes.officialProjectInventory,
+      notices: sourceTypes.officialNotices,
+      boundary: sourceTypes.officialBoundary,
+      lastEvidenceFetchedAt: evidence.map((record) => record.fetchedAt).sort().at(-1) || null,
+      completenessMeaning: "source_rows_are_observations_not_proof_of_complete_local_coverage" as const,
+    };
+  });
 
   const projectGroups = new Map<string, LocalSourceRecord[]>();
   for (const record of deduplicated.filter((item) => item.reviewClass !== "not_redevelopment")) {
@@ -822,12 +985,14 @@ async function main() {
     projects,
     sourceRecords: deduplicated.filter((record) => record.reviewClass !== "not_redevelopment"),
     municipalityCoverage,
+    municipalityAudit,
   };
   const snapshot = {
     version: 1,
     fetchedAt,
     coverageUnits,
     municipalityCoverage,
+    municipalityAudit,
     databaseKey,
     changeHistoryKey: historyKey,
     changeEventCount: changeEvents.length,
@@ -851,9 +1016,20 @@ async function main() {
   if (existing?.sourceDigest !== digest) await putR2JsonObject(`redevelopment/local-sources/v1/snapshots/${digest}.json.gz`, snapshot);
   await putR2JsonObject(databaseKey, database);
   await putR2JsonObject(historyKey, history);
+  const completedAt = new Date().toISOString();
+  const runHealth = {
+    status: sourceFailures.length === 0 && allRecords.length > 0 ? "success" : "failed",
+    runStartedAt: fetchedAt,
+    completedAt,
+    durationSeconds: Math.max(0, Math.round((Date.parse(completedAt) - Date.parse(fetchedAt)) / 1000)),
+    allRequiredSourcesChecked: sources.filter((source) => ["seoul-upis-notices", "busan-maintenance-api", "incheon-maintenance-monthly"].includes(source.id)).every((source) => source.status === "synced"),
+    r2ReadbackVerified: true,
+    failedSources: sourceFailures.map((source) => ({ id: source.id, error: source.error })),
+  };
   const manifest = {
     version: 1,
     fetchedAt,
+    runHealth,
     sourceDigest: digest,
     sourceCount: sources.length,
     activeSourceCount: sources.filter((source) => source.status === "synced").length,
@@ -867,6 +1043,17 @@ async function main() {
     sources,
     coverageUnits,
     municipalityCoverage,
+    municipalityAudit,
+    municipalityAuditSummary: {
+      expectedJurisdictions: municipalityAudit.length,
+      // No municipality/category can be promoted to verified_complete from observed rows.
+      fullyAuditedJurisdictions: 0,
+      needsSourceAudit: municipalityAudit.length,
+      unverifiedProjectInventories: municipalityAudit.length,
+      unverifiedNoticeSources: municipalityAudit.length,
+      unverifiedBoundaries: municipalityAudit.length,
+      jurisdictionRosterSource: "site-region-master; reconcile with official administrative-code roster before completeness claims",
+    },
     databaseKey,
     changeHistoryKey: historyKey,
     changeEventCount: changeEvents.length,
@@ -884,7 +1071,7 @@ async function main() {
   // Publish the manifest last so readers never see metadata for a database/history
   // object that was not successfully written and read back.
   const databaseReadback = await getR2JsonObject<typeof database | null>(databaseKey, null);
-  if (!databaseReadback || databaseReadback.projectCount !== projects.length || databaseReadback.observedMunicipalityCount !== municipalityCoverage.length) {
+  if (!databaseReadback || databaseReadback.projectCount !== projects.length || databaseReadback.observedMunicipalityCount !== municipalityCoverage.length || databaseReadback.municipalityAudit?.length !== municipalityAudit.length) {
     throw new Error("정비사업 정규화 DB R2 사후 읽기 검증에 실패했습니다. 기존 manifest는 유지했습니다.");
   }
   const historyReadback = await getR2JsonObject<typeof history | null>(historyKey, null);
@@ -893,7 +1080,22 @@ async function main() {
   }
   await putR2JsonObject(CURRENT_KEY, snapshot);
   await putR2JsonObject(MANIFEST_KEY, manifest);
-  console.log(JSON.stringify({ success: sourceFailures.length === 0 && allRecords.length > 0, fetchedAt, totalReceived: allRecords.length, totalUnique: deduplicated.length, projectCount: projects.length, observedMunicipalityCount: municipalityCoverage.length, changeEventCount: changeEvents.length, databaseReadbackVerified: true, historyReadbackVerified: true, reviewCounts, sourceReviewCounts, matchCounts, sources: sources.map(({ id, status, receivedCount, error }) => ({ id, status, receivedCount, error })), coverage: coverageUnits }));
+  const result = { success: runHealth.status === "success", fetchedAt, completedAt, totalReceived: allRecords.length, totalUnique: deduplicated.length, projectCount: projects.length, observedMunicipalityCount: municipalityCoverage.length, changeEventCount: changeEvents.length, databaseReadbackVerified: true, historyReadbackVerified: true, reviewCounts, sourceReviewCounts, matchCounts, sources: sources.map(({ id, status, receivedCount, lastCheckedAt, lastSuccessfulAt, sourceDataDateMax, changeState, error }) => ({ id, status, receivedCount, lastCheckedAt, lastSuccessfulAt, sourceDataDateMax, changeState, error })), coverage: coverageUnits };
+  console.log(JSON.stringify(result));
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const summaryLines = [
+      "## 정비사업 원문 수집 결과",
+      `- 실행 상태: **${runHealth.status === "success" ? "성공" : "실패"}** · 시작 ${fetchedAt} · 완료 ${completedAt} (${runHealth.durationSeconds}초)`,
+      `- R2 사후 읽기: **${runHealth.r2ReadbackVerified ? "통과" : "실패"}** · 원문 ${allRecords.length.toLocaleString("ko-KR")}건 · 정규화 후보 ${projects.length.toLocaleString("ko-KR")}건 · 변경 이벤트 ${changeEvents.length.toLocaleString("ko-KR")}건`,
+      "| 출처 | 상태 | 행 수 | 자료 기준일(원문에서 확인된 경우) | 변경 감지 | 마지막 확인 |",
+      "|---|---:|---:|---|---|---|",
+      ...sources.map((source) => `| ${source.name} | ${source.status} | ${source.receivedCount.toLocaleString("ko-KR")} | ${source.sourceDataDateMax || "원문 기준일 미제공"} | ${source.changeState} | ${source.lastCheckedAt || "이번 실행 미확인"} |`),
+      ...(sourceFailures.length ? ["", "### 수집 실패", ...sourceFailures.map((source) => `- ${source.id}: ${source.error}`)] : []),
+      "",
+      "실행 시각은 한국시간이 아니라 UTC ISO 형식입니다. 원문 기준일이 없으면 수집 시각을 기준일처럼 표기하지 않습니다.",
+    ];
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summaryLines.join("\n")}\n`, "utf8");
+  }
   if (!allRecords.length) throw new Error("이번 실행에서 수집된 지자체 원문이 없습니다. SEOUL_OPENAPI_KEY 설정과 공식 표준 CSV 다운로드 상태를 확인하세요.");
   if (sourceFailures.length) process.exitCode = 1;
 }
@@ -902,4 +1104,3 @@ main().catch((error) => {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
 });
-

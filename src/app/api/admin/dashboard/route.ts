@@ -69,14 +69,24 @@ export async function GET(request: NextRequest) {
         reviewCounts?: { likelyRedevelopment: number; needsReview: number; excludedWithoutEvidence: number };
         sourceReviewCounts?: Record<string, { likelyRedevelopment: number; needsReview: number; excludedWithoutEvidence: number }>;
         sourceFileMetadata?: Record<string, { sourceUrl: string; fileUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; objectKey: string; readbackVerified?: boolean }>;
-        sources?: Array<{ id: string; name: string; publisher: string; scope: string; coverage: string; sourceUrl: string; updateCycle: string; status: string; fetchedAt: string | null; receivedCount: number; error?: string }>;
+        sources?: Array<{ id: string; name: string; publisher: string; scope: string; coverage: string; sourceUrl: string; updateCycle: string; status: string; fetchedAt: string | null; lastCheckedAt?: string | null; lastSuccessfulAt?: string | null; sourceModifiedAt?: string | null; sourceDataDateMin?: string | null; sourceDataDateMax?: string | null; contentChanged?: boolean | null; changeState?: string; receivedCount: number; error?: string }>;
+        runHealth?: { status: string; runStartedAt: string; completedAt: string; durationSeconds: number; allRequiredSourcesChecked: boolean; r2ReadbackVerified: boolean };
         coverageUnits?: Array<{ name: string; status: string; reportedRecordCount?: number; retainedRecordCount?: number; needsReviewCount?: number; checkedSources?: string[] }>;
         municipalityCoverage?: Array<{ province: string; municipality: string; candidateCount: number; needsReviewCount: number; sourceIds: string[]; lastFetchedAt: string | null; coverageMeaning: "observed_records_only" }>;
+        municipalityAuditSummary?: { expectedJurisdictions: number; fullyAuditedJurisdictions: number; needsSourceAudit: number; unverifiedProjectInventories: number; unverifiedNoticeSources: number; unverifiedBoundaries: number; jurisdictionRosterSource: string };
         projectCount?: number; observedMunicipalityCount?: number; changeEventCount?: number; monthlyHistoryEventCount?: number; boundaryReviewCount?: number; stageConflictCount?: number;
         databaseReadbackVerified?: boolean; historyReadbackVerified?: boolean;
         recentChanges?: Array<{ id: string; observedAt: string; projectId: string; sourceId: string; type: string; projectName: string; municipality: string; previousStage: string; currentStage: string }>;
       } | null>("redevelopment/local-sources/v1/manifest.json.gz", null),
     ]);
+    const localRunCompletedAt = localRedevelopment?.runHealth?.completedAt || localRedevelopment?.fetchedAt;
+    const localRunAgeHours = localRunCompletedAt ? (Date.now() - Date.parse(localRunCompletedAt)) / 3_600_000 : null;
+    const redevelopmentScheduleMonitorStatus = !localRunCompletedAt ? "not_started"
+      : localRedevelopment?.runHealth?.status !== "success"
+        || !localRedevelopment.runHealth.allRequiredSourcesChecked
+        || !localRedevelopment.runHealth.r2ReadbackVerified ? "failed"
+        : localRunAgeHours !== null && localRunAgeHours > 36 ? "stale"
+          : "healthy";
     const lawdCodes = coverageKeys
       .map((key) => key.match(/^transactions\/coverage\/(\d+)\.json\.gz$/)?.[1])
       .filter((value): value is string => Boolean(value));
@@ -120,6 +130,8 @@ export async function GET(request: NextRequest) {
       localRedevelopment: {
         loaded: Boolean(localRedevelopment),
         fetchedAt: localRedevelopment?.fetchedAt || null,
+        runHealth: localRedevelopment?.runHealth || null,
+        scheduleMonitorStatus: redevelopmentScheduleMonitorStatus,
         totalUnique: localRedevelopment?.totalUnique || 0,
         activeSourceCount: localRedevelopment?.activeSourceCount || 0,
         failedSourceCount: localRedevelopment?.failedSourceCount || 0,
@@ -130,6 +142,7 @@ export async function GET(request: NextRequest) {
         sources: localRedevelopment?.sources || [],
         coverageUnits: localRedevelopment?.coverageUnits || [],
         municipalityCoverage: localRedevelopment?.municipalityCoverage || [],
+        municipalityAuditSummary: localRedevelopment?.municipalityAuditSummary || null,
         database: {
           projectCount: localRedevelopment?.projectCount || 0,
           observedMunicipalityCount: localRedevelopment?.observedMunicipalityCount || 0,
@@ -156,4 +169,3 @@ export async function GET(request: NextRequest) {
     }, { status: 502, headers: { "Cache-Control": "no-store" } });
   }
 }
-

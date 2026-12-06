@@ -407,7 +407,7 @@ export default function UnifiedAuthModal({
                     name: "유료 회원",
                     desc: "PRO 투자자",
                     icon: "⭐",
-                    price: "₩15,900/월",
+                    price: "월 ₩12,900 · 연 ₩9,900/월",
                     badge: "인기🔥",
                   },
                   {
@@ -468,7 +468,7 @@ export default function UnifiedAuthModal({
                 </div>
                 <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
                   {selectedRole === "general" && "✓ 전국 실거래가 조회 및 청약 캘린더 기본 열람 (무료)"}
-                  {selectedRole === "premium" && "✓ 20년 과거 거래 분석 + 예상 분담금 AI 계산기 + 급매물 카톡 실시간 알림"}
+                  {selectedRole === "premium" && "✓ 저장된 기간의 거래 분석 + 정비사업 시뮬레이션 + 심층 리포트 PDF 저장"}
                   {selectedRole === "realtor" && "✓ 단지 상세페이지 대표 중개사무소 노출 + 무제한 매물 등록 + 1:1 상담 연결"}
                   {selectedRole === "business" && "✓ 단지 상세페이지 내 '우리동네 대표 학원·맛집' 우선 노출 + 쿠폰 발행"}
                 </div>

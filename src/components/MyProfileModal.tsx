@@ -258,15 +258,15 @@ export default function MyProfileModal({
                 <>
                   <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
                     <span className="text-amber-500">⭐</span>
-                    <span>20년 과거 전체 실거래 상세 & 신고가/신저가 AI 분석 무제한</span>
+                    <span>저장된 기간의 전체 실거래 이력 및 신고가 분석</span>
                   </div>
                   <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
                     <span className="text-amber-500">⭐</span>
-                    <span>재개발·재건축 단지별 예상 분담금 AI 계산기 무제한 이용</span>
+                    <span>재개발·재건축 단지별 예상 분담금 시뮬레이션</span>
                   </div>
                   <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
                     <span className="text-amber-500">⭐</span>
-                    <span>급매물 및 관심단지 실시간 카카오톡 알림 발송</span>
+                    <span>관심 단지 브라우저 가격 변동 알림 (앱 방문 시 확인)</span>
                   </div>
                 </>
               )}
@@ -353,9 +353,9 @@ export default function MyProfileModal({
                 {
                   id: "premium" as UserRole,
                   name: "PRO 유료회원",
-                  desc: "AI 분석 & 카톡알림",
+                  desc: "심층 분석 & 가격 알림",
                   icon: "⭐",
-                  price: "출시 예정 요금",
+                  price: "월 ₩12,900 · 연 ₩9,900/월",
                 },
                 {
                   id: "realtor" as UserRole,
@@ -410,7 +410,7 @@ export default function MyProfileModal({
               <div className="p-3 bg-amber-50 dark:bg-amber-950/30 rounded-2xl border border-amber-200 dark:border-amber-800 text-xs space-y-2">
                 <div className="font-bold text-amber-950 dark:text-amber-200 flex items-center justify-between">
                   <span>결제 옵션 선택</span>
-                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-extrabold">연간 20% 절약</span>
+                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-extrabold">월간 대비 23% 할인</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -423,7 +423,7 @@ export default function MyProfileModal({
                     }`}
                   >
                     <div>연간 결제 (추천)</div>
-                    <div className="text-[11px] opacity-90">₩15,900/월 (₩190,800/년)</div>
+                    <div className="text-[11px] opacity-90">₩9,900/월 (₩118,800/년)</div>
                   </button>
                   <button
                     type="button"
@@ -435,7 +435,7 @@ export default function MyProfileModal({
                     }`}
                   >
                     <div>월간 결제</div>
-                    <div className="text-[11px] opacity-90">₩19,900/월</div>
+                    <div className="text-[11px] opacity-90">₩12,900/월</div>
                   </button>
                 </div>
               </div>

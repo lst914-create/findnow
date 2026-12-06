@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { REDEVELOPMENT_DATA, RedevelopmentZone } from "@/lib/redevelopment";
 import RedevelopmentDetailView from "@/components/RedevelopmentDetailView";
 import { formatBillionPriceText } from "@/lib/representativePrice";
+import { SIGUNGU_MAP, SIDO_LIST } from "@/lib/regionData";
 
 const RedevelopmentMap = dynamic(() => import("@/components/RedevelopmentMap"), {
   ssr: false,
@@ -24,6 +25,23 @@ const QUICK_MENUS = [
   { label: "일반분양 30%↑", icon: "💰", filter: "high-profit" },
 ];
 
+type RedevelopmentSourceFreshness = {
+  id: string;
+  category: string;
+  status: string;
+  updateCycle: string;
+  sourceDataDateMax: string | null;
+  sourceDataDateMeaning: string;
+  sourceModifiedAt: string | null;
+  lastCheckedAt: string | null;
+  lastSuccessfulAt: string | null;
+  receivedCount: number;
+  changeState: string;
+  freshnessNote: string;
+  portal: string;
+};
+type RedevelopmentSyncMonitor = { monitorStatus: "healthy" | "failed" | "stale" | "not_started"; schedule: string; lastRun: { completedAt: string; status: string } | null };
+
 export default function RedevelopmentPage() {
   const [zones, setZones] = useState<RedevelopmentZone[]>(REDEVELOPMENT_DATA);
   const [selectedZone, setSelectedZone] = useState<RedevelopmentZone | null>(null);
@@ -34,7 +52,10 @@ export default function RedevelopmentPage() {
   const [stageFilter, setStageFilter] = useState("전체");
   const [typeFilter, setTypeFilter] = useState("전체");
   const [regionFilter, setRegionFilter] = useState("전체");
+  const [districtFilter, setDistrictFilter] = useState("전체");
   const [quickMenuFilter, setQuickMenuFilter] = useState("all");
+  const [sourceFreshness, setSourceFreshness] = useState<RedevelopmentSourceFreshness[]>([]);
+  const [syncMonitor, setSyncMonitor] = useState<RedevelopmentSyncMonitor | null>(null);
 
   // 모바일 화면용 뷰 모드 토글 (지도 vs 목록) - 기본값: 지도("map")
   const [mobileViewMode, setMobileViewMode] = useState<"map" | "list">("map");
@@ -56,6 +77,22 @@ export default function RedevelopmentPage() {
       }
     }
     fetchStoredZones();
+
+    async function fetchSourceFreshness() {
+      try {
+        const response = await fetch("/api/redevelopment/sources", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        const wanted = new Set(["seoul-upis-notices", "busan-maintenance-api", "incheon-maintenance-monthly"]);
+        if (isMounted && Array.isArray(data.dataSources)) {
+          setSourceFreshness(data.dataSources.filter((source: RedevelopmentSourceFreshness) => wanted.has(source.id)));
+          setSyncMonitor(data.redevelopmentSync || null);
+        }
+      } catch {
+        // 출처 상태 조회가 실패해도 지도와 구역 목록은 계속 사용할 수 있습니다.
+      }
+    }
+    fetchSourceFreshness();
 
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -233,14 +270,20 @@ export default function RedevelopmentPage() {
 
       // 5. 지역 필터
       if (regionFilter !== "전체") {
-        if (!zone.region.includes(regionFilter) && !zone.district.includes(regionFilter)) {
-          return false;
+        const normalizedRegion = zone.region.replace(/\s/g, "");
+        if (normalizedRegion !== regionFilter && !normalizedRegion.includes(regionFilter)) return false;
+        if (districtFilter !== "전체") {
+          const normalizedDistrict = zone.district.replace(/\s/g, "");
+          const districtAliases = [districtFilter.replace(/\s/g, "")];
+          const districtTail = districtAliases[0].replace(/^(수원|성남|고양|용인|안양|부천|안산|화성|청주|천안|전주|포항|창원)/, "");
+          if (districtTail && districtTail !== districtAliases[0]) districtAliases.push(districtTail);
+          if (!districtAliases.some((alias) => normalizedDistrict.includes(alias))) return false;
         }
       }
 
       return true;
     });
-  }, [zones, searchQuery, stageFilter, typeFilter, regionFilter, quickMenuFilter]);
+  }, [zones, searchQuery, stageFilter, typeFilter, regionFilter, districtFilter, quickMenuFilter]);
 
   return (
     <div className="flex flex-col h-[100dvh] bg-slate-50 overflow-hidden font-sans">
@@ -343,6 +386,31 @@ export default function RedevelopmentPage() {
         </div>
       )}
 
+      {sourceFreshness.length > 0 && (
+        <section aria-label="정비사업 자료 기준일" className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 text-[10px] sm:text-xs text-slate-600">
+          <div className="mx-auto flex max-w-full items-center gap-2 overflow-x-auto whitespace-nowrap scrollbar-none">
+            <span className="font-extrabold text-slate-800">📅 출처별 자료 기준</span>
+            {syncMonitor && <span className={`rounded-full px-2.5 py-1 font-bold ${syncMonitor.monitorStatus === "healthy" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{syncMonitor.monitorStatus === "healthy" ? "매일 수집 정상" : syncMonitor.monitorStatus === "stale" ? "수집 지연 확인 필요" : syncMonitor.monitorStatus === "failed" ? "최근 수집 실패" : "수집 기록 없음"}</span>}
+            {sourceFreshness.map((source) => {
+              const lastChecked = source.lastCheckedAt || source.lastSuccessfulAt;
+              const checkedText = lastChecked
+                ? new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(lastChecked))
+                : "수집 전";
+              const isSynced = source.status === "SYNCED";
+              const stateText = source.status === "SYNC_FAILED" ? "수집 실패" : isSynced ? "확인 완료" : source.status.replaceAll("_", " ");
+              return (
+                <a key={source.id} href={source.portal} target="_blank" rel="noreferrer" className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 hover:border-blue-300 hover:text-blue-700">
+                  <b>{source.category.startsWith("서울") ? "서울" : source.category.startsWith("부산") ? "부산" : "인천"}</b>
+                  {" · "}{source.sourceDataDateMeaning}{" "}{source.sourceDataDateMax || "원문 미제공"}
+                  {" · "}{source.updateCycle}{" · "}{stateText}{" · 확인 "}{checkedText}
+                </a>
+              );
+            })}
+            <span className="text-slate-400">{syncMonitor?.schedule || "매일 확인"} · 원천 공개 주기는 지역별로 다릅니다.</span>
+          </div>
+        </section>
+      )}
+
       {/* 2. 메인 컨텐츠 영역 (2단 or 3단 스플릿) */}
       <div className="flex-1 flex overflow-hidden relative">
         {/* 좌측 사이드바: 퀵 메뉴, 다중 필터 & 구역 목록 */}
@@ -403,7 +471,7 @@ export default function RedevelopmentPage() {
               </div>
 
               {/* 3대 필터 셀렉터 (단계, 유형, 지역) - 모바일 화면 너비에 100% 맞춰 균등 3분할 */}
-              <div className="p-2.5 sm:p-3 border-b border-slate-100 grid grid-cols-3 gap-1.5 bg-white text-xs w-full min-w-0">
+              <div className="p-2.5 sm:p-3 border-b border-slate-100 grid grid-cols-2 gap-1.5 bg-white text-xs w-full min-w-0">
                 {/* 단계 필터 */}
                 <select
                   value={stageFilter}
@@ -432,45 +500,35 @@ export default function RedevelopmentPage() {
                   <option value="재건축">재건축</option>
                 </select>
 
-                {/* 지역 필터 */}
+                {/* 지역 필터: 아파트 검색과 동일한 시·도 → 시·군·구 2단계 선택 */}
                 <select
+                  aria-label="시·도 선택"
                   value={regionFilter}
-                  onChange={(e) => setRegionFilter(e.target.value)}
+                  onChange={(e) => {
+                    setRegionFilter(e.target.value);
+                    setDistrictFilter("전체");
+                  }}
                   className="w-full min-w-0 px-1.5 sm:px-2 py-2 border border-slate-200 rounded-xl bg-slate-50 font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 text-[11px] sm:text-xs truncate cursor-pointer"
                 >
-                  <option value="전체">지역: 전국</option>
-                  <optgroup label="서울특별시">
-                    <option value="서울">서울 전체</option>
-                    <option value="중랑구">서울 중랑구</option>
-                    <option value="동대문구">서울 동대문구</option>
-                    <option value="성북구">서울 성북구</option>
-                    <option value="용산구">서울 용산구</option>
-                    <option value="동작구">서울 동작구</option>
-                    <option value="성동구">서울 성동구</option>
-                    <option value="서대문구">서울 서대문구</option>
-                    <option value="영등포구">서울 영등포구</option>
-                    <option value="강남구">서울 강남구</option>
-                    <option value="서초구">서울 서초구</option>
-                    <option value="송파구">서울 송파구</option>
-                  </optgroup>
-                  <optgroup label="경기도">
-                    <option value="경기">경기 전체</option>
-                    <option value="광명시">경기 광명시</option>
-                    <option value="성남시">경기 성남시</option>
-                    <option value="수원시">경기 수원시</option>
-                  </optgroup>
-                  <optgroup label="인천광역시">
-                    <option value="인천">인천 전체</option>
-                    <option value="미추홀구">인천 미추홀구</option>
-                  </optgroup>
-                  <optgroup label="부산광역시">
-                    <option value="부산">부산 전체</option>
-                    <option value="남구">부산 남구</option>
-                    <option value="해운대구">부산 해운대구</option>
-                  </optgroup>
-                  <optgroup label="대전광역시">
-                    <option value="대전">대전광역시</option>
-                  </optgroup>
+                  {SIDO_LIST.map((sido) => (
+                    <option key={sido.code} value={sido.code}>
+                      {sido.code === "전체" ? "전국 전체" : `${sido.name} (${sido.fullName})`}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="시·군·구 선택"
+                  value={districtFilter}
+                  onChange={(e) => setDistrictFilter(e.target.value)}
+                  disabled={regionFilter === "전체"}
+                  className="w-full min-w-0 px-1.5 sm:px-2 py-2 border border-slate-200 rounded-xl bg-slate-50 font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 text-[11px] sm:text-xs truncate cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <option value="전체">시·군·구 전체</option>
+                  {(SIGUNGU_MAP[regionFilter] || []).map((district) => (
+                    <option key={district} value={district}>
+                      {district}
+                    </option>
+                  ))}
                 </select>
               </div>
 

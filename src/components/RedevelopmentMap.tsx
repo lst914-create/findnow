@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { RedevelopmentZone, NearbyApartment } from "@/lib/redevelopment";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import { formatBillionPriceText } from "@/lib/representativePrice";
+import { getStoredUser } from "@/lib/authStore";
+import { hasProAccess } from "@/lib/planAccess";
+import ProPaywallModal from "@/components/ProPaywallModal";
 
 interface RedevelopmentMapProps {
   zones: RedevelopmentZone[];
@@ -63,6 +66,7 @@ export default function RedevelopmentMap({
   const [showTerrain, setShowTerrain] = useState(false); // 경사도(지형도)
   const [showRoadview, setShowRoadview] = useState(false); // 거리뷰(로드뷰 도로)
   const [badgeCriteria, setBadgeCriteria] = useState<MarkerBadgeCriteria>("진행단계"); // 표시 기준
+  const [proPrompt, setProPrompt] = useState<string | null>(null);
 
   // 단계별 테마 색상 반환
   const getStageColor = (status: RedevelopmentZone["status"]) => {
@@ -621,6 +625,7 @@ export default function RedevelopmentMap({
 
   return (
     <div className="relative w-full h-full bg-slate-100 overflow-hidden font-sans">
+      <ProPaywallModal open={Boolean(proPrompt)} feature={proPrompt || ""} trialAvailable={false} onClose={() => setProPrompt(null)} />
       <div ref={mapContainerRef} className="absolute inset-0" style={{ touchAction: 'none' }} />
 
       {/* 로딩 표시 (스켈레톤 및 지능형 인디케이터) */}
@@ -759,7 +764,10 @@ export default function RedevelopmentMap({
 
           {/* 참고 경계 (정확한 법적 경계가 아닌 기존 참고용 도형) */}
           <button
-            onClick={() => setShowVirtualZone((prev) => !prev)}
+            onClick={() => {
+              if (!hasProAccess(getStoredUser())) { setProPrompt("가상 정비구역 레이어"); return; }
+              setShowVirtualZone((prev) => !prev);
+            }}
             className={`px-2.5 py-2 rounded-xl flex flex-col items-center justify-center transition-all ${
               showVirtualZone
                 ? "bg-blue-600 text-white shadow-sm"
@@ -798,7 +806,10 @@ export default function RedevelopmentMap({
 
           {/* 노후도 */}
           <button
-            onClick={() => setShowDeterioration((prev) => !prev)}
+            onClick={() => {
+              if (!hasProAccess(getStoredUser())) { setProPrompt("정비구역 노후도 레이어"); return; }
+              setShowDeterioration((prev) => !prev);
+            }}
             className={`px-2.5 py-2 rounded-xl flex flex-col items-center justify-center transition-all ${
               showDeterioration
                 ? "bg-rose-600 text-white shadow-sm"
@@ -824,7 +835,10 @@ export default function RedevelopmentMap({
 
           {/* 경사도 (지형도) */}
           <button
-            onClick={() => setShowTerrain((prev) => !prev)}
+            onClick={() => {
+              if (!hasProAccess(getStoredUser())) { setProPrompt("지형·경사도 분석 레이어"); return; }
+              setShowTerrain((prev) => !prev);
+            }}
             className={`px-2.5 py-2 rounded-xl flex flex-col items-center justify-center transition-all ${
               showTerrain
                 ? "bg-teal-600 text-white shadow-sm"

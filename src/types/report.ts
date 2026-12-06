@@ -126,10 +126,10 @@ export const REPORT_SECTIONS: ReportSection[] = [
   },
   {
     id: "price_trend_20y",
-    title: "20년 실거래가 및 신저·신고가 분석",
+    title: "저장된 기간 실거래가 및 신저·신고가 분석",
     type: "apt_location",
     isPreview: false,
-    description: "국토교통부 실거래가 원본 데이터 기반 과거 20년 거래 전체 이력과 신저가·신고가 분석.",
+    description: "R2에 저장된 국토교통부 실거래 자료의 전체 이력과 신저가·신고가 분석.",
   },
   {
     id: "supply_1km",

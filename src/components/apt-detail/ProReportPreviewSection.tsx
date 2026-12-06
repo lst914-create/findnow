@@ -1,7 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { REPORT_SECTIONS } from "@/types/report";
+import type { UserProfile } from "@/types/auth";
+import { getStoredUser } from "@/lib/authStore";
+import { claimOneTimeProTrial, hasProAccess, hasProTrialAvailable } from "@/lib/planAccess";
+import ProPaywallModal from "@/components/ProPaywallModal";
 import FairValueProReportModal from "./FairValueProReport";
 import HoldingTaxProReportModal from "./HoldingTaxProReport";
 import GapRiskProReportModal from "./GapRiskProReport";
@@ -30,6 +34,20 @@ export function ProReportPreviewSection({
 }: Props) {
   const [downloading, setDownloading] = useState(false);
   const [activeModalSection, setActiveModalSection] = useState<string | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [paywallFeature, setPaywallFeature] = useState<string | null>(null);
+  const [pendingTrialSection, setPendingTrialSection] = useState<string | null>(null);
+
+  useEffect(() => {
+    const syncUser = () => setUser(getStoredUser());
+    syncUser();
+    window.addEventListener("chajwo-auth-change", syncUser);
+    window.addEventListener("storage", syncUser);
+    return () => {
+      window.removeEventListener("chajwo-auth-change", syncUser);
+      window.removeEventListener("storage", syncUser);
+    };
+  }, []);
 
   const handleOpenReport = (tier: "free" | "pro") => {
     // 기본 열람 시 08번 AI 적정 가치 평가 모델 모달 오픈
@@ -37,6 +55,12 @@ export function ProReportPreviewSection({
   };
 
   const handleCardClick = (secId: string) => {
+    const section = REPORT_SECTIONS.find((item) => item.id === secId);
+    if (section && !section.isPreview && !hasProAccess(user)) {
+      setPaywallFeature(section.title);
+      setPendingTrialSection(secId);
+      return;
+    }
     if (secId === "location_score") {
       setActiveModalSection("location_score");
     } else if (secId === "price_trend_20y") {
@@ -60,6 +84,22 @@ export function ProReportPreviewSection({
 
   return (
     <>
+      <ProPaywallModal
+        open={Boolean(paywallFeature)}
+        feature={paywallFeature || ""}
+        trialAvailable={hasProTrialAvailable()}
+        onTry={() => {
+          if (claimOneTimeProTrial()) {
+            setActiveModalSection(pendingTrialSection || "fair_value_model");
+            setPaywallFeature(null);
+            setPendingTrialSection(null);
+          }
+        }}
+        onClose={() => {
+          setPaywallFeature(null);
+          setPendingTrialSection(null);
+        }}
+      />
       <div className="bg-slate-900 rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-xl border border-slate-800">
         {/* Background Glow */}
         <div className="absolute -top-24 -right-24 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
@@ -78,7 +118,7 @@ export function ProReportPreviewSection({
                 {aptName} 심층 가치 분석
               </h3>
               <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl break-keep leading-relaxed">
-                입지 점수 산출 근거, 20년 거래 이력, 정비사업 분담금, 세금 시뮬레이션 및 적정 매수가 판정까지 종합적으로 분석합니다.
+                입지 점수 산출 근거, 저장된 실거래 이력, 정비사업 분담금, 세금 시뮬레이션과 적정 매수가를 종합 분석합니다.
               </p>
             </div>
 
@@ -131,7 +171,7 @@ export function ProReportPreviewSection({
                       </span>
                     ) : isTarget02 ? (
                       <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500 text-white shadow-sm">
-                        20년 실거래
+                        실거래 흐름
                       </span>
                     ) : isTarget03 ? (
                       <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-cyan-500 text-white shadow-sm">

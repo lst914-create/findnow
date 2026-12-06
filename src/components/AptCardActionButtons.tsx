@@ -1,9 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useWatchlist } from "@/lib/watchlistStore";
 import type { Apartment } from "@/lib/apartments";
 import { MAX_COMPARE_COUNT } from "@/types/watchlist";
+import { getStoredUser } from "@/lib/authStore";
+import { hasProAccess } from "@/lib/planAccess";
+import ProPaywallModal from "@/components/ProPaywallModal";
 
 interface Props {
   apt: Pick<Apartment, "id" | "name" | "region" | "district" | "price_min" | "price_max" | "area_pyeong">;
@@ -11,6 +14,7 @@ interface Props {
 }
 
 export function AptCardActionButtons({ apt, className = "" }: Props) {
+  const [paywallOpen, setPaywallOpen] = useState(false);
   const { watchlist, compareState, toggleWatchlist, addToCompare, removeFromCompare } = useWatchlist();
 
   const watched = watchlist.some((w) => w.aptId === apt.id);
@@ -34,6 +38,10 @@ export function AptCardActionButtons({ apt, className = "" }: Props) {
     if (inCompare) {
       removeFromCompare(apt.id);
     } else {
+      if (compareState.selectedIds.length >= 2 && !hasProAccess(getStoredUser())) {
+        setPaywallOpen(true);
+        return;
+      }
       if (compareState.selectedIds.length >= MAX_COMPARE_COUNT) {
         alert(`단지 비교는 최대 ${MAX_COMPARE_COUNT}개까지만 가능합니다. 비교 패널에서 기존 단지를 제거 후 추가해주세요.`);
         return;
@@ -44,6 +52,7 @@ export function AptCardActionButtons({ apt, className = "" }: Props) {
 
   return (
     <div className={`flex items-center gap-1.5 z-20 ${className}`}>
+      <ProPaywallModal open={paywallOpen} feature="3개 단지 비교" trialAvailable={false} onClose={() => setPaywallOpen(false)} />
       {/* 관심 단지 버튼 */}
       <button
         type="button"
@@ -62,7 +71,7 @@ export function AptCardActionButtons({ apt, className = "" }: Props) {
       <button
         type="button"
         onClick={handleToggleCompare}
-        title={inCompare ? "비교함에서 제거" : "비교함에 담기 (최대 3개)"}
+        title={inCompare ? "비교함에서 제거" : "무료 2개 비교 · PRO는 3개 비교"}
         className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all shadow-sm ${
           inCompare
             ? "bg-blue-600 text-white scale-105 shadow-blue-500/30"

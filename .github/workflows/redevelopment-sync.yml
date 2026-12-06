@@ -9,8 +9,8 @@ on:
       - "scripts/sync-redevelopment-local-sources.ts"
       - "src/lib/redevelopmentSourceCatalog.ts"
   schedule:
-    # 매일 한국 시간 새벽 4시: 전국 기준선과 수시 갱신 지자체 원천을 확인
-    - cron: '0 19 * * *'
+    # 매일 한국 시간 04:17: 정시 부하를 피하고 전국 원천 변경 감지
+    - cron: '17 19 * * *'
   workflow_dispatch: # 관리자 수동 실행 트리거 지원
 
 # Prevent overlapping snapshots from racing while updating the current R2 index
@@ -22,6 +22,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -54,4 +55,3 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run sync:redevelopment:local-sources
-

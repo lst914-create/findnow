@@ -17,7 +17,7 @@ export default function PricingSection({
   showCloseButton,
   onClose,
 }: PricingSectionProps) {
-  // 결제 주기: "yearly" (연간 결제 - 20% 절약) vs "monthly" (매월 결제)
+  // 결제 주기: 연간 선결제 또는 월간 결제
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("yearly");
 
   return (
@@ -42,11 +42,11 @@ export default function PricingSection({
           귀하에게 맞는 요금제 선택
         </h2>
         <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-xl mx-auto">
-          요금제와 혜택은 출시 준비 중입니다. 현재 로그인·SNS 인증과 실제 결제는 연결되어 있지 않습니다.
+          전국 실거래 흐름, 단지 비교, 입지·정비사업 분석을 하나의 PRO 멤버십으로 이용할 수 있습니다.
         </p>
-        <p className="mt-3 text-xs font-bold text-amber-300">유료 요금은 예정 가격이며 지금 결제되거나 유료회원 권한이 적용되지 않습니다.</p>
+        <p className="mt-3 text-xs font-bold text-amber-300">현재 결제 연동 전이므로 구독 신청과 자동결제는 아직 진행되지 않습니다.</p>
 
-        {/* 결제 주기 스위처 (매월 결제 vs 매년 결제 [절약하기 20%]) */}
+        {/* 결제 주기 스위처 */}
         <div className="mt-6 inline-flex p-1.5 rounded-2xl bg-slate-900 border border-slate-800 shadow-inner">
           <button
             type="button"
@@ -70,7 +70,7 @@ export default function PricingSection({
           >
             <span>매년 결제</span>
             <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-emerald-500 text-white font-extrabold leading-none">
-              절약하기 20%
+              월간 대비 23% 할인
             </span>
           </button>
         </div>
@@ -146,8 +146,8 @@ export default function PricingSection({
                     {displayPrice > 0 ? (
                       <div className="text-[11px] text-slate-400 mt-1">
                         {billingCycle === "yearly"
-                          ? `예정 연간 가격 ₩${plan.yearlyTotal.toLocaleString()} (출시 전)`
-                          : `예정 월간 가격 ₩${plan.monthlyPrice.toLocaleString()} (출시 전)`}
+                          ? `연간 ₩${plan.yearlyTotal.toLocaleString()} 결제`
+                          : `월간 ₩${plan.monthlyPrice.toLocaleString()} 결제`}
                       </div>
                     ) : (
                       <div className="text-[11px] text-emerald-400 mt-1 font-semibold">
@@ -173,7 +173,7 @@ export default function PricingSection({
                           : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20"
                       }`}
                     >
-                      <span>{plan.id === "general" ? "무료 데모 열기" : "출시 준비 중"}</span>
+                      <span>{plan.id === "general" ? "무료 데모 열기" : "구독 신청 준비 중"}</span>
                       {plan.id === "general" && <span>→</span>}
                     </button>
                   </div>
@@ -195,9 +195,9 @@ export default function PricingSection({
                             onChange={() => setBillingCycle("yearly")}
                             className="accent-amber-400 cursor-pointer"
                           />
-                          <span>연간 예정 요금 (출시 시 20% 할인)</span>
+                        <span>연간 요금 · 월 환산 23% 할인</span>
                         </div>
-                        <span className="text-[11px]">₩{plan.yearlyPricePerMonth.toLocaleString()}/월 예정</span>
+                        <span className="text-[11px]">₩{plan.yearlyPricePerMonth.toLocaleString()}/월 · 연 ₩{plan.yearlyTotal.toLocaleString()}</span>
                       </label>
 
                       <label
@@ -214,9 +214,9 @@ export default function PricingSection({
                             onChange={() => setBillingCycle("monthly")}
                             className="accent-amber-400 cursor-pointer"
                           />
-                          <span>월간 예정 요금</span>
+                        <span>월간 요금</span>
                         </div>
-                        <span className="text-[11px]">₩{plan.monthlyPrice.toLocaleString()}/월 예정</span>
+                        <span className="text-[11px]">₩{plan.monthlyPrice.toLocaleString()}/월</span>
                       </label>
                     </div>
                   )}

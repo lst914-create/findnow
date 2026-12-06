@@ -1,5 +1,32 @@
 @import "tailwindcss";
 
+@media print {
+  body.pro-report-print-mode * { visibility: hidden !important; }
+  body.pro-report-print-mode [data-pro-report-print-root="true"],
+  body.pro-report-print-mode [data-pro-report-print-root="true"] * { visibility: visible !important; }
+  body.pro-report-print-mode [data-pro-report-print-root="true"] {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    color: #111827 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+  body.pro-report-print-mode [data-pro-report-print-root="true"] * {
+    color: #111827 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body.pro-report-print-mode [data-pro-report-print-root="true"] .overflow-y-auto { overflow: visible !important; }
+  body.pro-report-print-mode .pro-report-print-control { display: none !important; }
+  @page { size: auto; margin: 12mm; }
+}
+
 /* ========================================
    찾아줘 — Design System
    ======================================== */

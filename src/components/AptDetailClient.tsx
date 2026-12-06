@@ -1705,7 +1705,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                                             ? "bg-indigo-50 text-indigo-700 border-indigo-200"
                                             : "bg-emerald-50 text-emerald-700 border-emerald-200"
                                         }`}>
-                                          {tx.type === "매매" ? "매매" : "전세"}
+                                          {tx.type === "매매" ? "매매" : tx.monthlyRent > 0 ? "월세" : "전세"}
                                         </span>
                                       )}
                                       {tx.isReal && tradeType !== "매매/전월세" && (

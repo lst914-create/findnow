@@ -1,0 +1,17 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+type Partner = { id: string; display_name: string; owner_name: string; phone: string; region: string; address?: string; category?: string; tagline: string; verified: boolean };
+type Post = { id: string; partner_id: string; kind: string; title: string; body: string; region: string; contact_url?: string };
+export default function LocalPartnerDirectory() {
+  const [partners, setPartners] = useState<Partner[]>([]); const [posts, setPosts] = useState<Post[]>([]); const [loading, setLoading] = useState(true);
+  useEffect(() => { fetch("/api/partners?role=business", { cache: "no-store" }).then((r) => r.json()).then((data) => { setPartners(data.partners || []); setPosts(data.posts || []); }).catch(() => undefined).finally(() => setLoading(false)); }, []);
+  useEffect(() => { for (const partner of partners) void fetch("/api/partner-events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ partnerId: partner.id, eventType: "view" }) }).catch(() => undefined); }, [partners]);
+  return <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8"><div className="mx-auto max-w-6xl">
+    <header className="rounded-3xl bg-gradient-to-r from-emerald-800 to-teal-600 p-7 text-white sm:p-10"><Link href="/regional" className="text-sm text-emerald-100">← 지역정보</Link><p className="mt-6 text-xs font-bold tracking-widest">LOCAL PARTNERS</p><h1 className="mt-2 text-3xl font-black">우리 동네 파트너</h1><p className="mt-2 text-sm text-emerald-50">운영자가 사업장 정보를 확인하고 공개 승인한 파트너와 혜택입니다.</p></header>
+    {loading ? <p className="py-12 text-center text-slate-500">파트너를 불러오는 중…</p> : partners.length ? <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{partners.map((p) => <article key={p.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-start justify-between gap-2"><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">{p.category || "로컬 파트너"}</span>{p.verified && <span className="text-xs font-bold text-blue-700">✓ 정보 확인</span>}</div><h2 className="mt-3 text-xl font-black">{p.display_name}</h2><p className="mt-1 text-sm text-slate-500">{p.region}{p.address ? ` · ${p.address}` : ""}</p><p className="mt-3 min-h-12 text-sm leading-6 text-slate-700">{p.tagline}</p>
+      <div className="mt-4 space-y-2">{posts.filter((post) => post.partner_id === p.id).map((post) => <div key={post.id} className="rounded-xl bg-emerald-50 p-3"><p className="text-xs font-bold text-emerald-800">{post.kind === "coupon" ? "쿠폰" : "이벤트"}</p><p className="mt-1 font-bold">{post.title}</p><p className="mt-1 text-sm text-slate-600">{post.body}</p></div>)}</div>
+      <a href={`tel:${p.phone}`} onClick={() => { void fetch("/api/partner-events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ partnerId: p.id, eventType: "lead" }) }).catch(() => undefined); }} className="mt-4 block rounded-xl bg-emerald-700 px-4 py-3 text-center text-sm font-bold text-white">전화로 문의하기</a></article>)}</section> : <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-8 text-center"><p className="font-bold">현재 공개 중인 로컬 파트너가 없습니다.</p><p className="mt-2 text-sm text-slate-500">신청과 관리자 승인, 이용 활성화 후 프로필과 혜택이 표시됩니다.</p></section>}
+  </div></main>;
+}

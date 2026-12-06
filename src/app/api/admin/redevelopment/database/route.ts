@@ -33,7 +33,7 @@ type ProjectDatabase = {
 };
 
 export async function GET(request: NextRequest) {
-  if (!isAdminRequest(request)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
+  if (!await isAdminRequest(request)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   if (!isR2TransactionArchiveConfigured()) return NextResponse.json({ error: "R2 저장소가 설정되지 않았습니다." }, { status: 503 });
 
   try {

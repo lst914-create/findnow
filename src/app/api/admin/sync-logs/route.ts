@@ -40,7 +40,7 @@ const SYNC_LOGS: DataSyncLog[] = [
  * 수집 실행 로그 조회
  */
 export async function GET(req: NextRequest) {
-  if (!isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
+  if (!await isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   const { searchParams } = new URL(req.url);
   const sourceId = searchParams.get("sourceId");
   const limit = parseInt(searchParams.get("limit") || "20", 10);
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
  * 신규 수집 로그 기록
  */
 export async function POST(req: NextRequest) {
-  if (!isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
+  if (!await isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   try {
     const body = await req.json();
     const newLog: DataSyncLog = {

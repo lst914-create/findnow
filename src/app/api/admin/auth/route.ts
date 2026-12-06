@@ -4,29 +4,31 @@ import {
   ADMIN_SESSION_MAX_AGE_SECONDS,
   adminCredentialsConfigured,
   createAdminToken,
+  getConfiguredAdminId,
   isAdminRequest,
+  verifyAdminCredentials,
 } from "@/lib/adminAuth";
 
 export async function GET(request: NextRequest) {
-  if (!isAdminRequest(request)) {
+  if (!await isAdminRequest(request)) {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
-  return NextResponse.json({ authenticated: true, adminId: process.env.ADMIN_ID });
+  return NextResponse.json({ authenticated: true, adminId: await getConfiguredAdminId() });
 }
 
 export async function POST(request: NextRequest) {
-  if (!adminCredentialsConfigured()) {
-    return NextResponse.json({ error: "관리자 계정 설정이 완료되지 않았습니다." }, { status: 503 });
+  if (!await adminCredentialsConfigured()) {
+    return NextResponse.json({ error: "Cloudflare R2의 관리자 인증 정보가 준비되지 않았습니다." }, { status: 503 });
   }
   try {
     const body = await request.json();
-    if (body?.id !== process.env.ADMIN_ID || body?.password !== process.env.ADMIN_PASSWORD) {
+    if (typeof body?.id !== "string" || typeof body?.password !== "string" || !await verifyAdminCredentials(body.id, body.password)) {
       return NextResponse.json({ error: "아이디 또는 비밀번호가 일치하지 않습니다." }, { status: 401 });
     }
-    const response = NextResponse.json({ success: true, adminId: process.env.ADMIN_ID });
+    const response = NextResponse.json({ success: true, adminId: body.id });
     response.cookies.set({
       name: ADMIN_COOKIE_NAME,
-      value: createAdminToken(process.env.ADMIN_ID!),
+      value: await createAdminToken(body.id),
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",

@@ -14,6 +14,7 @@
     "verify:redevelopment:r2": "tsx scripts/verify-redevelopment-r2.ts",
     "sync:redevelopment:seoul-notices-dry-run": "node scripts/sync-redevelopment.js",
     "sync:subscriptions": "tsx scripts/sync-subscriptions.ts",
+    "bootstrap:cloudflare-admin": "tsx scripts/bootstrap-cloudflare-admin.ts",
     "sync:transactions-r2": "tsx scripts/sync-transactions-db.ts",
     "build:marker-index": "tsx scripts/build-r2-marker-index.ts",
     "status:transactions-r2": "tsx scripts/status-transactions-r2.ts",

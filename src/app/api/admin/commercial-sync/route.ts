@@ -17,7 +17,7 @@ import { isAdminRequest } from "@/lib/adminAuth";
  * - sourceOverride?: 테스트용 수집 데이터 주입
  */
 export async function POST(req: NextRequest) {
-  if (!isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
+  if (!await isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   try {
     const body = await req.json().catch(() => ({}));
     const { centerLat = 37.4812, centerLng = 127.0062, radiusM = 500, sourceOverride } = body;

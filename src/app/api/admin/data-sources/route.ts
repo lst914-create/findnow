@@ -21,7 +21,7 @@ const DATA_SOURCES_STORE: (DataSourceEntity & {
  * 8대 공식 공공데이터 출처 및 수집·검증 항목 조회
  */
 export async function GET(req: NextRequest) {
-  if (!isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
+  if (!await isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   return NextResponse.json({
     success: true,
     totalSources: DATA_SOURCES_STORE.length,
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
  * 이용 약관 검토 일시 갱신 (terms_checked_at)
  */
 export async function POST(req: NextRequest) {
-  if (!isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
+  if (!await isAdminRequest(req)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   try {
     const { sourceId } = await req.json();
     const source = DATA_SOURCES_STORE.find(

@@ -1,0 +1,56 @@
+import { randomUUID } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { getPartnerProfile, getPartnerPost, hashPartnerSecret, partnerStoreConfigured, savePartnerPost } from "@/lib/partnerStore";
+
+export async function POST(request: NextRequest) {
+  if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
+  let body: Record<string, unknown>;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
+  const partnerId = typeof body.partnerId === "string" ? body.partnerId : "";
+  const secret = request.headers.get("x-partner-secret") || "";
+  if (!partnerId || !secret) return NextResponse.json({ error: "파트너 관리 인증이 필요합니다." }, { status: 401 });
+  if (!(["listing", "coupon", "event"] as unknown[]).includes(body.kind) || typeof body.title !== "string" || typeof body.body !== "string" || typeof body.region !== "string") return NextResponse.json({ error: "유형, 제목, 내용, 지역을 입력해 주세요." }, { status: 400 });
+  try {
+    const profile = await getPartnerProfile(partnerId);
+    if (!profile || profile.manager_secret_hash !== hashPartnerSecret(secret)) return NextResponse.json({ error: "파트너 관리 인증을 확인해 주세요." }, { status: 401 });
+    if (profile.status !== "approved" || profile.membership_status !== "active") return NextResponse.json({ error: "프로필 승인과 유료 이용 활성화 후 콘텐츠를 등록할 수 있습니다." }, { status: 403 });
+    if (profile.role === "realtor" && (body.kind !== "listing" || typeof body.apartmentId !== "string" || !body.apartmentId.trim())) return NextResponse.json({ error: "중개사 매물은 대상 아파트를 지정해 주세요." }, { status: 400 });
+    if (profile.role === "business" && body.kind === "listing") return NextResponse.json({ error: "로컬 파트너는 쿠폰 또는 이벤트만 등록할 수 있습니다." }, { status: 400 });
+    let contactUrl: string | null = null;
+    if (typeof body.contactUrl === "string" && body.contactUrl.trim()) {
+      try {
+        const parsed = new URL(body.contactUrl.trim());
+        if (!["https:", "http:", "tel:"].includes(parsed.protocol)) return NextResponse.json({ error: "문의 링크는 http, https, tel 주소만 등록할 수 있습니다." }, { status: 400 });
+        contactUrl = parsed.toString().slice(0, 500);
+      } catch { return NextResponse.json({ error: "문의 링크 형식을 확인해 주세요." }, { status: 400 }); }
+    }
+    const now = new Date().toISOString();
+    const post = {
+      id: randomUUID(), partner_id: partnerId, kind: body.kind as "listing" | "coupon" | "event", title: body.title.trim().slice(0, 120), body: body.body.trim().slice(0, 2000), region: body.region.trim().slice(0, 120),
+      apartment_id: typeof body.apartmentId === "string" ? body.apartmentId.trim().slice(0, 120) : null,
+      price_text: typeof body.priceText === "string" ? body.priceText.slice(0, 100) : null, contact_url: contactUrl,
+      status: "pending" as const, created_at: now, updated_at: now,
+    };
+    await savePartnerPost(post);
+    return NextResponse.json({ post, message: "등록 요청을 받았습니다. 관리자 검수 후 공개됩니다." }, { status: 201 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "콘텐츠를 저장하지 못했습니다." }, { status: 503 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
+  let body: { partnerId?: string; postId?: string; status?: string };
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
+  const secret = request.headers.get("x-partner-secret") || "";
+  if (!body.partnerId || !body.postId || body.status !== "archived" || !secret) return NextResponse.json({ error: "게시물 중지 요청 정보가 올바르지 않습니다." }, { status: 400 });
+  try {
+    const [profile, post] = await Promise.all([getPartnerProfile(body.partnerId), getPartnerPost(body.postId)]);
+    if (!profile || profile.manager_secret_hash !== hashPartnerSecret(secret)) return NextResponse.json({ error: "파트너 관리 인증을 확인해 주세요." }, { status: 401 });
+    if (!post || post.partner_id !== profile.id) return NextResponse.json({ error: "게시물을 찾을 수 없습니다." }, { status: 404 });
+    post.status = "archived"; post.updated_at = new Date().toISOString(); await savePartnerPost(post);
+    return NextResponse.json({ ok: true, post: { id: post.id, status: post.status } });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "게시물을 중지하지 못했습니다." }, { status: 503 });
+  }
+}

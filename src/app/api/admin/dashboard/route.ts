@@ -40,7 +40,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 }
 
 export async function GET(request: NextRequest) {
-  if (!isAdminRequest(request)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
+  if (!await isAdminRequest(request)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
 
   const configured = isR2TransactionArchiveConfigured();
   if (!configured) {
@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
   try {
     const [coverageKeys, markerKeys, redevelopment, localRedevelopment] = await Promise.all([
       listR2TransactionObjectKeys("transactions/coverage/"),
-      listR2TransactionObjectKeys("transactions/marker-index/v1/"),
+      listR2TransactionObjectKeys("transactions/marker-index/v2/"),
       getR2JsonObject<{
         fetchedAt?: string; expectedCount?: number | null; receivedCount?: number;
         provinceCounts?: Record<string, number>; matchCounts?: { matched: number; ambiguous: number; unmatched: number };

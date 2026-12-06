@@ -1405,6 +1405,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
             </div>
 
             {/* ===== 가격 추이 그래프 ===== */}
+            {!(isRentalOnly && activeTxs.length === 0) && (
             <div>
               {/* 그래프 헤더: 2행 레이아웃 (제목+범례 / 기간 버튼) */}
               <div className="mb-3 space-y-2">
@@ -1638,6 +1639,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 </div>
               )}
             </div>
+            )}
 
             {/* ===== 실거래 내역 ===== */}
             <div>

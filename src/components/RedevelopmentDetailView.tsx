@@ -1227,7 +1227,6 @@ export default function RedevelopmentDetailView({
                       <div className="font-black text-blue-600 text-sm">
                         {formatBillionPriceText(apt.recentPriceDisplay)}
                       </div>
-                      <div className="text-[10px] text-slate-400">최근 실거래</div>
                     </div>
                   </div>
                 ))}
@@ -1238,19 +1237,19 @@ export default function RedevelopmentDetailView({
           {/* 학군 및 대중교통 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {zone.schools && (
-              <div className="bg-white p-4 rounded-2xl border border-slate-200">
-                <h4 className="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+              <div className="bg-white p-3 rounded-2xl border border-slate-200 min-w-0 overflow-hidden">
+                <h4 className="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5 whitespace-nowrap">
                   <span>🎓</span> 학군 정보
                 </h4>
-                <div className="space-y-2 text-xs">
+                <div className="space-y-2 text-[11px]">
                   {zone.schools.map((sch, i) => (
-                    <div key={i} className="flex justify-between items-center border-b border-slate-50 pb-1">
-                      <div>
-                        <span className="font-semibold text-slate-800">{sch.name}</span>
-                        <span className="text-[10px] text-slate-400 ml-1.5">({sch.type})</span>
+                    <div key={i} className="flex min-w-0 items-center gap-1 border-b border-slate-50 pb-1 whitespace-nowrap">
+                      <div className="flex min-w-0 flex-1 items-center gap-1">
+                        <span className="min-w-0 truncate font-semibold text-slate-800">{sch.name}</span>
+                        <span className="shrink-0 text-[9px] text-slate-400">{sch.type.replace("학교", "")}</span>
                       </div>
-                      <div className="text-slate-500 text-[11px]">
-                        도보 {sch.walkMinutes}분 ({sch.distance})
+                      <div className="shrink-0 whitespace-nowrap text-[10px] text-slate-500">
+                        {sch.walkMinutes}분 · {sch.distance}
                       </div>
                     </div>
                   ))}
@@ -1259,16 +1258,16 @@ export default function RedevelopmentDetailView({
             )}
 
             {zone.transit && (
-              <div className="bg-white p-4 rounded-2xl border border-slate-200">
-                <h4 className="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+              <div className="bg-white p-3 rounded-2xl border border-slate-200 min-w-0 overflow-hidden">
+                <h4 className="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5 whitespace-nowrap">
                   <span>🚇</span> 대중교통
                 </h4>
-                <div className="space-y-2 text-xs">
+                <div className="space-y-2 text-[11px]">
                   {zone.transit.map((tr, i) => (
-                    <div key={i} className="flex justify-between items-center border-b border-slate-50 pb-1">
-                      <div className="flex items-center gap-1.5">
+                    <div key={i} className="flex min-w-0 items-center gap-1 border-b border-slate-50 pb-1 whitespace-nowrap">
+                      <div className="flex min-w-0 flex-1 items-center gap-1">
                         <span
-                          className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
+                          className={`shrink-0 rounded px-1 py-0.5 text-[9px] font-bold ${
                             tr.type === "지하철"
                               ? "bg-amber-100 text-amber-800"
                               : "bg-blue-100 text-blue-800"
@@ -1276,10 +1275,10 @@ export default function RedevelopmentDetailView({
                         >
                           {tr.type} {tr.line}
                         </span>
-                        <span className="font-semibold text-slate-800">{tr.name}</span>
+                        <span className="min-w-0 truncate font-semibold text-slate-800">{tr.name}</span>
                       </div>
-                      <div className="text-slate-500 text-[11px]">
-                        도보 {tr.walkMinutes}분 ({tr.distance})
+                      <div className="shrink-0 whitespace-nowrap text-[10px] text-slate-500">
+                        {tr.walkMinutes}분 · {tr.distance}
                       </div>
                     </div>
                   ))}

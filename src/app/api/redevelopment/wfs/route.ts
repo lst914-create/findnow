@@ -124,6 +124,7 @@ export async function GET(request: Request) {
       VERSION: "1.1.0",
       OUTPUT: "application/json",
       SRSNAME: "EPSG:4326",
+      MAXFEATURES: "1000",
       BBOX: `${minLat},${minLng},${maxLat},${maxLng},EPSG:4326`,
       KEY: apiKey,
       DOMAIN: domain,

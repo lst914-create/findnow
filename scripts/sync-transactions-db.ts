@@ -396,9 +396,9 @@ async function rematchUnmatchedTransactions(
     }
     if (rematched.length) {
       await upsertTransactionsToR2(rematched);
+      await replaceUnmatchedTransactionsInR2(lawdCode, year, remaining);
       linked += rematched.length;
     }
-    await replaceUnmatchedTransactionsInR2(lawdCode, year, remaining);
   }
   return linked;
 }
@@ -438,6 +438,7 @@ async function main() {
   const endpoints = rightsOnly ? allEndpoints.filter((endpoint) => endpoint.type === "입주권") : allEndpoints;
   let totalUpserted = 0;
   let totalUnmatched = 0;
+  let totalRelinked = 0;
   let storageLimitHit = false;
   let lastKnownArchiveBytes = 0;
   let lastStorageCheckAt = 0;
@@ -476,7 +477,9 @@ async function main() {
     console.log(`[${lawdCode}] ${months}개월 수집 시작 · 후보 단지 ${candidates.length}개`);
     if (rematchOnly) {
       const relinked = await rematchUnmatchedTransactions(lawdCode, yearsList, candidates, validAptIds);
+      totalRelinked += relinked;
       if (relinked) console.log(`  R2 미연결 거래 ${relinked}건을 단지에 재연결`);
+      else console.log(`  R2 미연결 거래 재검토 완료 · 연결 후보 없음`);
       return;
     }
 
@@ -533,7 +536,11 @@ async function main() {
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, codes.length) }, () => worker()));
 
-  console.log(`완료: ${codes.length}개 지역, ${months}개월, R2 저장 ${totalUpserted}건, 단지 미연결 ${totalUnmatched}건`);
+  if (rematchOnly) {
+    console.log(`재연결 완료: ${codes.length}개 지역, ${months}개월, 새로 연결 ${totalRelinked}건`);
+  } else {
+    console.log(`완료: ${codes.length}개 지역, ${months}개월, R2 저장 ${totalUpserted}건, 단지 미연결 ${totalUnmatched}건`);
+  }
   if (storageLimitHit) {
     console.log(`무료 저장 한도 보호를 위해 적재를 멈췄습니다. 마지막 확인 용량: ${(lastKnownArchiveBytes / 1_000_000_000).toFixed(2)} GB. --resume로 이어서 진행할 수 있습니다.`);
   }

@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import masterApartments from "../src/lib/apartments-master.json";
 import apartmentOverrides from "../src/lib/apartment-overrides.json";
+import { matchesApartmentTransactionName } from "../src/lib/apartmentTransactionAliases";
 import { LAWD_CODES } from "../src/lib/publicDataApi";
 import { normalizeAptName } from "../src/lib/normalizeAptName";
 import {
@@ -190,7 +191,8 @@ function matchApartment(transaction: any, candidates: MasterApartment[], validAp
       // identify exactly one current catalog entry; never use this for fuzzy name matches.
       const txYear = Number(transaction._match.buildYear || 0);
       const renamedLotCandidates = sameDong.filter((apt) => {
-        if (!validAptIds.has(apt.id) || matchNameIdentity(apt.name) !== txMatchName) return false;
+        if (!validAptIds.has(apt.id) || (matchNameIdentity(apt.name) !== txMatchName
+          && !matchesApartmentTransactionName(transaction._match.aptName, apt))) return false;
         const aptYear = Number(apt.built_year || 0);
         return !txYear || !aptYear || Math.abs(txYear - aptYear) <= 4;
       });
@@ -201,7 +203,7 @@ function matchApartment(transaction: any, candidates: MasterApartment[], validAp
 
   let scored = sameLot.map((apt) => {
     const aptName = canonicalName(apt.name);
-    const nameCompatible = Boolean(
+    const nameCompatible = matchesApartmentTransactionName(transaction._match.aptName, apt) || Boolean(
       aptName.length >= 2
       && txName.length >= 2
       && (aptName === txName || aptName.includes(txName) || txName.includes(aptName))
@@ -533,3 +535,4 @@ main().catch((error) => {
   console.error("R2 거래 아카이브 동기화 실패:", error.message || error);
   process.exitCode = 1;
 });
+

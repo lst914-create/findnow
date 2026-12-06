@@ -378,7 +378,7 @@ export async function getR2MarkerPriceIndex(lawdCode: string): Promise<R2MarkerP
 
 export async function saveR2MarkerPriceIndex(lawdCode: string, index: R2MarkerPriceIndex): Promise<void> {
   assertR2TransactionArchiveConfigured();
-  await writeJsonObject(`transactions/marker-index/v1/${lawdCode}.json.gz`, index);
+  await writeJsonObject(`transactions/marker-index/v2/${lawdCode}.json.gz`, index);
 }
 
 export async function getTransactionCoverageFromR2(lawdCode: string): Promise<TransactionCoverage> {
@@ -415,3 +415,4 @@ export async function replaceUnmatchedTransactionsInR2(
   if (rows.length) await writeJsonObject(key, rows.map(stripInternalFields));
   else await deleteObject(key);
 }
+

@@ -2,6 +2,7 @@
 import { findLawdCode } from "@/lib/publicDataApi";
 import { averageLatestFiveTransactions, excludeLowPriceOutliers, isRentalOnlyApt } from "@/lib/representativePrice";
 import { normalizeAptName } from "@/lib/normalizeAptName";
+import { matchesApartmentTransactionName } from "@/lib/apartmentTransactionAliases";
 import { getApartmentTransactionsFromR2 } from "@/lib/r2TransactionArchive";
 
 export type TransactionRow = Record<string, any> & {
@@ -84,19 +85,22 @@ export function matchesApartmentIdentity(row: TransactionRow, apartment: Record<
   const transactionLot = normalizeJibun(row.jibun_raw);
   if (!lawdCode || String(row.lawd_code || row.bjd_code || "").slice(0, 5) !== lawdCode) return false;
   if (!apartmentDong || !transactionDong || apartmentDong !== transactionDong) return false;
-  if (!apartmentLot || !transactionLot || apartmentLot !== transactionLot) return false;
 
   const apartmentName = normalizeAptName(String(apartment.name || ""));
   const transactionName = normalizeAptName(String(row.apt_name_raw || ""));
-  const nameCompatible = Boolean(
+  const nameCompatible = matchesApartmentTransactionName(row.apt_name_raw, apartment) || Boolean(
     apartmentName.length >= 2
     && transactionName.length >= 2
     && (apartmentName === transactionName
       || apartmentName.includes(transactionName)
       || transactionName.includes(apartmentName))
   );
+  const exactParcel = Boolean(apartmentLot && transactionLot && apartmentLot === transactionLot);
+  const exactApprovedAlias = matchesApartmentTransactionName(row.apt_name_raw, apartment);
+  if (!exactParcel && !exactApprovedAlias) return false;
   const apartmentYear = Number(apartment.built_year || 0);
   const transactionYear = Number(row.build_year || 0);
+  if (!exactParcel && apartmentYear && transactionYear && Math.abs(apartmentYear - transactionYear) > 4) return false;
   if (apartmentYear && transactionYear && Math.abs(apartmentYear - transactionYear) > 4 && !nameCompatible) return false;
   return true;
 }
@@ -182,3 +186,4 @@ export async function buildR2MarkerPriceForApartment(
     wolse: selectLatestTrade(exactRows, "월세", targetAreaSqm, fromDate),
   };
 }
+

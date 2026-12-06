@@ -27,7 +27,8 @@ const DETAILED_CITIES = [
 ];
 
 const STATUS_FILTERS = [
-  { label: "전체 공고 (진행·예정)", value: "active" },
+  { label: "전체 공고", value: "all" },
+  { label: "진행·예정", value: "active" },
   { label: "청약 접수중 🟢", value: "ongoing" },
   { label: "접수 예정 ⏳", value: "upcoming" },
   { label: "무순위 줍줍 🔥", value: "remndr" },
@@ -39,6 +40,7 @@ function SubscriptionsContent() {
   const searchParams = useSearchParams();
   const queryParam = searchParams.get("q") || searchParams.get("search") || "";
   const idParam = searchParams.get("id") || "";
+  const statusParam = searchParams.get("status") || "";
 
   const [notices, setNotices] = useState<SubscriptionNotice[]>([]);
   const [summary, setSummary] = useState<SubscriptionSummaryStats | null>(null);
@@ -67,8 +69,9 @@ function SubscriptionsContent() {
     if (queryParam) {
       setSearchQuery(queryParam);
       setViewMode("list");
+      setSelectedStatus(statusParam === "closed" ? "closed" : "all");
     }
-  }, [queryParam]);
+  }, [queryParam, statusParam]);
 
   // 데이터 로드
   const fetchSubscriptions = async (forceRefresh = false) => {
@@ -459,7 +462,11 @@ function SubscriptionsContent() {
                   <input
                     type="text"
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setSearchQuery(value);
+                      if (value.trim() && selectedStatus === "active") setSelectedStatus("all");
+                    }}
                     placeholder="단지명, 지역, 건설사 검색..."
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all placeholder:text-slate-400"
                   />

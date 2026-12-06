@@ -1892,9 +1892,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     : a.parking_total && a.household_count
                       ? `${(a.parking_total / a.household_count).toFixed(1)}대/세대`
                       : null;
-                  const gapManwon = (priceManwon > 0 && rentManwon > 0)
-                    ? priceManwon - rentManwon
-                    : null;
                   const featureTags = getFeatureTags(a);
                   const distStr = dist < 1 ? `${Math.round(dist * 1000)}m` : `${dist.toFixed(1)}km`;
 
@@ -1914,11 +1911,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         </Link>
                       </div>
 
-                      {/* 매매 + 전세 가격 */}
-                      <div className="flex items-center gap-3 mb-2">
-                        <div>
-                          <span className="text-[10px] text-slate-400">매매</span>
-                          <span className="ml-1 font-bold text-blue-600 text-sm">
+                      {/* 매매와 전세를 각각 한 행으로 표시 */}
+                      <div className="flex flex-col gap-1 mb-2">
+                        <div className="flex min-w-0 items-baseline gap-1 whitespace-nowrap">
+                          <span className="shrink-0 text-[10px] text-slate-400">매매</span>
+                          <span className="min-w-0 truncate font-bold text-blue-600 text-sm">
                             {priceManwon > 0
                               ? `${formatPriceApt(priceManwon)}${latestSale?.areaSqm ? ` · 전용 ${Number(latestSale.areaSqm).toFixed(1)}㎡` : ""}`
                               : nearbyPrices === null
@@ -1930,33 +1927,17 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                                     : "데이터 적재 중"}
                           </span>
                           {latestSale?.dealDate && (
-                            <span className="ml-1 text-[10px] text-slate-400">({String(latestSale.dealDate).slice(2).replaceAll("-", ".")})</span>
+                            <span className="shrink-0 text-[10px] text-slate-400">({String(latestSale.dealDate).slice(2).replaceAll("-", ".")})</span>
                           )}
                         </div>
                         {rentManwon > 0 && (
-                          <>
-                            <span className="text-slate-200">|</span>
-                            <div>
-                              <span className="text-[10px] text-slate-400">전세</span>
-                              <span className="ml-1 font-semibold text-emerald-600 text-sm">
-                                {formatPriceApt(rentManwon)}
-                              </span>
-                              {latestJeonse?.areaSqm && (
-                                <span className="ml-1 text-[10px] text-slate-400">(전용 {Number(latestJeonse.areaSqm).toFixed(1)}㎡)</span>
-                              )}
-                            </div>
-                          </>
-                        )}
-                        {gapManwon && gapManwon > 0 && (
-                          <>
-                            <span className="text-slate-200">|</span>
-                            <div>
-                              <span className="text-[10px] text-slate-400">갭</span>
-                              <span className="ml-1 font-semibold text-amber-600 text-sm">
-                                {formatPriceApt(gapManwon)}
-                              </span>
-                            </div>
-                          </>
+                          <div className="flex min-w-0 items-baseline gap-1 whitespace-nowrap">
+                            <span className="shrink-0 text-[10px] text-slate-400">전세</span>
+                            <span className="min-w-0 truncate font-semibold text-emerald-600 text-sm">
+                              {formatPriceApt(rentManwon)}
+                              {latestJeonse?.areaSqm ? ` · 전용 ${Number(latestJeonse.areaSqm).toFixed(1)}㎡` : ""}
+                            </span>
+                          </div>
                         )}
                       </div>
 

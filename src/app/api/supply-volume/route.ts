@@ -211,6 +211,7 @@ export async function GET(req: NextRequest) {
                 saleUnits,
                 noticeType: "APT",
                 expectedMoveIn: moveIn,
+                applyId: notice.id,
                 developer: notice.company || notice.developer || units[existingIndex].developer,
               };
             }
@@ -227,6 +228,7 @@ export async function GET(req: NextRequest) {
             saleUnits: isRemndr ? 0 : saleUnits,
             remndrUnits: isRemndr ? (notice.totalUnits || 0) : 0,
             expectedMoveIn: moveIn,
+            applyId: notice.id,
             address: notice.address,
             lat: coord.lat,
             lng: coord.lng,

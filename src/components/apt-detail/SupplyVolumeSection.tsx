@@ -311,7 +311,7 @@ export function SupplyVolumeSection({ aptId, aptName }: Props) {
                           )}
                         </div>
                         <Link
-                          href="/subscriptions"
+                          href={`/subscriptions?q=${encodeURIComponent(p.name)}${p.applyId ? `&id=${encodeURIComponent(p.applyId)}` : ""}&status=all`}
                           className="w-full sm:w-auto text-center px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:text-slate-900 font-bold hover:border-slate-300 transition-all text-xs whitespace-nowrap shadow-2xs"
                         >
                           분양정보 ↗

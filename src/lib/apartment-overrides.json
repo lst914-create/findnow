@@ -24,6 +24,43 @@
     "school_score": 0,
     "traffic_score": 0,
     "nature_score": 0,
-    "tags": ["공동주택"]
+    "tags": [
+      "공동주택"
+    ]
+  },
+  {
+    "id": "kapt-A13550502",
+    "kapt_code": "A13550502",
+    "name": "도곡삼성래미안",
+    "region": "서울 강남구",
+    "district": "도곡동",
+    "umd_nm": "도곡동",
+    "sgg_cd": "11680",
+    "bjd_code": "11680",
+    "jibun": "91-5",
+    "jibun_address": "서울 강남구 도곡동 91-5",
+    "road_address": "서울특별시 강남구 언주로 202",
+    "lat": 37.4895947,
+    "lng": 127.0500044,
+    "built_year": 2001,
+    "approval_date": "2001.12.01",
+    "household_count": 732,
+    "dong_count": 10,
+    "price_min": 0,
+    "price_max": 0,
+    "avgPrice": 0,
+    "rent_min": 0,
+    "rent_max": 0,
+    "is_real_price": false,
+    "isRentalOnly": false,
+    "area_sqm": 84,
+    "area_pyeong": 34,
+    "school_score": 0,
+    "traffic_score": 0,
+    "nature_score": 0,
+    "tags": [
+      "실거래가연동"
+    ],
+    "description": "서울시 공동주택 공식 단지정보 기준: 도곡동 91-5, 732세대, 2001년 사용승인."
   }
 ]

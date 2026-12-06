@@ -8,6 +8,7 @@ const TRANSACTION_NAME_ALIASES: Record<string, string[]> = {
   "kapt-A13824005": ["신천장미1차", "신천장미2차", "장미1차", "장미2차"],
   "kapt-A13879102": ["잠실주공5단지", "주공아파트5단지", "주공5단지"],
   "kakao-11322897": ["풍림아이원아파트", "풍림아이원1차", "풍림아이원1차아파트", "풍림아이원1차103동"],
+  "kapt-A13551103": ["한양1차(영동한양)", "한양1차"],
 };
 
 const TRANSACTION_PARCEL_ALIASES: Record<string, string[]> = {

@@ -9,6 +9,8 @@ on:
       - "scripts/sync-transactions-db.ts"
       - "src/lib/r2TransactionArchive.ts"
       - "src/lib/apartmentTransactionAliases.ts"
+      - "src/lib/apartment-overrides.json"
+      - "src/lib/apartments-master.json"
       - "src/lib/markerPriceLogic.ts"
       - "src/lib/transactionDatabase.ts"
       - "src/lib/apartmentTransactionsClient.ts"

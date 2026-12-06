@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import masterApartments from "../src/lib/apartments-master.json";
 import apartmentOverrides from "../src/lib/apartment-overrides.json";
-import { matchesApartmentTransactionName } from "../src/lib/apartmentTransactionAliases";
+import { matchesApartmentTransactionName, matchesApartmentTransactionParcel } from "../src/lib/apartmentTransactionAliases";
 import { LAWD_CODES } from "../src/lib/publicDataApi";
 import { normalizeAptName } from "../src/lib/normalizeAptName";
 import {
@@ -22,10 +22,11 @@ const THROTTLE_MS = 300;
 const RATE_LIMIT_BACKOFF_MS = 5_000;
 const TRADE_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade";
 const RENT_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataSvcAptRent";
+const RIGHTS_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade";
 // Stop with 2 GB of headroom below R2's 10 GB-month free storage allowance.
 const ARCHIVE_STOP_BYTES = 8_000_000_000;
 
-type SourceType = "매매" | "전월세";
+type SourceType = "매매" | "전월세" | "입주권";
 type MasterApartment = {
   id: string;
   name: string;
@@ -117,9 +118,9 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
   const areaSqm = Number(itemValue(item, "excluUseAr"));
   const floor = Number(itemValue(item, "floor")) || null;
   const buildYear = Number(itemValue(item, "buildYear")) || null;
-  const amountText = itemValue(item, type === "매매" ? "dealAmount" : "deposit").replace(/,/g, "");
+  const amountText = itemValue(item, type === "전월세" ? "deposit" : "dealAmount").replace(/,/g, "");
   const price = Number(amountText);
-  const monthlyRent = type === "매매" ? 0 : Number(itemValue(item, "monthlyRent").replace(/,/g, "")) || 0;
+  const monthlyRent = type === "전월세" ? Number(itemValue(item, "monthlyRent").replace(/,/g, "")) || 0 : 0;
   const cancelType = itemValue(item, "cdealType");
   const cancelDateRaw = itemValue(item, "cdealDay");
   const isCanceled = cancelType === "O" || Boolean(cancelDateRaw);
@@ -135,9 +136,9 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
   const bjdCode = `${sggCode}${umdCode}`;
   const aptSeq = itemValue(item, "aptSeq");
   const contractTerm = itemValue(item, "contractTerm") || itemValue(item, "contractType");
-  const tradeType = type === "매매" ? "매매" : monthlyRent > 0 ? "월세" : "전세";
+  const tradeType = type === "입주권" ? "입주권" : type === "매매" ? "매매" : monthlyRent > 0 ? "월세" : "전세";
 
-  const hasValidPrice = type === "매매" ? price > 0 : price >= 0 && monthlyRent >= 0 && (price > 0 || monthlyRent > 0);
+  const hasValidPrice = type !== "전월세" ? price > 0 : price >= 0 && monthlyRent >= 0 && (price > 0 || monthlyRent > 0);
   if (!aptName || !umdName || !dealYear || !dealMonth || !dealDay || !(areaSqm > 0) || !hasValidPrice) return null;
 
   // 거래 취소 여부는 동일 계약 레코드의 갱신값이므로 식별 키에는 넣지 않습니다.
@@ -186,6 +187,11 @@ function matchApartment(transaction: any, candidates: MasterApartment[], validAp
     sameLot = sameDong.filter((apt) => normalizeJibun(apt.jibun || "") === txJibun);
     // When both sides have a lot number, a different lot must never be overridden by name similarity.
     if (sameLot.length === 0) {
+      const cluster = sameDong.filter((apt) => validAptIds.has(apt.id)
+        && matchesApartmentTransactionParcel(transaction._match.jibun, apt)
+        && matchesApartmentTransactionName(transaction._match.aptName, apt));
+      if (cluster.length === 1) return cluster[0].id;
+      if (cluster.length > 1) return null;
       // RTMS occasionally retains an old parcel number after a lot merge/reorganization.
       // Only bridge that mismatch when normalized complex name + legal dong + build year
       // identify exactly one current catalog entry; never use this for fuzzy name matches.
@@ -406,6 +412,7 @@ async function main() {
   const codes = requestedCodes.length ? requestedCodes : args.includes("--all") ? [...new Set(LAWD_CODES.map((entry) => entry.code))] : [];
   const resume = args.includes("--resume");
   const rematchOnly = args.includes("--rematch-only");
+  const rightsOnly = args.includes("--rights-only");
   if (codes.length === 0) throw new Error("실행 범위를 지정하세요: --all 또는 5자리 시군구 코드");
 
   const apiKeyRaw = process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY;
@@ -423,10 +430,12 @@ async function main() {
   const validAptIds = new Set(master.map((apartment) => apartment.id));
   const monthsList = getMonthsBack(months);
   const yearsList = [...new Set(monthsList.map((month) => month.slice(0, 4)))];
-  const endpoints: { type: SourceType; url: string }[] = [
+  const allEndpoints: { type: SourceType; url: string }[] = [
     { type: "매매", url: TRADE_ENDPOINT },
     { type: "전월세", url: RENT_ENDPOINT },
+    { type: "입주권", url: RIGHTS_ENDPOINT },
   ];
+  const endpoints = rightsOnly ? allEndpoints.filter((endpoint) => endpoint.type === "입주권") : allEndpoints;
   let totalUpserted = 0;
   let totalUnmatched = 0;
   let storageLimitHit = false;

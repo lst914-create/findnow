@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (!targetId) {
-    return NextResponse.json({ trades: [], rents: [] });
+    return NextResponse.json({ trades: [], rents: [], rights: [] });
   }
 
   const fromDatabase = await getApartmentTransactionsFromDatabase(targetId, 60, targetApartment);
@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       trades: fromDatabase.trades,
       rents: fromDatabase.rents,
+      rights: fromDatabase.rights,
       coverageAvailable: fromDatabase.coverageAvailable,
       coverageComplete: fromDatabase.coverageComplete,
     }, {
@@ -47,5 +48,5 @@ export async function GET(request: NextRequest) {
   }
 
   // R2 조회가 불가능하거나 아직 적재되지 않은 단지는 가격을 비워 둡니다.
-  return NextResponse.json({ trades: [], rents: [], coverageAvailable: false, coverageComplete: false });
+  return NextResponse.json({ trades: [], rents: [], rights: [], coverageAvailable: false, coverageComplete: false });
 }

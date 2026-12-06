@@ -365,6 +365,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   // 서버가 R2 아카이브에서 가져온 현재 거래와 60개월 커버리지 상태를 표시합니다.
   const [apiTrades, setApiTrades] = useState<any[]>(initialTrades);
   const [apiRents, setApiRents] = useState<any[]>(initialRents);
+  const [apiRights, setApiRights] = useState<any[]>([]);
   const [cachedMarkerPrice, setCachedMarkerPrice] = useState<CachedMarkerPrice | null>(null);
   const [hasTransactionCoverage, setHasTransactionCoverage] = useState(initialCoverageAvailable);
   const [hasCompleteTransactionCoverage, setHasCompleteTransactionCoverage] = useState(initialCoverageComplete);
@@ -381,6 +382,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   useEffect(() => {
     setApiTrades(initialTrades || []);
     setApiRents(initialRents || []);
+    setApiRights([]);
     setHasTransactionCoverage(initialCoverageAvailable);
     setHasCompleteTransactionCoverage(initialCoverageComplete);
     const hasData = (initialTrades?.length || 0) > 0 || (initialRents?.length || 0) > 0;
@@ -395,6 +397,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           if (isMounted && data) {
             setApiTrades(data.trades);
             setApiRents(data.rents);
+            setApiRights(data.rights || []);
             setHasTransactionCoverage(data.coverageAvailable);
             setHasCompleteTransactionCoverage(data.coverageComplete);
           }
@@ -1763,6 +1766,42 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               )}
             </div>
 
+            {apiRights.length > 0 && (
+              <section className="mt-6" aria-label="입주권 실거래">
+                <div className="mb-3 flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-700">🏗️ 입주권 실거래</h3>
+                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">일반 아파트 매매가와 별도 집계</span>
+                </div>
+                <div className="overflow-x-auto rounded-2xl border border-amber-100">
+                  <table className="w-full table-fixed text-left text-sm">
+                    <thead className="bg-amber-50/70">
+                      <tr className="text-xs text-slate-500">
+                        <th className="px-3 py-2.5 text-left font-medium">계약일</th>
+                        <th className="px-2 py-2.5 text-center font-medium">전용면적</th>
+                        <th className="px-2 py-2.5 text-center font-medium">층</th>
+                        <th className="px-3 py-2.5 text-right font-medium">거래금액</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-amber-100">
+                      {[...apiRights].sort((a, b) => `${b.dealYear}-${b.dealMonth}-${b.dealDay}`.localeCompare(`${a.dealYear}-${a.dealMonth}-${a.dealDay}`)).map((right: any, index: number) => {
+                        const amount = Number(right.dealAmount || 0);
+                        const eok = Math.floor(amount / 10000);
+                        const man = amount % 10000;
+                        return (
+                          <tr key={right.id || index}>
+                            <td className="px-3 py-2.5 text-xs text-slate-600">{String(right.dealYear).slice(-2)}.{String(right.dealMonth).padStart(2, "0")}.{String(right.dealDay).padStart(2, "0")}</td>
+                            <td className="px-2 py-2.5 text-center text-xs text-slate-700">{Number(right.excluUseAr).toFixed(2)}㎡</td>
+                            <td className="px-2 py-2.5 text-center text-xs text-slate-500">{right.floor ? `${right.floor}층` : "-"}</td>
+                            <td className="px-3 py-2.5 text-right text-xs font-bold text-amber-700">{eok > 0 ? `${eok}억 ` : ""}{man > 0 ? `${man.toLocaleString()}만` : eok > 0 ? "" : "가격 확인 필요"}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-2 text-[10px] leading-relaxed text-slate-400">국토교통부 입주권 실거래 자료입니다. 준공 아파트의 일반 매매 시세와 다른 거래 유형이므로 별도 표시합니다.</p>
+              </section>
+            )}
           </div>
         </div>
 

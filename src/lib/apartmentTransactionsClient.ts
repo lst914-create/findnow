@@ -3,12 +3,13 @@
 export interface ApartmentTransactionsPayload {
   trades: any[];
   rents: any[];
+  rights: any[];
   coverageAvailable: boolean;
   coverageComplete: boolean;
 }
 
 const memoryCache = new Map<string, Promise<ApartmentTransactionsPayload>>();
-const STORAGE_PREFIX = "findnow:r2-transactions:v1:";
+const STORAGE_PREFIX = "findnow:r2-transactions:v2:";
 const STORAGE_TTL_MS = 15 * 60 * 1000;
 const MARKER_PRICE_CACHE_KEY = "findnow:r2-marker-prices:v2";
 
@@ -108,6 +109,7 @@ export function loadApartmentTransactions(
       const payload: ApartmentTransactionsPayload = {
         trades: Array.isArray(data.trades) ? data.trades : [],
         rents: Array.isArray(data.rents) ? data.rents : [],
+        rights: Array.isArray(data.rights) ? data.rights : [],
         coverageAvailable: Boolean(data.coverageAvailable),
         coverageComplete: Boolean(data.coverageComplete),
       };

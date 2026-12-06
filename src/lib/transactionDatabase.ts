@@ -14,6 +14,7 @@ export interface ApartmentTransactionsResult {
   coverageComplete: boolean;
   trades: Record<string, unknown>[];
   rents: Record<string, unknown>[];
+  rights: Record<string, unknown>[];
 }
 
 function mapRow(row: Record<string, any>) {
@@ -41,6 +42,9 @@ function mapRow(row: Record<string, any>) {
   if (row.trade_type === "매매") {
     return { bucket: "trades" as const, value: { ...common, dealAmount: Number(row.price || 0), isRight: false } };
   }
+  if (row.trade_type === "입주권") {
+    return { bucket: "rights" as const, value: { ...common, dealAmount: Number(row.price || 0), isRight: true } };
+  }
   return {
     bucket: "rents" as const,
     value: {
@@ -58,7 +62,7 @@ export async function getApartmentTransactionsFromDatabase(
   apartment?: { sgg_cd?: string; bjd_code?: string; region?: string; apiRegion?: string; district?: string }
 ): Promise<ApartmentTransactionsResult> {
   if (!isR2TransactionArchiveConfigured() || !apartmentId) {
-    return { ok: false, coverageAvailable: false, coverageComplete: false, trades: [], rents: [] };
+    return { ok: false, coverageAvailable: false, coverageComplete: false, trades: [], rents: [], rights: [] };
   }
 
   const now = new Date();
@@ -85,23 +89,27 @@ export async function getApartmentTransactionsFromDatabase(
       const entry = coverage[month]?.[type];
       return Boolean(entry?.completed_at && entry.total_count === entry.stored_count);
     };
+    const transactionTypes = ["매매", "전월세", "입주권"];
     const coverageAvailable = Boolean(lawdCode && monthKeys.some((month) =>
-      hasValidEntry(month, "매매") || hasValidEntry(month, "전월세")
+      transactionTypes.some((type) => hasValidEntry(month, type))
     ));
     const coverageComplete = Boolean(lawdCode && monthKeys.every((month) =>
-      hasValidEntry(month, "매매") && hasValidEntry(month, "전월세")
+      transactionTypes.every((type) => hasValidEntry(month, type))
     ));
 
     const trades: Record<string, unknown>[] = [];
     const rents: Record<string, unknown>[] = [];
+    const rights: Record<string, unknown>[] = [];
     for (const row of rows) {
       if (String(row.deal_date || "") < fromDate) continue;
       const mapped = mapRow(row);
-      (mapped.bucket === "trades" ? trades : rents).push(mapped.value);
+      if (mapped.bucket === "trades") trades.push(mapped.value);
+      else if (mapped.bucket === "rights") rights.push(mapped.value);
+      else rents.push(mapped.value);
     }
-    return { ok: true, coverageAvailable, coverageComplete, trades, rents };
+    return { ok: true, coverageAvailable, coverageComplete, trades, rents, rights };
   } catch (error) {
     console.error("[transactions] R2 archive query failed:", error instanceof Error ? error.message : error);
-    return { ok: false, coverageAvailable: false, coverageComplete: false, trades: [], rents: [] };
+    return { ok: false, coverageAvailable: false, coverageComplete: false, trades: [], rents: [], rights: [] };
   }
 }

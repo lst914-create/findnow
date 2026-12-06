@@ -2,7 +2,7 @@
 import { findLawdCode } from "@/lib/publicDataApi";
 import { averageLatestFiveTransactions, excludeLowPriceOutliers, isRentalOnlyApt } from "@/lib/representativePrice";
 import { normalizeAptName } from "@/lib/normalizeAptName";
-import { matchesApartmentTransactionName } from "@/lib/apartmentTransactionAliases";
+import { matchesApartmentTransactionName, matchesApartmentTransactionParcel } from "@/lib/apartmentTransactionAliases";
 import { getApartmentTransactionsFromR2 } from "@/lib/r2TransactionArchive";
 
 export type TransactionRow = Record<string, any> & {
@@ -96,11 +96,14 @@ export function matchesApartmentIdentity(row: TransactionRow, apartment: Record<
       || transactionName.includes(apartmentName))
   );
   const exactParcel = Boolean(apartmentLot && transactionLot && apartmentLot === transactionLot);
-  const exactApprovedAlias = matchesApartmentTransactionName(row.apt_name_raw, apartment);
+  const approvedParcelCluster = matchesApartmentTransactionParcel(row.jibun_raw, apartment)
+    && matchesApartmentTransactionName(row.apt_name_raw, apartment);
+  const exactApprovedAlias = matchesApartmentTransactionName(row.apt_name_raw, apartment)
+    && (String(apartment.id || "") !== "kakao-11322897" || approvedParcelCluster);
   if (!exactParcel && !exactApprovedAlias) return false;
   const apartmentYear = Number(apartment.built_year || 0);
   const transactionYear = Number(row.build_year || 0);
-  if (!exactParcel && apartmentYear && transactionYear && Math.abs(apartmentYear - transactionYear) > 4) return false;
+  if (!exactParcel && !approvedParcelCluster && apartmentYear && transactionYear && Math.abs(apartmentYear - transactionYear) > 4) return false;
   if (apartmentYear && transactionYear && Math.abs(apartmentYear - transactionYear) > 4 && !nameCompatible) return false;
   return true;
 }

@@ -7,6 +7,11 @@ import { normalizeAptName } from "./normalizeAptName";
 const TRANSACTION_NAME_ALIASES: Record<string, string[]> = {
   "kapt-A13824005": ["신천장미1차", "신천장미2차", "장미1차", "장미2차"],
   "kapt-A13879102": ["잠실주공5단지", "주공아파트5단지", "주공5단지"],
+  "kakao-11322897": ["풍림아이원아파트", "풍림아이원1차", "풍림아이원1차아파트", "풍림아이원1차103동"],
+};
+
+const TRANSACTION_PARCEL_ALIASES: Record<string, string[]> = {
+  "kakao-11322897": ["910-3", "910-4", "910-5"],
 };
 
 export function matchesApartmentTransactionName(
@@ -23,3 +28,13 @@ export function matchesApartmentTransactionName(
   return aliases.some((alias) => normalizeAptName(alias) === normalizedTransactionName);
 }
 
+
+export function matchesApartmentTransactionParcel(parcel: unknown, apartment: { id?: unknown }): boolean {
+  const raw = String(parcel || "").trim().replace(/\s+/g, "").replace(/^산/, "");
+  const [main = "", sub = "0"] = raw.split("-");
+  const normalizedMain = Number.parseInt(main, 10);
+  const normalizedSub = Number.parseInt(sub, 10) || 0;
+  if (!Number.isFinite(normalizedMain)) return false;
+  const normalized = `${normalizedMain}${normalizedSub ? `-${normalizedSub}` : ""}`;
+  return (TRANSACTION_PARCEL_ALIASES[String(apartment.id || "")] || []).includes(normalized);
+}

@@ -108,6 +108,18 @@ export async function POST(req: NextRequest) {
         images,
       } = body;
 
+      if (images != null) {
+        if (!Array.isArray(images) || images.length > 4) return NextResponse.json({ error: "WEBP 사진은 게시물당 최대 4장까지 첨부할 수 있습니다." }, { status: 400 });
+        const validWebpImages = images.every((value) => {
+          if (typeof value !== "string") return false;
+          const match = value.match(/^data:image\/webp;base64,([A-Za-z0-9+/]+={0,2})$/);
+          if (!match) return false;
+          const bytes = Buffer.from(match[1], "base64");
+          return bytes.length > 12 && bytes.length <= 700 * 1024 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
+        });
+        if (!validWebpImages) return NextResponse.json({ error: "사진은 700KB 이하의 WEBP 형식으로 등록해 주세요." }, { status: 400 });
+      }
+
       const newPost: CommunityItem = {
         id: `post-${Date.now()}`,
         targetType,

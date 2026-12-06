@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { boundaryMatchIdentity, getBoundaryMatchSuggestion, loadBoundaryReviewOverrides, persistObservedBoundaryFeatures, type BoundaryFeatureInput } from "@/lib/redevelopmentBoundaryMatches";
+import { isR2TransactionArchiveConfigured } from "@/lib/r2TransactionArchive";
 
 export const dynamic = "force-dynamic";
 
@@ -153,11 +155,47 @@ export async function GET(request: Request) {
   }));
 
   const successfulLayers = layerResults.filter((result) => !result.error);
+  const boundaryInputs: BoundaryFeatureInput[] = layerResults.flatMap((result) => result.features.map((feature) => ({
+    feature,
+    layerId: result.id,
+    layerName: result.label,
+  })));
+  let overrides: Awaited<ReturnType<typeof loadBoundaryReviewOverrides>> = {};
+  if (isR2TransactionArchiveConfigured()) {
+    try {
+      overrides = await loadBoundaryReviewOverrides(boundaryInputs);
+      // Persist only official boundary observations and linkage metadata, never user data.
+      await persistObservedBoundaryFeatures(boundaryInputs);
+    } catch (error) {
+      console.warn("[VWorld boundary crosswalk] R2 update failed", error);
+    }
+  }
   const features = layerResults.flatMap((result) =>
-    result.features.map((feature) => ({
+    result.features.map((feature) => {
+      const input: BoundaryFeatureInput = { feature, layerId: result.id, layerName: result.label };
+      const id = boundaryMatchIdentity(input);
+      const saved = id ? overrides[id] : undefined;
+      const suggestion = getBoundaryMatchSuggestion(input);
+      const matchedZoneId = saved?.reviewStatus === "rejected"
+        ? null
+        : saved?.reviewStatus === "confirmed" && saved.matchedZoneId
+          ? saved.matchedZoneId
+          : suggestion?.autoMatchedZoneId || null;
+      return {
       ...feature,
-      properties: { ...(feature.properties ?? {}), __boundaryLayer: result.label },
-    }))
+      properties: {
+        ...(feature.properties ?? {}),
+        __boundaryLayer: result.label,
+        __boundaryLayerId: result.id,
+        __boundaryKey: id || "",
+        __reviewStatus: saved?.reviewStatus,
+        __matchMode: saved?.reviewStatus === "rejected" ? "rejected" : saved?.reviewStatus === "confirmed" ? "reviewed" : matchedZoneId ? "automatic" : "unmatched",
+        __candidateZoneIds: suggestion?.candidateZoneIds || [],
+        __autoMatchStatus: suggestion?.autoMatchStatus || "unmatched",
+        __matchedZoneId: matchedZoneId,
+      },
+    };
+    })
   );
 
   if (successfulLayers.length === 0) {

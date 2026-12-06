@@ -239,6 +239,8 @@ export default function RedevelopmentMap({
           };
           const zoneName = propertyText(["NAM", "NAM_", "UQ_NM", "UQ_NM_K", "ZONE_NM", "name", "NAME"]) || "정비사업구역";
           const sourceName = String(props.__boundaryLayer || "법적 정비구역");
+          const matchedZoneId = String(props.__matchedZoneId || "");
+          const matchedZone = matchedZoneId ? zones.find((zone) => zone.id === matchedZoneId) || null : null;
           const polygons: number[][][][] =
             geom.type === "Polygon"
               ? [geom.coordinates]
@@ -287,7 +289,9 @@ export default function RedevelopmentMap({
 
               const tooltipEl = wfsInfoOverlayRef.current.getContent() as HTMLElement;
               if (tooltipEl) {
-                tooltipEl.textContent = `🏛️ ${sourceName} · ${zoneName}`;
+                tooltipEl.textContent = matchedZone
+                  ? `🏛️ ${matchedZone.type} · ${matchedZone.name}`
+                  : `🏛️ ${sourceName} · ${zoneName}`;
               }
               wfsInfoOverlayRef.current.setPosition(mouseEvent.latLng);
               wfsInfoOverlayRef.current.setMap(map);
@@ -306,11 +310,11 @@ export default function RedevelopmentMap({
 
             // 클릭 시 해당 구역과 이름이 매칭되는 존 선택
             kakaoMaps.event.addListener(polygon, "click", () => {
-              const matchedZone = zones.find(
-                (z) =>
-                  z.name.replace(/\s+/g, "").includes(zoneName.replace(/\s+/g, "")) ||
-                  zoneName.replace(/\s+/g, "").includes(z.name.replace(/\s+/g, ""))
-              );
+              const matchedZone = matchedZoneId
+                ? zones.find((zone) => zone.id === matchedZoneId)
+                : !props.__boundaryKey
+                  ? zones.find((zone) => zone.name.replace(/\s+/g, "").includes(zoneName.replace(/\s+/g, "")) || zoneName.replace(/\s+/g, "").includes(zone.name.replace(/\s+/g, "")))
+                  : undefined;
               if (matchedZone) {
                 onSelectZone(matchedZone);
               }

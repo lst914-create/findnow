@@ -100,42 +100,52 @@ export async function GET(request: Request) {
       domain,
     });
 
+    let dataPayload: any = null;
+    let dataFailure = "";
     try {
-      const response = await fetch(`https://api.vworld.kr/req/data?${params}`, {
+      const dataResponse = await fetch(`https://api.vworld.kr/req/data?${params}`, {
         cache: "no-store",
       });
-      const { payload, parseError } = await readJsonResponse(response);
-      const features = normalizeFeatureCollection(payload);
-      if (response.ok && features) return { id, label, features, error: "" };
+      const { payload, parseError } = await readJsonResponse(dataResponse);
+      dataPayload = payload;
+      const dataFeatures = normalizeFeatureCollection(payload);
+      if (dataResponse.ok && dataFeatures) return { id, label, features: dataFeatures, error: "" };
+      dataFailure = errorMessage(payload) ||
+        (!dataResponse.ok ? `Data API HTTP ${dataResponse.status}` : parseError);
+    } catch (error) {
+      const cause = error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message})` : "";
+      dataFailure = `Data API ${error instanceof Error ? error.message : String(error)}${cause}`;
+    }
 
-      // Some VWorld accounts expose the same dataset through WFS only.
-      const wfsParams = new URLSearchParams({
-        SERVICE: "WFS",
-        REQUEST: "GetFeature",
-        TYPENAME: id.toLowerCase(),
-        VERSION: "1.1.0",
-        OUTPUT: "application/json",
-        SRSNAME: "EPSG:4326",
-        BBOX: `${minLng},${minLat},${maxLng},${maxLat},EPSG:4326`,
-        KEY: apiKey,
-        DOMAIN: domain,
-      });
+    // Try WFS even when the Data API connection itself is reset by the provider.
+    const wfsParams = new URLSearchParams({
+      SERVICE: "WFS",
+      REQUEST: "GetFeature",
+      TYPENAME: id.toLowerCase(),
+      VERSION: "1.1.0",
+      OUTPUT: "application/json",
+      SRSNAME: "EPSG:4326",
+      BBOX: `${minLng},${minLat},${maxLng},${maxLat},EPSG:4326`,
+      KEY: apiKey,
+      DOMAIN: domain,
+    });
+    try {
       const wfsResponse = await fetch(`https://api.vworld.kr/req/wfs?${wfsParams}`, {
         cache: "no-store",
       });
       const { payload: wfsPayload, parseError: wfsParseError } = await readJsonResponse(wfsResponse);
       const wfsFeatures = normalizeFeatureCollection(wfsPayload);
+      if (wfsResponse.ok && wfsFeatures) return { id, label, features: wfsFeatures, error: "" };
       return {
         id,
         label,
-        features: wfsResponse.ok ? wfsFeatures ?? [] : [],
-        error: errorMessage(payload) || errorMessage(wfsPayload) ||
-          (!response.ok ? `Data API HTTP ${response.status}` : parseError) ||
-          (!wfsResponse.ok ? `WFS HTTP ${wfsResponse.status}` : wfsParseError || (!wfsFeatures ? "WFS 응답 형식에 경계 피처가 없습니다." : "")),
+        features: [],
+        error: errorMessage(wfsPayload) || dataFailure || (!wfsFeatures ? "WFS 응답 형식에 경계 피처가 없습니다." : wfsParseError),
       };
     } catch (error) {
       const cause = error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message})` : "";
-      return { id, label, features: [], error: `${error instanceof Error ? error.message : String(error)}${cause}` };
+      const wfsFailure = `WFS ${error instanceof Error ? error.message : String(error)}${cause}`;
+      return { id, label, features: [], error: [dataFailure, wfsFailure].filter(Boolean).join(" · ") };
     }
   }));
 

@@ -12,6 +12,7 @@ const TRANSACTION_NAME_ALIASES: Record<string, string[]> = {
   "kapt-A13528004": ["한보미도맨션1,2차", "한보미도맨션1차,2차", "한보미도맨션1차", "미도1차", "미도2차"],
   "kapt-A13583604": ["선경1차(1동-7동)", "선경2차(8동-12동)", "대치선경1차", "대치선경2차", "선경1차", "선경2차"],
   "kapt-A13528105": ["개포우성1차", "개포우성1차아파트", "개포1차우성"],
+  "kapt-A13508010": ["쌍용플레티넘밸류", "쌍용플래티넘밸류"],
 };
 
 const TRANSACTION_PARCEL_ALIASES: Record<string, string[]> = {

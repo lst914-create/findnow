@@ -99,7 +99,8 @@ export function matchesApartmentIdentity(row: TransactionRow, apartment: Record<
   const apartmentYear = Number(apartment.built_year || 0);
   const transactionYear = Number(row.build_year || 0);
   if (!exactParcel && !approvedParcelCluster && apartmentYear && transactionYear && Math.abs(apartmentYear - transactionYear) > 4) return false;
-  if (apartmentYear && transactionYear && Math.abs(apartmentYear - transactionYear) > 4 && !nameCompatible) return false;
+  if (!exactParcel && !approvedParcelCluster && apartmentYear && transactionYear
+    && Math.abs(apartmentYear - transactionYear) > 4 && !nameCompatible) return false;
   return true;
 }
 

@@ -7,6 +7,7 @@ import {
   isR2TransactionArchiveConfigured,
   type TransactionCoverage,
 } from "@/lib/r2TransactionArchive";
+import { matchesApartmentIdentity } from "@/lib/markerPriceLogic";
 
 export interface ApartmentTransactionsResult {
   ok: boolean;
@@ -59,7 +60,19 @@ function mapRow(row: Record<string, any>) {
 export async function getApartmentTransactionsFromDatabase(
   apartmentId: string,
   months = 60,
-  apartment?: { sgg_cd?: string; bjd_code?: string; region?: string; apiRegion?: string; district?: string },
+  apartment?: {
+    id?: string;
+    name?: string;
+    sgg_cd?: string;
+    bjd_code?: string;
+    region?: string;
+    api_region?: string;
+    apiRegion?: string;
+    district?: string;
+    umd_nm?: string;
+    jibun?: string;
+    built_year?: number | null;
+  },
   apartmentIds: string[] = [apartmentId]
 ): Promise<ApartmentTransactionsResult> {
   if (!isR2TransactionArchiveConfigured() || !apartmentId) {
@@ -88,6 +101,9 @@ export async function getApartmentTransactionsFromDatabase(
     // A source alias may already have an R2 archive; merge it with the canonical
     // archive while keeping one copy of each source transaction.
     const rows = [...new Map(rowGroups.flat().map((row) => [String(row.source_record_id || row.id), row])).values()];
+    const identityCheckedRows = apartment && lawdCode
+      ? rows.filter((row) => matchesApartmentIdentity(row, apartment, lawdCode))
+      : rows;
 
     const hasValidEntry = (month: string, type: string) => {
       const entry = coverage[month]?.[type];
@@ -104,7 +120,7 @@ export async function getApartmentTransactionsFromDatabase(
     const trades: Record<string, unknown>[] = [];
     const rents: Record<string, unknown>[] = [];
     const rights: Record<string, unknown>[] = [];
-    for (const row of rows) {
+    for (const row of identityCheckedRows) {
       if (String(row.deal_date || "") < fromDate) continue;
       const mapped = mapRow(row);
       if (mapped.bucket === "trades") trades.push(mapped.value);

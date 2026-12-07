@@ -47,14 +47,14 @@ export default function SubscriptionDetailModal({
   if (!notice) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-[fadeIn_0.2s_ease]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-[fadeIn_0.2s_ease]">
       {/* 바깥 클릭 닫기 배경 */}
       <div className="absolute inset-0" onClick={onClose} />
 
       {/* 모달 본문 */}
-      <div className="relative w-full max-w-3xl max-h-[90vh] bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col z-10 border border-slate-100">
+      <div className="relative w-full max-w-3xl max-h-[90vh] bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col z-10 border border-slate-100">
         {/* 모달 헤더 */}
-        <div className="px-6 py-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white flex items-start justify-between shrink-0">
+        <div className="px-4 py-4 sm:px-6 sm:py-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white flex items-start justify-between shrink-0">
           <div>
             <div className="flex items-center gap-2 mb-1.5 flex-wrap">
               <span
@@ -69,7 +69,7 @@ export default function SubscriptionDetailModal({
                 {notice.region}
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
+            <h2 className="text-lg sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
               <span>{notice.name}</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-1 flex items-center gap-1.5">
@@ -86,7 +86,7 @@ export default function SubscriptionDetailModal({
         </div>
 
         {/* 모달 스크롤 영역 */}
-        <div className="p-6 overflow-y-auto space-y-6 text-slate-800">
+        <div className="p-3 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6 text-slate-800">
           {/* 1. 핵심 분양 정보 요약 그리드 */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5">
@@ -199,9 +199,53 @@ export default function SubscriptionDetailModal({
                 한국부동산원 청약홈에서 주택형별 분양가를 실시간 불러오고 있습니다...
               </div>
             ) : models.length > 0 ? (
-              <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+              <>
+                <div className="space-y-2 sm:hidden">
+                  {models.map((m, idx) => (
+                    <article key={idx} className="rounded-xl border border-slate-200 bg-white p-3 shadow-xs">
+                      <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
+                        <div className="min-w-0 font-bold text-sm leading-snug text-slate-900 break-words">
+                          {m.houseType || `${m.modelNo}형`}
+                        </div>
+                        <div className="shrink-0 max-w-[58%] text-right text-[13px] leading-tight font-extrabold text-rose-600 whitespace-nowrap">
+                          {m.topPriceManwon > 0
+                            ? formatSubscriptionPrice(m.topPriceManwon)
+                            : "공고문 참조"}
+                        </div>
+                      </div>
+                      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                        <div className="flex min-w-0 items-baseline justify-between gap-1">
+                          <dt className="shrink-0 text-slate-400">전용면적</dt>
+                          <dd className="font-semibold text-slate-700 whitespace-nowrap">
+                            {m.exclusiveAreaSqm > 0 ? `${m.exclusiveAreaSqm.toFixed(2)}㎡` : "-"}
+                          </dd>
+                        </div>
+                        <div className="flex min-w-0 items-baseline justify-between gap-1">
+                          <dt className="shrink-0 text-slate-400">평형</dt>
+                          <dd className="font-semibold text-slate-700 whitespace-nowrap">
+                            {m.pyeong > 0 ? `${m.pyeong}평` : "-"}
+                          </dd>
+                        </div>
+                        <div className="flex min-w-0 items-baseline justify-between gap-1">
+                          <dt className="shrink-0 text-slate-400">일반공급</dt>
+                          <dd className="font-semibold text-slate-800 whitespace-nowrap">
+                            {m.supplyUnits > 0 ? `${m.supplyUnits.toLocaleString()}세대` : "-"}
+                          </dd>
+                        </div>
+                        <div className="flex min-w-0 items-baseline justify-between gap-1">
+                          <dt className="shrink-0 text-slate-400">특별공급</dt>
+                          <dd className="font-semibold text-slate-700 whitespace-nowrap">
+                            {m.specialSupplyUnits > 0 ? `${m.specialSupplyUnits.toLocaleString()}세대` : "-"}
+                          </dd>
+                        </div>
+                      </dl>
+                    </article>
+                  ))}
+                </div>
+
+                <div className="hidden sm:block border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
                     <thead className="bg-slate-100/80 text-slate-600 font-bold border-b border-slate-200">
                       <tr>
                         <th className="py-2.5 px-3">주택형(타입)</th>
@@ -247,9 +291,10 @@ export default function SubscriptionDetailModal({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                    </table>
+                  </div>
                 </div>
-              </div>
+              </>
             ) : (
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-500">
                 주택형별 세부 분양가는 청약홈 원문 공고문 PDF에서 확인하실 수 있습니다.

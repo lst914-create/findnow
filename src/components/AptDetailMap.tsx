@@ -14,6 +14,8 @@ interface AptDetailMapProps {
   aptName?: string;
   /** 실거래 매매 평균가 (만원, 없으면 정적 데이터 사용) */
   realAvgPriceNum?: number;
+  /** 대표 매매가와 같은 평형의 표시용 공급면적 */
+  realAvgPyeongNum?: number;
   /** R2에서 조회한 주변 단지 실거래 마커 가격 (만원) */
   nearbyPrices?: Record<string, {
     sale?: { amount?: number; pyeong?: number } | null;
@@ -25,7 +27,7 @@ interface AptDetailMapProps {
   height?: number;
 }
 
-export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, nearbyPrices = {}, nearbyApartments, height = 400 }: AptDetailMapProps) {
+export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, realAvgPyeongNum, nearbyPrices = {}, nearbyApartments, height = 400 }: AptDetailMapProps) {
   const mapRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const overlaysRef = useRef<any[]>([]);
@@ -73,7 +75,9 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, nearbyPr
         ? rentAmount >= 10000 ? `${(rentAmount / 10000).toFixed(1)}억` : `${rentAmount.toLocaleString()}만`
         : "가격없음";
     }
-    const displayPyeong = (tradeType === "매매" ? saleTrade?.pyeong : (jeonseTrade?.pyeong || wolseTrade?.pyeong)) || apt.pyeong;
+    const displayPyeong = isMain && tradeType === "매매" && realAvgPyeongNum && realAvgPyeongNum > 0
+      ? realAvgPyeongNum
+      : (tradeType === "매매" ? saleTrade?.pyeong : (jeonseTrade?.pyeong || wolseTrade?.pyeong)) || apt.pyeong;
 
     const isNoPrice = priceLabel === "가격없음";
 
@@ -238,7 +242,7 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, nearbyPr
     if (!isMapReady || !mapRef.current || !window.kakao?.maps) return;
     renderOverlays(window.kakao.maps, mapRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tradeType, isMapReady, realAvgPriceNum, nearbyPrices, nearbyApartments]);
+  }, [tradeType, isMapReady, realAvgPriceNum, realAvgPyeongNum, nearbyPrices, nearbyApartments]);
 
   /* ── 줌 컨트롤 ─────────────────────────────────────────── */
   const handleZoomIn = () => {

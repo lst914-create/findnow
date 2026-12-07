@@ -1048,6 +1048,23 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     return 0;
   }, [priceStatsSummary, tradeType]);
 
+  // 상세 상단 가격과 같은 거래 평형을 지도 마커에도 표시합니다.
+  const realSaleAvgPyeong = useMemo(() => {
+    if (tradeType !== "매매" || priceStatsSummary.priceNum <= 0) return 0;
+    const selectedPyeong = selectedAreaOptionLabel.match(/([\d.]+)\s*평/)?.[1];
+    if (selectedArea !== "전체" && selectedPyeong) return Number(selectedPyeong);
+
+    const latestArea = priceStatsSummary.latestTx?.area;
+    if (typeof latestArea === "number") return supplyPyeongFromArea(latestArea);
+    if (typeof latestArea === "string") {
+      const supplyPyeong = latestArea.match(/공급\s*([\d.]+)\s*평형/)?.[1];
+      if (supplyPyeong) return Number(supplyPyeong);
+      const sqm = Number(latestArea.match(/([\d.]+)\s*㎡/)?.[1]);
+      if (sqm > 0) return supplyPyeongFromArea(sqm);
+    }
+    return 0;
+  }, [tradeType, priceStatsSummary, selectedArea, selectedAreaOptionLabel]);
+
   // 실거래 매매가 밴드 (선택된 평형 기준 최근 실거래가 최소~최대 범위)
   const realSaleRange = useMemo(() => {
     const targetTxs = selectedArea === "전체" ? realSaleTxs : realSaleTxs.filter((t) => formatAreaOptionLabel(t.area) === selectedAreaOptionLabel);
@@ -1821,6 +1838,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               aptId={apt.id}
               aptName={apt.name}
               realAvgPriceNum={realSaleAvgManwon}
+              realAvgPyeongNum={realSaleAvgPyeong}
               nearbyPrices={nearbyPrices || undefined}
               nearbyApartments={nearbyApts}
             />

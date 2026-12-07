@@ -19,12 +19,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Choose a full 60-month backfill or refresh the latest two months
+        description: Choose a full backfill, unmatched relink, or a recent refresh
         required: true
         type: choice
         default: backfill
         options:
           - backfill
+          - rematch
           - incremental
   schedule:
     - cron: "0 18 * * *"
@@ -62,15 +63,6 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run sync:transactions-r2 -- --all --months=2 --concurrency=2
-      - name: Relink existing unmatched transactions only
-        if: github.event_name == 'push'
-        env:
-          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-        run: npm run sync:transactions-r2 -- --all --months=60 --rematch-only --concurrency=2
       - name: Backfill 60 months of presale and occupancy-right transactions
         if: github.event_name == 'push'
         env:
@@ -80,6 +72,15 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run sync:transactions-r2 -- --all --months=60 --rights-only --resume --concurrency=2
+      - name: Relink unmatched transactions
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'rematch')
+        env:
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+        run: npm run sync:transactions-r2 -- --all --months=60 --rematch-only --concurrency=2
       - name: Build immediate map marker index
         if: success()
         env:

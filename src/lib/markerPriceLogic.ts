@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { findLawdCode } from "@/lib/publicDataApi";
-import { averageLatestFiveTransactions, excludeLowPriceOutliers, isRentalOnlyApt } from "@/lib/representativePrice";
+import { averageLatestFiveTransactions, excludeLowPriceOutliers, isRentalOnlyApt, supplyPyeongFromArea } from "@/lib/representativePrice";
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import { matchesApartmentTransactionName, matchesApartmentTransactionParcel } from "@/lib/apartmentTransactionAliases";
 import { getApartmentTransactionsFromR2 } from "@/lib/r2TransactionArchive";
@@ -51,12 +51,7 @@ export function normalizeJibun(value: unknown): string {
 }
 
 export function supplyPyeong(areaSqm: number): number {
-  if (areaSqm < 45) return Math.max(10, Math.round(areaSqm * 0.45));
-  if (areaSqm < 65) return 25;
-  if (areaSqm < 80) return 30;
-  if (areaSqm < 95) return 34;
-  if (areaSqm < 125) return 40;
-  return Math.round(areaSqm * 0.36);
+  return supplyPyeongFromArea(areaSqm);
 }
 
 export function getDateWindow(monthCount = 60) {

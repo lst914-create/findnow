@@ -37,6 +37,22 @@ export function formatPriceToUk(manwon: number): string {
   return formatEok(manwon / 10000);
 }
 
+/** Shared exclusive-area to supply-pyeong label used by map prices and detail filters. */
+export function supplyPyeongFromArea(sqm: number): number {
+  if (!Number.isFinite(sqm) || sqm <= 0) return 0;
+  if (sqm < 35) return Math.max(10, Math.round(sqm * 0.45));
+  if (sqm < 48) return Math.round(sqm * 0.42);
+  if (sqm < 65) return 25;
+  if (sqm < 78) return 30;
+  if (sqm < 92) return 34;
+  if (sqm < 110) return 38;
+  if (sqm < 125) return 41;
+  if (sqm < 140) return 48;
+  if (sqm < 155) return 52;
+  if (sqm < 175) return 58;
+  return Math.round(sqm * 0.364);
+}
+
 /** Normalize standalone displayed billion amounts while leaving mixed 억·만원 amounts intact. */
 export function formatBillionPriceText(value: string): string {
   return value

@@ -275,7 +275,8 @@ export async function getTransactionsForApartment(apt: any, months = 60): Promis
   // 부분 적재 중인 데이터도 R2에서 즉시 표시하고, 60개월 전체 완료 여부만 별도로 전달합니다.
   if (apt.id) {
     const databaseResult = await getApartmentTransactionsFromDatabase(apt.id, months, apt);
-    if (databaseResult.ok && databaseResult.coverageAvailable) {
+    // A partial/missing coverage manifest must not suppress records already in R2.
+    if (databaseResult.ok) {
       serverTransactionsCache.set(cacheKey, {
         trades: databaseResult.trades,
         rents: databaseResult.rents,

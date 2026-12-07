@@ -17,6 +17,7 @@ const TARGET_IDS = [
   "kapt-A13824005", // 신천장미1차2차
   "kapt-A13879102", // 잠실5단지아파트 (잠실주공5단지)
   "kapt-A10020486", // 디에이치 대치 에델루이
+  "kapt-A10024815", // 롯데캐슬리베아파트: map/detail price parity report
   "kakao-11322897", // 대치풍림아이원1차
 ];
 

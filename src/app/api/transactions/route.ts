@@ -35,7 +35,9 @@ export async function GET(request: NextRequest) {
   }
 
   const fromDatabase = await getApartmentTransactionsFromDatabase(targetId, 60, targetApartment);
-  if (fromDatabase.ok && fromDatabase.coverageAvailable) {
+  // Coverage describes whether the ingest ledger is complete; it must not hide
+  // real rows already present in the apartment archive.
+  if (fromDatabase.ok) {
     return NextResponse.json({
       trades: fromDatabase.trades,
       rents: fromDatabase.rents,

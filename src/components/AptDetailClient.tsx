@@ -37,7 +37,7 @@ const AptDetailMap = dynamic(() => import("@/components/AptDetailMap"), {
   ),
 });
 
-import { calculateRepresentativePrice, excludeLowPriceOutliers, formatPriceToKorean, isRentalOnlyApt } from "@/lib/representativePrice";
+import { calculateRepresentativePrice, excludeLowPriceOutliers, formatPriceToKorean, isRentalOnlyApt, supplyPyeongFromArea } from "@/lib/representativePrice";
 
 interface DetailProps {
   params: Promise<{ id: string }>;
@@ -48,19 +48,7 @@ interface DetailProps {
 export function getSupplyPyeongLabel(sqm: number | string): string {
   const num = typeof sqm === "number" ? sqm : parseFloat(String(sqm).replace(/[^0-9.]/g, ""));
   if (!num || isNaN(num) || num <= 0) return "";
-  
-  if (num < 35) return `${Math.max(10, Math.round(num * 0.45))}평`;
-  if (num < 48) return `${Math.round(num * 0.42)}평`;
-  if (num >= 48 && num < 65) return "25평"; // 전용 59㎡ 대
-  if (num >= 65 && num < 78) return "30평"; // 전용 74㎡ 대
-  if (num >= 78 && num < 92) return "34평"; // 전용 84㎡ 대
-  if (num >= 92 && num < 110) return "38평"; // 전용 101~106㎡ 대
-  if (num >= 110 && num < 125) return "41평"; // 전용 113~118㎡ 대 (래미안삼성1차 113.52, 114.12 등 통합)
-  if (num >= 125 && num < 140) return "48평"; // 전용 125~135㎡ 대
-  if (num >= 140 && num < 155) return "52평"; // 전용 141㎡ 대
-  if (num >= 155 && num < 175) return "58평"; // 전용 155~165㎡ 대
-  if (num >= 175) return `${Math.round(num * 0.364)}평`; // 전용 181㎡ 대 -> 66평
-  return `${Math.round(num * 0.4)}평`;
+  return `${supplyPyeongFromArea(num)}평`;
 }
 
 // 지역·태그 기반 버스 노선 정보 생성 (전국 17개 시도 및 지방 주요 단지 실존 노선 연동)
@@ -1000,7 +988,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   const priceStatsSummary = useMemo(() => {
     const rep = calculateRepresentativePrice(apt, validPeriodTxs);
     const cachedSale = cachedMarkerPrice?.sale;
-    if (rep.priceNum <= 0 && selectedArea === "전체" && cachedSale && cachedSale.amount > 0) {
+    const cachedAreaLabel = cachedSale?.areaSqm
+      ? formatAreaOptionLabel(formatTransactionArea(cachedSale.areaSqm))
+      : "";
+    const cachedAreaMatchesSelection = selectedArea === "전체"
+      || (cachedAreaLabel !== "" && cachedAreaLabel === selectedAreaOptionLabel);
+    if (rep.priceNum <= 0 && cachedAreaMatchesSelection && cachedSale && cachedSale.amount > 0) {
       const amount = cachedSale.amount;
       const [year, month, day] = String(cachedSale.dealDate || "").slice(0, 10).split("-");
       return {
@@ -1028,7 +1021,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       priceNum: rep.priceNum,
       detailStr: rep.detailStr,
     };
-  }, [validPeriodTxs, apt, cachedMarkerPrice, selectedArea]);
+  }, [validPeriodTxs, apt, cachedMarkerPrice, selectedArea, selectedAreaOptionLabel, formatAreaOptionLabel, formatTransactionArea]);
 
   const displayMinPrice = priceStatsSummary.min;
   const displayMaxPrice = priceStatsSummary.max;

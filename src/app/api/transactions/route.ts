@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getApartmentTransactionsFromDatabase } from "@/lib/transactionDatabase";
+import { APARTMENT_ID_ALIASES, getApartmentIdsForCanonicalId } from "@/lib/apartments";
 import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
 
@@ -30,11 +31,19 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  targetId = APARTMENT_ID_ALIASES[targetId] || targetId;
+  targetApartment = apartments.find((a) => a.id === targetId) || targetApartment;
+
   if (!targetId) {
     return NextResponse.json({ trades: [], rents: [], rights: [] });
   }
 
-  const fromDatabase = await getApartmentTransactionsFromDatabase(targetId, 60, targetApartment);
+  const fromDatabase = await getApartmentTransactionsFromDatabase(
+    targetId,
+    60,
+    targetApartment,
+    getApartmentIdsForCanonicalId(targetId)
+  );
   // Coverage describes whether the ingest ledger is complete; it must not hide
   // real rows already present in the apartment archive.
   if (fromDatabase.ok) {

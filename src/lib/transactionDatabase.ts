@@ -59,7 +59,8 @@ function mapRow(row: Record<string, any>) {
 export async function getApartmentTransactionsFromDatabase(
   apartmentId: string,
   months = 60,
-  apartment?: { sgg_cd?: string; bjd_code?: string; region?: string; apiRegion?: string; district?: string }
+  apartment?: { sgg_cd?: string; bjd_code?: string; region?: string; apiRegion?: string; district?: string },
+  apartmentIds: string[] = [apartmentId]
 ): Promise<ApartmentTransactionsResult> {
   if (!isR2TransactionArchiveConfigured() || !apartmentId) {
     return { ok: false, coverageAvailable: false, coverageComplete: false, trades: [], rents: [], rights: [] };
@@ -80,10 +81,13 @@ export async function getApartmentTransactionsFromDatabase(
     : findLawdCode(apartment?.apiRegion || apartment?.region || "", apartment?.district || "")?.code;
 
   try {
-    const [rows, coverage]: [Awaited<ReturnType<typeof getApartmentTransactionsFromR2>>, TransactionCoverage] = await Promise.all([
-      getApartmentTransactionsFromR2(apartmentId, years),
+    const [rowGroups, coverage]: [Awaited<ReturnType<typeof getApartmentTransactionsFromR2>>[], TransactionCoverage] = await Promise.all([
+      Promise.all([...new Set([apartmentId, ...apartmentIds])].map((id) => getApartmentTransactionsFromR2(id, years))),
       lawdCode ? getTransactionCoverageFromR2(lawdCode) : Promise.resolve({} as TransactionCoverage),
     ]);
+    // A source alias may already have an R2 archive; merge it with the canonical
+    // archive while keeping one copy of each source transaction.
+    const rows = [...new Map(rowGroups.flat().map((row) => [String(row.source_record_id || row.id), row])).values()];
 
     const hasValidEntry = (month: string, type: string) => {
       const entry = coverage[month]?.[type];

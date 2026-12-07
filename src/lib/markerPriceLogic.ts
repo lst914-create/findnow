@@ -169,13 +169,16 @@ export async function buildR2MarkerPriceForApartment(
   apartment: Record<string, any>,
   years: number[],
   targetAreaOverride = 0,
+  archiveIds: string[] = [String(apartment.id)],
 ): Promise<MarkerPrices> {
   const lawdCode = resolveLawdCode(apartment);
   if (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun)) {
     return { sale: null, jeonse: null, wolse: null };
   }
   const { fromDate } = getDateWindow(60);
-  const rows = await getApartmentTransactionsFromR2(String(apartment.id), years);
+  const rowGroups = await Promise.all([...new Set([String(apartment.id), ...archiveIds])]
+    .map((id) => getApartmentTransactionsFromR2(id, years)));
+  const rows = [...new Map(rowGroups.flat().map((row) => [String(row.source_record_id || row.id), row])).values()];
   const exactRows = rows.filter((row) => matchesApartmentIdentity(row, apartment, lawdCode));
   const targetAreaSqm = Number(apartment.area_sqm || targetAreaOverride || 0);
   return {

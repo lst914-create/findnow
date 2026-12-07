@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
+import apartmentIdAliases from "@/lib/apartment-id-aliases.json";
 import {
   buildR2MarkerPriceForApartment,
   getDateWindow,
@@ -28,7 +29,8 @@ export async function buildR2MarkerIndexes(
   onProgress: (progress: MarkerIndexBuildProgress) => void = () => {},
 ): Promise<MarkerIndexBuildProgress> {
   assertR2TransactionArchiveConfigured();
-  const catalog = [...(masterApartments as any[]), ...(apartmentOverrides as any[])];
+  const catalog = [...(masterApartments as any[]), ...(apartmentOverrides as any[])]
+    .filter((apt) => !(apartmentIdAliases as Record<string, string>)[String(apt.id)]);
   const apartments = [...new Map(catalog.map((apt) => [String(apt.id), apt])).values()];
   const byId = new Map(apartments.map((apt) => [String(apt.id), apt]));
   const lawdById = new Map<string, string>();
@@ -58,10 +60,12 @@ export async function buildR2MarkerIndexes(
   const yearsByApartment = new Map<string, Set<number>>();
   for (const key of keys) {
     const match = key.match(/^transactions\/apartments\/([^/]+)\/(\d{4})\.json\.gz$/);
-    if (!match || !wantedYears.has(match[2]) || !byId.has(match[1])) continue;
-    const years = yearsByApartment.get(match[1]) || new Set<number>();
+    if (!match || !wantedYears.has(match[2])) continue;
+    const canonicalId = (apartmentIdAliases as Record<string, string>)[match[1]] || match[1];
+    if (!byId.has(canonicalId)) continue;
+    const years = yearsByApartment.get(canonicalId) || new Set<number>();
     years.add(Number(match[2]));
-    yearsByApartment.set(match[1], years);
+    yearsByApartment.set(canonicalId, years);
   }
 
   const targets = [...yearsByApartment.entries()];
@@ -76,7 +80,10 @@ export async function buildR2MarkerIndexes(
       const lawdCode = lawdById.get(aptId);
       if (apt && lawdCode) {
         try {
-          const price = await buildR2MarkerPriceForApartment(apt, [...years].sort((a, b) => b - a));
+          const aliasIds = Object.entries(apartmentIdAliases as Record<string, string>)
+            .filter(([, canonicalId]) => canonicalId === aptId)
+            .map(([aliasId]) => aliasId);
+          const price = await buildR2MarkerPriceForApartment(apt, [...years].sort((a, b) => b - a), 0, aliasIds);
           (pricesByLawd.get(lawdCode) || {})[aptId] = price;
         } catch (error) {
           progress.failedApartments += 1;

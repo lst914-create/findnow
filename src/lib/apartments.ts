@@ -76,6 +76,21 @@ export interface Apartment {
 
 import masterApartments from "./apartments-master.json";
 import apartmentOverrides from "./apartment-overrides.json";
+import apartmentIdAliases from "./apartment-id-aliases.json";
+
+export const APARTMENT_ID_ALIASES: Record<string, string> = apartmentIdAliases;
+
+export function getCanonicalApartmentId(apartmentId: string): string {
+  return APARTMENT_ID_ALIASES[apartmentId] || apartmentId;
+}
+
+/** Includes archived source IDs so older R2 transaction rows remain visible on the canonical complex. */
+export function getApartmentIdsForCanonicalId(apartmentId: string): string[] {
+  const canonicalId = getCanonicalApartmentId(apartmentId);
+  return [canonicalId, ...Object.entries(APARTMENT_ID_ALIASES)
+    .filter(([, targetId]) => targetId === canonicalId)
+    .map(([aliasId]) => aliasId)];
+}
 
 // 단지 데이터 정규화: optional 필드에 안전한 기본값 보장
 function normalizeApartment(raw: Record<string, unknown>): Apartment {
@@ -160,7 +175,11 @@ function normalizeApartment(raw: Record<string, unknown>): Apartment {
 export const APARTMENTS_DATA: Apartment[] = [
   ...(masterApartments as unknown as Record<string, unknown>[]),
   ...(apartmentOverrides as unknown as Record<string, unknown>[]),
-].map(normalizeApartment);
+]
+  // Kakao map-only duplicate IDs remain in the source archive, but the K-apt
+  // identity is the single public catalog entry for verified same-parcel pairs.
+  .filter((apartment) => !APARTMENT_ID_ALIASES[String(apartment.id || "")])
+  .map(normalizeApartment);
 
 // 단지별 가장 밀접한 핵심 특징 1가지 추출 헬퍼 (카드 양식 통일용)
 export interface AptHighlightFeature {

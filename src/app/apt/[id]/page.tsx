@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { notFound } from "next/navigation";
-import { APARTMENTS_DATA } from "@/lib/apartments";
+import { notFound, redirect } from "next/navigation";
+import { APARTMENTS_DATA, APARTMENT_ID_ALIASES } from "@/lib/apartments";
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import { getNearbyApartments } from "@/lib/nearbyApartments";
 import AptDetailClient from "@/components/AptDetailClient";
@@ -29,6 +29,8 @@ const APARTMENT_DATA_MAP: Record<string, any> = Object.fromEntries(
 export default async function ApartmentDetailPage({ params }: PageProps) {
   const { id } = await params;
   const decodedId = decodeURIComponent(id);
+  const canonicalId = APARTMENT_ID_ALIASES[decodedId];
+  if (canonicalId) redirect(`/apt/${canonicalId}`);
 
   let apt = APARTMENT_DATA_MAP[id] || APARTMENT_DATA_MAP[decodedId];
   if (!apt) {

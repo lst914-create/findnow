@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import masterApartments from "../src/lib/apartments-master.json";
 import apartmentOverrides from "../src/lib/apartment-overrides.json";
+import apartmentIdAliases from "../src/lib/apartment-id-aliases.json";
 import { matchesApartmentTransactionName, matchesApartmentTransactionParcel } from "../src/lib/apartmentTransactionAliases";
 import { LAWD_CODES } from "../src/lib/publicDataApi";
 import { normalizeAptName } from "../src/lib/normalizeAptName";
@@ -426,7 +427,7 @@ async function main() {
   const master = [
     ...(masterApartments as MasterApartment[]),
     ...(apartmentOverrides as MasterApartment[]),
-  ];
+  ].filter((apartment) => !(apartmentIdAliases as Record<string, string>)[apartment.id]);
   const validAptIds = new Set(master.map((apartment) => apartment.id));
   const monthsList = getMonthsBack(months);
   const yearsList = [...new Set(monthsList.map((month) => month.slice(0, 4)))];

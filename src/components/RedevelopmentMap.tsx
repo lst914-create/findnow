@@ -34,6 +34,13 @@ export default function RedevelopmentMap({
   const wfsPolygonsRef = useRef<any[]>([]);
   const wfsInfoOverlayRef = useRef<any>(null);
   const aptOverlaysRef = useRef<any[]>([]);
+  const measurePathRef = useRef<any[]>([]);
+  const measurePolylineRef = useRef<any>(null);
+  const measureMarkersRef = useRef<any[]>([]);
+  const measureLabelRef = useRef<any>(null);
+  const roadviewContainerRef = useRef<HTMLDivElement>(null);
+  const roadviewRef = useRef<any>(null);
+  const roadviewClientRef = useRef<any>(null);
 
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState(false);
@@ -64,7 +71,11 @@ export default function RedevelopmentMap({
   const [showDeterioration, setShowDeterioration] = useState(false); // 노후도
   const [showLandUse, setShowLandUse] = useState(false); // 용도지역
   const [showTerrain, setShowTerrain] = useState(false); // 경사도(지형도)
-  const [showRoadview, setShowRoadview] = useState(false); // 거리뷰(로드뷰 도로)
+  const [showRoadview, setShowRoadview] = useState(false);
+  const [isMeasuring, setIsMeasuring] = useState(false);
+  const [measurePointCount, setMeasurePointCount] = useState(0);
+  const [measureDistanceText, setMeasureDistanceText] = useState("");
+  const [roadviewStatus, setRoadviewStatus] = useState("지도를 클릭해 로드뷰 위치를 바꿀 수 있습니다.");
   const [badgeCriteria, setBadgeCriteria] = useState<MarkerBadgeCriteria>("진행단계"); // 표시 기준
   const [proPrompt, setProPrompt] = useState<string | null>(null);
 
@@ -140,7 +151,7 @@ export default function RedevelopmentMap({
   }, [mapLoaded]);
 
 
-  // 1. 카카오맵 레이어 (지적도, 스카이뷰, 지형도, 로드뷰도로) 상태 반영
+  // 1. 카카오맵 레이어 (지적도, 스카이뷰, 지형도) 상태 반영
   useEffect(() => {
     if (!mapLoaded || !window.kakao || !kakaoMapInstanceRef.current) return;
     const kakaoMaps = window.kakao.maps;
@@ -167,13 +178,93 @@ export default function RedevelopmentMap({
       map.removeOverlayMapTypeId(kakaoMaps.MapTypeId.TERRAIN);
     }
 
-    // 로드뷰 도로 오버레이 (ROADVIEW)
-    if (showRoadview) {
-      map.addOverlayMapTypeId(kakaoMaps.MapTypeId.ROADVIEW);
-    } else {
-      map.removeOverlayMapTypeId(kakaoMaps.MapTypeId.ROADVIEW);
-    }
-  }, [mapLoaded, useDistrict, isSkyview, showTerrain, showRoadview]);
+  }, [mapLoaded, useDistrict, isSkyview, showTerrain]);
+
+  // 거리재기: 안내창 대신 지도 클릭 이벤트를 활성화하고 누적 선 길이를 표시합니다.
+  useEffect(() => {
+    if (!mapLoaded || !window.kakao?.maps || !kakaoMapInstanceRef.current || !isMeasuring) return;
+    const kakaoMaps = window.kakao.maps;
+    const map = kakaoMapInstanceRef.current;
+    map.setCursor?.("crosshair");
+
+    const onMapClick = (event: any) => {
+      const position = event.latLng;
+      measurePathRef.current = [...measurePathRef.current, position];
+      const points = measurePathRef.current;
+
+      if (!measurePolylineRef.current) {
+        measurePolylineRef.current = new kakaoMaps.Polyline({
+          path: points,
+          strokeWeight: 4,
+          strokeColor: "#2563eb",
+          strokeOpacity: 0.9,
+          strokeStyle: "solid",
+        });
+        measurePolylineRef.current.setMap(map);
+      } else {
+        measurePolylineRef.current.setPath(points);
+      }
+
+      measureMarkersRef.current.push(new kakaoMaps.Marker({ map, position }));
+
+      let meters = 0;
+      for (let i = 1; i < points.length; i += 1) {
+        const lat1 = points[i - 1].getLat() * Math.PI / 180;
+        const lat2 = points[i].getLat() * Math.PI / 180;
+        const dLat = lat2 - lat1;
+        const dLng = (points[i].getLng() - points[i - 1].getLng()) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+        meters += 6_371_000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+      const distance = meters >= 1000 ? `${(meters / 1000).toFixed(2)}km` : `${Math.round(meters)}m`;
+      const content = `<div style="padding:5px 9px;border-radius:999px;background:#0f172a;color:#fff;font:700 12px sans-serif;white-space:nowrap;box-shadow:0 2px 8px #0003">${points.length === 1 ? "시작" : distance}</div>`;
+      measureLabelRef.current?.setMap(null);
+      measureLabelRef.current = new kakaoMaps.CustomOverlay({ position, content, yAnchor: 1.6, zIndex: 50 });
+      measureLabelRef.current.setMap(map);
+      setMeasurePointCount(points.length);
+      setMeasureDistanceText(points.length < 2 ? "첫 지점을 선택했습니다. 다음 지점을 클릭하세요." : `누적 직선거리 ${distance}`);
+    };
+
+    kakaoMaps.event.addListener(map, "click", onMapClick);
+    return () => {
+      kakaoMaps.event.removeListener(map, "click", onMapClick);
+      map.setCursor?.("default");
+    };
+  }, [mapLoaded, isMeasuring]);
+
+  // 실제 사진 파노라마를 여는 카카오 로드뷰. 해당 위치에 촬영본이 없으면 안내합니다.
+  useEffect(() => {
+    if (!mapLoaded || !showRoadview || !window.kakao?.maps || !kakaoMapInstanceRef.current || !roadviewContainerRef.current) return;
+    const kakaoMaps = window.kakao.maps;
+    const map = kakaoMapInstanceRef.current;
+    const roadview = new kakaoMaps.Roadview(roadviewContainerRef.current);
+    const client = new kakaoMaps.RoadviewClient();
+    roadviewRef.current = roadview;
+    roadviewClientRef.current = client;
+
+    const openNearest = (position: any) => {
+      setRoadviewStatus("주변 거리뷰 사진을 찾는 중입니다...");
+      client.getNearestPanoId(position, 100, (panoId: number | null) => {
+        if (!panoId) {
+          setRoadviewStatus("이 위치 주변에는 촬영된 거리뷰가 없습니다. 지도의 다른 지점을 클릭해 보세요.");
+          return;
+        }
+        roadview.setPanoId(panoId, position);
+        setRoadviewStatus("로드뷰 사진을 표시 중입니다. 지도를 클릭하면 위치를 바꿀 수 있습니다.");
+      });
+    };
+
+    const onMapClick = (event: any) => openNearest(event.latLng);
+    kakaoMaps.event.addListener(map, "click", onMapClick);
+    const center = map.getCenter();
+    openNearest(center);
+
+    return () => {
+      kakaoMaps.event.removeListener(map, "click", onMapClick);
+      roadviewRef.current = null;
+      roadviewClientRef.current = null;
+    };
+  }, [mapLoaded, showRoadview]);
 
   // 공식 정비구역 경계는 VWorld 정비사업 레이어의 원본 GeoJSON을 사용한다.
   useEffect(() => {
@@ -626,10 +717,46 @@ export default function RedevelopmentMap({
     map.panTo(new kakaoMaps.LatLng(focusCoord.lat, focusCoord.lng));
   }, [focusCoord, mapLoaded]);
 
+  const clearMeasurement = () => {
+    measurePolylineRef.current?.setMap(null);
+    measurePolylineRef.current = null;
+    measureMarkersRef.current.forEach((marker) => marker.setMap(null));
+    measureMarkersRef.current = [];
+    measureLabelRef.current?.setMap(null);
+    measureLabelRef.current = null;
+    measurePathRef.current = [];
+    setMeasurePointCount(0);
+    setMeasureDistanceText("");
+    setIsMeasuring(false);
+  };
+
   return (
     <div className="relative w-full h-full bg-slate-100 overflow-hidden font-sans">
       <ProPaywallModal open={Boolean(proPrompt)} feature={proPrompt || ""} trialAvailable={false} onClose={() => setProPrompt(null)} />
       <div ref={mapContainerRef} className="absolute inset-0" style={{ touchAction: 'none' }} />
+
+      {showRoadview && (
+        <section className="absolute left-16 top-3 z-40 w-[min(440px,calc(100%-5rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-3 py-2">
+            <div className="min-w-0">
+              <strong className="text-xs font-black text-slate-800">카카오 거리뷰</strong>
+              <p className="truncate text-[10px] text-slate-500">{roadviewStatus}</p>
+            </div>
+            <button onClick={() => setShowRoadview(false)} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100" aria-label="거리뷰 닫기">닫기</button>
+          </header>
+          <div ref={roadviewContainerRef} className="h-[min(300px,42vh)] min-h-44 w-full bg-slate-100" />
+        </section>
+      )}
+
+      {(isMeasuring || measurePointCount > 0) && (
+        <section className="absolute left-1/2 top-3 z-40 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-blue-200 bg-white/95 px-3 py-2 shadow-lg backdrop-blur">
+          <span className="min-w-0 truncate text-[11px] font-semibold text-slate-700">
+            {isMeasuring ? (measureDistanceText || "지도를 클릭해 측정 지점을 추가하세요") : `측정 완료 · ${measureDistanceText || "지점 없음"}`}
+          </span>
+          {isMeasuring && <button onClick={() => setIsMeasuring(false)} className="shrink-0 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[10px] font-bold text-white">완료</button>}
+          <button onClick={clearMeasurement} className="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[10px] font-bold text-slate-600">초기화</button>
+        </section>
+      )}
 
       {/* 로딩 표시 (스켈레톤 및 지능형 인디케이터) */}
       {!mapLoaded && !mapError && (
@@ -857,21 +984,32 @@ export default function RedevelopmentMap({
 
           {/* 거리뷰 (로드뷰) */}
           <button
-            onClick={() => setShowRoadview((prev) => !prev)}
+            onClick={() => {
+              setIsMeasuring(false);
+              setShowRoadview((prev) => !prev);
+            }}
             className={`px-2.5 py-2 rounded-xl flex flex-col items-center justify-center transition-all ${
               showRoadview
                 ? "bg-amber-600 text-white shadow-sm"
                 : "text-slate-600 hover:bg-slate-100"
             }`}
-            title="로드뷰 도로망 오버레이"
+            title="실제 거리뷰 사진 보기"
           >
             <span>거리뷰</span>
           </button>
 
           {/* 거리재기 */}
           <button
-            onClick={() => alert("지도에서 원하는 지점을 클릭하여 거리를 측정할 수 있습니다.")}
-            className="px-2.5 py-2 rounded-xl flex flex-col items-center justify-center text-slate-600 hover:bg-slate-100 transition-all"
+            onClick={() => {
+              setShowRoadview(false);
+              if (isMeasuring) {
+                setIsMeasuring(false);
+              } else {
+                clearMeasurement();
+                setIsMeasuring(true);
+              }
+            }}
+            className={`px-2.5 py-2 rounded-xl flex flex-col items-center justify-center transition-all ${isMeasuring ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"}`}
             title="거리재기 도구"
           >
             <span>거리재기</span>

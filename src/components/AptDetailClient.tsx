@@ -544,8 +544,10 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
   // 상세분석 진입 시 지도마커 대표 평형과 동일한 평형을 기본 선택합니다.
   const [selectedArea, setSelectedArea] = useState<string>(majorArea);
+  const [hasManuallySelectedArea, setHasManuallySelectedArea] = useState(false);
   useEffect(() => {
     setSelectedArea(majorArea);
+    setHasManuallySelectedArea(false);
   }, [apt.id, majorArea]);
 
   useEffect(() => {
@@ -635,6 +637,31 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     () => formatAreaOptionLabel(selectedArea),
     [formatAreaOptionLabel, selectedArea],
   );
+
+  // K-apt 평형 구성과 실거래 면적이 다른 단지는 저장된 대표마커 면적에 맞춰
+  // 첫 진입 평형을 보정합니다. 마커 캐시가 없으면 실제 거래가 가장 많은 평형을 씁니다.
+  useEffect(() => {
+    if (hasManuallySelectedArea || tradeType !== "매매" || apiTrades.length === 0) return;
+    const tradeAreas = apiTrades
+      .map((trade: any) => formatTransactionArea(Number(trade.excluUseAr)))
+      .filter(Boolean);
+    if (!tradeAreas.length) return;
+
+    const availableLabels = new Set(tradeAreas.map((area: string) => formatAreaOptionLabel(area)));
+    const markerAreaSqm = Number(cachedMarkerPrice?.sale?.areaSqm || 0);
+    const markerArea = markerAreaSqm > 0 ? formatTransactionArea(markerAreaSqm) : "";
+    if (markerArea && availableLabels.has(formatAreaOptionLabel(markerArea))) {
+      if (selectedArea !== markerArea) setSelectedArea(markerArea);
+      return;
+    }
+
+    const counts = new Map<string, number>();
+    for (const area of tradeAreas) counts.set(area, (counts.get(area) || 0) + 1);
+    const mostTradedArea = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (mostTradedArea && !availableLabels.has(formatAreaOptionLabel(selectedArea))) {
+      setSelectedArea(mostTradedArea);
+    }
+  }, [apiTrades, cachedMarkerPrice, tradeType, hasManuallySelectedArea, formatTransactionArea, formatAreaOptionLabel, selectedArea]);
 
   // 단지 고유 ID로 연결된 거래를 모두 사용합니다. API 면적만으로 거래를 버리지 않습니다.
   const realSaleTxs = useMemo(() => {
@@ -1311,7 +1338,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
             {(["매매", "전월세", "매매/전월세"] as const).map((type) => (
               <button
                 key={type}
-                onClick={() => { setTradeType(type); setShowCount(5); setSelectedArea(majorArea); }}
+                onClick={() => { setTradeType(type); setShowCount(5); setSelectedArea(majorArea); setHasManuallySelectedArea(false); }}
                 className={`flex-1 py-4 text-base font-bold transition-all cursor-pointer ${tradeType === type
                   ? "text-blue-600 border-b-2 border-blue-600 bg-blue-50/40"
                   : "text-slate-400 hover:text-slate-700"
@@ -1327,7 +1354,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               {areaOptions.map((area) => (
                 <button
                   key={area}
-                  onClick={() => { setSelectedArea(area); setShowCount(5); }}
+                  onClick={() => { setSelectedArea(area); setHasManuallySelectedArea(true); setShowCount(5); }}
                   className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${selectedAreaOptionLabel === formatAreaOptionLabel(area)
                     ? "bg-blue-600 text-white shadow-sm"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"

@@ -1,8 +1,8 @@
 import { normalizeAptName } from "./normalizeAptName";
 
-/** Exact public-transaction names used for the two complexes whose K-apt
- * catalog name differs from the MOLIT transaction name. Callers also require
- * a matching legal dong and compatible construction year.
+/** Exact public-transaction names whose official MOLIT names differ from the
+ * apartment catalog. Callers still require the same legal dong and parcel or
+ * a compatible construction year before assigning the transaction.
  */
 const TRANSACTION_NAME_ALIASES: Record<string, string[]> = {
   "kapt-A13824005": ["신천장미1차", "신천장미2차", "장미1차", "장미2차"],
@@ -13,6 +13,7 @@ const TRANSACTION_NAME_ALIASES: Record<string, string[]> = {
   "kapt-A13583604": ["선경1차(1동-7동)", "선경2차(8동-12동)", "대치선경1차", "대치선경2차", "선경1차", "선경2차"],
   "kapt-A13528105": ["개포우성1차", "개포우성1차아파트", "개포1차우성"],
   "kapt-A13508010": ["쌍용플레티넘밸류", "쌍용플래티넘밸류"],
+  "kakao-11348220": ["브라운스톤역삼", "브라운스톤역삼아파트"],
 };
 
 const TRANSACTION_PARCEL_ALIASES: Record<string, string[]> = {

@@ -25,23 +25,6 @@ const QUICK_MENUS = [
   { label: "일반분양 30%↑", icon: "💰", filter: "high-profit" },
 ];
 
-type RedevelopmentSourceFreshness = {
-  id: string;
-  category: string;
-  status: string;
-  updateCycle: string;
-  sourceDataDateMax: string | null;
-  sourceDataDateMeaning: string;
-  sourceModifiedAt: string | null;
-  lastCheckedAt: string | null;
-  lastSuccessfulAt: string | null;
-  receivedCount: number;
-  changeState: string;
-  freshnessNote: string;
-  portal: string;
-};
-type RedevelopmentSyncMonitor = { monitorStatus: "healthy" | "failed" | "stale" | "not_started"; schedule: string; lastRun: { completedAt: string; status: string } | null };
-
 export default function RedevelopmentPage() {
   const [zones, setZones] = useState<RedevelopmentZone[]>(REDEVELOPMENT_DATA);
   const [selectedZone, setSelectedZone] = useState<RedevelopmentZone | null>(null);
@@ -54,8 +37,6 @@ export default function RedevelopmentPage() {
   const [regionFilter, setRegionFilter] = useState("전체");
   const [districtFilter, setDistrictFilter] = useState("전체");
   const [quickMenuFilter, setQuickMenuFilter] = useState("all");
-  const [sourceFreshness, setSourceFreshness] = useState<RedevelopmentSourceFreshness[]>([]);
-  const [syncMonitor, setSyncMonitor] = useState<RedevelopmentSyncMonitor | null>(null);
 
   // 모바일 화면용 뷰 모드 토글 (지도 vs 목록) - 기본값: 지도("map")
   const [mobileViewMode, setMobileViewMode] = useState<"map" | "list">("map");
@@ -77,22 +58,6 @@ export default function RedevelopmentPage() {
       }
     }
     fetchStoredZones();
-
-    async function fetchSourceFreshness() {
-      try {
-        const response = await fetch("/api/redevelopment/sources", { cache: "no-store" });
-        if (!response.ok) return;
-        const data = await response.json();
-        const wanted = new Set(["seoul-upis-notices", "busan-maintenance-api", "incheon-maintenance-monthly"]);
-        if (isMounted && Array.isArray(data.dataSources)) {
-          setSourceFreshness(data.dataSources.filter((source: RedevelopmentSourceFreshness) => wanted.has(source.id)));
-          setSyncMonitor(data.redevelopmentSync || null);
-        }
-      } catch {
-        // 출처 상태 조회가 실패해도 지도와 구역 목록은 계속 사용할 수 있습니다.
-      }
-    }
-    fetchSourceFreshness();
 
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -384,31 +349,6 @@ export default function RedevelopmentPage() {
             ✕
           </button>
         </div>
-      )}
-
-      {sourceFreshness.length > 0 && (
-        <section aria-label="정비사업 자료 기준일" className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 text-[10px] sm:text-xs text-slate-600">
-          <div className="mx-auto flex max-w-full items-center gap-2 overflow-x-auto whitespace-nowrap scrollbar-none">
-            <span className="font-extrabold text-slate-800">📅 출처별 자료 기준</span>
-            {syncMonitor && <span className={`rounded-full px-2.5 py-1 font-bold ${syncMonitor.monitorStatus === "healthy" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{syncMonitor.monitorStatus === "healthy" ? "매일 수집 정상" : syncMonitor.monitorStatus === "stale" ? "수집 지연 확인 필요" : syncMonitor.monitorStatus === "failed" ? "최근 수집 실패" : "수집 기록 없음"}</span>}
-            {sourceFreshness.map((source) => {
-              const lastChecked = source.lastCheckedAt || source.lastSuccessfulAt;
-              const checkedText = lastChecked
-                ? new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(lastChecked))
-                : "수집 전";
-              const isSynced = source.status === "SYNCED";
-              const stateText = source.status === "SYNC_FAILED" ? "수집 실패" : isSynced ? "확인 완료" : source.status.replaceAll("_", " ");
-              return (
-                <a key={source.id} href={source.portal} target="_blank" rel="noreferrer" className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 hover:border-blue-300 hover:text-blue-700">
-                  <b>{source.category.startsWith("서울") ? "서울" : source.category.startsWith("부산") ? "부산" : "인천"}</b>
-                  {" · "}{source.sourceDataDateMeaning}{" "}{source.sourceDataDateMax || "원문 미제공"}
-                  {" · "}{source.updateCycle}{" · "}{stateText}{" · 확인 "}{checkedText}
-                </a>
-              );
-            })}
-            <span className="text-slate-400">{syncMonitor?.schedule || "매일 확인"} · 원천 공개 주기는 지역별로 다릅니다.</span>
-          </div>
-        </section>
       )}
 
       {/* 2. 메인 컨텐츠 영역 (2단 or 3단 스플릿) */}

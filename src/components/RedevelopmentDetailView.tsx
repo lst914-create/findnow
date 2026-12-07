@@ -1010,16 +1010,16 @@ export default function RedevelopmentDetailView({
                 <div className="relative w-full h-11 bg-[#f4f5f7] rounded-xl flex items-center overflow-hidden">
                   <div
                     style={{ width: "68%" }}
-                    className="h-full bg-gradient-to-r from-[#5054d4] to-[#695fe6] text-white flex items-center justify-between px-3.5 shrink-0 z-0"
+                    className="h-full bg-gradient-to-r from-[#5054d4] to-[#695fe6] text-white flex items-center justify-between px-2.5 shrink-0 z-0"
                   >
-                    <div className="flex items-center gap-2 truncate">
-                      <span className="font-bold text-xs sm:text-sm truncate">{zone.name} (현재 구역)</span>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/25 text-white whitespace-nowrap">
+                    <div className="flex items-center gap-1.5 truncate">
+                      <span className="font-bold text-[10px] sm:text-xs truncate">{zone.name} (현재 구역)</span>
+                      <span className="px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-white/25 text-white whitespace-nowrap">
                         {zone.status}
                       </span>
                     </div>
                   </div>
-                  <div className="flex-1 flex items-center justify-center font-bold text-slate-800 text-xs sm:text-sm whitespace-nowrap z-0 pr-2">
+                  <div className="flex-1 flex items-center justify-center font-bold text-slate-800 text-[10px] sm:text-xs whitespace-nowrap z-0 pr-1">
                     {zone.avgLandPricePerPyeongManwon
                       ? `${Math.round(zone.avgLandPricePerPyeongManwon).toLocaleString()}만/평`
                       : formatBillionPriceText(zone.recentTradePriceDisplay)}
@@ -1034,8 +1034,8 @@ export default function RedevelopmentDetailView({
 
                   // 68% 기준선 비례 폭 계산 (현재보다 비싸면 선을 넘어가고, 저렴하면 선 안쪽에 위치)
                   const barWidthPercent = isHigher
-                    ? Math.min(84, Math.max(74, Math.round((nzPrice / currentPrice) * 68)))
-                    : Math.min(58, Math.max(34, Math.round((nzPrice / currentPrice) * 68)));
+                    ? Math.min(62, Math.max(50, Math.round((nzPrice / currentPrice) * 58)))
+                    : Math.min(55, Math.max(30, Math.round((nzPrice / currentPrice) * 58)));
 
                   const nzPriceText = nz.pricePerPyeongManwon
                     ? `${nz.pricePerPyeongManwon.toLocaleString()}만/평`
@@ -1045,24 +1045,24 @@ export default function RedevelopmentDetailView({
                     <div key={i} className="relative w-full h-11 bg-[#f4f5f7] rounded-xl flex items-center overflow-hidden">
                       <div
                         style={{ width: `${barWidthPercent}%` }}
-                        className={`h-full text-white flex items-center px-3.5 gap-2 shrink-0 z-0 transition-all ${
+                        className={`h-full text-white flex items-center px-2.5 gap-1.5 shrink-0 z-0 transition-all ${
                           isHigher ? "bg-[#fa5278]" : "bg-[#05b68a]"
                         }`}
                       >
-                        <span className="font-bold text-xs sm:text-sm truncate">{nz.name}</span>
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/25 text-white whitespace-nowrap">
+                        <span className="font-bold text-[10px] sm:text-xs truncate">{nz.name}</span>
+                        <span className="px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-white/25 text-white whitespace-nowrap">
                           {nz.status}
                         </span>
-                        <span className="text-[11px] font-medium text-white/90 whitespace-nowrap">{nz.distance}</span>
+                        <span className="text-[9px] sm:text-[10px] font-medium text-white/90 whitespace-nowrap">{nz.distance}</span>
                       </div>
 
                       {isHigher ? (
-                        <div className="flex-1 flex items-center justify-center font-bold text-slate-800 text-xs sm:text-sm whitespace-nowrap z-0 pr-2">
+                        <div className="flex-1 flex items-center justify-center font-bold text-slate-800 text-[10px] sm:text-xs whitespace-nowrap z-0 pr-1">
                           {nzPriceText}
                         </div>
                       ) : (
                         <>
-                          <div className="px-3 font-bold text-slate-800 text-xs sm:text-sm whitespace-nowrap z-0">
+                          <div className="px-2 font-bold text-slate-800 text-[10px] sm:text-xs whitespace-nowrap z-0">
                             {nzPriceText}
                           </div>
                           <div className="flex-1" />

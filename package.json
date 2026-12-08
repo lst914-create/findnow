@@ -16,6 +16,8 @@
     "sync:subscriptions": "tsx scripts/sync-subscriptions.ts",
     "bootstrap:cloudflare-admin": "tsx scripts/bootstrap-cloudflare-admin.ts",
     "sync:transactions-r2": "tsx scripts/sync-transactions-db.ts",
+    "seed:apartment-identities": "tsx scripts/seed-apartment-identity-registry.ts",
+    "verify:apartment-identities": "tsx scripts/verify-apartment-identity-registry.ts",
     "build:marker-index": "tsx scripts/build-r2-marker-index.ts",
     "status:transactions-r2": "tsx scripts/status-transactions-r2.ts",
     "verify:transactions-r2": "tsx scripts/verify-transactions-r2.ts"

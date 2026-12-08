@@ -135,8 +135,11 @@ async function requestObject(
   if (contentType) headers["content-type"] = contentType;
 
   let lastError: unknown;
-  const maxAttempts = method === "GET" ? 2 : 5;
-  const timeoutMs = method === "GET" ? 8_000 : 30_000;
+  // A large unmatched-city year can take longer than a normal JSON lookup.
+  // Keep the timeout configurable, but allow enough time for archive reads and retry once more.
+  const maxAttempts = method === "GET" ? 3 : 5;
+  const configuredReadTimeout = Number(process.env.R2_READ_TIMEOUT_MS || 30_000);
+  const timeoutMs = method === "GET" ? Math.max(8_000, configuredReadTimeout) : 30_000;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const response = await fetch(url, {

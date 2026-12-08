@@ -19,7 +19,9 @@ import {
   assertR2TransactionArchiveConfigured,
   getR2TransactionArchiveBytes,
   getTransactionCoverageFromR2,
+  getApartmentTransactionsFromR2,
   getUnmatchedTransactionsFromR2,
+  listR2TransactionObjectKeys,
   markTransactionMonthInR2,
   replaceUnmatchedTransactionsInR2,
   upsertTransactionsToR2,
@@ -370,6 +372,7 @@ async function rematchUnmatchedTransactions(
   candidates: MasterApartment[],
   validAptIds: Set<string>,
   registry: ApartmentIdentityRegistry,
+  matchedObjectKeys: string[],
 ) {
   let linked = 0;
   let reviewPending = 0;
@@ -395,6 +398,68 @@ async function rematchUnmatchedTransactions(
       });
     }
   }
+
+  // Bootstrap the durable source-ID map from already-linked history. Only trust a
+  // historical link when its current catalog ID still agrees with exact name + legal
+  // dong + parcel evidence; legacy fuzzy links are left untouched and untrusted.
+  const neededAptSeqs = new Set([...rowsByYear.values()].flatMap((rows) => rows
+    .map((row) => normalizeOfficialAptSeq(row.apt_seq)).filter(Boolean)));
+  const candidateIds = new Set<string>();
+  for (const rows of rowsByYear.values()) {
+    for (const row of rows) {
+      for (const candidateId of findReviewCandidates(row, candidates, validAptIds)) candidateIds.add(candidateId);
+      const strongId = findStrongApartmentMatch(row, candidates, validAptIds).apartmentId;
+      if (strongId) candidateIds.add(strongId);
+    }
+  }
+  const matchedKeys = matchedObjectKeys.filter((key) => {
+    const parts = key.split("/");
+    return neededAptSeqs.size > 0 && parts.length === 4 && candidateIds.has(parts[2]) && years.includes(parts[3].slice(0, 4));
+  });
+  let scannedObjects = 0;
+  let seededIdentities = 0;
+  let objectCursor = 0;
+  const scanMatchedObjects = async () => {
+    while (objectCursor < matchedKeys.length) {
+      const key = matchedKeys[objectCursor++];
+      const parts = key.split("/");
+      const apartmentId = parts[2];
+      const year = Number(parts[3].slice(0, 4));
+      const rows = await getApartmentTransactionsFromR2(apartmentId, [year]);
+      scannedObjects++;
+      for (const row of rows) {
+        const aptSeq = normalizeOfficialAptSeq(row.apt_seq);
+        if (!aptSeq || !neededAptSeqs.has(aptSeq)) continue;
+        const existingIdentity = registry.entries[aptSeq];
+        if (existingIdentity?.status === "matched" && existingIdentity.evidence.apartment_id === apartmentId) continue;
+        if (String(row.apartment_id || "") !== apartmentId) continue;
+        const strong = findStrongApartmentMatch(row, candidates, validAptIds);
+        if (strong.apartmentId !== apartmentId) continue;
+        const priorStatus = existingIdentity?.status;
+        const priorCandidates = existingIdentity?.status === "review" ? existingIdentity.candidate_apartment_ids.join(",") : "";
+        learnApartmentIdentity(registry, {
+          apt_seq: aptSeq,
+          apartment_id: apartmentId,
+          source_record_id: String(row.source_record_id || row.id || ""),
+          apt_name_raw: String(row.apt_name_raw || ""),
+          umd_name: String(row.umd_name || ""),
+          jibun_raw: row.jibun_raw ? String(row.jibun_raw) : null,
+          build_year: Number(row.build_year || 0) || null,
+          method: "exact_name_dong_parcel",
+        });
+        const learned = registry.entries[aptSeq];
+        const changed = !priorStatus
+          || learned?.status !== priorStatus
+          || (learned?.status === "review" && learned.candidate_apartment_ids.join(",") !== priorCandidates);
+        if (changed) seededIdentities++;
+      }
+      if (scannedObjects % 250 === 0) {
+        console.log(`  [${lawdCode}] 기존 연결 거래에서 식별키 초기화 ${scannedObjects}/${matchedKeys.length}개 객체 · 신규/충돌 ${seededIdentities}개`);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, matchedKeys.length) }, () => scanMatchedObjects()));
+  console.log(`  [${lawdCode}] 기존 연결 이력 대조 ${scannedObjects}개 객체 · 식별키 신규/충돌 ${seededIdentities}개`);
   if (JSON.stringify(registry.entries) !== registryBefore) await saveApartmentIdentityRegistry(registry);
 
   for (const year of years) {
@@ -464,6 +529,10 @@ async function main() {
     { type: "입주권", url: RIGHTS_ENDPOINT },
   ];
   const endpoints = rightsOnly ? allEndpoints.filter((endpoint) => endpoint.type === "입주권") : allEndpoints;
+  const matchedObjectKeys = rematchOnly
+    ? await listR2TransactionObjectKeys("transactions/apartments/")
+    : [];
+  if (rematchOnly) console.log(`기존 연결 거래 R2 객체 ${matchedObjectKeys.length.toLocaleString()}개 중 검증된 원본 ID를 초기화합니다.`);
   let totalUpserted = 0;
   let totalUnmatched = 0;
   let totalRelinked = 0;
@@ -505,7 +574,7 @@ async function main() {
     console.log(`[${lawdCode}] ${months}개월 수집 시작 · 후보 단지 ${candidates.length}개`);
     const identityRegistry = await getApartmentIdentityRegistry(lawdCode);
     if (rematchOnly) {
-      const relinked = await rematchUnmatchedTransactions(lawdCode, yearsList, candidates, validAptIds, identityRegistry);
+      const relinked = await rematchUnmatchedTransactions(lawdCode, yearsList, candidates, validAptIds, identityRegistry, matchedObjectKeys);
       totalRelinked += relinked.linked;
       if (relinked.linked) console.log(`  R2 미연결 거래 ${relinked.linked}건 재연결 · 검수 대기 ${relinked.reviewPending}건 · 식별키 ${relinked.identityKeys}개`);
       else console.log(`  R2 미연결 거래 재검토 완료 · 검수 대기 ${relinked.reviewPending}건 · 식별키 ${relinked.identityKeys}개`);

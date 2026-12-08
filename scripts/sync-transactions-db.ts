@@ -5,9 +5,16 @@ import * as path from "node:path";
 import masterApartments from "../src/lib/apartments-master.json";
 import apartmentOverrides from "../src/lib/apartment-overrides.json";
 import apartmentIdAliases from "../src/lib/apartment-id-aliases.json";
-import { matchesApartmentTransactionName, matchesApartmentTransactionParcel } from "../src/lib/apartmentTransactionAliases";
+import { matchesApartmentTransactionName } from "../src/lib/apartmentTransactionAliases";
 import { LAWD_CODES } from "../src/lib/publicDataApi";
 import { normalizeAptName } from "../src/lib/normalizeAptName";
+import {
+  getApartmentIdentityRegistry,
+  learnApartmentIdentity,
+  normalizeOfficialAptSeq,
+  saveApartmentIdentityRegistry,
+  type ApartmentIdentityRegistry,
+} from "../src/lib/apartmentIdentityRegistry";
 import {
   assertR2TransactionArchiveConfigured,
   getR2TransactionArchiveBytes,
@@ -65,8 +72,8 @@ function xmlItems(xml: string): string[] {
   return xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
 }
 
-function normalizeDong(value: string) {
-  return value.replace(/[\s0-9]/g, "").replace(/(동|읍|면|리)$/, "");
+function normalizeLegalDong(value: unknown) {
+  return String(value || "").normalize("NFKC").replace(/[\s()（）]/g, "");
 }
 
 function normalizeJibun(raw: string): string {
@@ -87,15 +94,68 @@ function canonicalName(value: string) {
   return normalizeAptName(value).replace(/(아파트|apt)$/i, "");
 }
 
-function matchNameIdentity(value: string) {
-  return canonicalName(value).replace(/(임대|주상복합|주거복합)$/g, "");
+function findStrongApartmentMatch(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>) {
+  const txName = canonicalName(transaction._match?.aptName || transaction.apt_name_raw);
+  const txJibunRaw = transaction._match?.jibun ?? transaction.jibun_raw;
+  const txJibun = normalizeJibun(txJibunRaw);
+  const txDong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
+  if (!txName || !txJibun || !txDong) return { apartmentId: null as string | null, candidateIds: [] as string[] };
+
+  const exactCandidates = candidates.filter((apt) => {
+    if (!validAptIds.has(apt.id)) return false;
+    const aptDong = normalizeLegalDong(apt.umd_nm || apt.district || "");
+    const sameParcel = normalizeJibun(apt.jibun || "") === txJibun;
+    const aptName = canonicalName(apt.name);
+    const sameName = aptName === txName || matchesApartmentTransactionName(
+      transaction._match?.aptName || transaction.apt_name_raw,
+      apt,
+    );
+    return aptDong === txDong && sameParcel && sameName;
+  });
+  const ids = [...new Set(exactCandidates.map((apt) => apt.id))];
+  return { apartmentId: ids.length === 1 ? ids[0] : null, candidateIds: ids };
 }
 
-function compatibleDong(masterDong: string, transactionDong: string) {
-  if (!masterDong || !transactionDong) return false;
-  const left = normalizeDong(masterDong);
-  const right = normalizeDong(transactionDong);
-  return left === right || left.startsWith(right) || right.startsWith(left);
+function findReviewCandidates(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>): string[] {
+  const name = transaction._match?.aptName || transaction.apt_name_raw;
+  const dong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
+  const jibun = normalizeJibun(transaction._match?.jibun ?? transaction.jibun_raw);
+  return [...new Set(candidates.filter((apt) => {
+    if (!validAptIds.has(apt.id) || normalizeLegalDong(apt.umd_nm || apt.district || "") !== dong) return false;
+    return (jibun && normalizeJibun(apt.jibun || "") === jibun)
+      || matchesApartmentTransactionName(name, apt);
+  }).map((apt) => apt.id))];
+}
+
+function resolveTransactionIdentity(
+  transaction: any,
+  candidates: MasterApartment[],
+  validAptIds: Set<string>,
+  registry: ApartmentIdentityRegistry,
+) {
+  const aptSeq = normalizeOfficialAptSeq(transaction.apt_seq);
+  const entry = aptSeq ? registry.entries[aptSeq] : undefined;
+  if (entry?.status === "review") {
+    return { apartmentId: null, method: "review", confidence: "unresolved", reason: "apt_seq_conflict", candidateIds: entry.candidate_apartment_ids };
+  }
+  const strong = findStrongApartmentMatch(transaction, candidates, validAptIds);
+  if (entry?.status === "matched" && validAptIds.has(entry.evidence.apartment_id)) {
+    if (strong.apartmentId && strong.apartmentId !== entry.evidence.apartment_id) {
+      return { apartmentId: null, method: "review", confidence: "unresolved", reason: "apt_seq_identity_conflict", candidateIds: [...new Set([entry.evidence.apartment_id, strong.apartmentId])] };
+    }
+    return { apartmentId: entry.evidence.apartment_id, method: "apt_seq_registry", confidence: "high", reason: "verified_apt_seq", candidateIds: [entry.evidence.apartment_id] };
+  }
+  if (strong.apartmentId) {
+    return { apartmentId: strong.apartmentId, method: "exact_name_dong_parcel", confidence: "high", reason: "unique_exact_identity", candidateIds: [strong.apartmentId] };
+  }
+  const candidatesForReview = findReviewCandidates(transaction, candidates, validAptIds);
+  return {
+    apartmentId: null,
+    method: "review",
+    confidence: "unresolved",
+    reason: aptSeq ? (candidatesForReview.length ? "identity_not_unique" : "master_identity_missing") : "official_apt_seq_missing",
+    candidateIds: candidatesForReview,
+  };
 }
 
 function stableIds(identity: string) {
@@ -174,75 +234,6 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
     data_source_id: null,
     _match: { aptName, umdName, jibun, buildYear },
   };
-}
-
-function matchApartment(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>): string | null {
-  const txName = canonicalName(transaction._match.aptName);
-  const txMatchName = matchNameIdentity(transaction._match.aptName);
-  const txJibun = normalizeJibun(transaction._match.jibun);
-  const sameDong = candidates.filter((apt) => compatibleDong(apt.umd_nm || apt.district || "", transaction._match.umdName));
-  if (sameDong.length === 0) return null;
-
-  let sameLot = sameDong;
-  if (txJibun) {
-    sameLot = sameDong.filter((apt) => normalizeJibun(apt.jibun || "") === txJibun);
-    // When both sides have a lot number, a different lot must never be overridden by name similarity.
-    if (sameLot.length === 0) {
-      const cluster = sameDong.filter((apt) => validAptIds.has(apt.id)
-        && matchesApartmentTransactionParcel(transaction._match.jibun, apt)
-        && matchesApartmentTransactionName(transaction._match.aptName, apt));
-      if (cluster.length === 1) return cluster[0].id;
-      if (cluster.length > 1) return null;
-      // RTMS occasionally retains an old parcel number after a lot merge/reorganization.
-      // Only bridge that mismatch when normalized complex name + legal dong + build year
-      // identify exactly one current catalog entry; never use this for fuzzy name matches.
-      const txYear = Number(transaction._match.buildYear || 0);
-      const renamedLotCandidates = sameDong.filter((apt) => {
-        if (!validAptIds.has(apt.id) || (matchNameIdentity(apt.name) !== txMatchName
-          && !matchesApartmentTransactionName(transaction._match.aptName, apt))) return false;
-        const aptYear = Number(apt.built_year || 0);
-        return !txYear || !aptYear || Math.abs(txYear - aptYear) <= 4;
-      });
-      if (renamedLotCandidates.length === 1) return renamedLotCandidates[0].id;
-      return null;
-    }
-  }
-
-  let scored = sameLot.map((apt) => {
-    const aptName = canonicalName(apt.name);
-    const nameCompatible = matchesApartmentTransactionName(transaction._match.aptName, apt) || Boolean(
-      aptName.length >= 2
-      && txName.length >= 2
-      && (aptName === txName || aptName.includes(txName) || txName.includes(aptName))
-    );
-    let score = aptName === txName ? 100 : 0;
-    if (nameCompatible) score = Math.max(score, 75);
-    if (txJibun && normalizeJibun(apt.jibun || "") === txJibun) score += 20;
-    const txYear = Number(transaction._match.buildYear || 0);
-    const aptYear = Number(apt.built_year || 0);
-    if (txYear && aptYear) {
-      // A wrong catalog build year must not hide a record when exact parcel + legal dong
-      // and a compatible complex name still identify this single apartment.
-      if (Math.abs(txYear - aptYear) > 4 && !(txJibun && nameCompatible)) score = 0;
-      else score += 5;
-    }
-    if (apt.kapt_code || apt.id.startsWith("kapt-")) score += 1;
-    return { apt, score };
-  }).filter(({ apt, score }) => score > 0 && validAptIds.has(apt.id));
-
-  scored.sort((a, b) => b.score - a.score || a.apt.id.localeCompare(b.apt.id));
-  if (scored.length === 0 && txJibun) {
-    // A renamed or historically recorded complex can still be linked when the
-    // exact legal dong + parcel + build year point to one catalog apartment.
-    const txYear = Number(transaction._match.buildYear || 0);
-    const uniqueParcelMatch = sameLot.filter((apt) =>
-      validAptIds.has(apt.id) && txYear > 0 && Number(apt.built_year || 0) === txYear
-    );
-    if (uniqueParcelMatch.length === 1) return uniqueParcelMatch[0].id;
-  }
-  if (scored.length === 0) return null;
-  if (scored.length > 1 && scored[0].score === scored[1].score) return null;
-  return scored[0].apt.id;
 }
 
 function getMonthsBack(months: number) {
@@ -377,31 +368,67 @@ async function rematchUnmatchedTransactions(
   lawdCode: string,
   years: string[],
   candidates: MasterApartment[],
-  validAptIds: Set<string>
+  validAptIds: Set<string>,
+  registry: ApartmentIdentityRegistry,
 ) {
   let linked = 0;
+  let reviewPending = 0;
+  const registryBefore = JSON.stringify(registry.entries);
+  const rowsByYear = new Map<string, any[]>();
+  for (const year of years) rowsByYear.set(year, await getUnmatchedTransactionsFromR2(lawdCode, year));
+
+  // Learn high-confidence source IDs from the entire region before applying links,
+  // so one well-identified record can safely resolve its sibling records in the same run.
+  for (const rows of rowsByYear.values()) {
+    for (const row of rows) {
+      const strong = findStrongApartmentMatch(row, candidates, validAptIds);
+      if (!strong.apartmentId) continue;
+      learnApartmentIdentity(registry, {
+        apt_seq: row.apt_seq,
+        apartment_id: strong.apartmentId,
+        source_record_id: String(row.source_record_id || row.id || ""),
+        apt_name_raw: String(row.apt_name_raw || ""),
+        umd_name: String(row.umd_name || ""),
+        jibun_raw: row.jibun_raw ? String(row.jibun_raw) : null,
+        build_year: Number(row.build_year || 0) || null,
+        method: "exact_name_dong_parcel",
+      });
+    }
+  }
+  if (JSON.stringify(registry.entries) !== registryBefore) await saveApartmentIdentityRegistry(registry);
+
   for (const year of years) {
-    const existing = await getUnmatchedTransactionsFromR2(lawdCode, year);
+    const existing = rowsByYear.get(year) || [];
     if (!existing.length) continue;
     const remaining: any[] = [];
     const rematched: any[] = [];
     for (const row of existing) {
-      const apartmentId = matchApartment({ _match: {
-        aptName: row.apt_name_raw,
-        umdName: row.umd_name,
-        jibun: row.jibun_raw,
-        buildYear: row.build_year,
-      } }, candidates, validAptIds);
-      if (apartmentId) rematched.push({ ...row, apartment_id: apartmentId });
-      else remaining.push(row);
+      const result = resolveTransactionIdentity(row, candidates, validAptIds, registry);
+      if (result.apartmentId) {
+        rematched.push({
+          ...row,
+          apartment_id: result.apartmentId,
+          apartment_match_method: result.method,
+          apartment_match_confidence: result.confidence,
+          apartment_match_at: new Date().toISOString(),
+        });
+      } else {
+        reviewPending++;
+        remaining.push({
+          ...row,
+          match_status: "review_pending",
+          match_reason: result.reason,
+          match_candidate_apartment_ids: result.candidateIds,
+        });
+      }
     }
     if (rematched.length) {
       await upsertTransactionsToR2(rematched);
-      await replaceUnmatchedTransactionsInR2(lawdCode, year, remaining);
       linked += rematched.length;
     }
+    await replaceUnmatchedTransactionsInR2(lawdCode, year, remaining);
   }
-  return linked;
+  return { linked, reviewPending, identityKeys: Object.keys(registry.entries).length };
 }
 
 async function main() {
@@ -476,11 +503,12 @@ async function main() {
       apt.sgg_cd === lawdCode || String(apt.bjd_code || "").startsWith(lawdCode) || apt.region === lawdEntry?.region
     );
     console.log(`[${lawdCode}] ${months}개월 수집 시작 · 후보 단지 ${candidates.length}개`);
+    const identityRegistry = await getApartmentIdentityRegistry(lawdCode);
     if (rematchOnly) {
-      const relinked = await rematchUnmatchedTransactions(lawdCode, yearsList, candidates, validAptIds);
-      totalRelinked += relinked;
-      if (relinked) console.log(`  R2 미연결 거래 ${relinked}건을 단지에 재연결`);
-      else console.log(`  R2 미연결 거래 재검토 완료 · 연결 후보 없음`);
+      const relinked = await rematchUnmatchedTransactions(lawdCode, yearsList, candidates, validAptIds, identityRegistry);
+      totalRelinked += relinked.linked;
+      if (relinked.linked) console.log(`  R2 미연결 거래 ${relinked.linked}건 재연결 · 검수 대기 ${relinked.reviewPending}건 · 식별키 ${relinked.identityKeys}개`);
+      else console.log(`  R2 미연결 거래 재검토 완료 · 검수 대기 ${relinked.reviewPending}건 · 식별키 ${relinked.identityKeys}개`);
       return;
     }
 
@@ -499,12 +527,38 @@ async function main() {
         if (completed.has(`${dealMonth}:${endpoint.type}`)) continue;
         const result = await fetchEndpointMonth(endpoint.url, apiKey, lawdCode, dealMonth, endpoint.type);
         let unmatched = 0;
+        const registryBefore = JSON.stringify(identityRegistry.entries);
         for (const row of result.records) {
-          const apartmentId = matchApartment(row, candidates, validAptIds);
-          row.apartment_id = apartmentId;
-          if (!apartmentId) unmatched++;
+          const strong = findStrongApartmentMatch(row, candidates, validAptIds);
+          if (!strong.apartmentId) continue;
+          learnApartmentIdentity(identityRegistry, {
+            apt_seq: row.apt_seq,
+            apartment_id: strong.apartmentId,
+            source_record_id: row.source_record_id,
+            apt_name_raw: row._match.aptName,
+            umd_name: row._match.umdName,
+            jibun_raw: row._match.jibun || null,
+            build_year: row._match.buildYear || null,
+            method: "exact_name_dong_parcel",
+          });
+        }
+        const matchReasons: Record<string, number> = {};
+        for (const row of result.records) {
+          const match = resolveTransactionIdentity(row, candidates, validAptIds, identityRegistry);
+          row.apartment_id = match.apartmentId;
+          row.apartment_match_method = match.method;
+          row.apartment_match_confidence = match.confidence;
+          row.apartment_match_at = new Date().toISOString();
+          if (!match.apartmentId) {
+            unmatched++;
+            row.match_status = "review_pending";
+            row.match_reason = match.reason;
+            row.match_candidate_apartment_ids = match.candidateIds;
+            matchReasons[match.reason] = (matchReasons[match.reason] || 0) + 1;
+          }
         }
 
+        if (JSON.stringify(identityRegistry.entries) !== registryBefore) await saveApartmentIdentityRegistry(identityRegistry);
         const storedCount = await upsertTransactionsToR2(result.records);
         await markTransactionMonthInR2(lawdCode, dealMonth, endpoint.type, {
           total_count: result.totalCount,
@@ -514,7 +568,7 @@ async function main() {
         });
         totalUpserted += storedCount;
         totalUnmatched += unmatched;
-        console.log(`  ${dealMonth} ${endpoint.type}: 원본 ${result.totalCount}, 저장 ${storedCount}, 미연결 ${unmatched}, 페이지 ${result.pageCount}`);
+        console.log(`  ${dealMonth} ${endpoint.type}: 원본 ${result.totalCount}, 저장 ${storedCount}, 미연결 ${unmatched}, 사유 ${JSON.stringify(matchReasons)}, 페이지 ${result.pageCount}`);
       }
     }
   };

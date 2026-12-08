@@ -641,7 +641,10 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   // K-apt 평형 구성과 실거래 면적이 다른 단지는 저장된 대표마커 면적에 맞춰
   // 첫 진입 평형을 보정합니다. 마커 캐시가 없으면 실제 거래가 가장 많은 평형을 씁니다.
   useEffect(() => {
-    if (hasManuallySelectedArea || tradeType !== "매매" || apiTrades.length === 0) return;
+    // Combined mode uses the same sale area as the map marker. Without this,
+    // a catalog default (for example 31평) that has no matching transaction can
+    // survive a tab switch and make both the price and transaction list look empty.
+    if (hasManuallySelectedArea || tradeType === "전월세" || apiTrades.length === 0) return;
     const tradeAreas = apiTrades
       .map((trade: any) => formatTransactionArea(Number(trade.excluUseAr)))
       .filter(Boolean);
@@ -989,13 +992,19 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
   // 1층 제외 & 비정상 저가 특수거래 제외 & 전월세는 순수 전세(월세=0)만 필터한 실제 체결 거래 목록
   const validPeriodTxs = useMemo(() => {
+    // Combined mode's activeTxs contains both sale prices and rental deposits.
+    // The sale headline must use sale contracts only; lease stats are computed
+    // separately from filteredApiRents below.
+    const modeTxs = tradeType === "매매/전월세"
+      ? activeTxs.filter((t: any) => t.type === "매매")
+      : activeTxs;
     const representativeArea = selectedArea === "전체" && Number(apt.area_sqm) > 0
       ? formatTransactionArea(Number(apt.area_sqm))
       : "";
     const sameAreaTxs = representativeArea
-      ? activeTxs.filter((t: any) => t.area === representativeArea)
+      ? modeTxs.filter((t: any) => t.area === representativeArea)
       : [];
-    const sourceTxs = sameAreaTxs.length ? sameAreaTxs : activeTxs;
+    const sourceTxs = sameAreaTxs.length ? sameAreaTxs : modeTxs;
     const validTransactions = sourceTxs.filter((t: any) => {
       if (t.isCanceled) return false;
       if (!t.rawPrice || t.rawPrice <= 0) return false;
@@ -1338,7 +1347,22 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
             {(["매매", "전월세", "매매/전월세"] as const).map((type) => (
               <button
                 key={type}
-                onClick={() => { setTradeType(type); setShowCount(5); setSelectedArea(majorArea); setHasManuallySelectedArea(false); }}
+                onClick={() => {
+                  setTradeType(type);
+                  setShowCount(5);
+                  const nextModeAreas = type === "매매"
+                    ? realSaleTxs.map((tx) => tx.area)
+                    : type === "전월세"
+                      ? realRentTxs.map((tx) => tx.area)
+                      : [...realSaleTxs, ...realRentTxs].map((tx) => tx.area);
+                  const selectedLabel = formatAreaOptionLabel(selectedArea);
+                  const selectionStillExists = selectedArea === "전체"
+                    || nextModeAreas.some((area) => formatAreaOptionLabel(area) === selectedLabel);
+                  // Keep a valid user-selected area across tabs. If it is absent
+                  // in the target mode, let the area-sync effect select the
+                  // marker/mode's best available area instead of a stale default.
+                  if (!selectionStillExists) setHasManuallySelectedArea(false);
+                }}
                 className={`flex-1 py-4 text-base font-bold transition-all cursor-pointer ${tradeType === type
                   ? "text-blue-600 border-b-2 border-blue-600 bg-blue-50/40"
                   : "text-slate-400 hover:text-slate-700"

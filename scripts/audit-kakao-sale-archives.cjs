@@ -12,11 +12,12 @@ for (const [id,target] of Object.entries(aliases)) {
   originalIds.get(target).push(id);
 }
 const window = getDateWindow(60);
+const prefix = process.argv.includes("--kapt") ? "kapt-" : "kakao-";
 const compact = name => String(name || "").normalize("NFKC").replace(/\s/g,"").replace(/아파트$/,"");
 async function examine(code) {
   const index = await archive.getR2MarkerPriceIndex(code);
   if (!index?.complete) throw Error("Incomplete index " + code);
-  const targets = master.filter(r => r.sgg_cd === code && r.id.startsWith("kakao-") && !aliases[r.id] && !index.prices[r.id]?.sale);
+  const targets = master.filter(r => r.sgg_cd === code && r.id.startsWith(prefix) && !aliases[r.id] && !index.prices[r.id]?.sale);
   if (!targets.length) return [];
   const source = await archive.getR2JsonObject("transactions/source-apartments/v1/"+code+".json.gz", null);
   const candidates = catalog.filter(r => r.sgg_cd === code).map(r => ({id:r.id,name:r.name,dong:r.umd_nm || r.district,lot:r.jibun}));
@@ -49,7 +50,7 @@ async function examine(code) {
   return results;
 }
 async function main() {
-  const codes=[...new Set(master.filter(r=>r.id.startsWith("kakao-")&&!aliases[r.id]&&r.sgg_cd).map(r=>r.sgg_cd))];
+  const codes=[...new Set(master.filter(r=>r.id.startsWith(prefix)&&!aliases[r.id]&&r.sgg_cd).map(r=>r.sgg_cd))];
   let cursor=0;
   const results=[];
   await Promise.all(Array.from({length:6},async()=>{while(cursor<codes.length)results.push(...await examine(codes[cursor++]));}));

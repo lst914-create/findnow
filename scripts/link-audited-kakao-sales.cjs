@@ -31,6 +31,15 @@ for (const record of audit) {
   if (!rows.has(owner) || map.id === owner) continue;
   const other = rows.get(owner);
   if (other.sgg_cd !== map.sgg_cd || other.jibun !== map.jibun) continue;
+  if (map.id.startsWith("kapt-")) {
+    // Different K-apt codes can represent distinct phases sharing a parcel.
+    if (owner.startsWith("kapt-") || /예정|재건축/.test(other.name)) continue;
+    if (other.built_year && map.built_year && Math.abs(other.built_year - map.built_year) > 2) continue;
+    if (![...names(other.name,map)].some(v=>variants.has(v))) continue;
+    if (map.isRentalOnly || /국민임대|영구임대|공공임대|행복주택|임대전용/.test(map.name)) continue;
+    if (owner.startsWith("molit-") || owner.startsWith("kakao-")) proposals.push([owner,map.id]);
+    continue;
+  }
   if (owner.startsWith("molit-")) proposals.push([owner,map.id]);
   else if (owner.startsWith("kapt-") || owner.startsWith("kakao-")) proposals.push([map.id,owner]);
 }

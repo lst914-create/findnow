@@ -2,8 +2,8 @@ import { getR2JsonObject, putR2JsonObject } from "./r2TransactionArchive";
 
 export type ApartmentIdentityEvidence = {
   apartment_id: string;
-  method: "apt_seq_registry" | "exact_name_dong_parcel";
-  confidence: "high";
+  method: "apt_seq_registry" | "exact_name_dong_parcel" | "unique_name_dong" | "unique_legal_dong_parcel";
+  confidence: "high" | "medium";
   source_record_id: string;
   apt_name_raw: string;
   umd_name: string;
@@ -41,7 +41,7 @@ export async function saveApartmentIdentityRegistry(registry: ApartmentIdentityR
   await putR2JsonObject(`transactions/identity-registry/v1/${registry.lawd_code}.json.gz`, registry);
 }
 
-/** Persist only strong source-to-catalog links; conflicting source IDs are quarantined. */
+/** Persist deterministic source-to-catalog links; conflicting source IDs are quarantined. */
 export function learnApartmentIdentity(
   registry: ApartmentIdentityRegistry,
   input: {
@@ -53,6 +53,7 @@ export function learnApartmentIdentity(
     jibun_raw?: string | null;
     build_year?: number | null;
     method: ApartmentIdentityEvidence["method"];
+    confidence?: ApartmentIdentityEvidence["confidence"];
   },
 ): void {
   const aptSeq = normalizeOfficialAptSeq(input.apt_seq);
@@ -66,14 +67,18 @@ export function learnApartmentIdentity(
     return;
   }
   if (existing?.status === "matched" && existing.evidence.apartment_id !== input.apartment_id) {
-    registry.entries[aptSeq] = {
-      status: "review",
-      apt_seq: aptSeq,
-      candidate_apartment_ids: [...new Set([existing.evidence.apartment_id, input.apartment_id])].sort(),
-      conflict_source_record_ids: [...new Set([existing.evidence.source_record_id, input.source_record_id])].slice(-50),
-      updated_at: now,
-    };
-    return;
+    const incomingConfidence = input.confidence || "high";
+    if (existing.evidence.confidence === "high" && incomingConfidence === "medium") return;
+    if (!(existing.evidence.confidence === "medium" && incomingConfidence === "high")) {
+      registry.entries[aptSeq] = {
+        status: "review",
+        apt_seq: aptSeq,
+        candidate_apartment_ids: [...new Set([existing.evidence.apartment_id, input.apartment_id])].sort(),
+        conflict_source_record_ids: [...new Set([existing.evidence.source_record_id, input.source_record_id])].slice(-50),
+        updated_at: now,
+      };
+      return;
+    }
   }
   const prior = existing?.status === "matched" ? existing.evidence : null;
   registry.entries[aptSeq] = {
@@ -81,8 +86,8 @@ export function learnApartmentIdentity(
     apt_seq: aptSeq,
     evidence: {
       apartment_id: input.apartment_id,
-      method: prior?.method === "exact_name_dong_parcel" ? prior.method : input.method,
-      confidence: "high",
+      method: prior?.confidence === "high" ? prior.method : input.method,
+      confidence: prior?.confidence === "high" ? "high" : input.confidence || "high",
       source_record_id: prior?.source_record_id || input.source_record_id,
       apt_name_raw: prior?.apt_name_raw || input.apt_name_raw,
       umd_name: prior?.umd_name || input.umd_name,

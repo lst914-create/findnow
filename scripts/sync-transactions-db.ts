@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import masterApartments from "../src/lib/apartments-master.json";
+import molitSourceApartments from "../src/lib/molit-source-apartments.json";
 import apartmentOverrides from "../src/lib/apartment-overrides.json";
 import apartmentIdAliases from "../src/lib/apartment-id-aliases.json";
 import { matchesApartmentTransactionName } from "../src/lib/apartmentTransactionAliases";
@@ -24,7 +25,9 @@ import {
   listR2TransactionObjectKeys,
   markTransactionMonthInR2,
   replaceUnmatchedTransactionsInR2,
+  upsertSourceApartmentEntitiesToR2,
   upsertTransactionsToR2,
+  type R2SourceApartmentEntity,
 } from "../src/lib/r2TransactionArchive";
 
 const PAGE_SIZE = 1000;
@@ -96,6 +99,25 @@ function canonicalName(value: string) {
   return normalizeAptName(value).replace(/(아파트|apt)$/i, "");
 }
 
+const candidatesByDongCache = new WeakMap<MasterApartment[], Map<string, MasterApartment[]>>();
+
+function candidatesInLegalDong(candidates: MasterApartment[], legalDong: string): MasterApartment[] {
+  if (!legalDong) return [];
+  let index = candidatesByDongCache.get(candidates);
+  if (!index) {
+    index = new Map<string, MasterApartment[]>();
+    for (const apartment of candidates) {
+      const dong = normalizeLegalDong(apartment.umd_nm || apartment.district || "");
+      if (!dong) continue;
+      const rows = index.get(dong) || [];
+      rows.push(apartment);
+      index.set(dong, rows);
+    }
+    candidatesByDongCache.set(candidates, index);
+  }
+  return index.get(legalDong) || [];
+}
+
 function findStrongApartmentMatch(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>) {
   const txName = canonicalName(transaction._match?.aptName || transaction.apt_name_raw);
   const txJibunRaw = transaction._match?.jibun ?? transaction.jibun_raw;
@@ -103,7 +125,7 @@ function findStrongApartmentMatch(transaction: any, candidates: MasterApartment[
   const txDong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
   if (!txName || !txJibun || !txDong) return { apartmentId: null as string | null, candidateIds: [] as string[] };
 
-  const exactCandidates = candidates.filter((apt) => {
+  const exactCandidates = candidatesInLegalDong(candidates, txDong).filter((apt) => {
     if (!validAptIds.has(apt.id)) return false;
     const aptDong = normalizeLegalDong(apt.umd_nm || apt.district || "");
     const sameParcel = normalizeJibun(apt.jibun || "") === txJibun;
@@ -118,12 +140,70 @@ function findStrongApartmentMatch(transaction: any, candidates: MasterApartment[
   return { apartmentId: ids.length === 1 ? ids[0] : null, candidateIds: ids };
 }
 
+/** Match a transaction by a unique legal-dong + parcel identity when the source
+ * apartment name differs from the catalog spelling. Never use parcel alone across
+ * legal dongs, and reject it when the same transaction name points to another
+ * catalog complex or when multiple catalog complexes share the parcel.
+ */
+function findUniqueApartmentParcelMatch(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>) {
+  const sourceName = transaction._match?.aptName || transaction.apt_name_raw;
+  const txJibun = normalizeJibun(transaction._match?.jibun ?? transaction.jibun_raw);
+  const txDong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
+  if (!txJibun || !txDong) return { apartmentId: null as string | null, candidateIds: [] as string[] };
+
+  const inDong = candidatesInLegalDong(candidates, txDong).filter((apt) =>
+    validAptIds.has(apt.id) && normalizeLegalDong(apt.umd_nm || apt.district || "") === txDong
+  );
+  const parcelMatches = inDong.filter((apt) => normalizeJibun(apt.jibun || "") === txJibun);
+  const parcelIds = [...new Set(parcelMatches.map((apt) => apt.id))];
+  if (parcelIds.length !== 1) return { apartmentId: null as string | null, candidateIds: parcelIds };
+
+  const nameMatches = inDong.filter((apt) => matchesApartmentTransactionName(sourceName, apt));
+  const nameIds = [...new Set(nameMatches.map((apt) => apt.id))];
+  if (nameIds.length && (nameIds.length !== 1 || nameIds[0] !== parcelIds[0])) {
+    return { apartmentId: null as string | null, candidateIds: [...new Set([...parcelIds, ...nameIds])] };
+  }
+
+  // Legal dong + a unique exact parcel is stronger identity evidence than a
+  // catalog/source construction-year field, which often reflects different
+  // approval/building completion dates. Preserve large year differences as a
+  // warning while keeping the unambiguous parcel mapping.
+  const sourceYear = Number(transaction._match?.buildYear || transaction.build_year || 0);
+  const catalogYear = Number(parcelMatches[0].built_year || 0);
+  const yearDiscrepancy = sourceYear && catalogYear && Math.abs(sourceYear - catalogYear) > 1
+    ? { sourceBuildYear: sourceYear, catalogBuildYear: catalogYear }
+    : undefined;
+  return { apartmentId: parcelIds[0], candidateIds: parcelIds, yearDiscrepancy };
+}
+
+/** Match an exact official apartment name within a legal dong only when the catalog
+ * has one candidate. Parcel can be absent or inconsistent in source/catalog; if both
+ * sides have a construction year, a difference greater than one year blocks fallback.
+ */
+function findUniqueApartmentNameDongMatch(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>) {
+  const sourceName = transaction._match?.aptName || transaction.apt_name_raw;
+  const txName = canonicalName(sourceName);
+  const txDong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
+  if (txName.length < 2 || !txDong) return { apartmentId: null as string | null, candidateIds: [] as string[] };
+
+  const exactCandidates = candidatesInLegalDong(candidates, txDong).filter((apt) => {
+    if (!validAptIds.has(apt.id)) return false;
+    const exactName = canonicalName(apt.name) === txName || matchesApartmentTransactionName(sourceName, apt);
+    if (!exactName) return false;
+    const sourceYear = Number(transaction._match?.buildYear || transaction.build_year || 0);
+    const catalogYear = Number(apt.built_year || 0);
+    return !(sourceYear && catalogYear && Math.abs(sourceYear - catalogYear) > 1);
+  });
+  const ids = [...new Set(exactCandidates.map((apt) => apt.id))];
+  return { apartmentId: ids.length === 1 ? ids[0] : null, candidateIds: ids };
+}
+
 function findReviewCandidates(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>): string[] {
   const name = transaction._match?.aptName || transaction.apt_name_raw;
   const dong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
   const jibun = normalizeJibun(transaction._match?.jibun ?? transaction.jibun_raw);
-  return [...new Set(candidates.filter((apt) => {
-    if (!validAptIds.has(apt.id) || normalizeLegalDong(apt.umd_nm || apt.district || "") !== dong) return false;
+  return [...new Set(candidatesInLegalDong(candidates, dong).filter((apt) => {
+    if (!validAptIds.has(apt.id)) return false;
     return (jibun && normalizeJibun(apt.jibun || "") === jibun)
       || matchesApartmentTransactionName(name, apt);
   }).map((apt) => apt.id))];
@@ -137,18 +217,41 @@ function resolveTransactionIdentity(
 ) {
   const aptSeq = normalizeOfficialAptSeq(transaction.apt_seq);
   const entry = aptSeq ? registry.entries[aptSeq] : undefined;
+  const strong = findStrongApartmentMatch(transaction, candidates, validAptIds);
+  const uniqueParcel = strong.apartmentId ? null : findUniqueApartmentParcelMatch(transaction, candidates, validAptIds);
   if (entry?.status === "review") {
+    // An apt_seq can be reused or conflict across source rows. Keep the registry
+    // itself in review, but don't let that global conflict suppress a row that has
+    // its own unambiguous exact apartment name + legal dong + parcel evidence.
+    if (strong.apartmentId) {
+      return { apartmentId: strong.apartmentId, method: "exact_name_dong_parcel", confidence: "high", reason: "row_identity_over_registry_conflict", candidateIds: [strong.apartmentId] };
+    }
+    if (uniqueParcel?.apartmentId) {
+      return { apartmentId: uniqueParcel.apartmentId, method: "unique_legal_dong_parcel", confidence: "high", reason: "row_parcel_over_registry_conflict", candidateIds: [uniqueParcel.apartmentId] };
+    }
     return { apartmentId: null, method: "review", confidence: "unresolved", reason: "apt_seq_conflict", candidateIds: entry.candidate_apartment_ids };
   }
-  const strong = findStrongApartmentMatch(transaction, candidates, validAptIds);
+  const uniqueNameDong = strong.apartmentId || uniqueParcel?.apartmentId ? null : findUniqueApartmentNameDongMatch(transaction, candidates, validAptIds);
   if (entry?.status === "matched" && validAptIds.has(entry.evidence.apartment_id)) {
     if (strong.apartmentId && strong.apartmentId !== entry.evidence.apartment_id) {
       return { apartmentId: null, method: "review", confidence: "unresolved", reason: "apt_seq_identity_conflict", candidateIds: [...new Set([entry.evidence.apartment_id, strong.apartmentId])] };
     }
-    return { apartmentId: entry.evidence.apartment_id, method: "apt_seq_registry", confidence: "high", reason: "verified_apt_seq", candidateIds: [entry.evidence.apartment_id] };
+    if (uniqueParcel?.apartmentId && uniqueParcel.apartmentId !== entry.evidence.apartment_id) {
+      return { apartmentId: null, method: "review", confidence: "unresolved", reason: "apt_seq_identity_conflict", candidateIds: [...new Set([entry.evidence.apartment_id, uniqueParcel.apartmentId])] };
+    }
+    if (entry.evidence.confidence === "medium" && uniqueNameDong?.apartmentId && uniqueNameDong.apartmentId !== entry.evidence.apartment_id) {
+      return { apartmentId: null, method: "review", confidence: "unresolved", reason: "apt_seq_identity_conflict", candidateIds: [...new Set([entry.evidence.apartment_id, uniqueNameDong.apartmentId])] };
+    }
+    return { apartmentId: entry.evidence.apartment_id, method: "apt_seq_registry", confidence: entry.evidence.confidence, reason: "verified_apt_seq", candidateIds: [entry.evidence.apartment_id] };
   }
   if (strong.apartmentId) {
     return { apartmentId: strong.apartmentId, method: "exact_name_dong_parcel", confidence: "high", reason: "unique_exact_identity", candidateIds: [strong.apartmentId] };
+  }
+  if (uniqueParcel?.apartmentId) {
+    return { apartmentId: uniqueParcel.apartmentId, method: "unique_legal_dong_parcel", confidence: "high", reason: "unique_legal_dong_parcel", candidateIds: [uniqueParcel.apartmentId] };
+  }
+  if (uniqueNameDong?.apartmentId) {
+    return { apartmentId: uniqueNameDong.apartmentId, method: "unique_name_dong", confidence: "medium", reason: "unique_name_legal_dong", candidateIds: [uniqueNameDong.apartmentId] };
   }
   const candidatesForReview = findReviewCandidates(transaction, candidates, validAptIds);
   return {
@@ -165,6 +268,22 @@ function stableIds(identity: string) {
   const uuidHex = `${hex.slice(0, 12)}5${hex.slice(13, 16)}${((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16)}${hex.slice(17, 20)}${hex.slice(20, 32)}`;
   const id = `${uuidHex.slice(0, 8)}-${uuidHex.slice(8, 12)}-${uuidHex.slice(12, 16)}-${uuidHex.slice(16, 20)}-${uuidHex.slice(20, 32)}`;
   return { id, sourceRecordId: hex.slice(0, 64) };
+}
+
+function sourceApartmentIdentity(row: any, lawdCode: string) {
+  const aptSeq = normalizeOfficialAptSeq(row.apt_seq);
+  const umdName = normalizeLegalDong(row.umd_name || row._match?.umdName || "");
+  const jibun = normalizeJibun(String(row.jibun_raw || row._match?.jibun || ""));
+  const name = canonicalName(String(row.apt_name_raw || row._match?.aptName || ""));
+  const buildYear = Number(row.build_year || row._match?.buildYear || 0) || null;
+  // apt_seq is only stable within a local area; keep dong/parcel in the key to
+  // separate reused or conflicting source codes. Without apt_seq, include the
+  // normalized source name and build year as part of the fallback identity.
+  const identity = aptSeq
+    ? [lawdCode, aptSeq, umdName, jibun].join("|")
+    : [lawdCode, umdName, jibun, name, buildYear || ""].join("|");
+  const id = `molit-${lawdCode}-${createHash("sha256").update(identity).digest("hex").slice(0, 24)}`;
+  return { id, aptSeq: aptSeq || null, umdName, jibun: jibun || null, name: String(row.apt_name_raw || row._match?.aptName || "미상 단지").trim(), buildYear };
 }
 
 function itemValue(item: string, tag: string) {
@@ -375,7 +494,8 @@ async function rematchUnmatchedTransactions(
   matchedObjectKeys: string[],
 ) {
   let linked = 0;
-  let reviewPending = 0;
+  let catalogReviewPending = 0;
+  let sourceOnlyLinked = 0;
   const registryBefore = JSON.stringify(registry.entries);
   const rowsByYear = new Map<string, any[]>();
   for (const year of years) rowsByYear.set(year, await getUnmatchedTransactionsFromR2(lawdCode, year));
@@ -385,16 +505,20 @@ async function rematchUnmatchedTransactions(
   for (const rows of rowsByYear.values()) {
     for (const row of rows) {
       const strong = findStrongApartmentMatch(row, candidates, validAptIds);
-      if (!strong.apartmentId) continue;
+      const uniqueParcel = strong.apartmentId ? null : findUniqueApartmentParcelMatch(row, candidates, validAptIds);
+      const uniqueNameDong = strong.apartmentId || uniqueParcel?.apartmentId ? null : findUniqueApartmentNameDongMatch(row, candidates, validAptIds);
+      const apartmentId = strong.apartmentId || uniqueParcel?.apartmentId || uniqueNameDong?.apartmentId;
+      if (!apartmentId) continue;
       learnApartmentIdentity(registry, {
         apt_seq: row.apt_seq,
-        apartment_id: strong.apartmentId,
+        apartment_id: apartmentId,
         source_record_id: String(row.source_record_id || row.id || ""),
         apt_name_raw: String(row.apt_name_raw || ""),
         umd_name: String(row.umd_name || ""),
         jibun_raw: row.jibun_raw ? String(row.jibun_raw) : null,
         build_year: Number(row.build_year || 0) || null,
-        method: "exact_name_dong_parcel",
+        method: strong.apartmentId ? "exact_name_dong_parcel" : uniqueParcel?.apartmentId ? "unique_legal_dong_parcel" : "unique_name_dong",
+        confidence: strong.apartmentId || uniqueParcel?.apartmentId ? "high" : "medium",
       });
     }
   }
@@ -467,6 +591,7 @@ async function rematchUnmatchedTransactions(
     if (!existing.length) continue;
     const remaining: any[] = [];
     const rematched: any[] = [];
+    const sourceEntities = new Map<string, R2SourceApartmentEntity>();
     for (const row of existing) {
       const result = resolveTransactionIdentity(row, candidates, validAptIds, registry);
       if (result.apartmentId) {
@@ -478,22 +603,49 @@ async function rematchUnmatchedTransactions(
           apartment_match_at: new Date().toISOString(),
         });
       } else {
-        reviewPending++;
-        remaining.push({
+        catalogReviewPending++;
+        const source = sourceApartmentIdentity(row, lawdCode);
+        const now = new Date().toISOString();
+        const sourceRecordId = String(row.source_record_id || row.id || "");
+        const entity = sourceEntities.get(source.id) || {
+          id: source.id,
+          lawd_code: lawdCode,
+          apt_seq: source.aptSeq,
+          name: source.name,
+          umd_name: source.umdName,
+          jibun: source.jibun,
+          build_year: source.buildYear,
+          source: "molit_transaction" as const,
+          site_apartment_match: "unmatched" as const,
+          first_seen_at: now,
+          last_seen_at: now,
+          sample_source_record_ids: [],
+        };
+        entity.last_seen_at = now;
+        if (sourceRecordId && entity.sample_source_record_ids.length < 5) entity.sample_source_record_ids.push(sourceRecordId);
+        sourceEntities.set(source.id, entity);
+        rematched.push({
           ...row,
-          match_status: "review_pending",
+          apartment_id: source.id,
+          apartment_match_method: "molit_source_identity",
+          apartment_match_confidence: "source_only",
+          apartment_match_at: now,
+          source_entity_id: source.id,
+          site_catalog_match_status: "unmatched",
           match_reason: result.reason,
           match_candidate_apartment_ids: result.candidateIds,
         });
+        sourceOnlyLinked++;
       }
     }
     if (rematched.length) {
+      await upsertSourceApartmentEntitiesToR2(lawdCode, [...sourceEntities.values()]);
       await upsertTransactionsToR2(rematched);
       linked += rematched.length;
+      await replaceUnmatchedTransactionsInR2(lawdCode, year, remaining);
     }
-    await replaceUnmatchedTransactionsInR2(lawdCode, year, remaining);
   }
-  return { linked, reviewPending, identityKeys: Object.keys(registry.entries).length };
+  return { linked, catalogReviewPending, sourceOnlyLinked, identityKeys: Object.keys(registry.entries).length };
 }
 
 async function main() {
@@ -505,6 +657,7 @@ async function main() {
   const codes = requestedCodes.length ? requestedCodes : args.includes("--all") ? [...new Set(LAWD_CODES.map((entry) => entry.code))] : [];
   const resume = args.includes("--resume");
   const rematchOnly = args.includes("--rematch-only");
+  const skipHistoryScan = args.includes("--skip-history-scan");
   const rightsOnly = args.includes("--rights-only");
   if (codes.length === 0) throw new Error("실행 범위를 지정하세요: --all 또는 5자리 시군구 코드");
 
@@ -519,6 +672,7 @@ async function main() {
   const master = [
     ...(masterApartments as MasterApartment[]),
     ...(apartmentOverrides as MasterApartment[]),
+    ...(molitSourceApartments as MasterApartment[]),
   ].filter((apartment) => !(apartmentIdAliases as Record<string, string>)[apartment.id]);
   const validAptIds = new Set(master.map((apartment) => apartment.id));
   const monthsList = getMonthsBack(months);
@@ -529,10 +683,11 @@ async function main() {
     { type: "입주권", url: RIGHTS_ENDPOINT },
   ];
   const endpoints = rightsOnly ? allEndpoints.filter((endpoint) => endpoint.type === "입주권") : allEndpoints;
-  const matchedObjectKeys = rematchOnly
+  const matchedObjectKeys = rematchOnly && !skipHistoryScan
     ? await listR2TransactionObjectKeys("transactions/apartments/")
     : [];
-  if (rematchOnly) console.log(`기존 연결 거래 R2 객체 ${matchedObjectKeys.length.toLocaleString()}개 중 검증된 원본 ID를 초기화합니다.`);
+  if (rematchOnly && !skipHistoryScan) console.log(`기존 연결 거래 R2 객체 ${matchedObjectKeys.length.toLocaleString()}개 중 검증된 원본 ID를 초기화합니다.`);
+  if (rematchOnly && skipHistoryScan) console.log("기존 연결 이력은 이미 검증되어 재스캔을 생략하고 미연결 원장만 재검토합니다.");
   let totalUpserted = 0;
   let totalUnmatched = 0;
   let totalRelinked = 0;
@@ -576,8 +731,8 @@ async function main() {
     if (rematchOnly) {
       const relinked = await rematchUnmatchedTransactions(lawdCode, yearsList, candidates, validAptIds, identityRegistry, matchedObjectKeys);
       totalRelinked += relinked.linked;
-      if (relinked.linked) console.log(`  R2 미연결 거래 ${relinked.linked}건 재연결 · 검수 대기 ${relinked.reviewPending}건 · 식별키 ${relinked.identityKeys}개`);
-      else console.log(`  R2 미연결 거래 재검토 완료 · 검수 대기 ${relinked.reviewPending}건 · 식별키 ${relinked.identityKeys}개`);
+      if (relinked.linked) console.log(`  R2 미연결 원장 정리 ${relinked.linked}건 · 기존 단지 연결 ${relinked.linked - relinked.sourceOnlyLinked}건 · 출처 단지 ID 발급 ${relinked.sourceOnlyLinked}건 · 사이트 단지 검수 대상 ${relinked.catalogReviewPending}건 · 식별키 ${relinked.identityKeys}개`);
+      else console.log(`  R2 미연결 원장 재검토 완료 · 출처 단지 ID 신규 발급 0건 · 사이트 단지 검수 대상 ${relinked.catalogReviewPending}건 · 식별키 ${relinked.identityKeys}개`);
       return;
     }
 
@@ -599,16 +754,20 @@ async function main() {
         const registryBefore = JSON.stringify(identityRegistry.entries);
         for (const row of result.records) {
           const strong = findStrongApartmentMatch(row, candidates, validAptIds);
-          if (!strong.apartmentId) continue;
+          const uniqueParcel = strong.apartmentId ? null : findUniqueApartmentParcelMatch(row, candidates, validAptIds);
+          const uniqueNameDong = strong.apartmentId || uniqueParcel?.apartmentId ? null : findUniqueApartmentNameDongMatch(row, candidates, validAptIds);
+          const apartmentId = strong.apartmentId || uniqueParcel?.apartmentId || uniqueNameDong?.apartmentId;
+          if (!apartmentId) continue;
           learnApartmentIdentity(identityRegistry, {
             apt_seq: row.apt_seq,
-            apartment_id: strong.apartmentId,
+            apartment_id: apartmentId,
             source_record_id: row.source_record_id,
             apt_name_raw: row._match.aptName,
             umd_name: row._match.umdName,
             jibun_raw: row._match.jibun || null,
             build_year: row._match.buildYear || null,
-            method: "exact_name_dong_parcel",
+            method: strong.apartmentId ? "exact_name_dong_parcel" : uniqueParcel?.apartmentId ? "unique_legal_dong_parcel" : "unique_name_dong",
+            confidence: strong.apartmentId || uniqueParcel?.apartmentId ? "high" : "medium",
           });
         }
         const matchReasons: Record<string, number> = {};

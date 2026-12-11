@@ -37,6 +37,8 @@ export interface Apartment {
   lng?: number | null;
   schools?: string[];
   description?: string;
+  catalog_source?: "molit_transaction";
+  source_entity_count?: number;
 
   // 호갱노노 지도/슬라이더 필터 지원 메트릭
   far?: number;           // 용적률 (%)
@@ -77,8 +79,14 @@ export interface Apartment {
 import masterApartments from "./apartments-master.json";
 import apartmentOverrides from "./apartment-overrides.json";
 import apartmentIdAliases from "./apartment-id-aliases.json";
+import molitSourceApartments from "./molit-source-apartments.json";
 
 export const APARTMENT_ID_ALIASES: Record<string, string> = apartmentIdAliases;
+
+const APARTMENT_IDS_BY_CANONICAL_ID: Record<string, string[]> = {};
+for (const [aliasId, canonicalId] of Object.entries(APARTMENT_ID_ALIASES)) {
+  (APARTMENT_IDS_BY_CANONICAL_ID[canonicalId] ||= []).push(aliasId);
+}
 
 export function getCanonicalApartmentId(apartmentId: string): string {
   return APARTMENT_ID_ALIASES[apartmentId] || apartmentId;
@@ -87,9 +95,7 @@ export function getCanonicalApartmentId(apartmentId: string): string {
 /** Includes archived source IDs so older R2 transaction rows remain visible on the canonical complex. */
 export function getApartmentIdsForCanonicalId(apartmentId: string): string[] {
   const canonicalId = getCanonicalApartmentId(apartmentId);
-  return [canonicalId, ...Object.entries(APARTMENT_ID_ALIASES)
-    .filter(([, targetId]) => targetId === canonicalId)
-    .map(([aliasId]) => aliasId)];
+  return [canonicalId, ...(APARTMENT_IDS_BY_CANONICAL_ID[canonicalId] || [])];
 }
 
 // 단지 데이터 정규화: optional 필드에 안전한 기본값 보장
@@ -116,7 +122,7 @@ function normalizeApartment(raw: Record<string, unknown>): Apartment {
     jibun: (raw.jibun as string) || undefined,
     // ── 면적/평형 ──
     area_sqm: (raw.area_sqm as number) || undefined,
-    area_pyeong: (raw.area_pyeong as number) || 33,
+    area_pyeong: typeof raw.area_pyeong === "number" ? raw.area_pyeong : 33,
     // ── 준공 / 세대 (K-apt 단지상세 연동 전까지 0으로 초기화) ──
     built_year: (raw.built_year as number | null) ?? null,
     household_count: (raw.household_count as number) || 0,
@@ -138,6 +144,8 @@ function normalizeApartment(raw: Record<string, unknown>): Apartment {
     walk_minutes: (raw.walk_minutes as number) || undefined,
     schools: (raw.schools as string[]) || undefined,
     description: (raw.description as string) || undefined,
+    catalog_source: (raw.catalog_source as Apartment["catalog_source"]) || undefined,
+    source_entity_count: (raw.source_entity_count as number) || undefined,
     far: (raw.far as number) || undefined,
     bcr: (raw.bcr as number) || undefined,
     jeonseRatio: (raw.jeonseRatio as number) || undefined,
@@ -175,6 +183,7 @@ function normalizeApartment(raw: Record<string, unknown>): Apartment {
 export const APARTMENTS_DATA: Apartment[] = [
   ...(masterApartments as unknown as Record<string, unknown>[]),
   ...(apartmentOverrides as unknown as Record<string, unknown>[]),
+  ...(molitSourceApartments as unknown as Record<string, unknown>[]),
 ]
   // Kakao map-only duplicate IDs remain in the source archive, but the K-apt
   // identity is the single public catalog entry for verified same-parcel pairs.

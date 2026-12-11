@@ -17,6 +17,33 @@ export interface R2MarkerPriceIndex {
   prices: Record<string, unknown>;
 }
 
+export interface R2SourceApartmentEntity {
+  id: string;
+  lawd_code: string;
+  apt_seq: string | null;
+  name: string;
+  umd_name: string;
+  jibun: string | null;
+  build_year: number | null;
+  source: "molit_transaction";
+  site_apartment_match: "unmatched" | "matched" | "source_catalog_created";
+  site_apartment_id?: string;
+  site_match_method?: "unique_legal_dong_parcel" | "parcel_name_similarity" | "dong_name_similarity" | "source_catalog_identity";
+  site_match_confidence?: "high" | "source_catalog";
+  site_match_warning?: string;
+  match_candidate_apartment_ids?: string[];
+  first_seen_at: string;
+  last_seen_at: string;
+  sample_source_record_ids: string[];
+}
+
+export interface R2SourceApartmentEntityIndex {
+  version: 1;
+  lawd_code: string;
+  updated_at: string;
+  entities: Record<string, R2SourceApartmentEntity>;
+}
+
 type TransactionRow = Record<string, unknown> & {
   id: string;
   source_record_id?: string;
@@ -406,6 +433,36 @@ export async function markTransactionMonthInR2(
 export async function getUnmatchedTransactionsFromR2(lawdCode: string, year: string): Promise<TransactionRow[]> {
   assertR2TransactionArchiveConfigured();
   return readJsonObject<TransactionRow[]>(`transactions/unmatched/${lawdCode}/${year}.json.gz`, []);
+}
+
+/** Persist transaction-derived complex identities that have no verified site catalog row yet. */
+export async function upsertSourceApartmentEntitiesToR2(
+  lawdCode: string,
+  incoming: R2SourceApartmentEntity[]
+): Promise<void> {
+  assertR2TransactionArchiveConfigured();
+  if (!incoming.length) return;
+  const key = `transactions/source-apartments/v1/${lawdCode}.json.gz`;
+  const index = await readJsonObject<R2SourceApartmentEntityIndex>(key, {
+    version: 1,
+    lawd_code: lawdCode,
+    updated_at: "",
+    entities: {},
+  });
+  for (const entity of incoming) {
+    const prior = index.entities[entity.id];
+    index.entities[entity.id] = {
+      ...prior,
+      ...entity,
+      first_seen_at: prior?.first_seen_at || entity.first_seen_at,
+      sample_source_record_ids: [...new Set([
+        ...(prior?.sample_source_record_ids || []),
+        ...entity.sample_source_record_ids,
+      ])].slice(0, 5),
+    };
+  }
+  index.updated_at = new Date().toISOString();
+  await writeJsonObject(key, index);
 }
 
 export async function replaceUnmatchedTransactionsInR2(

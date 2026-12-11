@@ -24,6 +24,20 @@ function getMonthsBack(months: number) {
   });
 }
 
+async function mapConcurrent<T, R>(items: T[], concurrency: number, callback: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  async function worker() {
+    while (true) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      results[index] = await callback(items[index]);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
+  return results;
+}
+
 async function main() {
   loadEnvLocal();
   assertR2TransactionArchiveConfigured();
@@ -37,8 +51,10 @@ async function main() {
   let unmatchedRows = 0;
   const missing: string[] = [];
 
-  for (const code of codes) {
-    const coverage = await getTransactionCoverageFromR2(code);
+  const coverages = await mapConcurrent(codes, 8, (code) => getTransactionCoverageFromR2(code));
+  for (let index = 0; index < codes.length; index++) {
+    const code = codes[index];
+    const coverage = coverages[index];
     for (const month of months) {
       for (const type of types) {
         const entry = coverage[month]?.[type];
@@ -54,11 +70,9 @@ async function main() {
   }
 
   const years = [...new Set(months.map((month) => month.slice(0, 4)))];
-  for (const code of codes) {
-    for (const year of years) {
-      unmatchedRows += (await getUnmatchedTransactionsFromR2(code, year)).length;
-    }
-  }
+  const unmatchedCounts = await mapConcurrent(codes.flatMap((code) => years.map((year) => ({ code, year }))), 8,
+    async ({ code, year }) => (await getUnmatchedTransactionsFromR2(code, year)).length);
+  unmatchedRows = unmatchedCounts.reduce((sum, count) => sum + count, 0);
 
   const percentage = expected ? (complete / expected) * 100 : 0;
   console.log(`범위: ${codes.length}개 시군구 × ${months.length}개월 × ${types.length}종류`);

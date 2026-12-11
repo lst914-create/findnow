@@ -59,7 +59,7 @@ function enrich(apartment: Apartment): any {
 export function getNearbyApartments(current: any) {
   const currentLat = Number(current?.lat);
   const currentLng = Number(current?.lng);
-  if (!Number.isFinite(currentLat) || !Number.isFinite(currentLng)) return [];
+  if (!Number.isFinite(currentLat) || !Number.isFinite(currentLng) || currentLat === 0 || currentLng === 0) return [];
 
   const currentIdentity = identityOf(current);
   const candidates: NearbyApartment[] = [];

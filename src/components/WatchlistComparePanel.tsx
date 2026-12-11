@@ -55,6 +55,35 @@ function closestArea(areas: number[], target: number) {
   return [...areas].sort((a, b) => Math.abs(a - target) - Math.abs(b - target))[0] || target;
 }
 
+function representativeArea(
+  apt: (typeof APARTMENTS_DATA)[number],
+  trades: CompareTransaction[],
+) {
+  // Prefer the largest household-count type when apartment supply composition exists.
+  const majorType = [...(apt.area_distributions || [])]
+    .filter((type) => Number(type.units) > 0)
+    .sort((a, b) => Number(b.units) - Number(a.units))[0];
+  const majorExclusiveArea = majorType?.label.match(/전용\s*([\d.]+)㎡/);
+  if (majorExclusiveArea) return Number(majorExclusiveArea[1]);
+
+  // Legacy complexes may not have a unit distribution. Use the most frequently
+  // reported exclusive area as a stable fallback, rather than a random/first trade.
+  const areaGroups = new Map<number, number[]>();
+  for (const trade of trades) {
+    if (trade.isCanceled) continue;
+    const area = Number(trade.excluUseAr || 0);
+    if (area > 0) {
+      const bucket = Math.round(area);
+      areaGroups.set(bucket, [...(areaGroups.get(bucket) || []), area]);
+    }
+  }
+  const mostTradedAreas = [...areaGroups.values()].sort((a, b) => b.length - a.length || a[0] - b[0])[0];
+  const mostTradedArea = mostTradedAreas?.length
+    ? mostTradedAreas.reduce((sum, area) => sum + area, 0) / mostTradedAreas.length
+    : 0;
+  return mostTradedArea || Number(apt.area_sqm || 0);
+}
+
 function formatPrice(amount: number) {
   return amount >= 10000 ? `${(amount / 10000).toFixed(1)}억` : `${Math.round(amount).toLocaleString()}만원`;
 }
@@ -73,7 +102,6 @@ export default function WatchlistComparePanel() {
   const [alertMessage, setAlertMessage] = useState("");
   const [compareResources, setCompareResources] = useState<Record<string, CompareResource>>({});
   const [compareLoading, setCompareLoading] = useState(false);
-  const [areaSelections, setAreaSelections] = useState<Record<string, number>>({});
 
   const togglePriceAlert = async (item: (typeof watchlist)[number]) => {
     if (!proAccess) return;
@@ -171,16 +199,6 @@ export default function WatchlistComparePanel() {
         for (const result of results) next[result.id] = result.resource;
         return next;
       });
-      setAreaSelections((previous) => {
-        const next = { ...previous };
-        for (const apt of apartments) {
-          if (next[apt.id]) continue;
-          const trades = results.find((result) => result.id === apt.id)?.resource.trades || [];
-          const options = [...new Set(trades.filter((trade) => !trade.isCanceled).map((trade) => Number(trade.excluUseAr)).filter((area) => area > 0))];
-          next[apt.id] = options.length ? closestArea(options, Number(apt.area_sqm || options[0])) : Number(apt.area_sqm || 0);
-        }
-        return next;
-      });
     }).finally(() => {
       if (!controller.signal.aborted) setCompareLoading(false);
     });
@@ -196,12 +214,11 @@ export default function WatchlistComparePanel() {
     });
     const monthRows = new Map(months.map((month) => [month, { month: `${month.slice(0, 4)}.${month.slice(4)}` } as Record<string, string | number> ]));
     for (const apt of compareApts) {
-      const selectedArea = areaSelections[apt.id] || Number(apt.area_sqm || 0);
       const candidates = (compareResources[apt.id]?.trades || []).filter((trade) => {
         const area = Number(trade.excluUseAr || 0);
         return !trade.isCanceled && area > 0 && Number(trade.dealAmount || 0) > 0;
       });
-      const targetArea = selectedArea || closestArea(candidates.map((trade) => Number(trade.excluUseAr || 0)), 0);
+      const targetArea = representativeArea(apt, candidates);
       const areas = [...new Set(candidates.map((trade) => Number(trade.excluUseAr || 0)))];
       const actualArea = areas.length ? closestArea(areas, targetArea) : targetArea;
       const tolerance = Math.max(2.5, actualArea * 0.06);
@@ -220,7 +237,7 @@ export default function WatchlistComparePanel() {
       }
     }
     return [...monthRows.values()];
-  }, [compareApts, compareResources, areaSelections]);
+  }, [compareApts, compareResources]);
 
   if (watchlistCount === 0 && compareCount === 0) return null;
 
@@ -282,16 +299,28 @@ export default function WatchlistComparePanel() {
                   ❤️ 관심단지 {watchlistCount}
                 </button>
                 {compareCount > 0 && (
-                  <button
-                    onClick={() => setTab("compare")}
-                    className={`px-4 py-1.5 rounded-full text-sm font-bold transition-all ${
-                      tab === "compare"
-                        ? "bg-indigo-600 text-white"
-                        : "text-slate-400 hover:text-slate-600"
-                    }`}
-                  >
-                    ⚖️ 비교 {Math.min(compareCount, visibleCompareLimit)}/{visibleCompareLimit}
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => setTab("compare")}
+                      className={`px-4 py-1.5 rounded-full text-sm font-bold transition-all ${
+                        tab === "compare"
+                          ? "bg-indigo-600 text-white"
+                          : "text-slate-400 hover:text-slate-600"
+                      }`}
+                    >
+                      ⚖️ 비교 {Math.min(compareCount, visibleCompareLimit)}/{visibleCompareLimit}
+                    </button>
+                    {tab === "compare" && (
+                      <button
+                        type="button"
+                        onClick={clearCompare}
+                        className="px-3 py-1.5 rounded-full bg-indigo-600 text-white text-sm font-bold transition-all hover:bg-indigo-700"
+                        aria-label="비교 목록 초기화"
+                      >
+                        초기화
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
               <button
@@ -381,7 +410,7 @@ export default function WatchlistComparePanel() {
                       <section className="mb-4 rounded-2xl border border-slate-100 bg-white p-3">
                         <div className="mb-2 flex items-center justify-between">
                           <h3 className="text-xs font-extrabold text-slate-700">최근 60개월 매매 실거래 추이</h3>
-                          <span className="text-[10px] text-slate-400">전용면적별 월 평균 · 만원</span>
+                          <span className="text-[10px] text-slate-400">대표 평형 월 평균 · 만원</span>
                         </div>
                         {compareLoading && !compareApts.some((apt) => compareResources[apt.id]) ? (
                           <div className="flex h-40 items-center justify-center text-xs text-slate-400">실거래 이력을 불러오는 중입니다.</div>
@@ -395,7 +424,7 @@ export default function WatchlistComparePanel() {
                                 <Tooltip formatter={(value) => value == null ? "-" : `${formatPrice(Number(value))}`} labelFormatter={(label) => `${label}`} />
                                 <Legend wrapperStyle={{ fontSize: 10 }} />
                                 {compareApts.map((apt, index) => (
-                                  <Line key={apt.id} type="monotone" dataKey={apt.id} name={apt.name} stroke={COMPARE_COLORS[index % COMPARE_COLORS.length]} strokeWidth={2} dot={false} connectNulls={false} />
+                                  <Line key={apt.id} type="monotone" dataKey={apt.id} name={apt.name} stroke={COMPARE_COLORS[index % COMPARE_COLORS.length]} strokeWidth={2} dot={false} connectNulls />
                                 ))}
                               </LineChart>
                             </ResponsiveContainer>
@@ -419,39 +448,23 @@ export default function WatchlistComparePanel() {
                           label="세대수"
                           values={compareApts.map((a) => `${a.household_count?.toLocaleString() ?? "-"}세대`)}
                         />
-                        {/* 면적 */}
-                        <div className="flex items-stretch gap-2">
-                          <div className="w-20 flex-shrink-0 text-xs text-slate-400 flex items-center">전용면적</div>
-                          {compareApts.map((apt) => {
-                            const trades = compareResources[apt.id]?.trades || [];
-                            const options = [...new Set(trades.filter((trade) => !trade.isCanceled).map((trade) => Number(trade.excluUseAr)).filter((area) => area > 0))].sort((a, b) => a - b);
-                            const selected = areaSelections[apt.id] || Number(apt.area_sqm || options[0] || 0);
-                            return (
-                              <div key={apt.id} className="flex-1 rounded-lg bg-slate-50 px-1 py-1.5 text-center">
-                                {options.length > 0 ? (
-                                  <select
-                                    aria-label={`${apt.name} 전용면적 선택`}
-                                    value={closestArea(options, selected)}
-                                    onChange={(event) => setAreaSelections((previous) => ({ ...previous, [apt.id]: Number(event.target.value) }))}
-                                    className="max-w-full rounded-md border border-slate-200 bg-white px-1.5 py-1 text-[11px] font-semibold text-slate-700"
-                                  >
-                                    {options.map((area) => <option key={area} value={area}>{area.toFixed(2)}㎡ · {Math.round(area / 3.3058)}평</option>)}
-                                  </select>
-                                ) : <span className="text-xs font-semibold text-slate-700">{apt.area_sqm ? `${apt.area_sqm}㎡ · ${apt.area_pyeong}평` : "면적 정보 없음"}</span>}
-                              </div>
-                            );
+                        {/* 면적: 세대수가 가장 많은 평형을 대표값으로 고정 */}
+                        <CompareRow
+                          label="대표 평형"
+                          values={compareApts.map((apt) => {
+                            const area = representativeArea(apt, compareResources[apt.id]?.trades || []);
+                            return area > 0 ? `${area.toFixed(2)}㎡ · ${Math.round(area / 3.3058)}평` : "면적 정보 없음";
                           })}
-                        </div>
+                        />
                         {/* 매매 시세 */}
                         <CompareRow
                           label="매매 시세"
                           values={compareApts.map((apt) => {
-                            const selectedArea = areaSelections[apt.id] || Number(apt.area_sqm || 0);
                             const trades = (compareResources[apt.id]?.trades || []).filter((trade) => {
                               const area = Number(trade.excluUseAr || 0);
                               return !trade.isCanceled && area > 0 && Number(trade.dealAmount || 0) > 0;
                             });
-                            const targetArea = selectedArea || closestArea(trades.map((trade) => Number(trade.excluUseAr || 0)), 0);
+                            const targetArea = representativeArea(apt, trades);
                             const availableAreas = [...new Set(trades.map((trade) => Number(trade.excluUseAr || 0)))];
                             const actualArea = availableAreas.length ? closestArea(availableAreas, targetArea) : targetArea;
                             const tolerance = Math.max(2.5, actualArea * 0.06);
@@ -484,12 +497,6 @@ export default function WatchlistComparePanel() {
                         />
                       </div>
 
-                      <button
-                        onClick={clearCompare}
-                        className="mt-5 w-full text-slate-400 text-xs hover:text-red-400 transition-colors"
-                      >
-                        비교 목록 전체 초기화
-                      </button>
                     </>
                   )}
                 </div>

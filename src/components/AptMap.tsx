@@ -106,7 +106,9 @@ export function getStandardExclusiveAreaSqm(pyeong: number, existingSqm?: number
   return Math.round(p * 2.5 * 10) / 10;
 }
 
-export const APT_MARKERS: AptMarker[] = APARTMENTS_DATA.map((apt, idx) => {
+export const APT_MARKERS: AptMarker[] = APARTMENTS_DATA
+  .filter((apt) => Number(apt.lat) !== 0 && Number(apt.lng) !== 0 && Number.isFinite(Number(apt.lat)) && Number.isFinite(Number(apt.lng)))
+  .map((apt, idx) => {
   const isRentalOnly = isRentalOnlyApt(apt);
   // 지도 가격은 아래에서 R2의 단지 ID별 검증 거래를 받아야만 채웁니다.
   const priceNum = 0;

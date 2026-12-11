@@ -8,6 +8,7 @@ import apartmentIdAliases from "../src/lib/apartment-id-aliases.json";
 import previousSourceApartments from "../src/lib/molit-source-apartments.json";
 import { matchesApartmentTransactionName } from "../src/lib/apartmentTransactionAliases";
 import { normalizeAptName } from "../src/lib/normalizeAptName";
+import { equivalentTransactionDong } from "../src/lib/transactionDong";
 import { LAWD_CODES } from "../src/lib/publicDataApi";
 import {
   getR2JsonObject,
@@ -109,7 +110,14 @@ function findExistingCatalogMatch(
   const sourceDong = legalDong(entity.umd_name);
   const sourceParcel = jibun(entity.jibun);
   if (!sourceDong || !sourceParcel) return { targetId: null, candidates: [] as string[], warning: undefined as string | undefined };
-  const candidates = candidatesByDong.get(sourceDong) || [];
+  const candidates = [...(candidatesByDong.get(sourceDong) || [])];
+  const hasExactParcel = candidates.some((apt) => jibun(apt.jibun) === sourceParcel);
+  for (const [dong, rows] of candidatesByDong) {
+    if (hasExactParcel) break;
+    if (dong === sourceDong || !equivalentTransactionDong(dong, sourceDong)) continue;
+    candidates.push(...rows.filter((apt) => jibun(apt.jibun) === sourceParcel
+      && matchesApartmentTransactionName(entity.name, apt)));
+  }
   const parcelMatches = candidates.filter((apt) => jibun(apt.jibun) === sourceParcel);
   const parcelIds = [...new Set(parcelMatches.map((apt) => apt.id))];
   if (!parcelIds.length) return { targetId: null, candidates: [] as string[] };

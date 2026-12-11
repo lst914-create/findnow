@@ -32,6 +32,8 @@ export type MarkerPrices = {
   wolse: MarkerTrade | null;
 };
 
+import { equivalentTransactionDong } from "./transactionDong";
+
 export function normalizeDong(value: unknown): string {
   const parts = String(value || "").trim().split(/\s+/).filter(Boolean);
   const leaf = parts[parts.length - 1] || "";
@@ -79,7 +81,10 @@ export function matchesApartmentIdentity(row: TransactionRow, apartment: Record<
   const apartmentLot = normalizeJibun(apartment.jibun);
   const transactionLot = normalizeJibun(row.jibun_raw);
   if (!lawdCode || String(row.lawd_code || row.bjd_code || "").slice(0, 5) !== lawdCode) return false;
-  if (!apartmentDong || !transactionDong || apartmentDong !== transactionDong) return false;
+  if (!apartmentDong || !transactionDong) return false;
+  if (apartmentDong !== transactionDong && !(apartmentLot && apartmentLot === transactionLot
+    && matchesApartmentTransactionName(row.apt_name_raw, apartment)
+    && equivalentTransactionDong(apartment.umd_nm || apartment.district, row.umd_name))) return false;
 
   const apartmentName = normalizeAptName(String(apartment.name || ""));
   const transactionName = normalizeAptName(String(row.apt_name_raw || ""));

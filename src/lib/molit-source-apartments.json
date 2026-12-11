@@ -1288,34 +1288,6 @@
     ]
   },
   {
-    "id": "molit-51150-408b4b2f318ef080339a38dc",
-    "name": "강릉자이르네 디오션",
-    "region": "강원 강릉시",
-    "district": "송정동",
-    "sgg_cd": "51150",
-    "jibun": "산77-3",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-51150-a859fc8aeafe2bdadcf10932",
     "name": "강릉자이르네디오션",
     "region": "강원 강릉시",
@@ -1338,7 +1310,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -1478,35 +1450,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-51150-7bd4f2014e261c788b49d79c",
-    "name": "코니스오션송정",
-    "region": "강원 강릉시",
-    "district": "송정동",
-    "sgg_cd": "51150",
-    "jibun": "1068",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -8562,35 +8506,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-51210-9af6bb8ffb19e116513a6c32",
-    "name": "동명휴티스오션시티아파트",
-    "region": "강원 속초시",
-    "district": "동명동",
-    "sgg_cd": "51210",
-    "jibun": "601",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -11340,34 +11256,6 @@
     ]
   },
   {
-    "id": "molit-51130-4869dedbc98efefe60953a36",
-    "name": "원주 롯데캐슬 시그니처",
-    "region": "강원 원주시",
-    "district": "반곡동",
-    "sgg_cd": "51130",
-    "jibun": "1507-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-51130-50c943193ced02b435b866c2",
     "name": "원주롯데캐슬시그니처",
     "region": "강원 원주시",
@@ -11390,7 +11278,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -14750,35 +14638,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-51110-eee81bc6cb733338e4da7327",
-    "name": "하우스디시그니처98",
-    "region": "강원 춘천시",
-    "district": "효자동",
-    "sgg_cd": "51110",
-    "jibun": "831",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -16766,35 +16626,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-51720-55844215f1bb5528c5fe4c3e",
-    "name": "극동스타클래스",
-    "region": "강원 홍천군",
-    "district": "홍천읍갈마곡리",
-    "sgg_cd": "51720",
-    "jibun": "559",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -21812,34 +21644,6 @@
     ]
   },
   {
-    "id": "molit-41281-5e13c43710dd5421c4e8b8df",
-    "name": "장미아파트(나동)",
-    "region": "경기 고양시 덕양구",
-    "district": "행신동",
-    "sgg_cd": "41281",
-    "jibun": "644-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41281-7569367fd6f29a40a31a0f7b",
     "name": "장미아파트(나동)",
     "region": "경기 고양시 덕양구",
@@ -21862,7 +21666,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -24612,34 +24416,6 @@
     ]
   },
   {
-    "id": "molit-41210-3e04d73ccc0606f34cb4f10d",
-    "name": "트리우스광명(2단지)",
-    "region": "경기 광명시",
-    "district": "광명동",
-    "sgg_cd": "41210",
-    "jibun": "18-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41210-706c8c5a507582360f81c1f2",
     "name": "트리우스광명(2단지)",
     "region": "경기 광명시",
@@ -24662,7 +24438,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -25698,35 +25474,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41610-975c213a25640944d4a3ec36",
-    "name": "오포자이디오브(3단지)",
-    "region": "경기 광주시",
-    "district": "고산동",
-    "sgg_cd": "41610",
-    "jibun": "704",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -25956,34 +25704,6 @@
     ]
   },
   {
-    "id": "molit-41610-14e418fa7e73adb14fe0fc17",
-    "name": "더파크비스타데시앙",
-    "region": "경기 광주시",
-    "district": "역동",
-    "sgg_cd": "41610",
-    "jibun": "452",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41610-c4e4e38eca512cd5d7f9d550",
     "name": "더파크비스타데시앙",
     "region": "경기 광주시",
@@ -26006,7 +25726,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -28980,34 +28700,6 @@
     ]
   },
   {
-    "id": "molit-41310-3d3ce818ccea3428494ccab7",
-    "name": "구리역롯데캐슬시그니처(C1)",
-    "region": "경기 구리시",
-    "district": "인창동",
-    "sgg_cd": "41310",
-    "jibun": "289-29",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41310-6f8399037ba7eedf4812329a",
     "name": "구리역롯데캐슬시그니처(C1)",
     "region": "경기 구리시",
@@ -29030,7 +28722,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -30240,34 +29932,6 @@
     ]
   },
   {
-    "id": "molit-41410-94f89fd46667ceb1c9b192c6",
-    "name": "금정역 개성로니엘",
-    "region": "경기 군포시",
-    "district": "금정동",
-    "sgg_cd": "41410",
-    "jibun": "77-4",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41410-befda78b55014392132710d1",
     "name": "금정역 푸르지오 그랑블",
     "region": "경기 군포시",
@@ -30318,7 +29982,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -36400,34 +36064,6 @@
     ]
   },
   {
-    "id": "molit-41360-67df2f64400d4f4bd9341e2a",
-    "name": "퇴계원청광플러스원",
-    "region": "경기 남양주시",
-    "district": "퇴계원읍퇴계원리",
-    "sgg_cd": "41360",
-    "jibun": "102-8",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41360-75c01859c418760f8c2a5311",
     "name": "퇴계원청광플러스원",
     "region": "경기 남양주시",
@@ -36450,7 +36086,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -38332,34 +37968,6 @@
     ]
   },
   {
-    "id": "molit-41194-357499d30e4604d0e72901b7",
-    "name": "센텀포레스트",
-    "region": "경기 부천시 소사구",
-    "district": "괴안동",
-    "sgg_cd": "41194",
-    "jibun": "271",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41194-b7d75634e3a6047669109c59",
     "name": "센텀포레스트",
     "region": "경기 부천시 소사구",
@@ -38382,7 +37990,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -38942,35 +38550,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41194-5e98cfd133c3012d999a337e",
-    "name": "이안시그니처역곡",
-    "region": "경기 부천시 소사구",
-    "district": "괴안동",
-    "sgg_cd": "41194",
-    "jibun": "270",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -42784,34 +42364,6 @@
     ]
   },
   {
-    "id": "molit-41194-811ec4611ae0ae52d3784120",
-    "name": "더스테이",
-    "region": "경기 부천시 소사구",
-    "district": "심곡본동",
-    "sgg_cd": "41194",
-    "jibun": "788-3",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41194-c633479ed1b937ab930af6e6",
     "name": "더스테이",
     "region": "경기 부천시 소사구",
@@ -42834,7 +42386,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -45186,35 +44738,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41196-c709c7e973e846e3a099e61e",
-    "name": "The-편한아파트",
-    "region": "경기 부천시 오정구",
-    "district": "고강동",
-    "sgg_cd": "41196",
-    "jibun": "393-6",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -47180,34 +46704,6 @@
     ]
   },
   {
-    "id": "molit-41196-01001eb768ab8055e55084e0",
-    "name": "지안더센트로",
-    "region": "경기 부천시 오정구",
-    "district": "오정동",
-    "sgg_cd": "41196",
-    "jibun": "209-4",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41196-26089d6acb44bdc1879f6147",
     "name": "지안더센트로",
     "region": "경기 부천시 오정구",
@@ -47230,7 +46726,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -49974,35 +49470,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41196-ff475590aaa77e4c28099064",
-    "name": "태영스카이",
-    "region": "경기 부천시 오정구",
-    "district": "원종동",
-    "sgg_cd": "41196",
-    "jibun": "296-5",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -54236,34 +53704,6 @@
     ]
   },
   {
-    "id": "molit-41192-1be1c250afb770afee52805e",
-    "name": "중앙하이츠심곡",
-    "region": "경기 부천시 원미구",
-    "district": "심곡동",
-    "sgg_cd": "41192",
-    "jibun": "95-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41192-743734d32582ee0872ac6b7d",
     "name": "중앙하이츠심곡",
     "region": "경기 부천시 원미구",
@@ -54286,7 +53726,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -57008,34 +56448,6 @@
     ]
   },
   {
-    "id": "molit-41192-0b8f8e389b54577c8775023a",
-    "name": "선샤인힐스",
-    "region": "경기 부천시 원미구",
-    "district": "원미동",
-    "sgg_cd": "41192",
-    "jibun": "62-4",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41192-3a86b328b90b2cd361d17a14",
     "name": "선샤인힐스",
     "region": "경기 부천시 원미구",
@@ -57058,7 +56470,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -59326,35 +58738,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41131-c5c17ba953bdcb1033f1e03a",
-    "name": "판교밸리자이3단지",
-    "region": "경기 성남시 수정구",
-    "district": "고등동",
-    "sgg_cd": "41131",
-    "jibun": "601",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -60872,34 +60256,6 @@
     ]
   },
   {
-    "id": "molit-41133-3471f21e5a386e573ec8835b",
-    "name": "e편한세상금빛그랑메종4단지",
-    "region": "경기 성남시 중원구",
-    "district": "금광동",
-    "sgg_cd": "41133",
-    "jibun": "1016",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41133-c8d927e91a41ba0b8dc396cc",
     "name": "e편한세상금빛그랑메종4단지",
     "region": "경기 성남시 중원구",
@@ -60922,7 +60278,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -62770,35 +62126,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41113-e2013e4e5a0a858d9483865c",
-    "name": "수원시청역마크타워",
-    "region": "경기 수원시 권선구",
-    "district": "권선동",
-    "sgg_cd": "41113",
-    "jibun": "1018-3",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -75230,35 +74558,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41173-b7d421e04521ffeed335a34a",
-    "name": "샛별한양6(고층1109-4)",
-    "region": "경기 안양시 동안구",
-    "district": "비산동",
-    "sgg_cd": "41173",
-    "jibun": "1109-4",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -75678,35 +74978,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41173-6e0f30608b1dc38ca8a63ce6",
-    "name": "개성하이뷰",
-    "region": "경기 안양시 동안구",
-    "district": "호계동",
-    "sgg_cd": "41173",
-    "jibun": "959-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -81530,35 +80802,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41630-e0453fded8b0044dd24a9957",
-    "name": "회천트루엘시그니쳐",
-    "region": "경기 양주시",
-    "district": "덕계동",
-    "sgg_cd": "41630",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -82040,34 +81284,6 @@
     ]
   },
   {
-    "id": "molit-41630-1d475dbd8f8669f7f343fc46",
-    "name": "옥정중앙역중흥S-클래스센텀시티(1단지)",
-    "region": "경기 양주시",
-    "district": "옥정동",
-    "sgg_cd": "41630",
-    "jibun": "960",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41630-c68540bf31996e448a1185a7",
     "name": "옥정중앙역중흥S-클래스센텀시티(1단지)",
     "region": "경기 양주시",
@@ -82090,7 +81306,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -82208,34 +81424,6 @@
     ]
   },
   {
-    "id": "molit-41630-0fd7bd11825419b7c7ea41a7",
-    "name": "써밋더테라스",
-    "region": "경기 양주시",
-    "district": "장흥면부곡리",
-    "sgg_cd": "41630",
-    "jibun": "578",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41630-99d31acf30c9600812d07d10",
     "name": "써밋더테라스",
     "region": "경기 양주시",
@@ -82258,7 +81446,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -82510,63 +81698,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41630-a16863083d4c4149ddafe589",
-    "name": "장흥역경남아너스빌북한산뷰1단지",
-    "region": "경기 양주시",
-    "district": "장흥면일영리",
-    "sgg_cd": "41630",
-    "jibun": "604",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41630-66a1fd307796758a44cb395c",
-    "name": "장흥역경남아너스빌북한산뷰2단지",
-    "region": "경기 양주시",
-    "district": "장흥면일영리",
-    "sgg_cd": "41630",
-    "jibun": "605",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -82594,7 +81726,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -84498,35 +83630,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41370-83cdc8a287a4109bfeb92120",
-    "name": "중흥S-클래스에듀파크",
-    "region": "경기 오산시",
-    "district": "궐동",
-    "sgg_cd": "41370",
-    "jibun": "824",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -84672,34 +83776,6 @@
     ]
   },
   {
-    "id": "molit-41370-36af49895fefaf8e285bb838",
-    "name": "중흥S-클래스에듀하이",
-    "region": "경기 오산시",
-    "district": "누읍동",
-    "sgg_cd": "41370",
-    "jibun": "659",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41370-84bd4420a3ae2cb9a056f2d5",
     "name": "중흥S-클래스에듀하이",
     "region": "경기 오산시",
@@ -84722,7 +83798,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -87438,35 +86514,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41465-f388bbb33bfdd9d103e3b000",
-    "name": "동천역자이르네",
-    "region": "경기 용인시 수지구",
-    "district": "동천동",
-    "sgg_cd": "41465",
-    "jibun": "181-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -87494,35 +86542,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41465-d11a30182aea57bda69e165f",
-    "name": "동천트리너스",
-    "region": "경기 용인시 수지구",
-    "district": "동천동",
-    "sgg_cd": "41465",
-    "jibun": "971",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -91140,34 +90160,6 @@
     ]
   },
   {
-    "id": "molit-41461-5101612568729863975cf120",
-    "name": "용인양지세영리첼아파트",
-    "region": "경기 용인시 처인구",
-    "district": "양지읍양지리",
-    "sgg_cd": "41461",
-    "jibun": "925",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41461-a27efe9c86e7cde757c76f0e",
     "name": "용인양지세영리첼아파트",
     "region": "경기 용인시 처인구",
@@ -91190,7 +90182,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -91392,34 +90384,6 @@
     ]
   },
   {
-    "id": "molit-41461-6cac40b38eebbbdaa565451a",
-    "name": "서희스타힐스포레스트",
-    "region": "경기 용인시 처인구",
-    "district": "역북동",
-    "sgg_cd": "41461",
-    "jibun": "826",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41461-bd7922531fdd5fedabe93475",
     "name": "서희스타힐스포레스트",
     "region": "경기 용인시 처인구",
@@ -91442,35 +90406,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41461-e7fab2641811f19b16c15268",
-    "name": "역북 서희스타힐스 프라임시티",
-    "region": "경기 용인시 처인구",
-    "district": "역북동",
-    "sgg_cd": "41461",
-    "jibun": "89-25",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -91498,7 +90434,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -92932,36 +91868,8 @@
     ]
   },
   {
-    "id": "molit-41461-a263ebda1ca7ae0789777147",
-    "name": "용인 에버랜드역 칸타빌",
-    "region": "경기 용인시 처인구",
-    "district": "포곡읍전대리",
-    "sgg_cd": "41461",
-    "jibun": "192-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41461-1d6c3e188cc6081b33d26c66",
-    "name": "용인에버랜드역칸타빌아파트",
+    "name": "용인 에버랜드역 칸타빌",
     "region": "경기 용인시 처인구",
     "district": "포곡읍전대리",
     "sgg_cd": "41461",
@@ -92982,7 +91890,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -93374,35 +92282,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41430-bc5243dc63ddcca0c76c7eb9",
-    "name": "테라팰리스인덕원1차",
-    "region": "경기 의왕시",
-    "district": "내손동",
-    "sgg_cd": "41430",
-    "jibun": "643",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -96292,34 +95172,6 @@
     ]
   },
   {
-    "id": "molit-41150-7d2efb027d771f2b66970f76",
-    "name": "월드메르디앙스마트시티",
-    "region": "경기 의정부시",
-    "district": "의정부동",
-    "sgg_cd": "41150",
-    "jibun": "491-5",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41150-c2ac9113ac5b6452b9e050f4",
     "name": "월드메르디앙스마트시티",
     "region": "경기 의정부시",
@@ -96342,35 +95194,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41150-0839c5a83011eb16087ec527",
-    "name": "월드메르디앙웰라시티",
-    "region": "경기 의정부시",
-    "district": "의정부동",
-    "sgg_cd": "41150",
-    "jibun": "487-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -96398,7 +95222,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -100156,34 +98980,6 @@
     ]
   },
   {
-    "id": "molit-41480-be963175101f41af9b5503ab",
-    "name": "별하람마을1단지제일풍경채그랑퍼스트",
-    "region": "경기 파주시",
-    "district": "당하동",
-    "sgg_cd": "41480",
-    "jibun": "1664-417",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41480-cd53fc3bdfba9e2adae6e967",
     "name": "별하람마을1단지제일풍경채그랑퍼스트",
     "region": "경기 파주시",
@@ -100206,7 +99002,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -101304,34 +100100,6 @@
     ]
   },
   {
-    "id": "molit-41220-0112c53dbb55ac9a456057e8",
-    "name": "평택지제역자이",
-    "region": "경기 평택시",
-    "district": "동삭동",
-    "sgg_cd": "41220",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41220-4e3a4bfe94beffd887c2f0ea",
     "name": "평택지제역자이",
     "region": "경기 평택시",
@@ -101354,7 +100122,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -102446,35 +101214,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41220-b5babdf04121172ff9961663",
-    "name": "한도",
-    "region": "경기 평택시",
-    "district": "신장동",
-    "sgg_cd": "41220",
-    "jibun": "267-249",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -105168,34 +103908,6 @@
     ]
   },
   {
-    "id": "molit-41220-0ea7276f16c760ca8ba2206f",
-    "name": "평택푸르지오센터파인",
-    "region": "경기 평택시",
-    "district": "현덕면화양리",
-    "sgg_cd": "41220",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-41220-1c8b4e82a7db6e5c450a8d0f",
     "name": "평택푸르지오센터파인",
     "region": "경기 평택시",
@@ -105218,7 +103930,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -107094,35 +105806,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41591-9ae4bdddd432690b0b34768a",
-    "name": "화성조암스위트엠",
-    "region": "경기 화성시 남양구",
-    "district": "우정읍조암리",
-    "sgg_cd": "41591",
-    "jibun": "840",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -108074,35 +106758,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41593-7311bae4d606712afd5773a4",
-    "name": "중흥S-클래스센트럴에듀",
-    "region": "경기 화성시 봉담구",
-    "district": "봉담읍동화리",
-    "sgg_cd": "41593",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -108774,35 +107430,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-41593-c12263652130b5070c8d11e8",
-    "name": "킹덤시티",
-    "region": "경기 화성시 봉담구",
-    "district": "비봉면양노리",
-    "sgg_cd": "41593",
-    "jibun": "264-17",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -111042,35 +109670,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-48310-6652d3db60ea4c7e75c4c429",
-    "name": "거제옥포도뮤토1단지",
-    "region": "경남 거제시",
-    "district": "덕포동",
-    "sgg_cd": "48310",
-    "jibun": "779-3",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -118580,34 +117180,6 @@
     ]
   },
   {
-    "id": "molit-48820-6fa8fe7fe32e20a47e7bc697",
-    "name": "금강드림피아5차",
-    "region": "경남 고성군",
-    "district": "고성읍서외리",
-    "sgg_cd": "48820",
-    "jibun": "279",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-48820-70fd2366348aae3226d2061a",
     "name": "금강드림피아5차",
     "region": "경남 고성군",
@@ -118630,7 +117202,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -124650,35 +123222,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-48250-68111c1a5b01c3b31877e1b6",
-    "name": "더샵신문그리니티",
-    "region": "경남 김해시",
-    "district": "신문동",
-    "sgg_cd": "48250",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -124818,35 +123362,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-48250-8b8c5a158eeaf1636da69bb9",
-    "name": "김해푸르지오하이엔드",
-    "region": "경남 김해시",
-    "district": "안동",
-    "sgg_cd": "48250",
-    "jibun": "BL-2-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -138314,35 +136830,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-48330-2e9b65061ce9dc3f557b4980",
-    "name": "더샵데시앙3차",
-    "region": "경남 양산시",
-    "district": "동면사송리",
-    "sgg_cd": "48330",
-    "jibun": "1233",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -142016,34 +140504,6 @@
     ]
   },
   {
-    "id": "molit-48720-a8c7da009e36d7d7afbf9849",
-    "name": "혜성미 주상복합아파트",
-    "region": "경남 의령군",
-    "district": "의령읍중동리",
-    "sgg_cd": "48720",
-    "jibun": "394-15",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-48720-7e3469b1a1e7971d9ec507db",
     "name": "혜성미주상복합아파트",
     "region": "경남 의령군",
@@ -142066,7 +140526,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -158340,34 +156800,6 @@
     ]
   },
   {
-    "id": "molit-48123-48bde10eee00772619183116",
-    "name": "현대아파트",
-    "region": "경남 창원시 성산구",
-    "district": "대원동",
-    "sgg_cd": "48123",
-    "jibun": "37-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-48123-f58e27ae34f02932c25b09cc",
     "name": "현대아파트",
     "region": "경남 창원시 성산구",
@@ -158390,7 +156822,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -166454,35 +164886,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-48129-8032ff8ff6e5c3ef2e28d57f",
-    "name": "창원진해비전시티우방아이유쉘아파트",
-    "region": "경남 창원시 진해구",
-    "district": "남양동",
-    "sgg_cd": "48129",
-    "jibun": "20-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -169456,34 +167860,6 @@
     ]
   },
   {
-    "id": "molit-48220-b665806f4ec4d90d0dbb62c4",
-    "name": "디 엘본 S136",
-    "region": "경남 통영시",
-    "district": "광도면죽림리",
-    "sgg_cd": "48220",
-    "jibun": "1582-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-48220-69c0f826293489c6091a4f44",
     "name": "디엘본S136",
     "region": "경남 통영시",
@@ -169506,7 +167882,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -177240,34 +175616,6 @@
     ]
   },
   {
-    "id": "molit-47290-0feb26efaddc934e6b7c66d7",
-    "name": "경산아이파크",
-    "region": "경북 경산시",
-    "district": "압량읍부적리",
-    "sgg_cd": "47290",
-    "jibun": "808",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-47290-b21d2becf913d96c0cb768a2",
     "name": "경산아이파크",
     "region": "경북 경산시",
@@ -177290,7 +175638,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -187230,35 +185578,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-47190-83a61bed305a31232856717e",
-    "name": "구미중흥에스-클래스에코시티",
-    "region": "경북 구미시",
-    "district": "산동읍인덕리",
-    "sgg_cd": "47190",
-    "jibun": "1107",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -189694,35 +188014,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-47190-a9379b61ef20a1d3dc085735",
-    "name": "구미인동하늘채디어반",
-    "region": "경북 구미시",
-    "district": "인의동",
-    "sgg_cd": "47190",
-    "jibun": "1023",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -201852,34 +200144,6 @@
     ]
   },
   {
-    "id": "molit-47250-722ae82fbe5e4001ab685007",
-    "name": "현대유니언아파트",
-    "region": "경북 상주시",
-    "district": "냉림동",
-    "sgg_cd": "47250",
-    "jibun": "360",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-47250-7e993ce0298c8d0d1e6e55aa",
     "name": "현대유니언아파트",
     "region": "경북 상주시",
@@ -201902,7 +200166,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -211484,34 +209748,6 @@
     ]
   },
   {
-    "id": "molit-47930-2020d304efb2b26641a08610",
-    "name": "성류파크뷰",
-    "region": "경북 울진군",
-    "district": "울진읍읍내리",
-    "sgg_cd": "47930",
-    "jibun": "541",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-47930-d51a59bff1f28434b74af8be",
     "name": "성류파크뷰",
     "region": "경북 울진군",
@@ -211534,7 +209770,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -231224,34 +229460,6 @@
     ]
   },
   {
-    "id": "molit-47113-7b5813ac74a726e868a22361",
-    "name": "KTX포항역삼구트리니엔",
-    "region": "경북 포항시 북구",
-    "district": "흥해읍이인리",
-    "sgg_cd": "47113",
-    "jibun": "BL-24-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-47113-842749c616c97e8d9151132f",
     "name": "KTX포항역삼구트리니엔",
     "region": "경북 포항시 북구",
@@ -231274,7 +229482,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -233178,35 +231386,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-12330-61907aaf5115e605d521c769",
-    "name": "첨단벨루미체",
-    "region": "광주 광산구",
-    "district": "쌍암동",
-    "sgg_cd": "12330",
-    "jibun": "694-77",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -233598,35 +231778,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-12330-9aa2ef199c86317b8d820dee",
-    "name": "우산동청암더스위트2차",
-    "region": "광주 광산구",
-    "district": "우산동",
-    "sgg_cd": "12330",
-    "jibun": "1601-5",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -233884,34 +232036,6 @@
     ]
   },
   {
-    "id": "molit-12330-2fd80bc15134d0f11797e97d",
-    "name": "라펜트 힐",
-    "region": "광주 광산구",
-    "district": "월계동",
-    "sgg_cd": "12330",
-    "jibun": "870-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12330-1e7d3046a58d44594ca85026",
     "name": "라펜트힐",
     "region": "광주 광산구",
@@ -233934,7 +232058,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -234780,34 +232904,6 @@
     ]
   },
   {
-    "id": "molit-12270-8247fc59033bd06af73ce938",
-    "name": "오네뜨하이브",
-    "region": "광주 남구",
-    "district": "방림동",
-    "sgg_cd": "12270",
-    "jibun": "584",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12270-942819c819ac90a6cc202db1",
     "name": "오네뜨하이브",
     "region": "광주 남구",
@@ -234830,7 +232926,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -235396,34 +233492,6 @@
     ]
   },
   {
-    "id": "molit-12270-9dda192f048cf2aeb2a5fa5d",
-    "name": "봉선동한국아델리움57디오브",
-    "region": "광주 남구",
-    "district": "봉선동",
-    "sgg_cd": "12270",
-    "jibun": "624-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12270-edb17be9205df14a47233d5d",
     "name": "봉선동한국아델리움57디오브",
     "region": "광주 남구",
@@ -235446,35 +233514,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-12270-0379ace0b3503fbd0f02e5cb",
-    "name": "봉선동한국아델리움57리미티드",
-    "region": "광주 남구",
-    "district": "봉선동",
-    "sgg_cd": "12270",
-    "jibun": "475",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -235502,7 +233542,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -237160,34 +235200,6 @@
     ]
   },
   {
-    "id": "molit-12270-1b5dc7c42e080228baf12517",
-    "name": "진월동한국아델리움57펜트하우스",
-    "region": "광주 남구",
-    "district": "진월동",
-    "sgg_cd": "12270",
-    "jibun": "881",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12270-acaafa72fdda36aace5aaf6d",
     "name": "진월동한국아델리움57펜트하우스",
     "region": "광주 남구",
@@ -237210,7 +235222,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -239422,35 +237434,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-12300-c6b7943f6f8d2c876184e271",
-    "name": "동림동우방아이유쉘1차",
-    "region": "광주 북구",
-    "district": "동림동",
-    "sgg_cd": "12300",
-    "jibun": "1348",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -241080,34 +239064,6 @@
     ]
   },
   {
-    "id": "molit-12300-0b08d86538716529be8247da",
-    "name": "위파크 일곡공원",
-    "region": "광주 북구",
-    "district": "삼각동",
-    "sgg_cd": "12300",
-    "jibun": "700",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12300-0b21d9825a902c597aa824b4",
     "name": "위파크일곡공원",
     "region": "광주 북구",
@@ -241130,35 +239086,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-12300-22dd922491e674c80f6d49bd",
-    "name": "위파크일곡공원",
-    "region": "광주 북구",
-    "district": "삼각동",
-    "sgg_cd": "12300",
-    "jibun": "842",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -241186,7 +239114,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -241332,34 +239260,6 @@
     ]
   },
   {
-    "id": "molit-12300-9fc2348a4c8061a620cfccab",
-    "name": "산이고운신용PARK",
-    "region": "광주 북구",
-    "district": "신안동",
-    "sgg_cd": "12300",
-    "jibun": "823",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12300-ebd274b4fed030c6fa2240ca",
     "name": "산이고운신용PARK",
     "region": "광주 북구",
@@ -241382,7 +239282,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -242060,34 +239960,6 @@
     ]
   },
   {
-    "id": "molit-12300-1fbb39bc7f7db9be7a5c5d62",
-    "name": "첨단한국아델리움57그리니티",
-    "region": "광주 북구",
-    "district": "오룡동",
-    "sgg_cd": "12300",
-    "jibun": "1114-7",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12300-e960d727bddff432aa5a3223",
     "name": "첨단한국아델리움57그리니티",
     "region": "광주 북구",
@@ -242110,7 +239982,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -244160,34 +242032,6 @@
     ]
   },
   {
-    "id": "molit-12300-4f0641c3b436fd4dc6cc2000",
-    "name": "운암동한국아델리움57에듀힐즈",
-    "region": "광주 북구",
-    "district": "운암동",
-    "sgg_cd": "12300",
-    "jibun": "1789",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12300-cc96c4f2b29053827b463817",
     "name": "운암동한국아델리움57에듀힐즈",
     "region": "광주 북구",
@@ -244210,7 +242054,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -244406,35 +242250,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-12300-7eec189646918991e61a581b",
-    "name": "첨단풍경채어바니티",
-    "region": "광주 북구",
-    "district": "월출동",
-    "sgg_cd": "12300",
-    "jibun": "696-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -245588,34 +243404,6 @@
     ]
   },
   {
-    "id": "molit-12240-0e5691e82a2f79c3a58f4532",
-    "name": "더 리미티드",
-    "region": "광주 서구",
-    "district": "농성동",
-    "sgg_cd": "12240",
-    "jibun": "415-55",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12240-0c47813c28b304194901fb95",
     "name": "더리미티드",
     "region": "광주 서구",
@@ -245638,7 +243426,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -245896,34 +243684,6 @@
     ]
   },
   {
-    "id": "molit-12240-e6cfb4d13e4b194c89cec00f",
-    "name": "더로제아델리움57",
-    "region": "광주 서구",
-    "district": "쌍촌동",
-    "sgg_cd": "12240",
-    "jibun": "997-71",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12240-f4bcbeb92821adcc65ee253b",
     "name": "더로제아델리움57",
     "region": "광주 서구",
@@ -245946,7 +243706,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -247240,34 +245000,6 @@
     ]
   },
   {
-    "id": "molit-12240-aa188a2be624d284ddc57860",
-    "name": "화정아델리움57프레스티지1단지",
-    "region": "광주 서구",
-    "district": "화정동",
-    "sgg_cd": "12240",
-    "jibun": "23-234",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12240-bdb65a46f1bda8b6b4717c26",
     "name": "화정아델리움57프레스티지1단지",
     "region": "광주 서구",
@@ -247290,35 +245022,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-12240-c6a20656c88400c720b11bff",
-    "name": "화정아델리움57프레스티지2단지",
-    "region": "광주 서구",
-    "district": "화정동",
-    "sgg_cd": "12240",
-    "jibun": "23-346",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -247346,7 +245050,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -249144,34 +246848,6 @@
     ]
   },
   {
-    "id": "molit-27200-01af0730ac2f3bb511ce1c0c",
-    "name": "힐스테이트대명센트럴(101,102동)",
-    "region": "대구 남구",
-    "district": "대명동",
-    "sgg_cd": "27200",
-    "jibun": "3079",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-27200-c4edff365e814321971366d7",
     "name": "힐스테이트대명센트럴(101,102동)",
     "region": "대구 남구",
@@ -249194,7 +246870,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -251944,34 +249620,6 @@
     ]
   },
   {
-    "id": "molit-27290-4914e596ff1bba49d974db4c",
-    "name": "달서 SK VIEW",
-    "region": "대구 달서구",
-    "district": "본리동",
-    "sgg_cd": "27290",
-    "jibun": "433",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-27290-8e0e7dfb685523504d06b83b",
     "name": "달서SKVIEW",
     "region": "대구 달서구",
@@ -251994,7 +249642,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -254492,34 +252140,6 @@
     ]
   },
   {
-    "id": "molit-27290-3e97ae89d316689caf5dc480",
-    "name": "죽전역 시티프라디움",
-    "region": "대구 달서구",
-    "district": "죽전동",
-    "sgg_cd": "27290",
-    "jibun": "277-5",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-27290-5032034a8af3017b31e57d84",
     "name": "죽전역시티프라디움",
     "region": "대구 달서구",
@@ -254542,7 +252162,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -269752,34 +267372,6 @@
     ]
   },
   {
-    "id": "molit-27170-dd7de82b1c5651fd880991de",
-    "name": "서대구KTX 영무예다음",
-    "region": "대구 서구",
-    "district": "평리동",
-    "sgg_cd": "27170",
-    "jibun": "633-29",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-27170-0e01dd25b12841c6481ab04b",
     "name": "서대구KTX영무예다음",
     "region": "대구 서구",
@@ -269858,7 +267450,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -271432,34 +269024,6 @@
     ]
   },
   {
-    "id": "molit-27260-cd2ee7c784b74e9381521054",
-    "name": "범어아이파크1차아파트",
-    "region": "대구 수성구",
-    "district": "범어동",
-    "sgg_cd": "27260",
-    "jibun": "2300",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-27260-dc78cb74423098009102b833",
     "name": "범어아이파크1차아파트",
     "region": "대구 수성구",
@@ -271482,7 +269046,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -274506,35 +272070,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-27110-9f30ef5333f7ff1b79a5e8e7",
-    "name": "더샵중앙로역센터폴",
-    "region": "대구 중구",
-    "district": "사일동",
-    "sgg_cd": "27110",
-    "jibun": "15-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -278930,63 +276466,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-30110-f0af2808da0c1bfd16c0fa38",
-    "name": "대전역대라수어썸브릿지1단지",
-    "region": "대전 동구",
-    "district": "삼성동",
-    "sgg_cd": "30110",
-    "jibun": "106-28",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-30110-0be60ea44a60093a674d9a0d",
-    "name": "대전역대라수어썸브릿지2단지",
-    "region": "대전 동구",
-    "district": "삼성동",
-    "sgg_cd": "30110",
-    "jibun": "109-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -279014,7 +276494,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -280134,63 +277614,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-30110-4f1373ec5a16586b951eb10e",
-    "name": "홍도동갤러리휴리움",
-    "region": "대전 동구",
-    "district": "홍도동",
-    "sgg_cd": "30110",
-    "jibun": "1012",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-30170-647df066a5e096b5c07be46f",
-    "name": "관저 푸르지오 센트럴파크 2단지",
-    "region": "대전 서구",
-    "district": "가수원동",
-    "sgg_cd": "30170",
-    "jibun": "산16-119",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -280218,7 +277642,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -281064,34 +278488,6 @@
     ]
   },
   {
-    "id": "molit-30170-27f32c8bd8e67b70b690088f",
-    "name": "관저 푸르지오 센트럴파크 1단지",
-    "region": "대전 서구",
-    "district": "관저동",
-    "sgg_cd": "30170",
-    "jibun": "7-27",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-30170-45b4d03db128aca0ab41b5a4",
     "name": "관저더샵",
     "region": "대전 서구",
@@ -281142,7 +278538,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -283416,34 +280812,6 @@
     ]
   },
   {
-    "id": "molit-30170-b52617861604f0abac395b2c",
-    "name": "리체스트",
-    "region": "대전 서구",
-    "district": "용문동",
-    "sgg_cd": "30170",
-    "jibun": "589-14",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-30170-bbc0a990e7eb262a4508c2ca",
     "name": "리체스트",
     "region": "대전 서구",
@@ -283466,7 +280834,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -284004,34 +281372,6 @@
     ]
   },
   {
-    "id": "molit-30170-413f0ee96a9ec7fe9748e074",
-    "name": "한화포레나대전월평공원1단지",
-    "region": "대전 서구",
-    "district": "정림동",
-    "sgg_cd": "30170",
-    "jibun": "산23-21",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-30170-cbfeed1dc4d6768a757e64ab",
     "name": "한화포레나대전월평공원1단지",
     "region": "대전 서구",
@@ -284054,7 +281394,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -286188,34 +283528,6 @@
     ]
   },
   {
-    "id": "molit-30200-6134e66b6a70708abd69cf5c",
-    "name": "스톤빌",
-    "region": "대전 유성구",
-    "district": "봉명동",
-    "sgg_cd": "30200",
-    "jibun": "662-3",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-30200-b9fdb7949b403acece38dc7c",
     "name": "스톤빌",
     "region": "대전 유성구",
@@ -286238,7 +283550,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -290920,34 +288232,6 @@
     ]
   },
   {
-    "id": "molit-30140-da3e1867c0e233e7690c921c",
-    "name": "휴안도시형아파트",
-    "region": "대전 중구",
-    "district": "유천동",
-    "sgg_cd": "30140",
-    "jibun": "328-17",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-30140-f719bb9f59989d2485b2c7af",
     "name": "휴안도시형아파트",
     "region": "대전 중구",
@@ -290970,7 +288254,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -291900,34 +289184,6 @@
     ]
   },
   {
-    "id": "molit-26440-4b236ea6ae8af377e5eadca2",
-    "name": "중흥S-클래스에코델타시티",
-    "region": "부산 강서구",
-    "district": "강동동",
-    "sgg_cd": "26440",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26440-b89aae0019ec49ea35cabd1e",
     "name": "중흥S-클래스에코델타시티",
     "region": "부산 강서구",
@@ -291950,7 +289206,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -294980,34 +292236,6 @@
     ]
   },
   {
-    "id": "molit-26410-07ada2a7739e64775dfaaec9",
-    "name": "헤리티지우석",
-    "region": "부산 금정구",
-    "district": "구서동",
-    "sgg_cd": "26410",
-    "jibun": "465-4",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26410-22cc2c8a90d1654db80cb419",
     "name": "헤리티지우석",
     "region": "부산 금정구",
@@ -295030,7 +292258,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -301946,35 +299174,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-26410-25ad25b1668f62f68a2d1b5f",
-    "name": "금정더유엘프리미어",
-    "region": "부산 금정구",
-    "district": "청룡동",
-    "sgg_cd": "26410",
-    "jibun": "45-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -302338,35 +299538,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-26410-74df07336af6d049d8012717",
-    "name": "범어사역더리체",
-    "region": "부산 금정구",
-    "district": "청룡동",
-    "sgg_cd": "26410",
-    "jibun": "50-27",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -314546,35 +311718,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-26170-c5aab57e3136b76fc64ecd5f",
-    "name": "범일역삼정그린코아더시티",
-    "region": "부산 동구",
-    "district": "범일동",
-    "sgg_cd": "26170",
-    "jibun": "830-62",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -314664,34 +311808,6 @@
     ]
   },
   {
-    "id": "molit-26170-96d4069c40d8a32eb43b2fbc",
-    "name": "서면베스티움더시티",
-    "region": "부산 동구",
-    "district": "범일동",
-    "sgg_cd": "26170",
-    "jibun": "26-8",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26170-b3e9607782ee5bba6ddaef6d",
     "name": "서면베스티움더시티",
     "region": "부산 동구",
@@ -314714,7 +311830,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -316926,35 +314042,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-26170-65d9c43e213dd8e489c22e1d",
-    "name": "북항월드메르디앙그랑블루",
-    "region": "부산 동구",
-    "district": "초량동",
-    "sgg_cd": "26170",
-    "jibun": "648-13",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -321350,35 +318438,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-26260-fcb4032c868f5ab02118ba8e",
-    "name": "동래다솜시티",
-    "region": "부산 동래구",
-    "district": "수안동",
-    "sgg_cd": "26260",
-    "jibun": "541-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -329784,34 +326844,6 @@
     ]
   },
   {
-    "id": "molit-26230-dbcd70dc827088e8d0a9927f",
-    "name": "서면4차 봄여름가을겨울",
-    "region": "부산 부산진구",
-    "district": "당감동",
-    "sgg_cd": "26230",
-    "jibun": "866-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26230-490749bf8b55910711527fa5",
     "name": "서면4차봄여름가을겨울",
     "region": "부산 부산진구",
@@ -329834,7 +326866,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -331548,34 +328580,6 @@
     ]
   },
   {
-    "id": "molit-26230-a147bb8d487ba8930b8ef57a",
-    "name": "그린센트",
-    "region": "부산 부산진구",
-    "district": "부암동",
-    "sgg_cd": "26230",
-    "jibun": "38-5",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26230-a5cf4d2c467d7b886c718a97",
     "name": "그린센트",
     "region": "부산 부산진구",
@@ -331598,7 +328602,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -331772,34 +328776,6 @@
     ]
   },
   {
-    "id": "molit-26230-0317e0de7fea21c95ec433ae",
-    "name": "백양산서희스타힐스",
-    "region": "부산 부산진구",
-    "district": "부암동",
-    "sgg_cd": "26230",
-    "jibun": "610-88",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26230-ba5db89e7fd5c2d2664b3f9b",
     "name": "백양산서희스타힐스",
     "region": "부산 부산진구",
@@ -331822,7 +328798,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -334040,34 +331016,6 @@
     ]
   },
   {
-    "id": "molit-26230-3108147160b4c8ca19f7a622",
-    "name": "시청역중앙하이츠",
-    "region": "부산 부산진구",
-    "district": "양정동",
-    "sgg_cd": "26230",
-    "jibun": "145-5",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26230-ddea11618960872913dea04b",
     "name": "시청역중앙하이츠",
     "region": "부산 부산진구",
@@ -334090,7 +331038,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -334152,34 +331100,6 @@
     ]
   },
   {
-    "id": "molit-26230-c0245033b9ff0060512575f4",
-    "name": "아틀리에 933",
-    "region": "부산 부산진구",
-    "district": "양정동",
-    "sgg_cd": "26230",
-    "jibun": "406-5",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26230-0dab0057c92f5673f38d7f56",
     "name": "아틀리에933",
     "region": "부산 부산진구",
@@ -334202,7 +331122,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -335636,34 +332556,6 @@
     ]
   },
   {
-    "id": "molit-26230-157e8dacb5c53c0de8492b2c",
-    "name": "더블루오피스텔",
-    "region": "부산 부산진구",
-    "district": "전포동",
-    "sgg_cd": "26230",
-    "jibun": "881-5",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26230-f0f3f1863d4392b929a5b6cc",
     "name": "더블루오피스텔",
     "region": "부산 부산진구",
@@ -335686,7 +332578,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -340704,34 +337596,6 @@
     ]
   },
   {
-    "id": "molit-26320-0fce69a98aff3e17e9c9f4c3",
-    "name": "포레나부산덕천1차",
-    "region": "부산 북구",
-    "district": "덕천동",
-    "sgg_cd": "26320",
-    "jibun": "817",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26320-50359b1ae2764b978318d68f",
     "name": "포레나부산덕천1차",
     "region": "부산 북구",
@@ -340754,7 +337618,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -341818,35 +338682,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-26530-40ec6be26542fee4bf9fa9b5",
-    "name": "엘크루센트로아파트",
-    "region": "부산 사상구",
-    "district": "감전동",
-    "sgg_cd": "26530",
-    "jibun": "118-35",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -354956,34 +351792,6 @@
     ]
   },
   {
-    "id": "molit-26140-6754c7cd3d48e9a019035a1b",
-    "name": "서원블루오션G동",
-    "region": "부산 서구",
-    "district": "부용동1가",
-    "sgg_cd": "26140",
-    "jibun": "61",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26140-f813a3c8896081dbd04c11d0",
     "name": "서원블루오션G동",
     "region": "부산 서구",
@@ -355006,7 +351814,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -365904,34 +362712,6 @@
     ]
   },
   {
-    "id": "molit-26500-c8ab6ed4e12be1ff7d78b6a2",
-    "name": "광안리슈빌DS",
-    "region": "부산 수영구",
-    "district": "민락동",
-    "sgg_cd": "26500",
-    "jibun": "184-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26500-caff403a49ef3175bcf916b1",
     "name": "광안리슈빌DS",
     "region": "부산 수영구",
@@ -365954,7 +362734,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -372142,35 +368922,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-26470-7a375975ab4071b5ca6f0dd0",
-    "name": "연제SKVIEWCentral",
-    "region": "부산 연제구",
-    "district": "연산동",
-    "sgg_cd": "26470",
-    "jibun": "2397",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -375278,35 +372030,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-26200-e7fff6b4d819513d8276f154",
-    "name": "더퍼스트아파트",
-    "region": "부산 영도구",
-    "district": "대교동2가",
-    "sgg_cd": "26200",
-    "jibun": "185-3",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -376404,62 +373128,6 @@
     ]
   },
   {
-    "id": "molit-26200-eb8d7330ae69781aef31f46d",
-    "name": "오션라이프 에일린의 뜰 1단지",
-    "region": "부산 영도구",
-    "district": "동삼동",
-    "sgg_cd": "26200",
-    "jibun": "383-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-26200-c3678c51a11d2ac609191c4e",
-    "name": "오션라이프 에일린의 뜰 2단지",
-    "region": "부산 영도구",
-    "district": "동삼동",
-    "sgg_cd": "26200",
-    "jibun": "383-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-26200-7fa16b2a8c2e62ea47d6f0d7",
     "name": "오션라이프에일린의뜰1단지",
     "region": "부산 영도구",
@@ -376482,7 +373150,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -376538,7 +373206,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -386484,34 +383152,6 @@
     ]
   },
   {
-    "id": "molit-11680-8caf7c7c28f13ed83673c059",
-    "name": "대치푸르지오발라드",
-    "region": "서울 강남구",
-    "district": "개포동",
-    "sgg_cd": "11680",
-    "jibun": "176-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11680-fefce4c2226d7fd39d607fb2",
     "name": "대치푸르지오발라드",
     "region": "서울 강남구",
@@ -386534,7 +383174,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -387710,35 +384350,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-11680-f9e8245e86fe49d7e081c7b6",
-    "name": "아츠논현",
-    "region": "서울 강남구",
-    "district": "논현동",
-    "sgg_cd": "11680",
-    "jibun": "249-9",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -389704,34 +386316,6 @@
     ]
   },
   {
-    "id": "molit-11680-323dc0b0039217a4c97b526e",
-    "name": "도곡월드메르디앙아파트",
-    "region": "서울 강남구",
-    "district": "도곡동",
-    "sgg_cd": "11680",
-    "jibun": "973",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11680-6806ff52250bda6c91c204d0",
     "name": "도곡월드메르디앙아파트",
     "region": "서울 강남구",
@@ -389754,7 +386338,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -394100,34 +390684,6 @@
     ]
   },
   {
-    "id": "molit-11680-66c9859d45ef6e11f8916d81",
-    "name": "대우디오빌",
-    "region": "서울 강남구",
-    "district": "역삼동",
-    "sgg_cd": "11680",
-    "jibun": "720-25",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11680-c02091994df547ac33c9a0e9",
     "name": "대우디오빌",
     "region": "서울 강남구",
@@ -394150,7 +390706,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -398552,34 +395108,6 @@
     ]
   },
   {
-    "id": "molit-11680-738ce16f77598e4a74f12c34",
-    "name": "효성빌라청담101(2차)",
-    "region": "서울 강남구",
-    "district": "청담동",
-    "sgg_cd": "11680",
-    "jibun": "115-6",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11680-e2e624c60d5d74de69a23c3e",
     "name": "효성빌라청담101(2차)",
     "region": "서울 강남구",
@@ -398602,7 +395130,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -399140,34 +395668,6 @@
     ]
   },
   {
-    "id": "molit-11740-6786e0db8a28d068b39748f3",
-    "name": "골드클래스",
-    "region": "서울 강동구",
-    "district": "길동",
-    "sgg_cd": "11740",
-    "jibun": "414-5",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11740-7d57b2699686f9491986ecf6",
     "name": "골드클래스",
     "region": "서울 강동구",
@@ -399190,7 +395690,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -401038,35 +397538,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-11740-7e1fc53606199fd2300fb968",
-    "name": "중앙하이츠강동",
-    "region": "서울 강동구",
-    "district": "길동",
-    "sgg_cd": "11740",
-    "jibun": "415-5",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -405188,34 +401660,6 @@
     ]
   },
   {
-    "id": "molit-11740-1c3c407a68a4a21dfe28c514",
-    "name": "에스아이팰리스올림픽공원아파트",
-    "region": "서울 강동구",
-    "district": "성내동",
-    "sgg_cd": "11740",
-    "jibun": "459-3",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11740-293ae081590d4fce2a4a58d6",
     "name": "에스아이팰리스올림픽공원아파트",
     "region": "서울 강동구",
@@ -405238,7 +401682,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -407904,34 +404348,6 @@
     ]
   },
   {
-    "id": "molit-11740-2266f7225d8d612ce7f2eb94",
-    "name": "강동 밀레니얼 중흥S-클래스",
-    "region": "서울 강동구",
-    "district": "천호동",
-    "sgg_cd": "11740",
-    "jibun": "423-200",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11740-ede900e9f0c224166c1c2777",
     "name": "강동밀레니얼중흥S-클래스",
     "region": "서울 강동구",
@@ -407954,7 +404370,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -408856,34 +405272,6 @@
     ]
   },
   {
-    "id": "molit-11740-a48453d2a4f7936bdd13f4a1",
-    "name": "비오르(VIORR)",
-    "region": "서울 강동구",
-    "district": "천호동",
-    "sgg_cd": "11740",
-    "jibun": "356",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11740-afc88a008ed132709c4540ed",
     "name": "비오르(VIORR)",
     "region": "서울 강동구",
@@ -408906,7 +405294,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -409808,34 +406196,6 @@
     ]
   },
   {
-    "id": "molit-11740-1004ba366b35f895882e6fcc",
-    "name": "천호역마에스트로",
-    "region": "서울 강동구",
-    "district": "천호동",
-    "sgg_cd": "11740",
-    "jibun": "334-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11740-a6564189b481e73aa3515dab",
     "name": "천호역마에스트로",
     "region": "서울 강동구",
@@ -409858,7 +406218,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -410648,34 +407008,6 @@
     ]
   },
   {
-    "id": "molit-11305-a6847c064da4cf7a009f6033",
-    "name": "엘리프 미아역 1단지",
-    "region": "서울 강북구",
-    "district": "미아동",
-    "sgg_cd": "11305",
-    "jibun": "194-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11305-84513a2705c7c4bb6e01439f",
     "name": "엘리프미아역1단지",
     "region": "서울 강북구",
@@ -410698,7 +407030,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -463142,35 +459474,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-11350-a1d9cf912801f7579da2ebc5",
-    "name": "노원롯데캐슬시그니처",
-    "region": "서울 노원구",
-    "district": "상계동",
-    "sgg_cd": "11350",
-    "jibun": "1410",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -479836,34 +476140,6 @@
     ]
   },
   {
-    "id": "molit-11590-0b2a3bd9911be874bef8f16d",
-    "name": "휴마레",
-    "region": "서울 동작구",
-    "district": "신대방동",
-    "sgg_cd": "11590",
-    "jibun": "725",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11590-86e20b33430a135b9fabbc4e",
     "name": "휴마레",
     "region": "서울 동작구",
@@ -479886,7 +476162,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -484232,34 +480508,6 @@
     ]
   },
   {
-    "id": "molit-11440-093d747119caf1f89082c1fe",
-    "name": "신공덕아이파크",
-    "region": "서울 마포구",
-    "district": "신공덕동",
-    "sgg_cd": "11440",
-    "jibun": "178",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11440-0950bfc567331d430cf4ab2a",
     "name": "신공덕아이파크",
     "region": "서울 마포구",
@@ -484282,7 +480530,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -484400,34 +480648,6 @@
     ]
   },
   {
-    "id": "molit-11440-72b79f7f83a8d4ff10319129",
-    "name": "하나테크노빌",
-    "region": "서울 마포구",
-    "district": "신수동",
-    "sgg_cd": "11440",
-    "jibun": "22-35",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11440-d96faa24fce647485c778cd6",
     "name": "하나테크노빌",
     "region": "서울 마포구",
@@ -484450,7 +480670,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -492766,35 +488986,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-11650-fa4029b452330cba5d268799",
-    "name": "더샵반포리버파크",
-    "region": "서울 서초구",
-    "district": "반포동",
-    "sgg_cd": "11650",
-    "jibun": "114-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -499716,34 +495908,6 @@
     ]
   },
   {
-    "id": "molit-11650-51f57cfa750139877389daa6",
-    "name": "파세지아타",
-    "region": "서울 서초구",
-    "district": "방배동",
-    "sgg_cd": "11650",
-    "jibun": "1020-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11650-f0dfcb2fe0fa940185797c66",
     "name": "파세지아타",
     "region": "서울 서초구",
@@ -499766,7 +495930,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -500998,35 +497162,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-11650-df558a858c9cfbdb4af4c9d7",
-    "name": "더프레임서초",
-    "region": "서울 서초구",
-    "district": "서초동",
-    "sgg_cd": "11650",
-    "jibun": "1467-10",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -506772,34 +502908,6 @@
     ]
   },
   {
-    "id": "molit-11650-67c169b5d21b3ca419981949",
-    "name": "멀버리힐스",
-    "region": "서울 서초구",
-    "district": "잠원동",
-    "sgg_cd": "11650",
-    "jibun": "27-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11650-ad6b5abce91d80eece4ae52d",
     "name": "멀버리힐스",
     "region": "서울 서초구",
@@ -506822,7 +502930,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -511722,63 +507830,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-11290-c1268a0b682fcc87414b0ca2",
-    "name": "장위자이레디언트(1단지)",
-    "region": "서울 성북구",
-    "district": "장위동",
-    "sgg_cd": "11290",
-    "jibun": "62-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-11290-30feaefa25107acdcc306113",
-    "name": "장위자이레디언트(2단지)",
-    "region": "서울 성북구",
-    "district": "장위동",
-    "sgg_cd": "11290",
-    "jibun": "62-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -511806,7 +507858,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -511834,63 +507886,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-11290-f9c21da47f6581681416063b",
-    "name": "장위자이레디언트(3단지)",
-    "region": "서울 성북구",
-    "district": "장위동",
-    "sgg_cd": "11290",
-    "jibun": "62-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-11290-42e8bf20ab7879521d7f5c32",
-    "name": "장위자이레디언트(4단지)",
-    "region": "서울 성북구",
-    "district": "장위동",
-    "sgg_cd": "11290",
-    "jibun": "62-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -511918,7 +507914,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -532252,34 +528248,6 @@
     ]
   },
   {
-    "id": "molit-11560-1f373642d84c322b9b5b61e9",
-    "name": "여의도이튼브라운",
-    "region": "서울 영등포구",
-    "district": "영등포동1가",
-    "sgg_cd": "11560",
-    "jibun": "92-3",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11560-34998bbf0cf2dca2a4e80bea",
     "name": "여의도이튼브라운",
     "region": "서울 영등포구",
@@ -532302,7 +528270,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -550278,35 +546246,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-11110-adfc244d1464ffc1796e1897",
-    "name": "에비뉴청계Ⅰ",
-    "region": "서울 종로구",
-    "district": "숭인동",
-    "sgg_cd": "11110",
-    "jibun": "1419-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -555268,34 +551208,6 @@
     ]
   },
   {
-    "id": "molit-11140-6e8316d31097771aa33e3bec",
-    "name": "동광팰리스",
-    "region": "서울 중구",
-    "district": "황학동",
-    "sgg_cd": "11140",
-    "jibun": "1572",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-11140-e9168da16fc3dfae3485b98d",
     "name": "동광팰리스",
     "region": "서울 중구",
@@ -555318,7 +551230,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -560302,35 +556214,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-11260-dbafcb5b024ef04a3c33c8a8",
-    "name": "망우역신원아침도시",
-    "region": "서울 중랑구",
-    "district": "신내동",
-    "sgg_cd": "11260",
-    "jibun": "838",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -561114,35 +556998,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-36110-2551d822fd3d1b3c4b75cd25",
-    "name": "세종한림풀에버가락마을12단지",
-    "region": "세종 세종시",
-    "district": "고운동",
-    "sgg_cd": "36110",
-    "jibun": "1411",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -562100,34 +557956,6 @@
     ]
   },
   {
-    "id": "molit-36110-099c6c2a55bdceba9a4a418b",
-    "name": "산울마을8단지엘리프세종6-3",
-    "region": "세종 세종시",
-    "district": "산울동",
-    "sgg_cd": "36110",
-    "jibun": "산7",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-36110-1374b7fe10b5d4a818e1b0c0",
     "name": "산울마을8단지엘리프세종6-3",
     "region": "세종 세종시",
@@ -562150,7 +557978,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -569884,34 +565712,6 @@
     ]
   },
   {
-    "id": "molit-31140-d88df3c140dc614479e3c123",
-    "name": "아르떼에코하임",
-    "region": "울산 남구",
-    "district": "신정동",
-    "sgg_cd": "31140",
-    "jibun": "1334-11",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-31140-e81f3d0206f8f2c32b4e6932",
     "name": "아르떼에코하임",
     "region": "울산 남구",
@@ -569934,7 +565734,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -582086,35 +577886,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-31710-8f5919f3e80e3593db829db2",
-    "name": "서사우미린더시그니처",
-    "region": "울산 울주군",
-    "district": "범서읍서사리",
-    "sgg_cd": "31710",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -596036,34 +591808,6 @@
     ]
   },
   {
-    "id": "molit-28710-52ad0538741f831434a2c3ca",
-    "name": "강화서희스타힐스1단지",
-    "region": "인천 강화군",
-    "district": "선원면창리",
-    "sgg_cd": "28710",
-    "jibun": "714",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-28710-dcd78a63ba91fa9b0db9c2a4",
     "name": "강화서희스타힐스1단지",
     "region": "인천 강화군",
@@ -596086,7 +591830,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -596114,35 +591858,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-28710-2c396a5d3a31e75a08996702",
-    "name": "강화서희스타힐스2단지",
-    "region": "인천 강화군",
-    "district": "선원면창리",
-    "sgg_cd": "28710",
-    "jibun": "709",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -597206,35 +592922,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-28290-afac3a368a1a872006a70370",
-    "name": "신검단중앙역센트레빌",
-    "region": "인천 검단구",
-    "district": "불로동",
-    "sgg_cd": "28290",
-    "jibun": "967-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -599418,35 +595106,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-28245-fd3a77d0dc08d080f774dc64",
-    "name": "백조",
-    "region": "인천 계양구",
-    "district": "작전동",
-    "sgg_cd": "28245",
-    "jibun": "858-3",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -600460,34 +596120,6 @@
     ]
   },
   {
-    "id": "molit-28245-6b96d053d66733b8a31e5fc5",
-    "name": "제일풍경채계양위너스카이1단지",
-    "region": "인천 계양구",
-    "district": "효성동",
-    "sgg_cd": "28245",
-    "jibun": "690",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-28245-cc988323cbd5844536b7e903",
     "name": "제일풍경채계양위너스카이1단지",
     "region": "인천 계양구",
@@ -600510,7 +596142,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -617960,34 +613592,6 @@
     ]
   },
   {
-    "id": "molit-28177-1dce2276ca1ed6da690c149e",
-    "name": "창우빌라트101동",
-    "region": "인천 미추홀구",
-    "district": "주안동",
-    "sgg_cd": "28177",
-    "jibun": "215-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-28177-ca444119ae2ec0b8d9813aa0",
     "name": "창우빌라트101동",
     "region": "인천 미추홀구",
@@ -618010,7 +613614,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -623106,35 +618710,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-28237-3f62297f6759bb0a2fa8ea19",
-    "name": "아트리움",
-    "region": "인천 부평구",
-    "district": "부평동",
-    "sgg_cd": "28237",
-    "jibun": "134-5",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -627166,63 +622742,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-28275-714381f4dd515d66f754fb78",
-    "name": "루원시티2차SKLeaders`VIEW",
-    "region": "인천 서구",
-    "district": "가정동",
-    "sgg_cd": "28275",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-28275-6fcdf3c3cd46634d76c1933f",
-    "name": "루원시티대성베르힐더센트로",
-    "region": "인천 서구",
-    "district": "가정동",
-    "sgg_cd": "28275",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -627250,7 +622770,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -627306,35 +622826,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-28275-2a119ce4bfa81b1224685b08",
-    "name": "루원시티SKLeaders'VIEW",
-    "region": "인천 서구",
-    "district": "가정동",
-    "sgg_cd": "28275",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -627418,35 +622910,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-28275-8f5847734687e20d8a0a0a1f",
-    "name": "신영루원지웰시티푸르지오",
-    "region": "인천 서구",
-    "district": "가정동",
-    "sgg_cd": "28275",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -631679,34 +627143,6 @@
     ]
   },
   {
-    "id": "molit-28185-52d70f77d16fa0e21e9b7936",
-    "name": "송도센트럴파크리버리치",
-    "region": "인천 연수구",
-    "district": "송도동",
-    "sgg_cd": "28185",
-    "jibun": "22-12",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-28185-599db5f086dfb602d42613b1",
     "name": "송도센트럴파크리버리치",
     "region": "인천 연수구",
@@ -631729,7 +627165,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -632009,63 +627445,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-28185-7e348002ef78d3610ea326f9",
-    "name": "송도LuxeOceanSKVIEW",
-    "region": "인천 연수구",
-    "district": "송도동",
-    "sgg_cd": "28185",
-    "jibun": "396-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-28185-b56d96c6203df65dea55f194",
-    "name": "월드메르디앙 송도",
-    "region": "인천 연수구",
-    "district": "송도동",
-    "sgg_cd": "28185",
-    "jibun": "21-16",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -632093,7 +627473,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -637780,34 +633160,6 @@
     ]
   },
   {
-    "id": "molit-12730-2903afdd7cb3f42773c1695e",
-    "name": "골든캐슬아파트",
-    "region": "전남 구례군",
-    "district": "구례읍봉동리",
-    "sgg_cd": "12730",
-    "jibun": "577",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12730-8e484adab2113d5d4736671d",
     "name": "골든캐슬아파트",
     "region": "전남 구례군",
@@ -637830,7 +633182,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -641162,35 +636514,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-12110-cab90349c1e123bf9ffc66ef",
-    "name": "목포하당중흥S-클래스센텀뷰",
-    "region": "전남 목포시",
-    "district": "상동",
-    "sgg_cd": "12110",
-    "jibun": "860",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -641560,34 +636884,6 @@
     ]
   },
   {
-    "id": "molit-12110-34e65cf5b33068843ed60f6a",
-    "name": "목포 한양립스 더 포레",
-    "region": "전남 목포시",
-    "district": "석현동",
-    "sgg_cd": "12110",
-    "jibun": "986",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12110-cc6b673803986261e10c9ccd",
     "name": "목포한양립스더포레",
     "region": "전남 목포시",
@@ -641610,7 +636906,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -646488,34 +641784,6 @@
     ]
   },
   {
-    "id": "molit-12150-899bdded5e39a7d3357d2954",
-    "name": "오네뜨트윈시티",
-    "region": "전남 순천시",
-    "district": "저전동",
-    "sgg_cd": "12150",
-    "jibun": "228-3",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12150-bccc7efe3237e832fedfc267",
     "name": "오네뜨트윈시티",
     "region": "전남 순천시",
@@ -646538,7 +641806,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -649064,34 +644332,6 @@
     ]
   },
   {
-    "id": "molit-12130-659a8d461f987a161e7ab523",
-    "name": "웅천더힐2단지",
-    "region": "전남 여수시",
-    "district": "웅천동",
-    "sgg_cd": "12130",
-    "jibun": "1840",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12130-7b01f45fbff1c37f5ff6ec0d",
     "name": "웅천더힐2단지",
     "region": "전남 여수시",
@@ -649114,7 +644354,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -652172,34 +647412,6 @@
     ]
   },
   {
-    "id": "molit-12840-51a3e402aa667f05b7662ccf",
-    "name": "그랜드센트럴 장성",
-    "region": "전남 장성군",
-    "district": "장성읍영천리",
-    "sgg_cd": "12840",
-    "jibun": "1016",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12840-1dfb0a5fe75f4c9987707000",
     "name": "그랜드센트럴장성",
     "region": "전남 장성군",
@@ -652222,35 +647434,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-12840-4f3e1ec2ecea9705eff05292",
-    "name": "바울루체",
-    "region": "전남 장성군",
-    "district": "장성읍영천리",
-    "sgg_cd": "12840",
-    "jibun": "1669",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -652278,7 +647462,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -652480,34 +647664,6 @@
     ]
   },
   {
-    "id": "molit-12840-eac9180ea4cade4eecf61725",
-    "name": "힐스테이트첨단센트럴",
-    "region": "전남 장성군",
-    "district": "진원면",
-    "sgg_cd": "12840",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12840-ff3128d5138686bc335fb362",
     "name": "힐스테이트첨단센트럴",
     "region": "전남 장성군",
@@ -652530,7 +647686,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -652586,35 +647742,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-12840-9adbb03af6cb8e506dee4402",
-    "name": "첨단제일풍경채그랑포레",
-    "region": "전남 장성군",
-    "district": "진원면산동리",
-    "sgg_cd": "12840",
-    "jibun": "가-",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -654070,35 +649198,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-12820-fdd86ab2b9c61d33a25f1e75",
-    "name": "백년가뷰",
-    "region": "전남 함평군",
-    "district": "함평읍내교리",
-    "sgg_cd": "12820",
-    "jibun": "865",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -655364,34 +650464,6 @@
     ]
   },
   {
-    "id": "molit-12790-1c80144abccd3bb99a0ed854",
-    "name": "해남미림퍼스트파크아파트",
-    "region": "전남 해남군",
-    "district": "해남읍해리",
-    "sgg_cd": "12790",
-    "jibun": "709",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12790-cffa9820afc841bdf995f22e",
     "name": "해남미림퍼스트파크아파트",
     "region": "전남 해남군",
@@ -655414,7 +650486,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -655784,34 +650856,6 @@
     ]
   },
   {
-    "id": "molit-12760-3759026a0a95de41aaa80a84",
-    "name": "화순모아엘가트레뷰",
-    "region": "전남 화순군",
-    "district": "화순읍삼천리",
-    "sgg_cd": "12760",
-    "jibun": "1077",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-12760-9defc261c25aaf601dfa1cd4",
     "name": "화순모아엘가트레뷰",
     "region": "전남 화순군",
@@ -655834,7 +650878,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -660124,34 +655168,6 @@
     ]
   },
   {
-    "id": "molit-52130-15e5700d32c7ec9c6311045e",
-    "name": "군산지곡에피트은파레이크뷰",
-    "region": "전북 군산시",
-    "district": "지곡동",
-    "sgg_cd": "52130",
-    "jibun": "332-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-52130-bb3e1debf8d065529af6883c",
     "name": "군산지곡에피트은파레이크뷰",
     "region": "전북 군산시",
@@ -660174,7 +655190,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -661406,35 +656422,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-52190-a6d2f9e6bdba0d6ed0d4a11f",
-    "name": "남원오투그란데퍼스트시티",
-    "region": "전북 남원시",
-    "district": "신정동",
-    "sgg_cd": "52190",
-    "jibun": "933",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -667320,34 +662308,6 @@
     ]
   },
   {
-    "id": "molit-52750-6cce6d2ead51c7165aa11d7b",
-    "name": "고운라피네1단지",
-    "region": "전북 임실군",
-    "district": "임실읍이도리",
-    "sgg_cd": "52750",
-    "jibun": "214",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-52750-e0192fc69cd06fd99930e475",
     "name": "고운라피네1단지",
     "region": "전북 임실군",
@@ -667370,7 +662330,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -668210,35 +663170,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-52113-c5e95c024a27ac90e86ccdb5",
-    "name": "모아미래도바울루체",
-    "region": "전북 전주시 덕진구",
-    "district": "금암동",
-    "sgg_cd": "52113",
-    "jibun": "1641",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -678548,34 +673480,6 @@
     ]
   },
   {
-    "id": "molit-50130-7da23bf95d587911f25fd293",
-    "name": "캐슬휘닉스더퍼스트",
-    "region": "제주 서귀포시",
-    "district": "동홍동",
-    "sgg_cd": "50130",
-    "jibun": "2207",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-50130-d03015f943b24e77bbf9782e",
     "name": "캐슬휘닉스더퍼스트",
     "region": "제주 서귀포시",
@@ -678598,7 +673502,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -679634,35 +674538,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-50130-dfb7868c3d5988c94b2257a5",
-    "name": "아델리스",
-    "region": "제주 서귀포시",
-    "district": "서귀동",
-    "sgg_cd": "50130",
-    "jibun": "300-6",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -683280,34 +678156,6 @@
     ]
   },
   {
-    "id": "molit-50110-e672e0efcec854a5854b4571",
-    "name": "노형 벨라시티",
-    "region": "제주 제주시",
-    "district": "노형동",
-    "sgg_cd": "50110",
-    "jibun": "920-3",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-50110-81fb089a4c77d530d5269b5e",
     "name": "노형맨션",
     "region": "제주 제주시",
@@ -683386,7 +678234,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -694144,34 +688992,6 @@
     ]
   },
   {
-    "id": "molit-50110-f964b69d8d514af5d621ca21",
-    "name": "e편한세상 연동 센트럴파크 1단지",
-    "region": "제주 제주시",
-    "district": "연동",
-    "sgg_cd": "50110",
-    "jibun": "293-46",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-50110-7d18c7561b6e12e062ecf106",
     "name": "e편한세상연동센트럴파크1단지",
     "region": "제주 제주시",
@@ -694194,7 +689014,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -694614,35 +689434,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-50110-93e08313895342965d7c57aa",
-    "name": "휴안더갤러리오라101동",
-    "region": "제주 제주시",
-    "district": "오라이동",
-    "sgg_cd": "50110",
-    "jibun": "3838",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -695146,35 +689938,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-50110-f8dc7652dc79800be370c7dc",
-    "name": "더펠리스11차",
-    "region": "제주 제주시",
-    "district": "외도일동",
-    "sgg_cd": "50110",
-    "jibun": "494-2",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -699514,35 +694278,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-50110-fd8c6f049a87c5485cd807ba",
-    "name": "벨라시티프리미어",
-    "region": "제주 제주시",
-    "district": "이도일동",
-    "sgg_cd": "50110",
-    "jibun": "1521",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -702790,35 +697526,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-50110-b58ef49734812a6ecd47ebcd",
-    "name": "천마에버하임오션",
-    "region": "제주 제주시",
-    "district": "조천읍함덕리",
-    "sgg_cd": "50110",
-    "jibun": "4178",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -703832,34 +698540,6 @@
     ]
   },
   {
-    "id": "molit-50110-9455be9777776bcaf03bd73c",
-    "name": "화북세원멤버스",
-    "region": "제주 제주시",
-    "district": "화북이동",
-    "sgg_cd": "50110",
-    "jibun": "5762",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-50110-9ace3ea2d839ff033330a428",
     "name": "화북세원멤버스",
     "region": "제주 제주시",
@@ -703882,7 +698562,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -705484,34 +700164,6 @@
     ]
   },
   {
-    "id": "molit-44150-a9b831bfbbca4a84bc00225a",
-    "name": "공주월송지구 경남아너스빌",
-    "region": "충남 공주시",
-    "district": "월송동",
-    "sgg_cd": "44150",
-    "jibun": "671-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-44150-e0486cbfcfdef5b747a7a2bc",
     "name": "공주월송지구경남아너스빌",
     "region": "충남 공주시",
@@ -705534,7 +700186,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -705590,35 +700242,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-44150-d2b8805c45c8dae664434637",
-    "name": "유구CITY아파트",
-    "region": "충남 공주시",
-    "district": "유구읍석남리",
-    "sgg_cd": "44150",
-    "jibun": "393-1",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -707864,34 +702488,6 @@
     ]
   },
   {
-    "id": "molit-44270-36a34bd930a152f4ca215a60",
-    "name": "당진대덕수청시티프라디움1차",
-    "region": "충남 당진시",
-    "district": "대덕동",
-    "sgg_cd": "44270",
-    "jibun": "1876",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-44270-93a5166eb628c0a636f206ad",
     "name": "당진대덕수청시티프라디움1차",
     "region": "충남 당진시",
@@ -707914,7 +702510,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -711896,34 +706492,6 @@
     ]
   },
   {
-    "id": "molit-44210-08bc4060006346208c4190f8",
-    "name": "이아에듀타운",
-    "region": "충남 서산시",
-    "district": "해미면읍내리",
-    "sgg_cd": "44210",
-    "jibun": "513",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-44210-44c6aab080b05342bc958a99",
     "name": "이아에듀타운",
     "region": "충남 서산시",
@@ -711946,7 +706514,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -714864,34 +709432,6 @@
     ]
   },
   {
-    "id": "molit-44810-d1eb78b2f7e9873e00242837",
-    "name": "원목마을이지더원2차아파트",
-    "region": "충남 예산군",
-    "district": "삽교읍목리",
-    "sgg_cd": "44810",
-    "jibun": "894",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-44810-d5dbd411b2cb4d0be5bc6e16",
     "name": "원목마을이지더원2차아파트",
     "region": "충남 예산군",
@@ -714914,7 +709454,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -716656,34 +711196,6 @@
     ]
   },
   {
-    "id": "molit-44131-864a5bcb881fdc6a38e3d927",
-    "name": "호반써밋포레센트",
-    "region": "충남 천안시 동남구",
-    "district": "삼룡동",
-    "sgg_cd": "44131",
-    "jibun": "218-33",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-44131-c7fb2493d892d26819310021",
     "name": "호반써밋포레센트",
     "region": "충남 천안시 동남구",
@@ -716706,7 +711218,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -731910,35 +726422,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 2,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
-    "id": "molit-43111-642c7e88bc0226d15c4e2380",
-    "name": "중흥에스-클래스더퍼스트",
-    "region": "충북 청주시 상당구",
-    "district": "방서동",
-    "sgg_cd": "43111",
-    "jibun": "653",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 3,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -737012,34 +731496,6 @@
     ]
   },
   {
-    "id": "molit-43114-17d278dd1ddf360903cc20f9",
-    "name": "금호어울림",
-    "region": "충북 청주시 청원구",
-    "district": "율량동",
-    "sgg_cd": "43114",
-    "jibun": "1502",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-43114-c5c1e03174892ce491bc0a59",
     "name": "금호어울림",
     "region": "충북 청주시 청원구",
@@ -737062,7 +731518,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]
@@ -741632,34 +736088,6 @@
     ]
   },
   {
-    "id": "molit-43130-4641fb2bc33819e292c3a105",
-    "name": "어썸웨이브용산",
-    "region": "충북 충주시",
-    "district": "용산동",
-    "sgg_cd": "43130",
-    "jibun": "40",
-    "built_year": null,
-    "area_sqm": null,
-    "area_pyeong": 0,
-    "price_min": 0,
-    "price_max": 0,
-    "rent_min": 0,
-    "rent_max": 0,
-    "is_real_price": true,
-    "isRealPrice": true,
-    "household_count": 0,
-    "lat": null,
-    "lng": null,
-    "school_score": 0,
-    "traffic_score": 0,
-    "nature_score": 0,
-    "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
-    "tags": [
-      "국토교통부 실거래 기반"
-    ]
-  },
-  {
     "id": "molit-43130-f3cd17e42ae0c44e5aa10e1b",
     "name": "어썸웨이브용산",
     "region": "충북 충주시",
@@ -741682,7 +736110,7 @@
     "traffic_score": 0,
     "nature_score": 0,
     "catalog_source": "molit_transaction",
-    "source_entity_count": 1,
+    "source_entity_count": 2,
     "tags": [
       "국토교통부 실거래 기반"
     ]

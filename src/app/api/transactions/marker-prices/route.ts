@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
+import sourceApartments from "@/lib/molit-source-apartments.json";
 import { getApartmentIdsForCanonicalId } from "@/lib/apartments";
 import {
   getApartmentTransactionsFromR2,
@@ -49,6 +50,7 @@ export async function POST(request: NextRequest) {
     const master = [
       ...(masterApartments as Record<string, any>[]),
       ...(apartmentOverrides as Record<string, any>[]),
+      ...sourceApartments,
     ];
     const masterById = new Map(master.map((apartment) => [apartment.id, apartment]));
     const apartments: Array<{ master: Record<string, any>; requestedArea: number }> = requested

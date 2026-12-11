@@ -290,10 +290,23 @@ async function main() {
     const byDong = candidateIndexes.get(code)!;
     const entities = Object.values(indexes.get(code)?.entities || {});
     const groupMap = new Map<string, R2SourceApartmentEntity[]>();
+    const parcelKey = (e: R2SourceApartmentEntity) => JSON.stringify([e.lawd_code, legalDong(e.umd_name), jibun(e.jibun), e.name.replace(/\s/g, "").replace(/아파트$/, "")]);
+    const facts = new Map<string, { years: Set<number>; sequences: Set<string> }>();
+    for (const e of entities) {
+      if (!e.jibun || !e.name || !e.umd_name) continue;
+      const key = parcelKey(e);
+      const fact = facts.get(key) || { years: new Set<number>(), sequences: new Set<string>() };
+      if (e.build_year) fact.years.add(e.build_year);
+      if (e.apt_seq) fact.sequences.add(e.apt_seq);
+      facts.set(key, fact);
+    }
     for (const entity of entities) {
       const match = findExistingCatalogMatch(entity, byDong);
       matchResultById.set(entity.id, match);
-      const key = sourceIdentityKey(entity);
+      const fact = facts.get(parcelKey(entity));
+      const inferredYear = !entity.build_year && fact?.years.size === 1 && fact.sequences.size <= 1
+        ? [...fact.years][0] : entity.build_year;
+      const key = sourceIdentityKey({ ...entity, build_year: inferredYear });
       const group = groupMap.get(key) || [];
       group.push(entity);
       groupMap.set(key, group);
@@ -335,7 +348,7 @@ async function main() {
       district: first.umd_name,
       sgg_cd: first.lawd_code,
       jibun: first.jibun || undefined,
-      built_year: first.build_year || null,
+      built_year: members.find(item => item.build_year)?.build_year || null,
       area_sqm: null,
       area_pyeong: 0,
       price_min: 0,

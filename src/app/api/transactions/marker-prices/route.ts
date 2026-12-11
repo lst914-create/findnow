@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
 import sourceApartments from "@/lib/molit-source-apartments.json";
-import { getApartmentIdsForCanonicalId } from "@/lib/apartments";
+import { getApartmentIdsForCanonicalId, getCanonicalApartmentId } from "@/lib/apartments";
 import {
   getApartmentTransactionsFromR2,
   getR2MarkerPriceIndex,
@@ -53,11 +53,12 @@ export async function POST(request: NextRequest) {
       ...sourceApartments,
     ];
     const masterById = new Map(master.map((apartment) => [apartment.id, apartment]));
-    const apartments: Array<{ master: Record<string, any>; requestedArea: number }> = requested
+    const apartments: Array<{ master: Record<string, any>; requestedArea: number; requestId: string }> = requested
       .slice(0, MAX_APARTMENTS_PER_REQUEST)
       .flatMap((entry: any) => {
-        const apartment = masterById.get(String(entry?.id || ""));
-        return apartment ? [{ master: apartment, requestedArea: Number(entry?.areaSqm || 0) }] : [];
+        const requestId = String(entry?.id || "");
+        const apartment = masterById.get(getCanonicalApartmentId(requestId));
+        return apartment ? [{ master: apartment, requestedArea: Number(entry?.areaSqm || 0), requestId }] : [];
       });
     const { fromDate, months, years } = getDateWindow(monthCount);
     const prices: Record<string, MarkerPrices | null> = {};
@@ -84,23 +85,23 @@ export async function POST(request: NextRequest) {
         ? index.prices[id]
         : undefined;
       if (!includeCoverage && cached !== undefined && (getApartmentIdsForCanonicalId(id).length === 1 || (cached as MarkerPrices | null)?.sale)) {
-        prices[id] = cached as MarkerPrices | null;
-        resolvedIds.push(id);
+        prices[item.requestId] = cached as MarkerPrices | null;
+        resolvedIds.push(item.requestId);
       } else {
         rawLookups.push(item);
       }
     }
 
-    await runLimited(rawLookups, PAGE_CONCURRENCY, async ({ master: apartment, requestedArea }) => {
+    await runLimited(rawLookups, PAGE_CONCURRENCY, async ({ master: apartment, requestedArea, requestId }) => {
       if (!apartment) return;
       const id = String(apartment.id);
-      resolvedIds.push(id);
+      resolvedIds.push(requestId);
       const isRentalOnly = isRentalOnlyApt(apartment);
       const lawdCode = resolveLawdCode(apartment);
       const targetAreaSqm = Number(apartment.area_sqm || requestedArea || 0);
       if (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun)) {
-        prices[id] = { sale: null, jeonse: null, wolse: null };
-        if (includeCoverage) coverageById[id] = { available: false, complete: false };
+        prices[requestId] = { sale: null, jeonse: null, wolse: null };
+        if (includeCoverage) coverageById[requestId] = { available: false, complete: false };
         return;
       }
 
@@ -109,7 +110,7 @@ export async function POST(request: NextRequest) {
         includeCoverage ? getTransactionCoverageFromR2(lawdCode) : Promise.resolve(null),
       ]);
       const exactRows = rows.filter((row) => matchesApartmentIdentity(row, apartment, lawdCode));
-      prices[id] = {
+      prices[requestId] = {
         sale: isRentalOnly ? null : selectLatestTrade(exactRows, "매매", targetAreaSqm, fromDate),
         jeonse: selectLatestTrade(exactRows, "전세", targetAreaSqm, fromDate),
         wolse: selectLatestTrade(exactRows, "월세", targetAreaSqm, fromDate),
@@ -119,7 +120,7 @@ export async function POST(request: NextRequest) {
           const entry = coverage[month]?.[tradeType];
           return Boolean(entry?.completed_at && entry.total_count === entry.stored_count);
         };
-        coverageById[id] = {
+        coverageById[requestId] = {
           available: months.some((month) =>
             isComplete(month, "매매") || isComplete(month, "전월세")
           ),

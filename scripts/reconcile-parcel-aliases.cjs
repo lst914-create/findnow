@@ -17,6 +17,28 @@ for (const row of rows.values()) {
   groups.get(key).push(row);
 }
 const updates = new Map();
+// A phase number can be recorded as either "4" or "4차" in the same lot.
+const phaseKey = row => {
+  const dong = clean(row.umd_nm || row.district);
+  const lot = clean(row.jibun);
+  const name = clean(row.name).replace(/아파트$/, "").replace(/(\d+)차$/, "$1");
+  if (!/^\d{5}$/.test(row.sgg_cd) || !dong || !/^산?\d+(?:-\d+)?$/.test(lot) || !name) return null;
+  return JSON.stringify([row.sgg_cd, dong, lot, name]);
+};
+const masters = new Map();
+for (const row of rows.values()) {
+  const key = phaseKey(row);
+  if (!key || aliases[row.id] || !row.id.startsWith("kapt-")) continue;
+  masters.set(key, [...(masters.get(key) || []), row]);
+}
+for (const row of [...rows.values(), ...read("molit-source-apartments")]) {
+  if (aliases[row.id] || !/^(kakao|molit)-/.test(row.id)) continue;
+  const candidates = masters.get(phaseKey(row));
+  if (candidates?.length !== 1) continue;
+  const target = candidates[0];
+  if (row.built_year > 0 && row.built_year === target.built_year &&
+      Boolean(row.isRentalOnly) === Boolean(target.isRentalOnly)) updates.set(row.id, target.id);
+}
 for (const group of groups.values()) {
   if (group.length !== 2) continue;
   const kapt = group.find(row => row.id.startsWith("kapt-"));

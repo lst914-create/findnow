@@ -336,6 +336,19 @@ async function main() {
   for (const [key, members] of sourceOnlyGroups) {
     const first = members[0];
     const id = sourceCatalogId(key);
+    const confirmedTarget = currentAliases[id];
+    if (confirmedTarget && catalogIds.has(confirmedTarget)) {
+      for (const entity of members) {
+        const result = matchResultById.get(entity.id)!;
+        if (result.targetId && result.targetId !== confirmedTarget) {
+          throw new Error(`원장과 지번 대조 결과가 다릅니다: ${entity.id}`);
+        }
+        matchResultById.set(entity.id, { ...result, targetId: confirmedTarget, method: "unique_legal_dong_parcel" });
+        aliasUpdates[entity.id] = confirmedTarget;
+        existingCatalogMatchedIds++;
+      }
+      continue;
+    }
     if (catalogIds.has(id)) throw new Error(`출처 단지 ID가 사이트 마스터와 충돌합니다: ${id}`);
     const displayName = members.map((item) => item.name).sort((a, b) => a.length - b.length)[0] || "미상 단지";
     const candidates = [...new Set(members.flatMap((item) => matchResultById.get(item.id)?.candidates || []))].sort();

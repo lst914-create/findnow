@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
+import { getApartmentIdsForCanonicalId } from "@/lib/apartments";
 import {
   getApartmentTransactionsFromR2,
   getR2MarkerPriceIndex,
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
       const cached = index?.complete && indexAgeMs < 7 * 24 * 60 * 60 * 1000
         ? index.prices[id]
         : undefined;
-      if (!includeCoverage && cached !== undefined) {
+      if (!includeCoverage && cached !== undefined && (getApartmentIdsForCanonicalId(id).length === 1 || (cached as MarkerPrices | null)?.sale)) {
         prices[id] = cached as MarkerPrices | null;
         resolvedIds.push(id);
       } else {
@@ -102,7 +103,7 @@ export async function POST(request: NextRequest) {
       }
 
       const [rows, coverage] = await Promise.all([
-        getApartmentTransactionsFromR2(id, years) as Promise<TransactionRow[]>,
+        Promise.all(getApartmentIdsForCanonicalId(id).map((key) => getApartmentTransactionsFromR2(key, years))).then((groups) => groups.flat()) as Promise<TransactionRow[]>,
         includeCoverage ? getTransactionCoverageFromR2(lawdCode) : Promise.resolve(null),
       ]);
       const exactRows = rows.filter((row) => matchesApartmentIdentity(row, apartment, lawdCode));

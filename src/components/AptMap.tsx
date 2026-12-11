@@ -71,7 +71,7 @@ interface ArchivedMarkerPrice {
   wolse: ArchivedMarkerTrade | null;
 }
 
-const MARKER_PRICE_CACHE_KEY = "findnow:r2-marker-prices:v2";
+const MARKER_PRICE_CACHE_KEY = "findnow:r2-marker-prices:v3";
 const MARKER_PRICE_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const MARKER_PRICE_CACHE_FRESH_MS = 60 * 60 * 1000;
 const MARKER_PRICE_CACHE_MAX_ENTRIES = 1500;

@@ -187,7 +187,9 @@ async function main() {
   console.log(`R2 연결 거래 객체 ${keys.length.toLocaleString()}개 · 2022–2026 대상 ${targets.length.toLocaleString()}개 · 전국 ${codes.length}개 시군구`);
 
   const registries = new Map<string, ApartmentIdentityRegistry>();
-  await runLimited(codes, 12, async (code) => registries.set(code, await getApartmentIdentityRegistry(code)));
+  await runLimited(codes, 12, async (code) => {
+    registries.set(code, await getApartmentIdentityRegistry(code));
+  });
   const evidence = new Map<string, Map<string, SequenceEvidence>>();
   let completed = 0;
   let rowsRead = 0;
@@ -238,7 +240,9 @@ async function main() {
   await persistCheckpoint(true);
 
   const readBack = new Map<string, ApartmentIdentityRegistry>();
-  await runLimited(codes, 12, async (code) => readBack.set(code, await getApartmentIdentityRegistry(code)));
+  await runLimited(codes, 12, async (code) => {
+    readBack.set(code, await getApartmentIdentityRegistry(code));
+  });
   let matched = 0;
   let review = 0;
   let populatedRegions = 0;

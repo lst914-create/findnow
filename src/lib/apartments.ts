@@ -78,8 +78,7 @@ export interface Apartment {
 
 import masterApartments from "./apartments-master.json";
 import apartmentOverrides from "./apartment-overrides.json";
-import apartmentIdAliases from "./apartment-id-aliases.json";
-import molitSourceApartments from "./molit-source-apartments.json";
+import {siteAliases as apartmentIdAliases, transactionSites as molitSourceApartments} from "./transactionSites";
 
 export const APARTMENT_ID_ALIASES: Record<string, string> = apartmentIdAliases;
 

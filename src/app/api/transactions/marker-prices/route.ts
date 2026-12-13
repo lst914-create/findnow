@@ -2,7 +2,7 @@ import { hasVerifiedSales, readApartmentRows } from "@/lib/verifiedSales";
 import { NextRequest, NextResponse } from "next/server";
 import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
-import sourceApartments from "@/lib/molit-source-apartments.json";
+import { hasSiteLinks, transactionSites as sourceApartments } from "@/lib/transactionSites";
 import { getApartmentIdsForCanonicalId, getCanonicalApartmentId } from "@/lib/apartments";
 import {
   getR2MarkerPriceIndex,
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
       const cached = index?.complete && indexAgeMs < 7 * 24 * 60 * 60 * 1000
         ? index.prices[id]
         : undefined;
-      if (!hasVerifiedSales(id) && !includeCoverage && cached !== undefined && (getApartmentIdsForCanonicalId(id).length === 1 || (cached as MarkerPrices | null)?.sale)) {
+      if (!hasVerifiedSales(id) && !includeCoverage && cached !== undefined && (!hasSiteLinks(id) || id.startsWith("site-")) && (getApartmentIdsForCanonicalId(id).length === 1 || (cached as MarkerPrices | null)?.sale)) {
         prices[item.requestId] = cached as MarkerPrices | null;
         resolvedIds.push(item.requestId);
       } else {
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
       const isRentalOnly = isRentalOnlyApt(apartment);
       const lawdCode = resolveLawdCode(apartment);
       const targetAreaSqm = Number(apartment.area_sqm || requestedArea || 0);
-      if (!hasVerifiedSales(String(apartment.id)) && (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun))) {
+      if (!hasVerifiedSales(id) && !hasSiteLinks(id) && (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun))) {
         prices[requestId] = { sale: null, jeonse: null, wolse: null };
         if (includeCoverage) coverageById[requestId] = { available: false, complete: false };
         return;

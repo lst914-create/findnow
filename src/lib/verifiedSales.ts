@@ -1,4 +1,5 @@
 import links from "./verified-sale-links.json";
+import { matchesSiteArchive } from "./transactionSites";
 import { getApartmentTransactionsFromR2, getUnmatchedTransactionsFromR2, getR2JsonObject } from "./r2TransactionArchive";
 
 type Link = { uid: string; tuple: unknown[]; archives: string[] };
@@ -15,6 +16,7 @@ export async function readApartmentRows(id: string, aliases: string[], years: nu
   const keys = new Set([...original, ...entries.flatMap(e => e.archives)]);
   const supplementary = new Set<string>();
   const groups = await Promise.all([...keys].map(async key => {
+    if (key.startsWith("site-") && key === id) return [];
     const allowed = new Set(entries.filter(e => e.archives.includes(key)).map(e => JSON.stringify(e.tuple)));
     const rows = key === "verified:" + id && allowed.size
       ? await getR2JsonObject<Awaited<ReturnType<typeof getApartmentTransactionsFromR2>>>(
@@ -28,6 +30,7 @@ export async function readApartmentRows(id: string, aliases: string[], years: nu
         if (key === "verified:" + id) supplementary.add(row.id);
         return [{ ...row, verifiedSaleTarget: id }];
       }
+      if (matchesSiteArchive(id,key,row)) return [{ ...row, verifiedSaleTarget: id }];
       return original.has(key) ? [row] : [];
     });
   }));

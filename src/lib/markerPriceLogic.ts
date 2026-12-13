@@ -1,4 +1,5 @@
 import { hasVerifiedSales, readApartmentRows } from "@/lib/verifiedSales";
+import { hasSiteLinks } from "./transactionSites";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { findLawdCode } from "@/lib/publicDataApi";
 import { representativeAreaRows, latestMonthAverage, excludeLowPriceOutliers, isRentalOnlyApt, supplyPyeongFromArea } from "@/lib/representativePrice";
@@ -154,7 +155,7 @@ export async function buildR2MarkerPriceForApartment(
   archiveIds: string[] = [String(apartment.id)],
 ): Promise<MarkerPrices> {
   const lawdCode = resolveLawdCode(apartment);
-  if (!hasVerifiedSales(String(apartment.id)) && (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun))) {
+  if (!hasVerifiedSales(String(apartment.id)) && !hasSiteLinks(String(apartment.id)) && (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun))) {
     return { sale: null, jeonse: null, wolse: null };
   }
   const { fromDate } = getDateWindow(60);

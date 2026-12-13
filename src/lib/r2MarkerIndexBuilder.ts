@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
-import apartmentIdAliases from "@/lib/apartment-id-aliases.json";
+import {siteAliases as apartmentIdAliases, transactionSites} from "@/lib/transactionSites";
 import {
   buildR2MarkerPriceForApartment,
   getDateWindow,
@@ -29,7 +29,7 @@ export async function buildR2MarkerIndexes(
   onProgress: (progress: MarkerIndexBuildProgress) => void = () => {},
 ): Promise<MarkerIndexBuildProgress> {
   assertR2TransactionArchiveConfigured();
-  const catalog = [...(masterApartments as any[]), ...(apartmentOverrides as any[])]
+  const catalog = [...(masterApartments as any[]), ...(apartmentOverrides as any[]), ...transactionSites]
     .filter((apt) => !(apartmentIdAliases as Record<string, string>)[String(apt.id)]);
   const apartments = [...new Map(catalog.map((apt) => [String(apt.id), apt])).values()];
   const byId = new Map(apartments.map((apt) => [String(apt.id), apt]));
@@ -73,6 +73,11 @@ export async function buildR2MarkerIndexes(
   progress.apartmentsWithR2Rows = targets.length;
   onProgress({ ...progress });
   let cursor = 0;
+  const reverse = new Map<string,string[]>();
+  for (const [alias, owner] of Object.entries(apartmentIdAliases)) {
+    if (!reverse.has(owner)) reverse.set(owner, []);
+    reverse.get(owner)!.push(alias);
+  }
   await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, async () => {
     while (cursor < targets.length) {
       const [aptId, years] = targets[cursor++];
@@ -80,9 +85,7 @@ export async function buildR2MarkerIndexes(
       const lawdCode = lawdById.get(aptId);
       if (apt && lawdCode) {
         try {
-          const aliasIds = Object.entries(apartmentIdAliases as Record<string, string>)
-            .filter(([, canonicalId]) => canonicalId === aptId)
-            .map(([aliasId]) => aliasId);
+          const aliasIds = reverse.get(aptId) || [];
           const price = await buildR2MarkerPriceForApartment(apt, [...years].sort((a, b) => b - a), 0, aliasIds);
           (pricesByLawd.get(lawdCode) || {})[aptId] = price;
         } catch (error) {

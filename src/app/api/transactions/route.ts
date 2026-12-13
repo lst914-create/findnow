@@ -3,8 +3,10 @@ import { getApartmentTransactionsFromDatabase } from "@/lib/transactionDatabase"
 import { APARTMENT_ID_ALIASES, getApartmentIdsForCanonicalId } from "@/lib/apartments";
 import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
+import { transactionSites } from "@/lib/transactionSites";
 
 export const dynamic = "force-dynamic";
+const mappedSites = new Map(transactionSites.filter(t=>t.lat&&t.lng).map(t=>[t.id,t]));
 
 /**
  * GET /api/transactions?aptId=kapt-xxx
@@ -32,7 +34,7 @@ export async function GET(request: NextRequest) {
   }
 
   targetId = APARTMENT_ID_ALIASES[targetId] || targetId;
-  targetApartment = apartments.find((a) => a.id === targetId) || targetApartment;
+  targetApartment = mappedSites.get(targetId) || apartments.find((a) => a.id === targetId) || targetApartment;
 
   if (!targetId) {
     return NextResponse.json({ trades: [], rents: [], rights: [] });

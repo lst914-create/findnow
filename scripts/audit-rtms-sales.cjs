@@ -14,6 +14,7 @@ async function run(){
    for(let page=1;page<=30;page++){
     const url=new URL('https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade');
     url.search=new URLSearchParams({serviceKey:decodeURIComponent(process.env.DATA_GO_KR_API_KEY||process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY),numOfRows:2000,pageNo:page,LAWD_CD:code,DEAL_YMD:m});
+    await new Promise(resolve=>setTimeout(resolve,350));
     const res=await fetch(url,{signal:AbortSignal.timeout(30000)});
     if([401,403,429].includes(res.status)){stop=true;console.log(res.status);return}
     const s=await res.text(),total=Number(s.match(/<totalCount>(\d+)</)?.[1]);
@@ -30,4 +31,4 @@ async function run(){
   }catch(e){if(++errors<=3)console.log(code,m,e.message);if(errors>50)stop=true}
  }
 }
-Promise.all(Array.from({length:5},run)).then(()=>console.log({count,stop,errors,total:tasks.length}));
+run().then(()=>{console.log({count,stop,errors,total:tasks.length});if(stop||errors)process.exitCode=1});

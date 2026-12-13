@@ -330,7 +330,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
   // P0: 단지 데이터 검증 결과
   const validationResult = useMemo(() => validateApartment(apt), [apt]);
-  const isRentalOnly = useMemo(() => isRentalOnlyApt(apt), [apt]);
 
   // P2: 관심단지 상태 (클라이언트 전용)
   const [watched, setWatched] = useState(false);
@@ -356,8 +355,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   const [apiRights, setApiRights] = useState<any[]>([]);
   const apiTrades = useMemo(() => [
     ...ordinaryTrades,
-    ...apiRights.map(t => ({ ...t, isRight: true, rightType: t.rightType || "분양·입주권" })),
+    ...apiRights.map(t => ({ ...t, isRight: true,
+      rightType: t.rightType === "입주권" || t.rightType === "분양권" ? t.rightType : null })),
   ].sort((a,b) => b.dealYear-a.dealYear || b.dealMonth-a.dealMonth || b.dealDay-a.dealDay), [ordinaryTrades, apiRights]);
+  const isRentalOnly = useMemo(() => isRentalOnlyApt(apt) && !apiTrades.some(t =>
+    Number(t.dealAmount) > 0 && !t.isCanceled && t.cdealType !== "O" && !String(t.cdealDay || "").trim()
+  ), [apt, apiTrades]);
   const [cachedMarkerPrice, setCachedMarkerPrice] = useState<CachedMarkerPrice | null>(null);
   const [hasTransactionCoverage, setHasTransactionCoverage] = useState(initialCoverageAvailable);
   const [hasCompleteTransactionCoverage, setHasCompleteTransactionCoverage] = useState(initialCoverageComplete);
@@ -690,6 +693,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
         type: "매매" as const,
         isReal: true,
         isCanceled,
+        isRight: !!t.isRight,
         rightType: t.rightType,
         cdealType: t.cdealType,
         cdealDay: t.cdealDay,
@@ -1730,7 +1734,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                                     </span>
                                   ) : (
                                     <>
-                                      {!tx.rightType && tradeType === "매매/전월세" && (
+                                      {!tx.isRight && tradeType === "매매/전월세" && (
                                         <span className={`px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-bold border whitespace-nowrap ${
                                           tx.type === "매매"
                                             ? "bg-indigo-50 text-indigo-700 border-indigo-200"
@@ -1739,7 +1743,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                                           {tx.type === "매매" ? "매매" : tx.monthlyRent > 0 ? "월세" : "전세"}
                                         </span>
                                       )}
-                                      {!tx.rightType && tx.isReal && tradeType !== "매매/전월세" && (
+                                      {!tx.isRight && tx.isReal && tradeType !== "매매/전월세" && (
                                         <span className="px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 whitespace-nowrap">
                                           실거래
                                         </span>

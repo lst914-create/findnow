@@ -131,7 +131,7 @@ export async function getApartmentTransactionsFromDatabase(
       else if (mapped.bucket === "rights") {
         const rightType = ownershipLabel(row.ownership_gbn || row.ownershipGbn)
           || (row.trade_type === "분양권" ? "분양권" : null)
-          || indexes.get(String(row.lawd_code))?.labels[ownershipKey(row)] || "분양·입주권";
+          || indexes.get(String(row.lawd_code))?.labels[ownershipKey(row)] || null;
         rights.push({ ...mapped.value, rightType });
       }
       else rents.push(mapped.value);

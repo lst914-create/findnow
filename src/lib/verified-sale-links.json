@@ -18748,5 +18748,1127 @@
         "kapt-A46707001"
       ]
     }
+  ],
+  "kapt-A10020081": [
+    {
+      "uid": "sale-a7bdba1d877b17f8aef94edd",
+      "tuple": [
+        "11230",
+        "청량리동",
+        "199",
+        "청량리롯데캐슬하이루체",
+        2026,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10020081"
+      ]
+    }
+  ],
+  "kapt-A10020294": [
+    {
+      "uid": "sale-fcefce40a56860842dc4d840",
+      "tuple": [
+        "11710",
+        "신천동",
+        "20-4",
+        "잠실래미안아이파크",
+        2025,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10020294"
+      ]
+    }
+  ],
+  "kapt-A10020195": [
+    {
+      "uid": "sale-5399ea53abe69586db24cc8d",
+      "tuple": [
+        "11320",
+        "도봉동",
+        "95",
+        "도봉아테라",
+        2025,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10020195"
+      ]
+    }
+  ],
+  "kapt-A10020173": [
+    {
+      "uid": "sale-d54c53376b128af1cadf369c",
+      "tuple": [
+        "28177",
+        "학익동",
+        "290-1",
+        "포레나인천학익",
+        2026,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10020173"
+      ]
+    }
+  ],
+  "kapt-A10020045": [
+    {
+      "uid": "sale-0e01d2efedc465fcd4a11063",
+      "tuple": [
+        "11380",
+        "신사동",
+        "19-100",
+        "은평자이더스타",
+        2026,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10020045"
+      ]
+    }
+  ],
+  "kapt-A10020331": [
+    {
+      "uid": "sale-47d6ff1b8ad90e1973db14ca",
+      "tuple": [
+        "28200",
+        "간석동",
+        "514",
+        "인천시청역한신더휴",
+        2025,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10020331"
+      ]
+    }
+  ],
+  "kapt-A10020518": [
+    {
+      "uid": "sale-9f0c1177d7d2106f2c8a62b2",
+      "tuple": [
+        "41597",
+        "신동",
+        "735",
+        "동탄파크릭스A55BL아파트",
+        2025,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10020518"
+      ]
+    }
+  ],
+  "kapt-A10023345": [
+    {
+      "uid": "sale-0c224ca4d88d1411ab0de18d",
+      "tuple": [
+        "41597",
+        "여울동",
+        "1023",
+        "동탄역헤리엇",
+        2023,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10023345"
+      ]
+    }
+  ],
+  "kapt-A10024076": [
+    {
+      "uid": "sale-d568035e73519d12fb5c7708",
+      "tuple": [
+        "41597",
+        "여울동",
+        "978",
+        "동탄역유림노르웨이숲",
+        2021,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10024076"
+      ]
+    }
+  ],
+  "kapt-A10024091": [
+    {
+      "uid": "sale-22aae108d80311e44e751459",
+      "tuple": [
+        "41597",
+        "장지동",
+        "917",
+        "동탄호수하우스디",
+        2021,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10024091"
+      ]
+    }
+  ],
+  "kapt-A10024218": [
+    {
+      "uid": "sale-0c3ef0f4aad91e78456c3be3",
+      "tuple": [
+        "41597",
+        "여울동",
+        "1089",
+        "동탄역롯데캐슬",
+        2021,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10024218"
+      ]
+    }
+  ],
+  "kapt-A10024290": [
+    {
+      "uid": "sale-49e5ff4518510e10cfd82f2a",
+      "tuple": [
+        "41597",
+        "여울동",
+        "985",
+        "동탄역파라곤",
+        2021,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10024290"
+      ]
+    }
+  ],
+  "kapt-A10024467": [
+    {
+      "uid": "sale-c8ed928afdaaa225710f7f7e",
+      "tuple": [
+        "41597",
+        "영천동",
+        "833",
+        "힐스테이트동탄역",
+        2020,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10024467"
+      ]
+    }
+  ],
+  "kapt-A10024525": [
+    {
+      "uid": "sale-7273329783bd24183325bfe3",
+      "tuple": [
+        "41597",
+        "장지동",
+        "921",
+        "한화 포레나 동탄호수",
+        2020,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10024525"
+      ]
+    }
+  ],
+  "kapt-A10025005": [
+    {
+      "uid": "sale-0d7d833d5d97a20b237a1987",
+      "tuple": [
+        "41597",
+        "여울동",
+        "984",
+        "동탄역동원로얄듀크비스타3차",
+        2020,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10025005"
+      ]
+    }
+  ],
+  "kapt-A10025020": [
+    {
+      "uid": "sale-5ab19d75022bebf1b8e43fea",
+      "tuple": [
+        "41597",
+        "장지동",
+        "922",
+        "동탄레이크자연앤푸르지오",
+        2020,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10025020"
+      ]
+    }
+  ],
+  "kapt-A10025093": [
+    {
+      "uid": "sale-1116356d95dcb3e75d137e6a",
+      "tuple": [
+        "41597",
+        "송동",
+        "694",
+        "동탄린스트라우스더레이크",
+        2019,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10025093"
+      ]
+    }
+  ],
+  "kapt-A10025552": [
+    {
+      "uid": "sale-5532512bfddb8161f41f4330",
+      "tuple": [
+        "41597",
+        "장지동",
+        "923",
+        "금호어울림레이크2차",
+        2019,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10025552"
+      ]
+    }
+  ],
+  "kapt-A10025603": [
+    {
+      "uid": "sale-b3c00f2d881cb57bec8b223b",
+      "tuple": [
+        "41597",
+        "목동",
+        "491",
+        "힐스테이트동탄",
+        2019,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10025603"
+      ]
+    }
+  ],
+  "kapt-A10025622": [
+    {
+      "uid": "sale-1ce502266c668c6c61dc480b",
+      "tuple": [
+        "41597",
+        "목동",
+        "489",
+        "동탄동원로얄듀크2차",
+        2019,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10025622"
+      ]
+    }
+  ],
+  "kapt-A10025680": [
+    {
+      "uid": "sale-d5ad568e46985820b8118007",
+      "tuple": [
+        "41597",
+        "산척동",
+        "699",
+        "동탄 더샵 레이크에듀타운",
+        2019,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10025680"
+      ]
+    }
+  ],
+  "kapt-A10025771": [
+    {
+      "uid": "sale-9d5f78ce457c448b4be9e59c",
+      "tuple": [
+        "41597",
+        "여울동",
+        "971",
+        "동탄역반도유보라아이비파크7.0",
+        2019,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10025771"
+      ]
+    }
+  ],
+  "kapt-A10026008": [
+    {
+      "uid": "sale-e259654588f789483b6298df",
+      "tuple": [
+        "41597",
+        "여울동",
+        "1020",
+        "동탄역린스트라우스",
+        2018,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10026008"
+      ]
+    }
+  ],
+  "kapt-A10026074": [
+    {
+      "uid": "sale-8762705b4f19845fee474fc6",
+      "tuple": [
+        "41597",
+        "영천동",
+        "892",
+        "동탄역자이",
+        2018,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10026074"
+      ]
+    }
+  ],
+  "kapt-A10026103": [
+    {
+      "uid": "sale-77239e78c8617e38514239eb",
+      "tuple": [
+        "41597",
+        "장지동",
+        "966",
+        "금호어울림레이크",
+        2018,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10026103"
+      ]
+    }
+  ],
+  "kapt-A10026518": [
+    {
+      "uid": "sale-b61a97d308d3ad52d4416042",
+      "tuple": [
+        "41597",
+        "영천동",
+        "884",
+        "동탄파크푸르지오",
+        2018,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10026518"
+      ]
+    }
+  ],
+  "kapt-A10026584": [
+    {
+      "uid": "sale-7dbe6b90943dbed0c6284d55",
+      "tuple": [
+        "41597",
+        "목동",
+        "486",
+        "동탄2신도시호반베르디움22단지",
+        2017,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10026584"
+      ]
+    }
+  ],
+  "kapt-A10026587": [
+    {
+      "uid": "sale-0b189b4f0ef6f09092539b1a",
+      "tuple": [
+        "41597",
+        "장지동",
+        "1009",
+        "레이크반도유보라아이비파크9.0",
+        2017,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10026587"
+      ]
+    }
+  ],
+  "kapt-A10026689": [
+    {
+      "uid": "sale-e0566a1d524852d996d0b2c3",
+      "tuple": [
+        "41597",
+        "목동",
+        "481",
+        "르파비스",
+        2017,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10026689"
+      ]
+    }
+  ],
+  "kapt-A10026740": [
+    {
+      "uid": "sale-ee832cf7cd8ee193e7e7c2e7",
+      "tuple": [
+        "41597",
+        "영천동",
+        "670",
+        "동탄역센트럴예미지",
+        2017,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10026740"
+      ]
+    }
+  ],
+  "kapt-A10026805": [
+    {
+      "uid": "sale-239c6f8eb77bf2fc4fef2258",
+      "tuple": [
+        "41597",
+        "여울동",
+        "988",
+        "동탄역 반도유보라 아이비파크5.0",
+        2017,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10026805"
+      ]
+    }
+  ],
+  "kapt-A10026888": [
+    {
+      "uid": "sale-f3cb4447230be8378d097a09",
+      "tuple": [
+        "41597",
+        "영천동",
+        "662",
+        "동탄역센트럴상록아파트",
+        2017,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10026888"
+      ]
+    }
+  ],
+  "kapt-A10026909": [
+    {
+      "uid": "sale-5a7affede97ff98436326a1c",
+      "tuple": [
+        "41597",
+        "청계동",
+        "514",
+        "동탄역시범금강펜테리움센트럴파크3",
+        2017,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10026909"
+      ]
+    }
+  ],
+  "kapt-A10027117": [
+    {
+      "uid": "sale-56f1af8f58c1465109987219",
+      "tuple": [
+        "41597",
+        "청계동",
+        "556",
+        "동탄역 더 힐",
+        2017,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10027117"
+      ]
+    }
+  ],
+  "kapt-A10027122": [
+    {
+      "uid": "sale-daf1a8d3ae37405782b81bd8",
+      "tuple": [
+        "41597",
+        "영천동",
+        "720",
+        "동탄역포레너스",
+        2017,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10027122"
+      ]
+    }
+  ],
+  "kapt-A10027257": [
+    {
+      "uid": "sale-010c56f3930adac3b7795d23",
+      "tuple": [
+        "41597",
+        "여울동",
+        "998",
+        "동탄역에일린의뜰",
+        2016,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10027257"
+      ]
+    }
+  ],
+  "kapt-A10027334": [
+    {
+      "uid": "sale-de05405484429d5f0e6c9238",
+      "tuple": [
+        "41597",
+        "청계동",
+        "547",
+        "동탄역신안인스빌리베라2차",
+        2016,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10027334"
+      ]
+    }
+  ],
+  "kapt-A10027606": [
+    {
+      "uid": "sale-2d36902155b0d26ef0a2cda7",
+      "tuple": [
+        "41597",
+        "영천동",
+        "716",
+        "동탄역반도유보라아이비파크2.0",
+        2016,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10027606"
+      ]
+    }
+  ],
+  "kapt-A10027732": [
+    {
+      "uid": "sale-3804da60af2dadcff5bc890c",
+      "tuple": [
+        "41597",
+        "청계동",
+        "558",
+        "동탄역대원칸타빌포레지움",
+        2015,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10027732"
+      ]
+    }
+  ],
+  "kapt-A10028048": [
+    {
+      "uid": "sale-b0c073c5ed47ebca24b6387c",
+      "tuple": [
+        "41597",
+        "청계동",
+        "525",
+        "동탄역시범호반써밋",
+        2015,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10028048"
+      ]
+    }
+  ],
+  "kapt-A10028120": [
+    {
+      "uid": "sale-71ff1289cb81c6c1b0d00fbe",
+      "tuple": [
+        "41597",
+        "청계동",
+        "516",
+        "동탄역시범대원칸타빌아파트",
+        2015,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10028120"
+      ]
+    }
+  ],
+  "kapt-A10028132": [
+    {
+      "uid": "sale-d1d5502593b29d0dc63ccb01",
+      "tuple": [
+        "41597",
+        "영천동",
+        "672",
+        "동탄역이지더원",
+        2015,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10028132"
+      ]
+    }
+  ],
+  "kapt-A10028171": [
+    {
+      "uid": "sale-4973cd6b0729852a8c0422c0",
+      "tuple": [
+        "41597",
+        "청계동",
+        "513",
+        "동탄역시범리슈빌아파트",
+        2015,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A10028171"
+      ]
+    }
+  ],
+  "kapt-A44516002": [
+    {
+      "uid": "sale-8b855525ed8e7760f573a5ad",
+      "tuple": [
+        "41597",
+        "반송동",
+        "101",
+        "동탄시범다은마을 메타역 롯데캐슬",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44516002"
+      ]
+    }
+  ],
+  "kapt-A44516003": [
+    {
+      "uid": "sale-544ae05586e76c9effebeff3",
+      "tuple": [
+        "41597",
+        "반송동",
+        "75",
+        "동탄시범다은마을센트럴파크뷰",
+        2008,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44516003"
+      ]
+    }
+  ],
+  "kapt-A44516005": [
+    {
+      "uid": "sale-53451740d4037fd2da48ff67",
+      "tuple": [
+        "41597",
+        "반송동",
+        "100",
+        "시범다은마을삼성래미안",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44516005"
+      ]
+    }
+  ],
+  "kapt-A44516006": [
+    {
+      "uid": "sale-dc7c4036a2a23e0dd5be780d",
+      "tuple": [
+        "41597",
+        "반송동",
+        "102",
+        "시범다은마을포스코더샵",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44516006"
+      ]
+    }
+  ],
+  "kapt-A44516007": [
+    {
+      "uid": "sale-4ccf28b73f7fabf0adcfdd1b",
+      "tuple": [
+        "41597",
+        "반송동",
+        "21",
+        "시범한빛마을한화꿈에그린",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44516007"
+      ]
+    }
+  ],
+  "kapt-A44516011": [
+    {
+      "uid": "sale-291962405233bb394c9001ba",
+      "tuple": [
+        "41597",
+        "반송동",
+        "79",
+        "시범다은마을우남퍼스트빌",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44516011"
+      ]
+    }
+  ],
+  "kapt-A44516012": [
+    {
+      "uid": "sale-858c0ec5dd3ca4bd57f7a614",
+      "tuple": [
+        "41597",
+        "반송동",
+        "132",
+        "솔빛마을경남아너스빌",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44516012"
+      ]
+    }
+  ],
+  "kapt-A44516020": [
+    {
+      "uid": "sale-17dbc761eb647a500ac95c16",
+      "tuple": [
+        "41597",
+        "반송동",
+        "135",
+        "솔빛마을쌍용예가",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44516020"
+      ]
+    }
+  ],
+  "kapt-A44532006": [
+    {
+      "uid": "sale-e3a36c21ddb59b4bbafeb736",
+      "tuple": [
+        "41597",
+        "능동",
+        "1126",
+        "동탄숲속마을 능동역 리체 더 포레스트",
+        2008,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44532006"
+      ]
+    }
+  ],
+  "kapt-A44532011": [
+    {
+      "uid": "sale-7b0b1af8306e83740b7bb352",
+      "tuple": [
+        "41597",
+        "능동",
+        "1150",
+        "동탄푸른마을신일해피트리",
+        2008,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44532011"
+      ]
+    }
+  ],
+  "kapt-A44532013": [
+    {
+      "uid": "sale-0558c957dfe31feb9a1144e5",
+      "tuple": [
+        "41597",
+        "능동",
+        "1151",
+        "푸른마을모아미래도",
+        2008,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44532013"
+      ]
+    }
+  ],
+  "kapt-A44571702": [
+    {
+      "uid": "sale-60495c19c21362e24ddc4b93",
+      "tuple": [
+        "41597",
+        "여울동",
+        "964",
+        "동탄역 신미주",
+        2005,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44571702"
+      ]
+    }
+  ],
+  "kapt-A44572517": [
+    {
+      "uid": "sale-d885779a4eff37affd464b9c",
+      "tuple": [
+        "41597",
+        "반송동",
+        "85",
+        "시범한빛마을동탄아이파크",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44572517"
+      ]
+    }
+  ],
+  "kapt-A44572910": [
+    {
+      "uid": "sale-a0e2d4f22cbb04c32d9d838f",
+      "tuple": [
+        "41597",
+        "반송동",
+        "134",
+        "솔빛마을신도브래뉴",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44572910"
+      ]
+    }
+  ],
+  "kapt-A44573609": [
+    {
+      "uid": "sale-29a587ffca789432b55a256f",
+      "tuple": [
+        "41597",
+        "반송동",
+        "224",
+        "동탄나루마을동탄역U.BORA여울숲1.0",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44573609"
+      ]
+    }
+  ],
+  "kapt-A44573621": [
+    {
+      "uid": "sale-de01e22add132a301b076516",
+      "tuple": [
+        "41597",
+        "반송동",
+        "80",
+        "동탄시범다은마을 월드메르디앙 반도유보라",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44573621"
+      ]
+    }
+  ],
+  "kapt-A44575301": [
+    {
+      "uid": "sale-b431adb393a78ca98572e96d",
+      "tuple": [
+        "41597",
+        "반송동",
+        "141",
+        "동탄센트럴포레스트",
+        2009,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44575301"
+      ]
+    }
+  ],
+  "kapt-A44575302": [
+    {
+      "uid": "sale-ab2b5dc3ed62149ae647a8df",
+      "tuple": [
+        "41597",
+        "반송동",
+        "93-1",
+        "동탄위버폴리스",
+        2009,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44575302"
+      ]
+    }
+  ],
+  "kapt-A44575815": [
+    {
+      "uid": "sale-8d11c7d9f4d6a1553819abf8",
+      "tuple": [
+        "41597",
+        "반송동",
+        "140",
+        "솔빛마을서해그랑블",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44575815"
+      ]
+    }
+  ],
+  "kapt-A44578501": [
+    {
+      "uid": "sale-1fe275e60c84cadbfaa2bbbc",
+      "tuple": [
+        "41597",
+        "능동",
+        "1137",
+        "푸른마을두산위브",
+        2007,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44578501"
+      ]
+    }
+  ],
+  "kapt-A44578503": [
+    {
+      "uid": "sale-c12cd8f76414ba005524fb37",
+      "tuple": [
+        "41597",
+        "능동",
+        "1116",
+        "동탄숲속마을 광명메이루즈",
+        2008,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44578503"
+      ]
+    }
+  ],
+  "kapt-A44581301": [
+    {
+      "uid": "sale-6a9efa9b12376813b04f8d42",
+      "tuple": [
+        "41597",
+        "영천동",
+        "651-1397",
+        "동탄퍼스트파크",
+        2003,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kapt-A44581301"
+      ]
+    }
+  ],
+  "kakao-11199037": [
+    {
+      "uid": "sale-d47b0d0fc126e7db016d71ce",
+      "tuple": [
+        "11650",
+        "서초동",
+        "1346",
+        "현대아파트",
+        1989,
+        null
+      ],
+      "reason": "rtms-parcel-name-year",
+      "archives": [
+        "verified:kakao-11199037"
+      ]
+    }
   ]
 }

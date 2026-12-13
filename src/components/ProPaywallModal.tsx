@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 
 type Props = {
   open: boolean;
@@ -11,9 +12,16 @@ type Props = {
 };
 
 export default function ProPaywallModal({ open, feature, trialAvailable, onTry, onClose }: Props) {
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="pro-paywall-title">
+  if (!open || typeof document === "undefined") return null;
+  // Keep the fixed backdrop outside cards whose hover transform changes its containing block.
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100000] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pro-paywall-title"
+      onClick={(event) => event.stopPropagation()}
+    >
       <div className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
         <div className="bg-gradient-to-br from-slate-950 via-indigo-950 to-blue-900 p-6 text-white">
           <div className="flex items-center justify-between">
@@ -43,6 +51,7 @@ export default function ProPaywallModal({ open, feature, trialAvailable, onTry, 
           <button onClick={onClose} className="w-full py-2 text-sm font-semibold text-slate-500 hover:text-slate-800">무료 기능 계속 이용</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

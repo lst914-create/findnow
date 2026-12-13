@@ -11,7 +11,7 @@ export interface TransactionCoverageEntry {
 export type TransactionCoverage = Record<string, Record<string, TransactionCoverageEntry>>;
 
 export interface R2MarkerPriceIndex {
-  version: 2;
+  version: 3;
   generatedAt: string;
   complete: boolean;
   prices: Record<string, unknown>;
@@ -403,12 +403,12 @@ export async function listR2TransactionObjectKeys(prefix: string): Promise<strin
 
 export async function getR2MarkerPriceIndex(lawdCode: string): Promise<R2MarkerPriceIndex | null> {
   assertR2TransactionArchiveConfigured();
-  return readJsonObject<R2MarkerPriceIndex | null>(`transactions/marker-index/v2/${lawdCode}.json.gz`, null);
+  return readJsonObject<R2MarkerPriceIndex | null>(`transactions/marker-index/v3/${lawdCode}.json.gz`, null);
 }
 
 export async function saveR2MarkerPriceIndex(lawdCode: string, index: R2MarkerPriceIndex): Promise<void> {
   assertR2TransactionArchiveConfigured();
-  await writeJsonObject(`transactions/marker-index/v2/${lawdCode}.json.gz`, index);
+  await writeJsonObject(`transactions/marker-index/v3/${lawdCode}.json.gz`, index);
 }
 
 export async function getTransactionCoverageFromR2(lawdCode: string): Promise<TransactionCoverage> {

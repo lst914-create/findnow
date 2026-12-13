@@ -37,7 +37,7 @@ const AptDetailMap = dynamic(() => import("@/components/AptDetailMap"), {
   ),
 });
 
-import { calculateRepresentativePrice, excludeLowPriceOutliers, formatPriceToKorean, isRentalOnlyApt, supplyPyeongFromArea } from "@/lib/representativePrice";
+import { monthlyAverages, representativeAreaRows, calculateRepresentativePrice, excludeLowPriceOutliers, formatPriceToKorean, isRentalOnlyApt, supplyPyeongFromArea } from "@/lib/representativePrice";
 
 interface DetailProps {
   params: Promise<{ id: string }>;
@@ -760,14 +760,13 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
   // 평형 필터 적용된 원본 API 데이터 (그래프 및 통계 계산용)
   const filteredApiTrades = useMemo(() => {
-    const source = apiTrades;
-    if (selectedArea === "전체") {
-      const representativeArea = Number(apt.area_sqm) > 0 ? formatTransactionArea(Number(apt.area_sqm)) : "";
-      const sameArea = representativeArea ? source.filter((t) => formatTransactionArea(t.excluUseAr) === representativeArea) : [];
-      return sameArea.length ? sameArea : source;
+    const source = apiTrades.filter(t => !t.isCanceled && t.cdealType !== "O" && !String(t.cdealDay || "").trim()
+      && Number(t.dealAmount) > 0 && Number(t.excluUseAr) > 0);
+    if (!hasManuallySelectedArea || selectedArea === "전체") {
+      return representativeAreaRows(source, Number(apt.area_sqm || 0), t => Number(t.excluUseAr));
     }
     return source.filter((t) => formatAreaOptionLabel(formatTransactionArea(t.excluUseAr)) === selectedAreaOptionLabel);
-  }, [apiTrades, selectedArea, selectedAreaOptionLabel, formatAreaOptionLabel, formatTransactionArea, apt.area_sqm]);
+  }, [apiTrades, hasManuallySelectedArea, selectedArea, selectedAreaOptionLabel, formatAreaOptionLabel, formatTransactionArea, apt.area_sqm]);
 
   const filteredApiRents = useMemo(() => {
     const source = apiRents;
@@ -781,43 +780,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
   // 36개월 풀 타임라인 기반 국토부 실거래가 월별 추이 (호갱노노 스타일: 매매선 + 전세선 동시 비교 지원)
   const activeTrend = useMemo(() => {
-    // 1. 유효 매매 거래 월별 집계 (가능하면 1층 제외, 취소 거래 제외)
-    const validTradesAllFloors = filteredApiTrades.filter((t: any) => {
-      if (t.isCanceled || t.cdealType === "O" || !!t.cdealDay) return false;
-      const amount = t.dealAmount;
-      if (!amount || amount <= 0) return false;
-      return true;
-    });
-    const aboveFirstFloor = validTradesAllFloors.filter((t: any) => {
-      const floorRaw = t.floor;
-      const floorNum = typeof floorRaw === "number" ? floorRaw : parseInt(String(floorRaw).replace("층", "").trim(), 10);
-      return isNaN(floorNum) || floorNum > 1;
-    });
-    let validTrades = aboveFirstFloor.length ? aboveFirstFloor : validTradesAllFloors;
-
-    validTrades = excludeLowPriceOutliers(validTrades, (trade: any) => trade.dealAmount);
-    validTrades.sort((a: any, b: any) =>
-      (Number(a.dealYear) - Number(b.dealYear))
-      || (Number(a.dealMonth) - Number(b.dealMonth))
-      || (Number(a.dealDay) - Number(b.dealDay))
-    );
-
-    const monthlySaleMap = new Map<string, number[]>();
-    for (const t of validTrades) {
-      const ym = `${t.dealYear}.${String(t.dealMonth).padStart(2, "0")}`;
-      if (!monthlySaleMap.has(ym)) monthlySaleMap.set(ym, []);
-      monthlySaleMap.get(ym)!.push(t.dealAmount);
-    }
-
-    const monthlySaleAvg = new Map<string, number>();
-    const monthlySaleCount = new Map<string, number>();
-    const rollingSaleTrades: number[] = [];
-    for (const ym of [...monthlySaleMap.keys()].sort()) {
-      const amounts = monthlySaleMap.get(ym)!;
-      rollingSaleTrades.push(...amounts);
-      monthlySaleAvg.set(ym, Math.round(rollingSaleTrades.slice(-5).reduce((sum, amount) => sum + amount, 0) / Math.min(5, rollingSaleTrades.length)));
-      monthlySaleCount.set(ym, amounts.length);
-    }
+    const sales = monthlyAverages(filteredApiTrades, t => Number(t.dealAmount),
+      t => String(t.dealYear) + "-" + String(t.dealMonth).padStart(2, "0"));
 
     // 2. 유효 전세 거래 월별 집계 (1층 제외 & 순수 전세 월세=0)
     const validRents = filteredApiRents.filter((r: any) => {
@@ -859,11 +823,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       timeline.push({ ymKey: `${y}.${m}` });
     }
 
-    if (monthlySaleAvg.size === 0 && monthlyJeonseAvg.size === 0) {
+    if (sales.size === 0 && monthlyJeonseAvg.size === 0) {
       // 실거래가가 없는 단지(청년주택·임대주택·미거래 단지)는 가짜 시세선을 그리지 않고 공란 처리
       return [];
     }
-    if (tradeType === "매매" && monthlySaleAvg.size === 0) {
+    if (tradeType === "매매" && sales.size === 0) {
       return [];
     }
     if (tradeType === "전월세" && monthlyJeonseAvg.size === 0) {
@@ -871,17 +835,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     }
 
     // 5. 연속 가격 궤적 및 거래량 생성 (거래 없는 월은 직전 실거래가 유지)
-    // [호갱노노·아실 동일 구현] 첫 거래 이전의 초기 월은 최초 실거래가(또는 단지 마스터 시세)로 기준선을 이어주어
-    // 3년 차트 선택 시 앞부분 1년여가 뚝 끊기거나 텅 비어 보이는 결함을 원천 방지
-    const sortedSaleYms = Array.from(monthlySaleAvg.keys()).sort();
-    const firstSaleYm = sortedSaleYms.length > 0 ? sortedSaleYms[0] : null;
-    const initialSalePrice = firstSaleYm ? monthlySaleAvg.get(firstSaleYm)! : null;
-
     const sortedJeonseYms = Array.from(monthlyJeonseAvg.keys()).sort();
     const firstJeonseYm = sortedJeonseYms.length > 0 ? sortedJeonseYms[0] : null;
     const initialJeonsePrice = firstJeonseYm ? monthlyJeonseAvg.get(firstJeonseYm)! : null;
 
-    let currentHoldingSale: number | null = initialSalePrice;
+    let currentHoldingSale: number | null = null;
     let currentHoldingJeonse: number | null = initialJeonsePrice;
 
     const result: {
@@ -896,10 +854,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
     for (const item of timeline) {
       const ym = item.ymKey;
-      const hasSale = monthlySaleAvg.has(ym);
+      const sale = sales.get(ym.replace(".", "-"));
+      const hasSale = !!sale;
       const hasJeonse = monthlyJeonseAvg.has(ym);
 
-      if (hasSale) currentHoldingSale = monthlySaleAvg.get(ym)!;
+      if (sale) currentHoldingSale = sale.amount;
       if (hasJeonse) currentHoldingJeonse = monthlyJeonseAvg.get(ym)!;
 
       const salePriceDisplay = currentHoldingSale !== null ? +(currentHoldingSale / 10000).toFixed(1) : null;
@@ -910,7 +869,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           date: ym,
           price: salePriceDisplay,
           jeonsePrice: null,
-          volume: monthlySaleCount.get(ym) || 0,
+          volume: sale?.count || 0,
           rentVolume: 0,
           isReal: hasSale,
           isRealJeonse: false,
@@ -931,7 +890,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           date: ym,
           price: salePriceDisplay,
           jeonsePrice: jeonsePriceDisplay,
-          volume: monthlySaleCount.get(ym) || 0,
+          volume: sale?.count || 0,
           rentVolume: monthlyJeonseCount.get(ym) || 0,
           isReal: hasSale,
           isRealJeonse: hasJeonse,
@@ -972,11 +931,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     const maxVol = Math.max(...chartData.map((d) => Math.max(d.volume || 0, d.rentVolume || 0)), 1);
 
     // 단지 총 세대수 대비 실거래 회전율 계산
-    const totalTxs = tradeType === "매매"
-      ? filteredApiTrades.length
-      : tradeType === "전월세"
-        ? filteredApiRents.length
-        : filteredApiTrades.length + filteredApiRents.length;
+    const totalTxs = chartData.reduce((sum, p) => sum + p.volume + p.rentVolume, 0);
     const households = apt.household_count || 500;
     const turnover = ((totalTxs / households) * 100).toFixed(1);
 
@@ -992,12 +947,13 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
   // 1층 제외 & 비정상 저가 특수거래 제외 & 전월세는 순수 전세(월세=0)만 필터한 실제 체결 거래 목록
   const validPeriodTxs = useMemo(() => {
-    // Combined mode's activeTxs contains both sale prices and rental deposits.
-    // The sale headline must use sale contracts only; lease stats are computed
-    // separately from filteredApiRents below.
-    const modeTxs = tradeType === "매매/전월세"
-      ? activeTxs.filter((t: any) => t.type === "매매")
-      : activeTxs;
+    if (tradeType !== "전월세") {
+      return filteredApiTrades.map(t => ({
+        ...t, rawPrice: Number(t.dealAmount), area: formatTransactionArea(t.excluUseAr),
+        date: [String(t.dealYear).slice(-2), String(t.dealMonth).padStart(2, "0"), String(t.dealDay).padStart(2, "0")].join("."),
+      }));
+    }
+    const modeTxs = activeTxs;
     const representativeArea = selectedArea === "전체" && Number(apt.area_sqm) > 0
       ? formatTransactionArea(Number(apt.area_sqm))
       : "";
@@ -1018,7 +974,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     });
     const selectedFloorTrades = aboveFirstFloor.length ? aboveFirstFloor : validTransactions;
     return excludeLowPriceOutliers(selectedFloorTrades, (trade: any) => trade.rawPrice);
-  }, [activeTxs, tradeType, apt, selectedArea, formatTransactionArea]);
+  }, [activeTxs, filteredApiTrades, tradeType, apt, selectedArea, formatTransactionArea]);
 
   // [단일 출처 원칙 100% 동기화] 마커, 팝업카드, 상세페이지 상단 시세가 완전 동일한 대표 가격 산출 함수 사용
   const priceStatsSummary = useMemo(() => {
@@ -1039,7 +995,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
         latest: +(amount / 10000).toFixed(1),
         isFromRealTxs: true,
         hasBaselinePrice: true,
-        recentFiveCount: cachedSale.tradeCount || 1,
+        monthCount: cachedSale.tradeCount || 1,
         latestTx: { date: year && month && day ? `${year.slice(-2)}.${month}.${day}` : "", area: cachedSale.areaSqm },
         priceNum: amount,
         detailStr: formatPriceToKorean(amount),
@@ -1052,15 +1008,16 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       isFromRealTxs: rep.isReal,
       hasBaselinePrice: rep.priceNum > 0,
       recent1MonthCount: rep.recent1MonthCount,
-      recentFiveCount: rep.recentFiveCount,
+      monthCount: rep.recent1MonthCount,
       latestTx: rep.latestTx,
       priceNum: rep.priceNum,
       detailStr: rep.detailStr,
     };
   }, [validPeriodTxs, apt, cachedMarkerPrice, selectedArea, selectedAreaOptionLabel, formatAreaOptionLabel, formatTransactionArea]);
 
-  const displayMinPrice = priceStatsSummary.min;
-  const displayMaxPrice = priceStatsSummary.max;
+  const displayMinPrice = chartHighlights.minPoint?.price ?? 0;
+  const displayMaxPrice = chartHighlights.maxPoint?.price ?? 0;
+  const chartLatestPrice = chartHighlights.latestPoint?.price ?? 0;
   const displayLatestPrice = priceStatsSummary.latest;
 
   const formatPrice = (price: number) => {
@@ -1398,7 +1355,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     ? "국토교통부 전월세 실거래 기준"
                     : tradeType === "매매/전월세"
                       ? "국토교통부 실거래 기준 (매매/전세 동시 비교)"
-                      : "국토교통부 실거래 기준 (최근 거래 평균)"}
+                      : "국토교통부 실거래 기준 (최근 거래월 평균)"}
                 </p>
               </div>
 
@@ -1457,7 +1414,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         ? `전체 평형${apt.area_pyeong ? ` (${apt.area_pyeong}평형 기준)` : ""}`
                         : `${selectedArea}형 기준`)
                     : (priceStatsSummary.isFromRealTxs && priceStatsSummary.latestTx
-                      ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 최근 동일 평형 ${priceStatsSummary.recentFiveCount || 1}건 평균 (최근 거래 ${priceStatsSummary.latestTx.date})`
+                      ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 최근 거래월 ${priceStatsSummary.monthCount || 1}건 평균 (최근 거래 ${priceStatsSummary.latestTx.date})`
                       : (priceStatsSummary.hasBaselinePrice
                         ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 단지 기준 시세`
                         : `국토교통부 실거래가 공개시스템 기준 · 최근 신고 내역 없음`))}
@@ -1476,7 +1433,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     📈 {tradeType === "매매/전월세" ? "매매/전세 동시 비교" : `${tradeType} 가격 추이`}
                   </h3>
                   {tradeType !== "전월세" && (
-                    <span className="text-[10px] text-slate-400 whitespace-nowrap">동일 평형 최근 5건 평균 추이</span>
+                    <span className="text-[10px] text-slate-400 whitespace-nowrap">{tradeType === "매매" ? "월별 실거래 평균" : "매매·전세 월평균"}</span>
                   )}
                   {tradeType === "매매/전월세" && (
                     <div className="flex items-center gap-2 text-[11px] font-semibold">
@@ -1519,7 +1476,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     <span className="text-slate-300">|</span>
                     <span>최고 <strong className="text-red-500 font-bold">{typeof displayMaxPrice === "number" ? displayMaxPrice.toFixed(1) : displayMaxPrice}억</strong></span>
                     <span className="text-slate-300">|</span>
-                    <span>최근 <strong className="text-indigo-600 font-bold">{typeof displayLatestPrice === "number" ? displayLatestPrice.toFixed(1) : displayLatestPrice}억</strong></span>
+                    <span>최근 <strong className="text-indigo-600 font-bold">{chartLatestPrice.toFixed(1)}억</strong></span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
@@ -1527,7 +1484,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     </span>
                     {priceStatsSummary.recent1MonthCount > 0 && (
                       <span className="text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-2 py-0.5 rounded-md font-semibold">
-                        최근 1개월 {priceStatsSummary.recent1MonthCount}건
+                        최근 거래월 {priceStatsSummary.recent1MonthCount}건
                       </span>
                     )}
                   </div>
@@ -1590,7 +1547,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         stroke="#4f46e5"
                         strokeWidth={2.8}
                         dot={false}
-                        connectNulls={true}
+                        connectNulls={false}
                         activeDot={{ r: 6, fill: "#4f46e5", stroke: "#ffffff", strokeWidth: 2 }}
                         name="매매"
                       />
@@ -1940,7 +1897,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           return (
             <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7">
               <h2 className="text-lg font-bold text-slate-900 mb-1">🏡 인근 단지 비교</h2>
-              <p className="text-xs text-slate-400 mb-5">국토교통부 실거래가 기준 · 동일 평형 최근 5건 평균 · 직선거리 순</p>
+              <p className="text-xs text-slate-400 mb-5">국토교통부 실거래가 기준 · 동일 평형 최근 거래월 평균 · 직선거리 순</p>
               <div className="space-y-3">
                 {nearbyApts.map(({ id, a, dist }) => {
                   // nearby cards use the recent-five same-area average from R2, never a stale catalog estimate.

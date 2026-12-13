@@ -1,11 +1,4 @@
-/**
- * [호갱노노·아실 동일 구현] 단지 대표 실거래가 단일 산출 모듈 (Single Source of Truth)
- * - 지도 마커, 단지 프리뷰 카드, 상세페이지 상단 메인 시세, 상세페이지 차트가 100% 동일한 금액을 표출하도록 보장
- * - 1층 저가 특수 거래 배제 (1층은 대표 시세에서 제외)
- * - 선택된 동일 평형의 유효 거래 중 최근 5건 평균 (거래가 적으면 보유 건수만 평균)
- * - 실거래가 미보유 시 마스터 DB의 확정 가격(avgPrice/price_max) 정직 반영
- */
-
+/** 매매 대표가격은 동일 면적군의 가장 최근 거래월 전체 계약 평균이다. */
 export interface RepresentativePriceResult {
   priceNum: number;         // 만원 단위 정수 (예: 103550, 104000)
   priceUk: number;          // 억 단위 소수점 1자리 (예: 10.4)
@@ -14,7 +7,6 @@ export interface RepresentativePriceResult {
   isReal: boolean;          // 국토부 실제 체결 기준 여부
   latestTx: any | null;     // 최근 거래 건
   recent1MonthCount: number;// 최근 1개월 체결 건수
-  recentFiveCount: number;  // 대표가격 산출에 사용한 최근 거래 건수 (최대 5건)
   periodMin: number;        // 기간 최저가 (만원)
   periodMax: number;        // 기간 최고가 (만원)
 }
@@ -65,20 +57,57 @@ export function formatBillionPriceText(value: string): string {
 }
 
 /** Average the five most recent valid transactions for one already-selected area. */
-export function averageLatestFiveTransactions<T>(
-  trades: T[],
-  getAmount: (trade: T) => number,
-  getDate: (trade: T) => string,
-): { amount: number; count: number } {
-  const recent = trades
-    .filter((trade) => Number.isFinite(getAmount(trade)) && getAmount(trade) > 0)
-    .sort((a, b) => getDate(b).localeCompare(getDate(a)))
-    .slice(0, 5);
-  if (!recent.length) return { amount: 0, count: 0 };
-  return {
-    amount: Math.round(recent.reduce((sum, trade) => sum + getAmount(trade), 0) / recent.length),
-    count: recent.length,
-  };
+export function representativeAreaRows<T>(rows: T[], targetAreaSqm: number, area: (row: T) => number): T[] {
+  let candidates = rows;
+  if (targetAreaSqm > 0 && candidates.length) {
+    const areaTolerance = Math.max(2.5, targetAreaSqm * 0.06);
+    const sameArea = candidates.filter((row) => Math.abs(area(row) - targetAreaSqm) <= areaTolerance);
+    if (sameArea.length) candidates = sameArea;
+    else {
+      const closestArea = Math.min(...candidates.map((row) => Math.abs(area(row) - targetAreaSqm)));
+      if (closestArea <= Math.max(5, targetAreaSqm * 0.1)) {
+        candidates = candidates.filter((row) => Math.abs(area(row) - targetAreaSqm) === closestArea);
+      } else {
+        const counts = new Map<number, number>();
+        for (const row of candidates) {
+          const pyeong = supplyPyeongFromArea(area(row));
+          counts.set(pyeong, (counts.get(pyeong) || 0) + 1);
+        }
+        const commonPyeong = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
+        if (commonPyeong) candidates = candidates.filter((row) => supplyPyeongFromArea(area(row)) === commonPyeong);
+      }
+    }
+  } else if (candidates.length) {
+    const counts = new Map<number, number>();
+    for (const row of candidates) {
+      const pyeong = supplyPyeongFromArea(area(row));
+      counts.set(pyeong, (counts.get(pyeong) || 0) + 1);
+    }
+    const commonPyeong = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
+    if (commonPyeong) candidates = candidates.filter((row) => supplyPyeongFromArea(area(row)) === commonPyeong);
+  }
+
+  return candidates;
+}
+
+export function monthlyAverages<T>(rows: T[], amount: (t: T) => number, date: (t: T) => string) {
+  const groups = new Map<string, { sum: number; count: number; amount: number }>();
+  for (const row of rows) {
+    const price = amount(row);
+    const month = date(row).slice(0, 7);
+    if (!Number.isFinite(price) || price <= 0 || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) continue;
+    const group = groups.get(month) ?? { sum: 0, count: 0, amount: 0 };
+    group.sum += price;
+    group.count++;
+    group.amount = Math.round(group.sum / group.count);
+    groups.set(month, group);
+  }
+  return groups;
+}
+
+export function latestMonthAverage<T>(rows: T[], amount: (t: T) => number, date: (t: T) => string) {
+  const groups = monthlyAverages(rows, amount, date);
+  return groups.get([...groups.keys()].sort().pop() || "") ?? { amount: 0, count: 0 };
 }
 
 export function excludeLowPriceOutliers<T>(trades: T[], getAmount: (trade: T) => number): T[] {
@@ -112,27 +141,13 @@ export function calculateRepresentativePrice(apt: any, trades: any[] = []): Repr
       isReal: false,
       latestTx: null,
       recent1MonthCount: 0,
-      recentFiveCount: 0,
       periodMin: 0,
       periodMax: 0,
     };
   }
 
-  // 1. 유효 거래 필터링: 1층 제외 & 0원 거래 제외 & DB avgPrice 기준 이상치 제거
-  const nonFirstFloor = trades.filter((t: any) => {
-    const amount = t.dealAmount ?? t.rawPrice;
-    if (!amount || amount <= 0) return false;
-    const floorRaw = t.floorNum ?? t.floor;
-    const floorNum = typeof floorRaw === "number" ? floorRaw : parseInt(String(floorRaw).replace("층", "").trim(), 10);
-    if (!isNaN(floorNum) && floorNum <= 1) return false; // 1층은 대표 시세 제외
-    // DB 시세 대비 3배 초과 또는 30% 미만인 거래는 오매칭(혼입) 이상치로 제거
-    return true;
-  });
-
-  // 1층을 제외한 거래가 있으면 사용하고, 단지 전체가 1층뿐이라면 1층 거래 허용
-  const targetTrades = nonFirstFloor.length > 0
-    ? nonFirstFloor
-    : trades.filter((t: any) => (t.dealAmount ?? t.rawPrice) > 0);
+  const targetTrades = trades.filter(t => !t.isCanceled && t.cdealType !== "O" &&
+    !String(t.cdealDay || "").trim() && Number(t.dealAmount ?? t.rawPrice) > 0);
 
   if (targetTrades.length > 0) {
     // 최신 계약일자 순 정렬 (dealYear/Month/Day 또는 date 문자열 기준)
@@ -149,34 +164,7 @@ export function calculateRepresentativePrice(apt: any, trades: any[] = []): Repr
     const latestTx = sorted[0];
     const latestRawPrice = latestTx.dealAmount ?? latestTx.rawPrice;
 
-    // 최근 1개월(31일) 내 실거래 집계
-    let latestTime = 0;
-    if (latestTx.dealYear && latestTx.dealMonth) {
-      latestTime = new Date(latestTx.dealYear, latestTx.dealMonth - 1, latestTx.dealDay || 1).getTime();
-    } else if (latestTx.date) {
-      const parts = latestTx.date.split(".");
-      const y = parts[0]?.length === 2 ? 2000 + parseInt(parts[0], 10) : parseInt(parts[0], 10);
-      const m = parseInt(parts[1] || "1", 10);
-      const d = parseInt(parts[2] || "1", 10);
-      latestTime = new Date(y, m - 1, d).getTime();
-    }
-
-    const ONE_MONTH_MS = 31 * 24 * 60 * 60 * 1000;
-    const recent1MonthTxs = sorted.filter((t: any) => {
-      let tTime = 0;
-      if (t.dealYear && t.dealMonth) {
-        tTime = new Date(t.dealYear, t.dealMonth - 1, t.dealDay || 1).getTime();
-      } else if (t.date) {
-        const parts = t.date.split(".");
-        const y = parts[0]?.length === 2 ? 2000 + parseInt(parts[0], 10) : parseInt(parts[0], 10);
-        const m = parseInt(parts[1] || "1", 10);
-        const d = parseInt(parts[2] || "1", 10);
-        tTime = new Date(y, m - 1, d).getTime();
-      }
-      return latestTime && tTime ? (latestTime - tTime <= ONE_MONTH_MS) : false;
-    });
-
-    const recentFive = averageLatestFiveTransactions(
+    const recentMonth = latestMonthAverage(
       sorted,
       (trade: any) => Number(trade.dealAmount ?? trade.rawPrice),
       (trade: any) => {
@@ -187,7 +175,7 @@ export function calculateRepresentativePrice(apt: any, trades: any[] = []): Repr
         return `${year.length === 2 ? `20${year}` : year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
       },
     );
-    const repPriceNum = recentFive.amount || latestRawPrice;
+    const repPriceNum = recentMonth.amount || latestRawPrice;
 
     const allPrices = sorted.map((t: any) => (t.dealAmount ?? t.rawPrice));
     const periodMin = Math.min(...allPrices);
@@ -201,8 +189,7 @@ export function calculateRepresentativePrice(apt: any, trades: any[] = []): Repr
       detailStr: formatPriceToKorean(repPriceNum),
       isReal: true,
       latestTx,
-      recent1MonthCount: recent1MonthTxs.length,
-      recentFiveCount: recentFive.count,
+      recent1MonthCount: recentMonth.count,
       periodMin,
       periodMax,
     };
@@ -217,7 +204,6 @@ export function calculateRepresentativePrice(apt: any, trades: any[] = []): Repr
     isReal: false,
     latestTx: null,
     recent1MonthCount: 0,
-    recentFiveCount: 0,
     periodMin: 0,
     periodMax: 0,
   };

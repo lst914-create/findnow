@@ -842,11 +842,6 @@ export default function Home() {
             <span className="gradient-text block mt-1 sm:mt-2.5 whitespace-nowrap">실거래·재개발·청약을 한눈에</span>
           </h1>
 
-          <p className="text-xs sm:text-base text-gray-500 max-w-2xl mx-auto mb-4 sm:mb-8 leading-relaxed font-medium break-keep">
-            아파트 실거래 이력부터 재개발 구역과 청약 일정까지 한곳에서 비교하세요.<br />
-            가격 요약과 추정 정보를 구분하고, 확인 가능한 출처·기준일을 함께 제공합니다.
-          </p>
-
           {/* Search Input Form */}
           <form onSubmit={handleSearch} className="max-w-2xl mx-auto mb-5 sm:mb-7">
             <div className="search-glow relative flex items-center bg-white rounded-2xl border border-gray-200 shadow-lg shadow-gray-200/50 p-1.5 sm:p-2">

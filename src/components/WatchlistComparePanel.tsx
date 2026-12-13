@@ -226,14 +226,18 @@ export default function WatchlistComparePanel() {
       const monthly = new Map<string, number[]>();
       for (const trade of selectedTrades) {
         const month = transactionMonth(trade);
-        if (!monthRows.has(month)) continue;
+        if (!month || month > months[59]) continue;
         const list = monthly.get(month) || [];
         list.push(Number(trade.dealAmount));
         monthly.set(month, list);
       }
-      for (const [month, prices] of monthly) {
-        const row = monthRows.get(month);
-        if (row) row[apt.id] = Math.round(prices.reduce((sum, price) => sum + price, 0) / prices.length);
+      const mean = (prices: number[]) => Math.round(prices.reduce((sum, price) => sum + price, 0) / prices.length);
+      const priorMonth = [...monthly.keys()].filter(month => month < months[0]).sort().pop();
+      let lastPrice = priorMonth ? mean(monthly.get(priorMonth)!) : undefined;
+      for (const [month, row] of monthRows) {
+        const prices = monthly.get(month);
+        if (prices) lastPrice = mean(prices);
+        if (lastPrice !== undefined) row[apt.id] = lastPrice;
       }
     }
     return [...monthRows.values()];
@@ -410,7 +414,7 @@ export default function WatchlistComparePanel() {
                       <section className="mb-4 rounded-2xl border border-slate-100 bg-white p-3">
                         <div className="mb-2 flex items-center justify-between">
                           <h3 className="text-xs font-extrabold text-slate-700">최근 60개월 매매 실거래 추이</h3>
-                          <span className="text-[10px] text-slate-400">대표 평형 월 평균 · 만원</span>
+                          <span className="text-[10px] text-slate-400">대표 평형 월평균 · 거래 없는 달은 직전 가격</span>
                         </div>
                         {compareLoading && !compareApts.some((apt) => compareResources[apt.id]) ? (
                           <div className="flex h-40 items-center justify-center text-xs text-slate-400">실거래 이력을 불러오는 중입니다.</div>
@@ -424,7 +428,7 @@ export default function WatchlistComparePanel() {
                                 <Tooltip formatter={(value) => value == null ? "-" : `${formatPrice(Number(value))}`} labelFormatter={(label) => `${label}`} />
                                 <Legend wrapperStyle={{ fontSize: 10 }} />
                                 {compareApts.map((apt, index) => (
-                                  <Line key={apt.id} type="monotone" dataKey={apt.id} name={apt.name} stroke={COMPARE_COLORS[index % COMPARE_COLORS.length]} strokeWidth={2} dot={false} connectNulls />
+                                  <Line key={apt.id} type="stepAfter" dataKey={apt.id} name={apt.name} stroke={COMPARE_COLORS[index % COMPARE_COLORS.length]} strokeWidth={2} dot={false} />
                                 ))}
                               </LineChart>
                             </ResponsiveContainer>
@@ -453,7 +457,7 @@ export default function WatchlistComparePanel() {
                           label="대표 평형"
                           values={compareApts.map((apt) => {
                             const area = representativeArea(apt, compareResources[apt.id]?.trades || []);
-                            return area > 0 ? `${area.toFixed(2)}㎡ · ${Math.round(area / 3.3058)}평` : "면적 정보 없음";
+                            return area > 0 ? `${area.toFixed(2)}㎡\n${Math.round(area / 3.3058)}평` : "면적 정보 없음";
                           })}
                         />
                         {/* 매매 시세 */}
@@ -526,7 +530,7 @@ function CompareRow({
       {values.map((v, i) => (
         <div
           key={i}
-          className={`flex-1 text-center text-xs font-semibold rounded-lg py-2 ${
+          className={`min-w-0 flex-1 whitespace-pre-line text-center text-xs font-semibold rounded-lg py-2 ${
             highlight
               ? "bg-indigo-50 text-indigo-700"
               : "bg-slate-50 text-slate-700"

@@ -1,7 +1,7 @@
 import { hasVerifiedSales, readApartmentRows } from "@/lib/verifiedSales";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { findLawdCode } from "@/lib/publicDataApi";
-import { averageLatestFiveTransactions, excludeLowPriceOutliers, isRentalOnlyApt, supplyPyeongFromArea } from "@/lib/representativePrice";
+import { representativeAreaRows, latestMonthAverage, excludeLowPriceOutliers, isRentalOnlyApt, supplyPyeongFromArea } from "@/lib/representativePrice";
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import { matchesApartmentTransactionName, matchesApartmentTransactionParcel } from "@/lib/apartmentTransactionAliases";
 
@@ -124,43 +124,17 @@ export function selectLatestTrade(
     return Number(row.price || 0) > 0 || Number(row.monthly_rent || 0) > 0;
   });
 
-  if (targetAreaSqm > 0 && candidates.length) {
-    const areaTolerance = Math.max(2.5, targetAreaSqm * 0.06);
-    const sameArea = candidates.filter((row) => Math.abs(Number(row.area_sqm) - targetAreaSqm) <= areaTolerance);
-    if (sameArea.length) candidates = sameArea;
-    else {
-      const closestArea = Math.min(...candidates.map((row) => Math.abs(Number(row.area_sqm) - targetAreaSqm)));
-      if (closestArea <= Math.max(5, targetAreaSqm * 0.1)) {
-        candidates = candidates.filter((row) => Math.abs(Number(row.area_sqm) - targetAreaSqm) === closestArea);
-      } else {
-        const counts = new Map<number, number>();
-        for (const row of candidates) {
-          const pyeong = supplyPyeong(Number(row.area_sqm));
-          counts.set(pyeong, (counts.get(pyeong) || 0) + 1);
-        }
-        const commonPyeong = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
-        if (commonPyeong) candidates = candidates.filter((row) => supplyPyeong(Number(row.area_sqm)) === commonPyeong);
-      }
-    }
-  } else if (candidates.length) {
-    const counts = new Map<number, number>();
-    for (const row of candidates) {
-      const pyeong = supplyPyeong(Number(row.area_sqm));
-      counts.set(pyeong, (counts.get(pyeong) || 0) + 1);
-    }
-    const commonPyeong = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
-    if (commonPyeong) candidates = candidates.filter((row) => supplyPyeong(Number(row.area_sqm)) === commonPyeong);
+  candidates = representativeAreaRows(candidates, targetAreaSqm, row => Number(row.area_sqm));
+  if (tradeType !== "매매") {
+    const upper = candidates.filter(row => Number(row.floor || 0) > 1);
+    candidates = excludeLowPriceOutliers(upper.length ? upper : candidates, row => Number(row.price || 0));
   }
-
-  const nonFirstFloor = candidates.filter((row) => Number(row.floor || 0) > 1);
-  if (nonFirstFloor.length) candidates = nonFirstFloor;
-  candidates = excludeLowPriceOutliers(candidates, (row) => Number(row.price || 0));
   candidates.sort((a, b) => String(b.deal_date).localeCompare(String(a.deal_date)));
   const latest = candidates[0];
   if (!latest) return null;
   const areaSqm = Number(latest.area_sqm);
   const average = tradeType === "매매"
-    ? averageLatestFiveTransactions(candidates, (row) => Number(row.price || 0), (row) => String(row.deal_date || ""))
+    ? latestMonthAverage(candidates, (row) => Number(row.price || 0), (row) => String(row.deal_date || ""))
     : { amount: Number(latest.price || 0), count: 1 };
   return {
     amount: average.amount,

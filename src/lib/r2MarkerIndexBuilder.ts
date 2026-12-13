@@ -102,7 +102,7 @@ export async function buildR2MarkerIndexes(
   const generatedAt = new Date().toISOString();
   for (const [lawdCode, prices] of pricesByLawd) {
     const index: R2MarkerPriceIndex = {
-      version: 2,
+      version: 3,
       generatedAt,
       complete: progress.failedApartments === 0,
       prices,

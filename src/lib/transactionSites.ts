@@ -6,6 +6,7 @@ const points: Record<string, number[]> = sites.points;
 const matches: Record<string, string> = sites.matches;
 const labels: Record<string, string> = sites.labels;
 const sourceById = new Map(sources.map(t => [t.id,t]));
+const originalAliases: Record<string,string> = aliases;
 const siteId = (id: string) => points[id] ? id.replace(/^molit-/, 'site-') : id;
 export const siteAliases: Record<string,string> = {...aliases,...matches};
 for (const id of Object.keys(points)) siteAliases[id] = siteId(id);
@@ -32,8 +33,14 @@ export function hasSiteLinks(id:string) {
 
 // Accept a building's own parcel even where the representative building uses another lot.
 export function matchesSiteArchive(owner:string, archive:string, row:Record<string,unknown>) {
-  const source = sourceById.get(archive);
-  if (!source || siteAliases[archive] !== owner || (!matches[archive] && !points[archive])) return false;
+  if (siteAliases[archive] !== owner) return false;
+  // An older archive may point to a source catalog ID before it points to a map ID.
+  let sourceId = archive;
+  while (Object.hasOwn(originalAliases,sourceId) && !matches[sourceId] && !points[sourceId]) {
+    sourceId = originalAliases[sourceId];
+  }
+  const source = sourceById.get(sourceId);
+  if (!source || (!matches[sourceId] && !points[sourceId])) return false;
   const compact = (s:unknown) => String(s || '').replace(/\s/g,'');
   return row.lawd_code === source.sgg_cd && compact(row.umd_name) === compact(source.district)
     && compact(row.jibun_raw) === compact(source.jibun) && compact(row.apt_name_raw) === compact(source.name);

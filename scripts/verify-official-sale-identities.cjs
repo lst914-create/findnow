@@ -59,19 +59,28 @@ async function main(){
     const parts=String(f.addr).match(/\s([^\s]+(?:동|리|가|읍|면))\s+(산?\d+(?:-\d+)?)(?=\s|,|$)/);
     if(!parts)continue;
     const dong=parts[1],lot=normalizeJibun(parts[2]);
-    const normalize=n=>nameKey(String(n||"").replace(/\(분양\)$/,""),dong);
+    const normalize=n=>nameKey(String(n||"").replace(/\(분양\)$/,""),dong)
+      .replace(/주상복합관리단|도시형생[활횔]주택|주상복합|관리단|아파트|아피트|고층|주복|apt$|맨션$/g,"")
+      .replace(/liga/g,"리가").replace(/jsky/g,"제이스카이")
+      .replace(/(\d+)(단지|차|구역|지구)/g,"$1");
     const sameName=n=>{
       const left=normalize(n),right=normalize(f.name);
       if(left.length<2||right.length<2)return false;
       if(left===right)return true;
-      if(f.saleType==="미확인"||Math.min(left.length,right.length)<3)return false;
+      if(f.saleType==="미확인")return false;
       if(String(left.match(/\d+/g))!==String(right.match(/\d+/g)))return false;
-      return left.endsWith(right)||right.endsWith(left);
+      const a=left.replace(/\d/g,""),b=right.replace(/\d/g,"");
+      if(Math.min(a.length,b.length)<2)return false;
+      if(a.includes(b)||b.includes(a))return true;
+      if(Math.min(a.length,b.length)<4)return false;
+      for(let i=0;i<=a.length-4;i++)if(b.includes(a.slice(i,i+4)))return true;
+      return false;
     };
     const peers=catalog.filter(r=>r.sgg_cd===target.code&&normalizeJibun(r.jibun)===lot&&equivalentTransactionDong(r.umd_nm||r.district,dong)&&sameName(r.name));
     if(peers.some(r=>r.id.startsWith("kapt-")&&r.id!==f.id&&!aliases[r.id]))continue;
     for(const r of peers.filter(r=>!r.id.startsWith("kapt-")&&r.id!==f.id&&!aliases[r.id])){
       if(f.id.startsWith("kakao-")&&!r.id.startsWith("molit-"))continue;
+      if(r.id.startsWith("molit-")&&r.built_year&&r.built_year!==f.year)continue;
       const trades=[];
       for(const id of [r.id,...(archiveIds.get(r.id)||[])])
         trades.push(...await getApartmentTransactionsFromR2(id,window.years));
@@ -94,14 +103,19 @@ async function main(){
   const verified=proposed.filter(([id,to])=>proposed.filter(x=>x[0]===id).length===1 &&
     !proposed.some(x=>x[0]===to) && !proposed.some(x=>x[1]===id));
   console.log(JSON.stringify(verified));
+  // Partial brand matches need explicit pair review before changing public IDs.
+  const reviewPath=process.argv.find(arg=>arg.startsWith("--reviewed="))?.slice("--reviewed=".length);
+  if(process.argv.includes("--apply")&&!reviewPath)throw Error("Supply --reviewed=<JSON array of [source,target] pairs>");
   if(process.argv.includes("--apply")&&verified.length){
-    const links=new Map(verified.map(([id,target])=>[id,target]));
+    const reviewed=new Map(JSON.parse(fs.readFileSync(reviewPath,"utf8")));
+    const approved=verified.filter(([id,target])=>reviewed.get(id)===target);
+    const links=new Map(approved.map(([id,target])=>[id,target]));
     for(const id of Object.keys(aliases))aliases[id]=links.get(aliases[id])||aliases[id];
     for(const [id,target] of links)aliases[id]=target;
     const path=require.resolve("../src/lib/apartment-id-aliases.json");
     fs.writeFileSync(path+".tmp",JSON.stringify(Object.fromEntries(Object.entries(aliases).sort(([a],[b])=>a.localeCompare(b))),null,2)+"\n");
     fs.renameSync(path+".tmp",path);
-    const corrections=new Map(verified.filter(v=>v[4]).map(v=>[v[1],v[4]]));
+    const corrections=new Map(approved.filter(v=>v[4]).map(v=>[v[1],v[4]]));
     if(corrections.size){
       const file=require.resolve("../src/lib/apartments-master.json");
       const newline=fs.readFileSync(file,"utf8").endsWith("\n")?"\n":"";

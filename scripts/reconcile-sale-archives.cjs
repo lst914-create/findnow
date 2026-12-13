@@ -53,6 +53,7 @@ const renamed={
  'kapt-A43107007':'sale-a86794b837f52336e64a129e',
  'kapt-A44347026':'sale-cddd0f372406ad27ba3affdf'
 };
+const reviewed=require('./reviewed-sale-phases.json');
 const phases={
  'kapt-A13511004':/^신현대(9|11|12)차/,
  'kapt-A13511101':/^현대(10|13|14)차/,
@@ -152,6 +153,7 @@ for(const {id,name,code} of JSON.parse(fs.readFileSync(audit)).filter(x=>!x.pric
       parcels(official.addr).some(([d,l])=>byParcel.get(parcelKey(official.city,d,l))?.size===1&&l===lot(c.tuple[2])&&eq(d,c.tuple[1]))&&
       (digits(raw).length||source.length>=3||candidates.length===1))c.reason='kapt-parcel-phase';
   }
+  if(c.sameYear&&c.exact&&reviewed[id]?.includes(c.uid))c.reason='reviewed-phase';
   c.verified=!!c.reason;
   if(c.verified)owners.set(c.uid,(owners.get(c.uid)||0)+1);
  }

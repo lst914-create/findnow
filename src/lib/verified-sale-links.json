@@ -1505,6 +1505,38 @@
       ]
     }
   ],
+  "kapt-A42979901": [
+    {
+      "uid": "sale-e6ab80bd3757fa1de8498ce2",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41390",
+        "하상동",
+        "383",
+        "연꽃마을태평1",
+        2003,
+        null
+      ],
+      "archives": [
+        "kakao-11369763"
+      ]
+    },
+    {
+      "uid": "sale-6f4c02723e01e2be32978f5c",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41390",
+        "하상동",
+        "382",
+        "연꽃마을태평2",
+        2003,
+        null
+      ],
+      "archives": [
+        "kakao-12812395"
+      ]
+    }
+  ],
   "kapt-A42980706": [
     {
       "uid": "sale-7c62de8957d13bf4c0812c67",
@@ -1570,6 +1602,38 @@
       ],
       "archives": [
         "kapt-A42984207"
+      ]
+    }
+  ],
+  "kapt-A42984401": [
+    {
+      "uid": "sale-79a7b341bb17e1ade7441b39",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41390",
+        "장현동",
+        "542",
+        "장현II엔플러스빌",
+        2004,
+        null
+      ],
+      "archives": [
+        "molit-41390-3b55208e29b344b4e05f463f"
+      ]
+    },
+    {
+      "uid": "sale-0154b905f0c36c98c0c34555",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41390",
+        "장현동",
+        "541-4",
+        "장현I엔플러스빌",
+        2004,
+        null
+      ],
+      "archives": [
+        "molit-41390-8378efef405189e1069cd676"
       ]
     }
   ],
@@ -2368,6 +2432,38 @@
       ]
     }
   ],
+  "kapt-A10021961": [
+    {
+      "uid": "sale-e91807e0f15f0a672a76df79",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "48125",
+        "중앙동2가",
+        "4",
+        "현대나동",
+        1985,
+        null
+      ],
+      "archives": [
+        "molit-48125-aaf07a078f2da9e39cf8787a"
+      ]
+    },
+    {
+      "uid": "sale-0afdbd56d870416d98b729fd",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "48125",
+        "중앙동2가",
+        "5-1",
+        "현대가동",
+        1985,
+        null
+      ],
+      "archives": [
+        "molit-48125-f05681c39d54e82af61b410b"
+      ]
+    }
+  ],
   "kapt-A10024279": [
     {
       "uid": "sale-88bd7eb1b357cb8da7358ada",
@@ -2522,6 +2618,23 @@
       ]
     }
   ],
+  "kapt-A64176109": [
+    {
+      "uid": "sale-35bfe00da438360402efb36e",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "48123",
+        "대방동",
+        "355",
+        "성원남산3차",
+        1992,
+        null
+      ],
+      "archives": [
+        "kapt-A64180408"
+      ]
+    }
+  ],
   "kapt-A69004301": [
     {
       "uid": "sale-1294548a64f3e8e661f20820",
@@ -2673,6 +2786,85 @@
       ]
     }
   ],
+  "kapt-A10020716": [
+    {
+      "uid": "sale-487a28497dc6c75c0cff8146",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "11290",
+        "장위동",
+        "62-1",
+        "장위자이레디언트(4단지)",
+        2025,
+        null
+      ],
+      "archives": [
+        "molit-11290-6adf522903daae17386afb41"
+      ]
+    },
+    {
+      "uid": "sale-71f8d690898cf774e84d5993",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "11290",
+        "장위동",
+        "62-1",
+        "장위자이레디언트(1단지)",
+        2025,
+        null
+      ],
+      "archives": [
+        "molit-11290-a2876f17f31df57ad879a57b"
+      ]
+    }
+  ],
+  "kapt-A13603701": [
+    {
+      "uid": "sale-72aa2109e186d8815c38cd8c",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "11290",
+        "동소문동7가",
+        "23",
+        "한신플러스C",
+        2004,
+        null
+      ],
+      "archives": [
+        "kapt-A13603701"
+      ]
+    },
+    {
+      "uid": "sale-1b16d8c01b0bfb1e18fffc74",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "11290",
+        "동소문동4가",
+        "280",
+        "한신플러스A",
+        2004,
+        null
+      ],
+      "archives": [
+        "molit-11290-abadc1788af54caef6b67245"
+      ]
+    },
+    {
+      "uid": "sale-94800be3008569e1e38346cd",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "11290",
+        "동소문동6가",
+        "261",
+        "한신플러스B",
+        2004,
+        null
+      ],
+      "archives": [
+        "molit-11290-e77fd681a8ba6faf15a51cb9"
+      ]
+    }
+  ],
   "kapt-A13611005": [
     {
       "uid": "sale-54dcd4fccb48f3c5c3d85e54",
@@ -2755,6 +2947,53 @@
       ],
       "archives": [
         "kapt-A10022688"
+      ]
+    }
+  ],
+  "kapt-A79175816": [
+    {
+      "uid": "sale-1e6975b68061aad4a2b1d661",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "47113",
+        "장성동",
+        "1607",
+        "현진에버빌1단지",
+        2008,
+        null
+      ],
+      "archives": [
+        "molit-47113-286ba7efee9c353616b3929c"
+      ]
+    },
+    {
+      "uid": "sale-963d083aa7cebae23cafae6d",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "47113",
+        "장성동",
+        "1608",
+        "현진에버빌2단지",
+        2008,
+        null
+      ],
+      "archives": [
+        "molit-47113-a603356b151162234e3fd920"
+      ]
+    },
+    {
+      "uid": "sale-bb79a72aaff515f84117adc3",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "47113",
+        "장성동",
+        "1609",
+        "현진에버빌3단지",
+        2008,
+        null
+      ],
+      "archives": [
+        "molit-47113-b8d36b60cfc8d19cf2b60a51"
       ]
     }
   ],
@@ -4313,6 +4552,38 @@
       ]
     }
   ],
+  "kapt-A45083202": [
+    {
+      "uid": "sale-e1a27ec0eebf0f96064f8fde",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41220",
+        "합정동",
+        "766-2",
+        "SKVIEW1단지",
+        2007,
+        null
+      ],
+      "archives": [
+        "molit-41220-0f741110eb86fd16174609df"
+      ]
+    },
+    {
+      "uid": "sale-0d3275ebc5dc3bb208561ec0",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41220",
+        "합정동",
+        "766",
+        "SKVIEW2단지",
+        2007,
+        null
+      ],
+      "archives": [
+        "molit-41220-cb3f852560ce2b4fda8146f2"
+      ]
+    }
+  ],
   "kapt-A45176502": [
     {
       "uid": "sale-9f0718a3f38d4d151a271da7",
@@ -4429,6 +4700,38 @@
       ],
       "archives": [
         "molit-43113-119ebe908f5eeb8541c5a491"
+      ]
+    }
+  ],
+  "kapt-A46472001": [
+    {
+      "uid": "sale-4bc82ea74310ab58b8614b47",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41610",
+        "송정동",
+        "573",
+        "금강펜테리움1단지",
+        2010,
+        null
+      ],
+      "archives": [
+        "kakao-11028496"
+      ]
+    },
+    {
+      "uid": "sale-34dc9651f592d567daa4e34f",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41610",
+        "송정동",
+        "574",
+        "금강펜테리움2단지",
+        2010,
+        null
+      ],
+      "archives": [
+        "kakao-11035673"
       ]
     }
   ],
@@ -5547,6 +5850,38 @@
       ]
     }
   ],
+  "kapt-A70437030": [
+    {
+      "uid": "sale-b936f9db945b1eed8235ac3f",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "27290",
+        "상인동",
+        "113",
+        "상인e-편한세상1단지",
+        2008,
+        null
+      ],
+      "archives": [
+        "molit-27290-041a6b9d96c878e4650558ea"
+      ]
+    },
+    {
+      "uid": "sale-e27d951f66595b7aaac3f1b4",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "27290",
+        "상인동",
+        "87",
+        "상인e-편한세상2단지",
+        2008,
+        null
+      ],
+      "archives": [
+        "molit-27290-83c0d4abf0fc3bc280dd3db6"
+      ]
+    }
+  ],
   "kapt-A70479407": [
     {
       "uid": "sale-82a8bd59bb8f8b3cc75c4a38",
@@ -6156,6 +6491,117 @@
       ],
       "archives": [
         "molit-41360-8ee3f921bbeaf70d9f4d4d25"
+      ]
+    }
+  ],
+  "kapt-A47289426": [
+    {
+      "uid": "sale-9648c37cac6730a8d0deb0b8",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41360",
+        "오남읍 오남리",
+        "683-25",
+        "진주(2차)",
+        1990,
+        null
+      ],
+      "archives": [
+        "kakao-11148764"
+      ]
+    },
+    {
+      "uid": "sale-8bfad95271e8b8cbcee620a6",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41360",
+        "오남읍 오남리",
+        "632",
+        "진주(6차)",
+        1990,
+        null
+      ],
+      "archives": [
+        "kakao-11148767"
+      ]
+    },
+    {
+      "uid": "sale-bb53f84da5f1122dae9c433f",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41360",
+        "오남읍 오남리",
+        "683-30",
+        "진주(8차)",
+        1990,
+        null
+      ],
+      "archives": [
+        "kakao-11149448"
+      ]
+    },
+    {
+      "uid": "sale-d0ba6a49e07300107bebd56c",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41360",
+        "오남읍 오남리",
+        "632-1",
+        "진주(5차)",
+        1990,
+        null
+      ],
+      "archives": [
+        "kakao-11155426",
+        "molit-41360-1472e6c5111a5e1453b6e158",
+        "unmatched:41360"
+      ]
+    },
+    {
+      "uid": "sale-447be9e49e8418dc0c97871a",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41360",
+        "오남읍 오남리",
+        "683-40",
+        "진주(7차)",
+        1990,
+        null
+      ],
+      "archives": [
+        "kakao-11313116"
+      ]
+    },
+    {
+      "uid": "sale-2466f43da5846020e62d6f84",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41360",
+        "오남읍 오남리",
+        "683-11",
+        "진주(4차)",
+        1990,
+        null
+      ],
+      "archives": [
+        "kakao-11339710",
+        "molit-41360-053ed15721ec0bc46dcf33f9",
+        "unmatched:41360"
+      ]
+    },
+    {
+      "uid": "sale-4c709a9d7b07785ca09356ea",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41360",
+        "오남읍 오남리",
+        "683-12",
+        "진주(3차)",
+        1990,
+        null
+      ],
+      "archives": [
+        "kakao-11344596"
       ]
     }
   ],
@@ -9358,6 +9804,68 @@
       ]
     }
   ],
+  "kapt-A40673905": [
+    {
+      "uid": "sale-e1c75bfc6ca55a94309bea49",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "28185",
+        "송도동",
+        "21-65",
+        "인천송도힐스테이트6단지",
+        2011,
+        null
+      ],
+      "archives": [
+        "kakao-11343921"
+      ]
+    },
+    {
+      "uid": "sale-40367b297eb9b98e1d81e917",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "28185",
+        "송도동",
+        "21-64",
+        "인천송도힐스테이트5단지",
+        2011,
+        null
+      ],
+      "archives": [
+        "kakao-11371192"
+      ]
+    },
+    {
+      "uid": "sale-19764a3d890287574298ed1a",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "28185",
+        "송도동",
+        "21-60",
+        "인천송도힐스테이트4단지",
+        2011,
+        null
+      ],
+      "archives": [
+        "molit-28185-68454b108c92c4dc3fc6168c"
+      ]
+    },
+    {
+      "uid": "sale-52a8ce961f0fa932646ad689",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "28185",
+        "송도동",
+        "21-59",
+        "인천송도힐스테이트3단지",
+        2011,
+        null
+      ],
+      "archives": [
+        "molit-28185-eff4b9928239ca6b1beccd66"
+      ]
+    }
+  ],
   "kapt-A40676101": [
     {
       "uid": "sale-2b5b298b45d1219db8e0ab8b",
@@ -10054,6 +10562,57 @@
       ]
     }
   ],
+  "kapt-A40080101": [
+    {
+      "uid": "sale-695990f3b4244dd20236859f",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "28125",
+        "항동7가",
+        "27-107",
+        "라이프비취1차",
+        1980,
+        null
+      ],
+      "archives": [
+        "molit-28125-8114fcab4c45e25550de2c58"
+      ]
+    }
+  ],
+  "kapt-A40080102": [
+    {
+      "uid": "sale-c46f07ddbdfc2e96c000ae39",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "28125",
+        "항동7가",
+        "27-107",
+        "라이프비취3차",
+        1990,
+        null
+      ],
+      "archives": [
+        "molit-28125-45b280a6a7c6da883764612a"
+      ]
+    }
+  ],
+  "kapt-A40080104": [
+    {
+      "uid": "sale-606f4e985901d352cd44fc0d",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "28125",
+        "항동7가",
+        "27-107",
+        "라이프비취2차",
+        1981,
+        null
+      ],
+      "archives": [
+        "molit-28125-f7bc9dad0af56aba65349e3e"
+      ]
+    }
+  ],
   "kapt-A40104002": [
     {
       "uid": "sale-ff1587a49a84a5e7719bc513",
@@ -10327,6 +10886,38 @@
       ]
     }
   ],
+  "kapt-A41141019": [
+    {
+      "uid": "sale-07fbd0deabb4d8bfa6ef54d4",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41287",
+        "대화동",
+        "2570",
+        "킨텍스휴먼빌(5단지)",
+        2003,
+        null
+      ],
+      "archives": [
+        "molit-41287-1503b5561ba166aa9660646c"
+      ]
+    },
+    {
+      "uid": "sale-2798c3d3ba776c16960afdc3",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41287",
+        "대화동",
+        "2570",
+        "킨텍스휴먼빌(6단지)",
+        2003,
+        null
+      ],
+      "archives": [
+        "molit-41287-78461b2bc1ad66c2bcb4f68b"
+      ]
+    }
+  ],
   "kapt-A41180211": [
     {
       "uid": "sale-1874f93758beae5faa0f2dd8",
@@ -10593,6 +11184,38 @@
       ],
       "archives": [
         "molit-12190-013c2914443dadf8f01b5315"
+      ]
+    }
+  ],
+  "kapt-A10021920": [
+    {
+      "uid": "sale-e16bd8f88ada7ddd8b314775",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "48240",
+        "정동면 고읍리",
+        "548-12",
+        "한보빌라맨션2차",
+        1989,
+        null
+      ],
+      "archives": [
+        "molit-48240-8bfbb4cf32bdc6e45313e377"
+      ]
+    },
+    {
+      "uid": "sale-1aef133aa60fa51d5a0974e9",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "48240",
+        "정동면 고읍리",
+        "548-15",
+        "한보빌라맨션1차",
+        1989,
+        null
+      ],
+      "archives": [
+        "molit-48240-a12fa6191a2cdfc6678adb0e"
       ]
     }
   ],
@@ -10870,6 +11493,68 @@
       ],
       "archives": [
         "kakao-1690982859"
+      ]
+    }
+  ],
+  "kapt-A10024586": [
+    {
+      "uid": "sale-2786e1283ffdd7c3a80e6db1",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "36110",
+        "도담동",
+        "641",
+        "도램마을16단지(모아미래도)",
+        2015,
+        null
+      ],
+      "archives": [
+        "kakao-19148021"
+      ]
+    },
+    {
+      "uid": "sale-fb9a6abef19cc8c004317c42",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "36110",
+        "도담동",
+        "636",
+        "도램마을18단지(모아미래도)",
+        2015,
+        null
+      ],
+      "archives": [
+        "kakao-19148043"
+      ]
+    },
+    {
+      "uid": "sale-2d4ff12a9d80a31b95ef5b4a",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "36110",
+        "도담동",
+        "639",
+        "도램마을17단지(모아미래도)",
+        2015,
+        null
+      ],
+      "archives": [
+        "molit-36110-77ee0a306050fd7671a4d0a5"
+      ]
+    },
+    {
+      "uid": "sale-39538667f2192cfc9f590a3d",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "36110",
+        "도담동",
+        "638",
+        "도램마을 19단지(모아미래도)",
+        2015,
+        null
+      ],
+      "archives": [
+        "molit-36110-fcd7f871a9988938986d3ac6"
       ]
     }
   ],
@@ -11193,6 +11878,38 @@
       ],
       "archives": [
         "molit-41281-9390bd955fc77b4c742b2632"
+      ]
+    }
+  ],
+  "kapt-A41280201": [
+    {
+      "uid": "sale-f4d7b9ed6bdae9dfa81613d7",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41281",
+        "관산동",
+        "126",
+        "유승(126)",
+        2000,
+        null
+      ],
+      "archives": [
+        "molit-41281-6afdb41546201872049da13b"
+      ]
+    },
+    {
+      "uid": "sale-b5482d9e95535e10f4d11f0e",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41281",
+        "관산동",
+        "137-1",
+        "유승(137-1)",
+        2000,
+        null
+      ],
+      "archives": [
+        "molit-41281-92a12e5efd342091f37c4d5e"
       ]
     }
   ],
@@ -11690,6 +12407,38 @@
       ],
       "archives": [
         "kakao-11088476"
+      ]
+    }
+  ],
+  "kapt-A44985502": [
+    {
+      "uid": "sale-a846b1d4468ccd00a62cb3f4",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41461",
+        "모현읍 일산리",
+        "669",
+        "신안인스빌1단지",
+        2004,
+        null
+      ],
+      "archives": [
+        "kakao-11121334"
+      ]
+    },
+    {
+      "uid": "sale-513c9294594001124c8555a6",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41461",
+        "모현읍 일산리",
+        "671",
+        "신안인스빌2단지",
+        2004,
+        null
+      ],
+      "archives": [
+        "molit-41461-b691efb464b0a8fd64d46a73"
       ]
     }
   ],
@@ -12453,6 +13202,70 @@
       ],
       "archives": [
         "molit-44800-7e60bf5ff4c0acebe6b9844c"
+      ]
+    }
+  ],
+  "kapt-A10022138": [
+    {
+      "uid": "sale-b2049a26158cfa34b40c2272",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "44800",
+        "홍성읍 남장리",
+        "95-22",
+        "미성아파트C동",
+        1991,
+        null
+      ],
+      "archives": [
+        "molit-44800-5f5bd7c17c9893afa3860eca"
+      ]
+    },
+    {
+      "uid": "sale-bb618c63bdb21c2e144304ac",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "44800",
+        "홍성읍 남장리",
+        "94-1",
+        "미성아파트(A,B동)",
+        1991,
+        null
+      ],
+      "archives": [
+        "molit-44800-7db7e039336be136321d52c5"
+      ]
+    }
+  ],
+  "kapt-A10024847": [
+    {
+      "uid": "sale-d59cf2ffd924db802a4488d5",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41650",
+        "신읍동",
+        "205-1",
+        "포천신읍코아루더스카이2단지(201동)",
+        2020,
+        null
+      ],
+      "archives": [
+        "kakao-1238363741"
+      ]
+    },
+    {
+      "uid": "sale-691c37306e31db42c7e99c5c",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41650",
+        "신읍동",
+        "205-46",
+        "포천신읍코아루더스카이1단지(101동102동)",
+        2020,
+        null
+      ],
+      "archives": [
+        "kakao-992442780"
       ]
     }
   ],
@@ -13669,6 +14482,38 @@
       ]
     }
   ],
+  "kapt-A48302004": [
+    {
+      "uid": "sale-b75d0e4051c5a76910a76d40",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41250",
+        "지행동",
+        "282-5",
+        "지행현대1차아파트",
+        1999,
+        null
+      ],
+      "archives": [
+        "kakao-11204129"
+      ]
+    },
+    {
+      "uid": "sale-03d2ae2f3b37d9a16ee99a5d",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41250",
+        "지행동",
+        "282-3",
+        "지행현대2차아파트",
+        1999,
+        null
+      ],
+      "archives": [
+        "kakao-11311795"
+      ]
+    }
+  ],
   "kapt-A30676903": [
     {
       "uid": "sale-527dcb258bb68463dea3095c",
@@ -14292,6 +15137,38 @@
       ]
     }
   ],
+  "kapt-A64577302": [
+    {
+      "uid": "sale-1f20ea3312fd80abc6a481cf",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "48129",
+        "자은동",
+        "849",
+        "삼성아파트1단지",
+        1993,
+        null
+      ],
+      "archives": [
+        "molit-48129-29774938acfe0e833130639a"
+      ]
+    },
+    {
+      "uid": "sale-1bfc67e57e02d670c7e14d6e",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "48129",
+        "자은동",
+        "831",
+        "삼성아파트2단지",
+        1993,
+        null
+      ],
+      "archives": [
+        "molit-48129-2c22bc9a45cea02ed8681358"
+      ]
+    }
+  ],
   "kapt-A10020833": [
     {
       "uid": "sale-473d1391e66fb3bb9dd74c4d",
@@ -14651,6 +15528,24 @@
       ]
     }
   ],
+  "kapt-A77075606": [
+    {
+      "uid": "sale-c9907a98e21ff929acb27bd0",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "47230",
+        "야사동",
+        "120",
+        "야사주공3차단지",
+        1991,
+        null
+      ],
+      "archives": [
+        "kapt-A77075603",
+        "molit-47230-889e685165ae68cf2a7316bc"
+      ]
+    }
+  ],
   "kapt-A10021826": [
     {
       "uid": "sale-39af8e6482177ca027df9317",
@@ -15005,6 +15900,23 @@
       ],
       "archives": [
         "molit-47170-23af3d198e09c757183b5b09"
+      ]
+    }
+  ],
+  "kapt-A76075703": [
+    {
+      "uid": "sale-1af355ad336751a131ba41ae",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "47170",
+        "용상동",
+        "1625",
+        "용상5-1주공",
+        1998,
+        null
+      ],
+      "archives": [
+        "kapt-A76090306"
       ]
     }
   ],
@@ -15523,6 +16435,23 @@
       ]
     }
   ],
+  "kapt-A10024579": [
+    {
+      "uid": "sale-5c2585d6eafe0a816397e00f",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "27710",
+        "구지읍 화산리",
+        "1105",
+        "대구국가산단반도유보라아이비파크3",
+        2020,
+        null
+      ],
+      "archives": [
+        "kapt-A10024579"
+      ]
+    }
+  ],
   "kapt-A10027802": [
     {
       "uid": "sale-0083af591a2d54150abbe1aa",
@@ -15571,6 +16500,38 @@
       ],
       "archives": [
         "kapt-A71185209"
+      ]
+    }
+  ],
+  "kapt-A10022308": [
+    {
+      "uid": "sale-2f16046dbcf9fb2c633a8223",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "51730",
+        "횡성읍 읍하리",
+        "380-5",
+        "원흥(102동)",
+        1992,
+        null
+      ],
+      "archives": [
+        "molit-51730-10f2e9475345d33812824d92"
+      ]
+    },
+    {
+      "uid": "sale-cf5a10b16c00d9ada25e7122",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "51730",
+        "횡성읍 읍하리",
+        "380",
+        "원흥(101동)",
+        1992,
+        null
+      ],
+      "archives": [
+        "molit-51730-4545ccc76b94b60bd26796c5"
       ]
     }
   ],
@@ -15900,6 +16861,38 @@
       ],
       "archives": [
         "kakao-11269343"
+      ]
+    }
+  ],
+  "kapt-A41580211": [
+    {
+      "uid": "sale-c995a4e1a77a0332722f5918",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41570",
+        "사우동",
+        "857",
+        "풍년마을(진흥)",
+        1998,
+        null
+      ],
+      "archives": [
+        "kakao-11323831"
+      ]
+    },
+    {
+      "uid": "sale-74b581aff02ccbb76b8c17a5",
+      "reason": "reviewed-phase",
+      "tuple": [
+        "41570",
+        "사우동",
+        "857",
+        "풍년마을(흥화)",
+        1998,
+        null
+      ],
+      "archives": [
+        "kakao-11323831"
       ]
     }
   ],

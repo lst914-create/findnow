@@ -17,10 +17,14 @@ if (fs.existsSync(cachePath)) for (const line of fs.readFileSync(cachePath,"utf8
   facts.set(value.id,value);
 }
 function nameKey(name,dong) {
-  let value=name.normalize("NFKC").replace(/[\s-]/g,"").replace(/아파트$/,"").replace(/(\d+)(차|단지)$/,"$1");
+  let value=name.normalize("NFKC").toLowerCase().replace(/[\s.·()_-]/g,"")
+    .replace(/입주자대표회의$|관리사무소$/,"").replace(/아파트$/,"")
+    .replace(/에스케이/g,"sk").replace(/엘에이치/g,"lh").replace(/아이파크/g,"ipark")
+    .replace(/이편한세상/g,"e편한세상").replace(/에스클래스/g,"s클래스")
+    .replace(/(\d+)(차|단지)$/,"$1");
   for (const word of dong.split(/\s+/)) for (const prefix of [word,word.replace(/[동리읍면]$/,"")])
     if(prefix.length>=2 && value.startsWith(prefix) && value.length-prefix.length>=2) value=value.slice(prefix.length);
-  return value.toLowerCase();
+  return value.replace(/^(\d+)차([^0-9]+)$/,"$2$1");
 }
 async function main(){
   const key=decodeURIComponent(process.env.DATA_GO_KR_API_KEY||process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY);
@@ -44,17 +48,33 @@ async function main(){
   }));
   console.log({official: facts.size,stop});
   const proposed=[];
+  const archiveIds=new Map();
+  for(const [id,owner] of Object.entries(aliases)){
+    if(!archiveIds.has(owner))archiveIds.set(owner,[]);
+    archiveIds.get(owner).push(id);
+  }
   for(const f of facts.values()){
     const target=targets.get(f.id);
-    if(!target||!f.year||!["분양","혼합"].includes(f.saleType)||String(f.addr).includes(","))continue;
-    const parts=String(f.addr).match(/\s([^\s]+(?:동|리|가|읍|면))\s+(산?\d+(?:-\d+)?)(?:\s|$)/);
+    if(!target||aliases[f.id]||!f.year||!["분양","혼합","미확인"].includes(f.saleType))continue;
+    const parts=String(f.addr).match(/\s([^\s]+(?:동|리|가|읍|면))\s+(산?\d+(?:-\d+)?)(?=\s|,|$)/);
     if(!parts)continue;
     const dong=parts[1],lot=normalizeJibun(parts[2]);
-    const sameName=n=>nameKey(n,dong)===nameKey(f.name,dong);
+    const normalize=n=>nameKey(String(n||"").replace(/\(분양\)$/,""),dong);
+    const sameName=n=>{
+      const left=normalize(n),right=normalize(f.name);
+      if(left.length<2||right.length<2)return false;
+      if(left===right)return true;
+      if(f.saleType==="미확인"||Math.min(left.length,right.length)<3)return false;
+      if(String(left.match(/\d+/g))!==String(right.match(/\d+/g)))return false;
+      return left.endsWith(right)||right.endsWith(left);
+    };
     const peers=catalog.filter(r=>r.sgg_cd===target.code&&normalizeJibun(r.jibun)===lot&&equivalentTransactionDong(r.umd_nm||r.district,dong)&&sameName(r.name));
     if(peers.some(r=>r.id.startsWith("kapt-")&&r.id!==f.id&&!aliases[r.id]))continue;
-    for(const r of peers.filter(r=>!r.id.startsWith("kapt-")&&!aliases[r.id])){
-      const trades=await getApartmentTransactionsFromR2(r.id,window.years);
+    for(const r of peers.filter(r=>!r.id.startsWith("kapt-")&&r.id!==f.id&&!aliases[r.id])){
+      if(f.id.startsWith("kakao-")&&!r.id.startsWith("molit-"))continue;
+      const trades=[];
+      for(const id of [r.id,...(archiveIds.get(r.id)||[])])
+        trades.push(...await getApartmentTransactionsFromR2(id,window.years));
       const sales=trades.filter(t=>t.trade_type==="매매"&&!t.is_canceled&&t.price>0&&t.deal_date>=window.fromDate);
       if(!sales.length||!trades.every(t=>String(t.lawd_code)===target.code&&equivalentTransactionDong(t.umd_name,dong)&&normalizeJibun(t.jibun_raw)===lot&&sameName(t.apt_name_raw))||!sales.every(t=>Number(t.build_year)===f.year))continue;
       let correction=null;
@@ -71,7 +91,8 @@ async function main(){
       proposed.push([r.id,f.id,f.name,sales.length,correction]);
     }
   }
-  const verified=proposed.filter(([id])=>proposed.filter(x=>x[0]===id).length===1);
+  const verified=proposed.filter(([id,to])=>proposed.filter(x=>x[0]===id).length===1 &&
+    !proposed.some(x=>x[0]===to) && !proposed.some(x=>x[1]===id));
   console.log(JSON.stringify(verified));
   if(process.argv.includes("--apply")&&verified.length){
     const links=new Map(verified.map(([id,target])=>[id,target]));

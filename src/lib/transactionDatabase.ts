@@ -1,5 +1,7 @@
 import { readApartmentRows } from "@/lib/verifiedSales";
 import "server-only";
+import { ownershipLabel, ownershipKey, ownershipPath, type OwnershipIndex } from "./rightsOwnership";
+import { getR2JsonObject } from "./r2TransactionArchive";
 
 import { findLawdCode, LAWD_CODES } from "@/lib/publicDataApi";
 import {
@@ -43,7 +45,7 @@ function mapRow(row: Record<string, any>) {
   if (row.trade_type === "매매") {
     return { bucket: "trades" as const, value: { ...common, dealAmount: Number(row.price || 0), isRight: false } };
   }
-  if (row.trade_type === "입주권") {
+  if (row.trade_type === "입주권" || row.trade_type === "분양권") {
     return { bucket: "rights" as const, value: { ...common, dealAmount: Number(row.price || 0), isRight: true } };
   }
   return {
@@ -117,11 +119,21 @@ export async function getApartmentTransactionsFromDatabase(
     const trades: Record<string, unknown>[] = [];
     const rents: Record<string, unknown>[] = [];
     const rights: Record<string, unknown>[] = [];
+    const codes = new Set(identityCheckedRows.filter(r => r.trade_type === "입주권" && !r.ownership_gbn)
+      .map(r => String(r.lawd_code)).filter(code => /^\d{5}$/.test(code)));
+    const indexes = new Map(await Promise.all([...codes].map(async code => [
+      code, await getR2JsonObject<OwnershipIndex | null>(ownershipPath(code), null).catch(() => null)
+    ] as const)));
     for (const row of identityCheckedRows) {
       if (String(row.deal_date || "") < fromDate) continue;
       const mapped = mapRow(row);
       if (mapped.bucket === "trades") trades.push(mapped.value);
-      else if (mapped.bucket === "rights") rights.push(mapped.value);
+      else if (mapped.bucket === "rights") {
+        const rightType = ownershipLabel(row.ownership_gbn || row.ownershipGbn)
+          || (row.trade_type === "분양권" ? "분양권" : null)
+          || indexes.get(String(row.lawd_code))?.labels[ownershipKey(row)] || "분양·입주권";
+        rights.push({ ...mapped.value, rightType });
+      }
       else rents.push(mapped.value);
     }
     return { ok: true, coverageAvailable, coverageComplete, trades, rents, rights };

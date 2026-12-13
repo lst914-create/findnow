@@ -13,6 +13,7 @@ import Link from "next/link";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useWatchlist, clearCompare, removeFromWatchlist, removeFromCompare, setAlertEnabled, updateWatchlistPriceBaseline } from "@/lib/watchlistStore";
 import { APARTMENTS_DATA } from "@/lib/apartments";
+import { supplyPyeongFromArea } from "@/lib/representativePrice";
 import type { CompareCategory } from "@/types/watchlist";
 import { MAX_COMPARE_COUNT } from "@/types/watchlist";
 import { getStoredUser } from "@/lib/authStore";
@@ -457,7 +458,16 @@ export default function WatchlistComparePanel() {
                           label="대표 평형"
                           values={compareApts.map((apt) => {
                             const area = representativeArea(apt, compareResources[apt.id]?.trades || []);
-                            return area > 0 ? `${area.toFixed(2)}㎡\n${Math.round(area / 3.3058)}평` : "면적 정보 없음";
+                            if (!(area > 0)) return "면적 정보 없음";
+                            const nearest = (apt.area_distributions || [])
+                              .map(({ label, pyeong }) => ({
+                                diff: Math.abs(Number(label.match(/전용\s*([\d.]+)\s*㎡/)?.[1]) - area),
+                                pyeong: Number(pyeong),
+                              }))
+                              .filter(type => type.diff <= 1 && type.pyeong > 0)
+                              .sort((a, b) => a.diff - b.diff)[0];
+                            const size = nearest ? `${Math.round(nearest.pyeong)}평` : `약 ${supplyPyeongFromArea(area)}평`;
+                            return `${area.toFixed(2)}㎡\n${size}`;
                           })}
                         />
                         {/* 매매 시세 */}

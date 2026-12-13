@@ -336,6 +336,7 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
     umd_code: umdCode || null,
     umd_name: umdName,
     trade_type: tradeType,
+    ...(type === "입주권" ? { ownership_gbn: itemValue(item, "ownershipGbn") } : {}),
     deal_date: dealDate,
     deal_year: dealYear,
     deal_month: dealMonth,

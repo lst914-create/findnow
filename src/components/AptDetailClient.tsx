@@ -351,9 +351,13 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
 
   // 서버가 R2 아카이브에서 가져온 현재 거래와 60개월 커버리지 상태를 표시합니다.
-  const [apiTrades, setApiTrades] = useState<any[]>(initialTrades);
+  const [ordinaryTrades, setApiTrades] = useState<any[]>(initialTrades);
   const [apiRents, setApiRents] = useState<any[]>(initialRents);
   const [apiRights, setApiRights] = useState<any[]>([]);
+  const apiTrades = useMemo(() => [
+    ...ordinaryTrades,
+    ...apiRights.map(t => ({ ...t, isRight: true, rightType: t.rightType || "분양·입주권" })),
+  ].sort((a,b) => b.dealYear-a.dealYear || b.dealMonth-a.dealMonth || b.dealDay-a.dealDay), [ordinaryTrades, apiRights]);
   const [cachedMarkerPrice, setCachedMarkerPrice] = useState<CachedMarkerPrice | null>(null);
   const [hasTransactionCoverage, setHasTransactionCoverage] = useState(initialCoverageAvailable);
   const [hasCompleteTransactionCoverage, setHasCompleteTransactionCoverage] = useState(initialCoverageComplete);
@@ -686,6 +690,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
         type: "매매" as const,
         isReal: true,
         isCanceled,
+        rightType: t.rightType,
         cdealType: t.cdealType,
         cdealDay: t.cdealDay,
         cancelDate: t.cdealDay ? `${String(t.cdealDay).slice(2, 4)}.${String(t.cdealDay).slice(4, 6)}.${String(t.cdealDay).slice(6, 8)}` : undefined,
@@ -1414,7 +1419,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         ? `전체 평형${apt.area_pyeong ? ` (${apt.area_pyeong}평형 기준)` : ""}`
                         : `${selectedArea}형 기준`)
                     : (priceStatsSummary.isFromRealTxs && priceStatsSummary.latestTx
-                      ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 최근 거래월 ${priceStatsSummary.monthCount || 1}건 평균 (최근 거래 ${priceStatsSummary.latestTx.date})`
+                      ? `${filteredApiTrades.some(t => t.isRight) ? "매매·권리 포함" : "매매 기준"} · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 최근 거래월 ${priceStatsSummary.monthCount || 1}건 평균 (최근 거래 ${priceStatsSummary.latestTx.date})`
                       : (priceStatsSummary.hasBaselinePrice
                         ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 단지 기준 시세`
                         : `국토교통부 실거래가 공개시스템 기준 · 최근 신고 내역 없음`))}
@@ -1430,7 +1435,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 {/* 1행: 제목 + 매매/전세 범례 */}
                 <div className="flex items-center gap-2.5">
                   <h3 className="text-sm font-bold text-slate-700 whitespace-nowrap">
-                    📈 {tradeType === "매매/전월세" ? "매매/전세 동시 비교" : `${tradeType} 가격 추이`}
+                    📈 {tradeType === "매매" && filteredApiTrades.some(t => t.isRight) ? "매매·권리 가격 추이" : tradeType === "매매/전월세" ? "매매/전세 동시 비교" : `${tradeType} 가격 추이`}
                   </h3>
                   {tradeType !== "전월세" && (
                     <span className="text-[10px] text-slate-400 whitespace-nowrap">{tradeType === "매매" ? "월별 실거래 평균" : "매매·전세 월평균"}</span>
@@ -1708,19 +1713,24 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                             ? validPeriodTxs.map((v: any) => v.rawPrice).sort((a: number, b: number) => a - b)[Math.floor(validPeriodTxs.length / 2)]
                             : 0;
                           const isAbnormalLow = !isFirstFloor && validMedian > 0 && tx.rawPrice > 0 && tx.rawPrice < validMedian * 0.6;
-                          const isExcludedFromAvg = tx.isCanceled || isFirstFloor || isAbnormalLow;
+                          const isExcludedFromAvg = tx.isCanceled || (tx.type !== "매매" && (isFirstFloor || isAbnormalLow));
                           return (
                             <tr key={idx} className={`hover:bg-blue-50/30 transition-colors ${tx.isCanceled ? "opacity-55 bg-rose-50/20" : isExcludedFromAvg ? "opacity-60" : ""}`}>
                               <td className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-slate-600 text-xs whitespace-nowrap">
                                 <div className="flex items-center gap-1 whitespace-nowrap flex-wrap">
                                   <span className={`font-medium text-[11px] sm:text-xs ${tx.isCanceled ? "text-slate-400 line-through" : "text-slate-600"}`}>{tx.date}</span>
+                                  {tx.rightType && (
+                                    <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                                      {tx.rightType}
+                                    </span>
+                                  )}
                                   {tx.isCanceled ? (
                                     <span className="px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-bold bg-rose-100 text-rose-700 border border-rose-300 whitespace-nowrap">
                                       취소{tx.cancelDate ? ` (${tx.cancelDate})` : ""}
                                     </span>
                                   ) : (
                                     <>
-                                      {tradeType === "매매/전월세" && (
+                                      {!tx.rightType && tradeType === "매매/전월세" && (
                                         <span className={`px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-bold border whitespace-nowrap ${
                                           tx.type === "매매"
                                             ? "bg-indigo-50 text-indigo-700 border-indigo-200"
@@ -1729,7 +1739,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                                           {tx.type === "매매" ? "매매" : tx.monthlyRent > 0 ? "월세" : "전세"}
                                         </span>
                                       )}
-                                      {tx.isReal && tradeType !== "매매/전월세" && (
+                                      {!tx.rightType && tx.isReal && tradeType !== "매매/전월세" && (
                                         <span className="px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 whitespace-nowrap">
                                           실거래
                                         </span>
@@ -1786,42 +1796,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               )}
             </div>
 
-            {apiRights.length > 0 && (
-              <section className="mt-6" aria-label="입주권 실거래">
-                <div className="mb-3 flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-700">🏗️ 입주권 실거래</h3>
-                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">일반 아파트 매매가와 별도 집계</span>
-                </div>
-                <div className="overflow-x-auto rounded-2xl border border-amber-100">
-                  <table className="w-full table-fixed text-left text-sm">
-                    <thead className="bg-amber-50/70">
-                      <tr className="text-xs text-slate-500">
-                        <th className="px-3 py-2.5 text-left font-medium">계약일</th>
-                        <th className="px-2 py-2.5 text-center font-medium">전용면적</th>
-                        <th className="px-2 py-2.5 text-center font-medium">층</th>
-                        <th className="px-3 py-2.5 text-right font-medium">거래금액</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-amber-100">
-                      {[...apiRights].sort((a, b) => `${b.dealYear}-${b.dealMonth}-${b.dealDay}`.localeCompare(`${a.dealYear}-${a.dealMonth}-${a.dealDay}`)).map((right: any, index: number) => {
-                        const amount = Number(right.dealAmount || 0);
-                        const eok = Math.floor(amount / 10000);
-                        const man = amount % 10000;
-                        return (
-                          <tr key={right.id || index}>
-                            <td className="px-3 py-2.5 text-xs text-slate-600">{String(right.dealYear).slice(-2)}.{String(right.dealMonth).padStart(2, "0")}.{String(right.dealDay).padStart(2, "0")}</td>
-                            <td className="px-2 py-2.5 text-center text-xs text-slate-700">{Number(right.excluUseAr).toFixed(2)}㎡</td>
-                            <td className="px-2 py-2.5 text-center text-xs text-slate-500">{right.floor ? `${right.floor}층` : "-"}</td>
-                            <td className="px-3 py-2.5 text-right text-xs font-bold text-amber-700">{eok > 0 ? `${eok}억 ` : ""}{man > 0 ? `${man.toLocaleString()}만` : eok > 0 ? "" : "가격 확인 필요"}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="mt-2 text-[10px] leading-relaxed text-slate-400">국토교통부 입주권 실거래 자료입니다. 준공 아파트의 일반 매매 시세와 다른 거래 유형이므로 별도 표시합니다.</p>
-              </section>
-            )}
           </div>
         </div>
 
@@ -2990,7 +2964,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           apt={apt}
           infraSchools={infraData?.schools}
           infraData={infraData}
-          trades={apiTrades || []}
+          trades={ordinaryTrades || []}
         />
 
         {/* ===== 단지별 커뮤니티 & 실시간 토론창구 (입지 분석 밑) ===== */}

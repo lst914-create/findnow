@@ -37,12 +37,9 @@ export default function ProPaywallModal({ open, feature, trialAvailable, onTry, 
             <li>✓ 최대 3개 단지 비교와 정비사업 상세 분석</li>
             <li>✓ 맞춤 추천 구역 전체 결과 열람</li>
           </ul>
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-            현재 로그인과 결제는 데모 상태입니다. 요금제 화면은 안내용이며 실제 구독이 처리되지 않습니다.
-          </div>
           {trialAvailable && onTry && (
             <button onClick={onTry} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-extrabold text-white hover:bg-blue-700">
-              1회 무료 체험하기
+              광고보고 무료로 확인하기
             </button>
           )}
           <Link href="/pricing?role=premium" onClick={onClose} className="block w-full rounded-xl bg-slate-950 px-4 py-3 text-center font-extrabold text-white hover:bg-slate-800">

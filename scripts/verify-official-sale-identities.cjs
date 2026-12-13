@@ -46,17 +46,29 @@ async function main(){
   const proposed=[];
   for(const f of facts.values()){
     const target=targets.get(f.id);
-    if(!target||!f.year||f.saleType!=="분양")continue;
+    if(!target||!f.year||!["분양","혼합"].includes(f.saleType)||String(f.addr).includes(","))continue;
     const parts=String(f.addr).match(/\s([^\s]+(?:동|리|가|읍|면))\s+(산?\d+(?:-\d+)?)(?:\s|$)/);
-    if(!parts||!equivalentTransactionDong(parts[1],target.dong)||normalizeJibun(parts[2])!==target.lot)continue;
-    const sameName=n=>nameKey(n,target.dong)===nameKey(f.name,target.dong);
-    const peers=catalog.filter(r=>r.sgg_cd===target.code&&normalizeJibun(r.jibun)===target.lot&&equivalentTransactionDong(r.umd_nm||r.district,target.dong)&&sameName(r.name));
+    if(!parts)continue;
+    const dong=parts[1],lot=normalizeJibun(parts[2]);
+    const sameName=n=>nameKey(n,dong)===nameKey(f.name,dong);
+    const peers=catalog.filter(r=>r.sgg_cd===target.code&&normalizeJibun(r.jibun)===lot&&equivalentTransactionDong(r.umd_nm||r.district,dong)&&sameName(r.name));
     if(peers.some(r=>r.id.startsWith("kapt-")&&r.id!==f.id&&!aliases[r.id]))continue;
     for(const r of peers.filter(r=>!r.id.startsWith("kapt-")&&!aliases[r.id])){
       const trades=await getApartmentTransactionsFromR2(r.id,window.years);
       const sales=trades.filter(t=>t.trade_type==="매매"&&!t.is_canceled&&t.price>0&&t.deal_date>=window.fromDate);
-      if(sales.length&&trades.every(t=>String(t.lawd_code)===target.code&&equivalentTransactionDong(t.umd_name,target.dong)&&normalizeJibun(t.jibun_raw)===target.lot&&sameName(t.apt_name_raw))&&sales.every(t=>Number(t.build_year)===f.year))
-        proposed.push([r.id,f.id,f.name,sales.length]);
+      if(!sales.length||!trades.every(t=>String(t.lawd_code)===target.code&&equivalentTransactionDong(t.umd_name,dong)&&normalizeJibun(t.jibun_raw)===lot&&sameName(t.apt_name_raw))||!sales.every(t=>Number(t.build_year)===f.year))continue;
+      let correction=null;
+      if(lot!==target.lot||!equivalentTransactionDong(dong,target.dong)){
+        const address=f.addr.slice(0,parts.index+parts[0].trimEnd().length).trim();
+        const url=new URL("https://dapi.kakao.com/v2/local/search/address.json");
+        url.searchParams.set("query",address);
+        const response=await fetch(url,{headers:{Authorization:"KakaoAK "+process.env.KAKAO_REST_API_KEY}});
+        if(!response.ok)throw Error("주소 확인 HTTP "+response.status);
+        const [doc]= (await response.json()).documents;
+        if(doc?.address?.b_code?.slice(0,5)!==target.code||!equivalentTransactionDong(doc.address.region_3depth_name,dong)||normalizeJibun([doc.address.main_address_no,doc.address.sub_address_no].filter(Boolean).join("-"))!==lot)continue;
+        correction={umd_nm:dong,district:doc.address.region_3depth_name,jibun:lot,jibun_address:doc.address_name,lat:Number(doc.y),lng:Number(doc.x)};
+      }
+      proposed.push([r.id,f.id,f.name,sales.length,correction]);
     }
   }
   const verified=proposed.filter(([id])=>proposed.filter(x=>x[0]===id).length===1);
@@ -68,6 +80,14 @@ async function main(){
     const path=require.resolve("../src/lib/apartment-id-aliases.json");
     fs.writeFileSync(path+".tmp",JSON.stringify(Object.fromEntries(Object.entries(aliases).sort(([a],[b])=>a.localeCompare(b))),null,2)+"\n");
     fs.renameSync(path+".tmp",path);
+    const corrections=new Map(verified.filter(v=>v[4]).map(v=>[v[1],v[4]]));
+    if(corrections.size){
+      const file=require.resolve("../src/lib/apartments-master.json");
+      const newline=fs.readFileSync(file,"utf8").endsWith("\n")?"\n":"";
+      for(const row of master)if(corrections.has(row.id))Object.assign(row,corrections.get(row.id));
+      fs.writeFileSync(file+".tmp",JSON.stringify(master,null,2)+newline);
+      fs.renameSync(file+".tmp",file);
+    }
   }
   if(stop) process.exitCode=2;
 }

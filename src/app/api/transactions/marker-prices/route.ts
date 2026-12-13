@@ -8,7 +8,7 @@ import {
   getR2MarkerPriceIndex,
   getTransactionCoverageFromR2,
 } from "@/lib/r2TransactionArchive";
-import { isRentalOnlyApt } from "@/lib/representativePrice";
+
 
 export const dynamic = "force-dynamic";
 
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
       const cached = index?.complete && indexAgeMs < 7 * 24 * 60 * 60 * 1000
         ? index.prices[id]
         : undefined;
-      if (!hasVerifiedSales(id) && !includeCoverage && cached !== undefined && (!hasSiteLinks(id) || id.startsWith("site-")) && (getApartmentIdsForCanonicalId(id).length === 1 || (cached as MarkerPrices | null)?.sale)) {
+      if (!includeCoverage && cached !== undefined && monthCount === 60) {
         prices[item.requestId] = cached as MarkerPrices | null;
         resolvedIds.push(item.requestId);
       } else {
@@ -96,7 +96,6 @@ export async function POST(request: NextRequest) {
       if (!apartment) return;
       const id = String(apartment.id);
       resolvedIds.push(requestId);
-      const isRentalOnly = isRentalOnlyApt(apartment);
       const lawdCode = resolveLawdCode(apartment);
       const targetAreaSqm = Number(apartment.area_sqm || requestedArea || 0);
       if (!hasVerifiedSales(id) && !hasSiteLinks(id) && (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun))) {
@@ -111,7 +110,7 @@ export async function POST(request: NextRequest) {
       ]);
       const exactRows = rows.filter((row) => matchesApartmentIdentity(row, apartment, lawdCode));
       prices[requestId] = {
-        sale: isRentalOnly ? null : selectLatestTrade(exactRows, "매매", targetAreaSqm, fromDate),
+        sale: selectLatestTrade(exactRows, "매매", targetAreaSqm, fromDate),
         jeonse: selectLatestTrade(exactRows, "전세", targetAreaSqm, fromDate),
         wolse: selectLatestTrade(exactRows, "월세", targetAreaSqm, fromDate),
       };

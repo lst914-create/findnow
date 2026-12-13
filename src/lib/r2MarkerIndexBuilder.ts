@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
-import {siteAliases as apartmentIdAliases, transactionSites} from "@/lib/transactionSites";
+import { hasVerifiedSales } from "@/lib/verifiedSales";
+import {repairImports, siteAliases as apartmentIdAliases, transactionSites} from "@/lib/transactionSites";
 import {
   buildR2MarkerPriceForApartment,
   getDateWindow,
@@ -68,6 +69,9 @@ export async function buildR2MarkerIndexes(
     yearsByApartment.set(canonicalId, years);
   }
 
+  for (const id of byId.keys()) {
+    if (repairImports[id] || hasVerifiedSales(id)) yearsByApartment.set(id,new Set(getDateWindow(60).years));
+  }
   const targets = [...yearsByApartment.entries()];
   progress.stage = "materializing";
   progress.apartmentsWithR2Rows = targets.length;
@@ -105,7 +109,7 @@ export async function buildR2MarkerIndexes(
   const generatedAt = new Date().toISOString();
   for (const [lawdCode, prices] of pricesByLawd) {
     const index: R2MarkerPriceIndex = {
-      version: 3,
+      version: 4,
       generatedAt,
       complete: progress.failedApartments === 0,
       prices,

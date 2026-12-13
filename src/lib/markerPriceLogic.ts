@@ -2,7 +2,7 @@ import { hasVerifiedSales, readApartmentRows } from "@/lib/verifiedSales";
 import { hasSiteLinks } from "./transactionSites";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { findLawdCode } from "@/lib/publicDataApi";
-import { representativeAreaRows, latestMonthAverage, excludeLowPriceOutliers, isRentalOnlyApt, supplyPyeongFromArea } from "@/lib/representativePrice";
+import { representativeAreaRows, latestMonthAverage, excludeLowPriceOutliers, supplyPyeongFromArea } from "@/lib/representativePrice";
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import { matchesApartmentTransactionName, matchesApartmentTransactionParcel } from "@/lib/apartmentTransactionAliases";
 
@@ -19,6 +19,7 @@ export type TransactionRow = Record<string, any> & {
 };
 
 export type MarkerTrade = {
+  rightsOnly?: boolean;
   amount: number;
   tradeCount?: number;
   monthlyRent: number;
@@ -119,12 +120,17 @@ export function selectLatestTrade(
   fromDate: string,
 ): MarkerTrade | null {
   let candidates = rows.filter((row) => {
-    if (String(row.deal_date || "") < fromDate || row.is_canceled) return false;
+    if (String(row.deal_date || "") < fromDate || row.is_canceled || String(row.cancel_date||"").trim()) return false;
     if (String(row.trade_type || "") !== tradeType || !(Number(row.area_sqm || 0) > 0)) return false;
     if (tradeType === "매매") return Number(row.price || 0) > 0;
     return Number(row.price || 0) > 0 || Number(row.monthly_rent || 0) > 0;
   });
 
+  const rightsOnly = tradeType === "매매" && candidates.length === 0;
+  if (rightsOnly) candidates = rows.filter(row =>
+    (row.trade_type === "입주권" || row.trade_type === "분양권") &&
+    String(row.deal_date || "") >= fromDate && !row.is_canceled && !String(row.cancel_date||"").trim() &&
+    Number(row.price) > 0 && Number(row.area_sqm) > 0);
   candidates = representativeAreaRows(candidates, targetAreaSqm, row => Number(row.area_sqm));
   if (tradeType !== "매매") {
     const upper = candidates.filter(row => Number(row.floor || 0) > 1);
@@ -139,6 +145,7 @@ export function selectLatestTrade(
     : { amount: Number(latest.price || 0), count: 1 };
   return {
     amount: average.amount,
+    ...(rightsOnly ? {rightsOnly:true} : {}),
     tradeCount: average.count,
     monthlyRent: Number(latest.monthly_rent || 0),
     areaSqm,
@@ -163,7 +170,7 @@ export async function buildR2MarkerPriceForApartment(
   const exactRows = rows.filter((row) => matchesApartmentIdentity(row, apartment, lawdCode));
   const targetAreaSqm = Number(apartment.area_sqm || targetAreaOverride || 0);
   return {
-    sale: isRentalOnlyApt(apartment) ? null : selectLatestTrade(exactRows, "매매", targetAreaSqm, fromDate),
+    sale: selectLatestTrade(exactRows, "매매", targetAreaSqm, fromDate),
     jeonse: selectLatestTrade(exactRows, "전세", targetAreaSqm, fromDate),
     wolse: selectLatestTrade(exactRows, "월세", targetAreaSqm, fromDate),
   };

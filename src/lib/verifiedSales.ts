@@ -1,5 +1,5 @@
 import links from "./verified-sale-links.json";
-import { matchesSiteArchive } from "./transactionSites";
+import { matchesSiteArchive, repairImports } from "./transactionSites";
 import { getApartmentTransactionsFromR2, getUnmatchedTransactionsFromR2, getR2JsonObject } from "./r2TransactionArchive";
 
 type Link = { uid: string; tuple: unknown[]; archives: string[] };
@@ -10,7 +10,8 @@ export function hasVerifiedSales(id: string) {
 }
 
 // An archive can contain unrelated buildings. Only import the exact original sale identity.
-export async function readApartmentRows(id: string, aliases: string[], years: number[]) {
+export async function readApartmentRows(id: string, aliases: string[], years: number[],
+  offline?: (key:string)=>Awaited<ReturnType<typeof getApartmentTransactionsFromR2>>) {
   const original = new Set([id, ...aliases]);
   const entries = hasVerifiedSales(id) ? ledger[id] : [];
   const keys = new Set([...original, ...entries.flatMap(e => e.archives)]);
@@ -18,7 +19,7 @@ export async function readApartmentRows(id: string, aliases: string[], years: nu
   const groups = await Promise.all([...keys].map(async key => {
     if (key.startsWith("site-") && key === id) return [];
     const allowed = new Set(entries.filter(e => e.archives.includes(key)).map(e => JSON.stringify(e.tuple)));
-    const rows = key === "verified:" + id && allowed.size
+    const rows = offline ? offline(key) : key === "verified:" + id && allowed.size
       ? await getR2JsonObject<Awaited<ReturnType<typeof getApartmentTransactionsFromR2>>>(
           "transactions/verified-sales/v1/" + id + ".json.gz", [])
       : key.startsWith("unmatched:") && allowed.size
@@ -44,6 +45,28 @@ export async function readApartmentRows(id: string, aliases: string[], years: nu
     if (regular && supplementary.has(row.id) && regular.has(fingerprint(row))) continue;
     const key = row.source_record_id || row.id;
     if (!unique.has(key) || row.verifiedSaleTarget === id) unique.set(key, row);
+  }
+  const digest = repairImports[id];
+  if (digest) {
+    const rows = offline ? offline("repair:"+digest) :
+      await getR2JsonObject<Awaited<ReturnType<typeof getApartmentTransactionsFromR2>>>(
+        "transactions/site-repairs/v1/"+digest+".json.gz", []);
+    const keyFor = (r:typeof all[number]) => JSON.stringify([fingerprint(r),r.apt_name_raw,r.trade_type]);
+    const current = new Map<string, string[]>();
+    for (const [key,r] of unique) {
+      // A cancelled filing can coexist with a separately registered replacement.
+      if ((r.is_canceled || r.cancel_date) && rows.some(row =>
+        (row as {registeredReplacement?:boolean}).registeredReplacement && keyFor(row) === keyFor(r))) continue;
+      const fp = keyFor(r);
+      if (!current.has(fp)) current.set(fp,[]);
+      current.get(fp)!.push(key);
+    }
+    for (const row of rows) {
+      if (!years.includes(Number(row.deal_date?.slice(0,4)))) continue;
+      const existing = current.get(keyFor(row))?.pop();
+      const key = existing || row.source_record_id || row.id;
+      unique.set(key, {...(unique.get(key) || row),verifiedSaleTarget:id});
+    }
   }
   return [...unique.values()];
 }

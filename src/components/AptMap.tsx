@@ -56,6 +56,7 @@ export interface AptMarker {
 }
 
 interface ArchivedMarkerTrade {
+  rightsOnly?: boolean;
   amount: number;
   tradeCount?: number;
   monthlyRent: number;
@@ -71,7 +72,7 @@ interface ArchivedMarkerPrice {
   wolse: ArchivedMarkerTrade | null;
 }
 
-const MARKER_PRICE_CACHE_KEY = "findnow:r2-marker-prices:v5";
+const MARKER_PRICE_CACHE_KEY = "findnow:r2-marker-prices:v6";
 const MARKER_PRICE_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const MARKER_PRICE_CACHE_FRESH_MS = 60 * 60 * 1000;
 const MARKER_PRICE_CACHE_MAX_ENTRIES = 1500;
@@ -352,11 +353,12 @@ export default function AptMap({
       : filters.tradeType === "전세"
         ? archived?.jeonse
         : archived?.wolse;
-    const amount = apt.isRentalOnly && filters.tradeType === "매매" ? 0 : activeTrade?.amount || 0;
-    const saleAmount = apt.isRentalOnly ? 0 : archived?.sale?.amount || 0;
+    const amount = activeTrade?.amount || 0;
+    const saleAmount = archived?.sale?.rightsOnly ? 0 : archived?.sale?.amount || 0;
     const jeonseAmount = archived?.jeonse?.amount || 0;
     return {
       ...apt,
+      isRentalOnly: apt.isRentalOnly && !archived?.sale?.amount,
       priceNum: amount,
       rentNum: filters.tradeType === "매매"
         ? (archived?.jeonse?.amount || archived?.wolse?.amount || 0)
@@ -517,23 +519,6 @@ export default function AptMap({
         }
       };
       try {
-        // Show current-year prices first; older history is filled in right after
-        // so complexes with no recent deals still get their 60-month marker.
-        const recentResponse = await fetch("/api/transactions/marker-prices", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ months: 12, apartments: batch.map(({ id, areaSqm }) => ({ id, areaSqm })) }),
-        });
-        if (!recentResponse.ok) throw new Error(`HTTP ${recentResponse.status}`);
-        const recentData = await recentResponse.json() as {
-          prices?: Record<string, ArchivedMarkerPrice | null>;
-          resolvedIds?: string[];
-        };
-        applyPrices(recentData);
-      } catch (error) {
-        console.warn("[AptMap] Recent R2 marker lookup failed; trying full history:", error);
-      }
-      try {
         const historyResponse = await fetch("/api/transactions/marker-prices", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -572,6 +557,7 @@ export default function AptMap({
     if (filters.tradeType === "매매") {
       priceLabel = resolvedAmount > 0 ? formatPrice(resolvedAmount) : "가격없음";
       pyeongLabel = (activeTrade?.pyeong || apt.pyeong) > 0 ? `${activeTrade?.pyeong || apt.pyeong}평` : "";
+      if (activeTrade?.rightsOnly) pyeongLabel = "권리 · " + pyeongLabel;
     } else {
       priceLabel = resolvedAmount > 0 ? formatPrice(resolvedAmount) : "가격없음";
       pyeongLabel = (activeTrade?.pyeong || apt.pyeong) > 0 ? `${activeTrade?.pyeong || apt.pyeong}평` : "";
@@ -1790,10 +1776,11 @@ export default function AptMap({
         {selectedApt && (() => {
           const normName = normalizeAptName(selectedApt.name);
           // [단일 출처 원칙] 카드 가격도 마커와 동일한 R2 거래값을 사용합니다.
-          const isRentalOnly = selectedApt.isRentalOnly === true;
-          const resolvedPriceNum = isRentalOnly ? 0 : (selectedApt.priceNum || 0);
-          const displayPrice = isRentalOnly ? "-" : (selectedApt.priceNum > 0 ? selectedApt.avgPrice : "-");
-          const displayPyeong = selectedApt.pyeong;
+          const sale = markerPriceCacheRef.current.get(selectedApt.id)?.sale;
+          const isRentalOnly = selectedApt.isRentalOnly === true && !sale;
+          const resolvedPriceNum = sale?.amount || 0;
+          const displayPrice = resolvedPriceNum ? formatPrice(resolvedPriceNum) : "-";
+          const displayPyeong = sale?.pyeong || selectedApt.pyeong;
           const hasPrice = resolvedPriceNum > 0 && displayPrice !== "-";
 
           // [단지 상세 분석보기와 100% 일치] 상세 페이지에서 사용하는 마스터 데이터(APARTMENTS_DATA) 우선 매칭
@@ -1808,8 +1795,8 @@ export default function AptMap({
 
           // 전세/갭: realtimeTx가 live 기반으로 이미 계산된 값 → 그대로 사용
           const jeonseStr = isRentalOnly ? undefined : realtimeTx?.jeonsePriceStr;
-          const gapStr = isRentalOnly ? undefined : realtimeTx?.gapPriceStr;
-          const jeonseRatio = realtimeTx?.jeonseRatio ?? selectedApt.jeonseRatio;
+          const gapStr = isRentalOnly || sale?.rightsOnly ? undefined : realtimeTx?.gapPriceStr;
+          const jeonseRatio = sale?.rightsOnly ? undefined : realtimeTx?.jeonseRatio ?? selectedApt.jeonseRatio;
           const hasJeonse = !isRentalOnly && jeonseStr && jeonseStr !== "가격없음";
 
           return (
@@ -1856,7 +1843,7 @@ export default function AptMap({
               <div className="grid grid-cols-3 gap-1.5 mb-2.5">
                 <div className="bg-rose-50/80 rounded-2xl p-2.5 border border-rose-100/90 text-center">
                   <div className="text-[10px] text-rose-500 font-bold mb-0.5">
-                    매매 월평균
+                    {sale?.rightsOnly ? "분양·입주권 월평균" : "매매 월평균"}
                   </div>
                   <div className="text-base font-black text-rose-700 leading-tight">
                     {hasPrice ? displayPrice : "-"}

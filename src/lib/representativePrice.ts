@@ -94,6 +94,8 @@ export const RENTAL_ONLY_REGEX =
 export function isRentalOnlyApt(apt: any): boolean {
   if (!apt) return false;
   if (apt.isRentalOnly === true || apt.rentalType === "youth_public") return true;
+  // K-apt 분양·혼합 및 해당 지번의 일반 매매 원문 확인. 과거 명칭에 임대가 남아 있음.
+  if (["kapt-A10022177", "kapt-A32090204", "kapt-A10021172", "kapt-A33086102"].includes(apt.id)) return false;
   const name = String(apt.name || "").replace(/\s+/g, "");
   return RENTAL_ONLY_REGEX.test(name);
 }

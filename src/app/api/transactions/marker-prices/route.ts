@@ -1,10 +1,10 @@
+import { hasVerifiedSales, readApartmentRows } from "@/lib/verifiedSales";
 import { NextRequest, NextResponse } from "next/server";
 import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
 import sourceApartments from "@/lib/molit-source-apartments.json";
 import { getApartmentIdsForCanonicalId, getCanonicalApartmentId } from "@/lib/apartments";
 import {
-  getApartmentTransactionsFromR2,
   getR2MarkerPriceIndex,
   getTransactionCoverageFromR2,
 } from "@/lib/r2TransactionArchive";
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
       const cached = index?.complete && indexAgeMs < 7 * 24 * 60 * 60 * 1000
         ? index.prices[id]
         : undefined;
-      if (!includeCoverage && cached !== undefined && (getApartmentIdsForCanonicalId(id).length === 1 || (cached as MarkerPrices | null)?.sale)) {
+      if (!hasVerifiedSales(id) && !includeCoverage && cached !== undefined && (getApartmentIdsForCanonicalId(id).length === 1 || (cached as MarkerPrices | null)?.sale)) {
         prices[item.requestId] = cached as MarkerPrices | null;
         resolvedIds.push(item.requestId);
       } else {
@@ -99,14 +99,14 @@ export async function POST(request: NextRequest) {
       const isRentalOnly = isRentalOnlyApt(apartment);
       const lawdCode = resolveLawdCode(apartment);
       const targetAreaSqm = Number(apartment.area_sqm || requestedArea || 0);
-      if (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun)) {
+      if (!hasVerifiedSales(String(apartment.id)) && (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun))) {
         prices[requestId] = { sale: null, jeonse: null, wolse: null };
         if (includeCoverage) coverageById[requestId] = { available: false, complete: false };
         return;
       }
 
       const [rows, coverage] = await Promise.all([
-        Promise.all(getApartmentIdsForCanonicalId(id).map((key) => getApartmentTransactionsFromR2(key, years))).then((groups) => groups.flat()) as Promise<TransactionRow[]>,
+        readApartmentRows(id, getApartmentIdsForCanonicalId(id), years) as Promise<TransactionRow[]>,
         includeCoverage ? getTransactionCoverageFromR2(lawdCode) : Promise.resolve(null),
       ]);
       const exactRows = rows.filter((row) => matchesApartmentIdentity(row, apartment, lawdCode));

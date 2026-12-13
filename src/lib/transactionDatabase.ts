@@ -1,8 +1,8 @@
+import { readApartmentRows } from "@/lib/verifiedSales";
 import "server-only";
 
 import { findLawdCode, LAWD_CODES } from "@/lib/publicDataApi";
 import {
-  getApartmentTransactionsFromR2,
   getTransactionCoverageFromR2,
   isR2TransactionArchiveConfigured,
   type TransactionCoverage,
@@ -94,13 +94,10 @@ export async function getApartmentTransactionsFromDatabase(
     : findLawdCode(apartment?.apiRegion || apartment?.region || "", apartment?.district || "")?.code;
 
   try {
-    const [rowGroups, coverage]: [Awaited<ReturnType<typeof getApartmentTransactionsFromR2>>[], TransactionCoverage] = await Promise.all([
-      Promise.all([...new Set([apartmentId, ...apartmentIds])].map((id) => getApartmentTransactionsFromR2(id, years))),
+    const [rows, coverage] = await Promise.all([
+      readApartmentRows(apartmentId, apartmentIds, years),
       lawdCode ? getTransactionCoverageFromR2(lawdCode) : Promise.resolve({} as TransactionCoverage),
     ]);
-    // A source alias may already have an R2 archive; merge it with the canonical
-    // archive while keeping one copy of each source transaction.
-    const rows = [...new Map(rowGroups.flat().map((row) => [String(row.source_record_id || row.id), row])).values()];
     const identityCheckedRows = apartment && lawdCode
       ? rows.filter((row) => matchesApartmentIdentity(row, apartment, lawdCode))
       : rows;

@@ -1,9 +1,10 @@
+import { hasVerifiedSales, readApartmentRows } from "@/lib/verifiedSales";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { findLawdCode } from "@/lib/publicDataApi";
 import { averageLatestFiveTransactions, excludeLowPriceOutliers, isRentalOnlyApt, supplyPyeongFromArea } from "@/lib/representativePrice";
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import { matchesApartmentTransactionName, matchesApartmentTransactionParcel } from "@/lib/apartmentTransactionAliases";
-import { getApartmentTransactionsFromR2 } from "@/lib/r2TransactionArchive";
+
 
 export type TransactionRow = Record<string, any> & {
   deal_date: string;
@@ -76,6 +77,7 @@ export function resolveLawdCode(apartment: Record<string, any>): string {
 }
 
 export function matchesApartmentIdentity(row: TransactionRow, apartment: Record<string, any>, lawdCode: string): boolean {
+  if (row.verifiedSaleTarget && row.verifiedSaleTarget === apartment.id) return true;
   const apartmentDong = normalizeDong(apartment.umd_nm || apartment.district);
   const transactionDong = normalizeDong(row.umd_name);
   const apartmentLot = normalizeJibun(apartment.jibun);
@@ -178,13 +180,11 @@ export async function buildR2MarkerPriceForApartment(
   archiveIds: string[] = [String(apartment.id)],
 ): Promise<MarkerPrices> {
   const lawdCode = resolveLawdCode(apartment);
-  if (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun)) {
+  if (!hasVerifiedSales(String(apartment.id)) && (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun))) {
     return { sale: null, jeonse: null, wolse: null };
   }
   const { fromDate } = getDateWindow(60);
-  const rowGroups = await Promise.all([...new Set([String(apartment.id), ...archiveIds])]
-    .map((id) => getApartmentTransactionsFromR2(id, years)));
-  const rows = [...new Map(rowGroups.flat().map((row) => [String(row.source_record_id || row.id), row])).values()];
+  const rows = await readApartmentRows(String(apartment.id), archiveIds, years);
   const exactRows = rows.filter((row) => matchesApartmentIdentity(row, apartment, lawdCode));
   const targetAreaSqm = Number(apartment.area_sqm || targetAreaOverride || 0);
   return {

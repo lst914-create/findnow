@@ -46,8 +46,8 @@ export async function readApartmentRows(id: string, aliases: string[], years: nu
     const key = row.source_record_id || row.id;
     if (!unique.has(key) || row.verifiedSaleTarget === id) unique.set(key, row);
   }
-  const digest = repairImports[id];
-  if (digest) {
+  const digests = new Set([...original].map(key=>repairImports[key]).filter(Boolean));
+  for (const digest of digests) {
     const rows = offline ? offline("repair:"+digest) :
       await getR2JsonObject<Awaited<ReturnType<typeof getApartmentTransactionsFromR2>>>(
         "transactions/site-repairs/v1/"+digest+".json.gz", []);

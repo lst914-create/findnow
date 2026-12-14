@@ -63,6 +63,23 @@ export async function readApartmentRows(id: string, aliases: string[], years: nu
     }
     for (const row of rows) {
       if (!years.includes(Number(row.deal_date?.slice(0,4)))) continue;
+      // Preserve separate filings with identical amounts, floor, area and date.
+      if (row.officialOrdinal) {
+        const matches = [...unique.values()].filter(r => !r.is_canceled && !r.cancel_date &&
+          (r.trade_type === "입주권" || r.trade_type === "분양권") &&
+          r.deal_date === row.deal_date && Number(r.price) === Number(row.price) &&
+          Number(r.area_sqm) === Number(row.area_sqm) && Number(r.floor) === Number(row.floor) &&
+          r.lawd_code === row.lawd_code &&
+          [r.umd_name,r.jibun_raw,r.apt_name_raw].join("|").normalize("NFKC").replace(/\s/g,"") ===
+          [row.umd_name,row.jibun_raw,row.apt_name_raw].join("|").normalize("NFKC").replace(/\s/g,""));
+        const active = matches[Number(row.officialOrdinal) - 1];
+        if (active) {
+          unique.set(active.source_record_id || active.id, {...active, verifiedSaleTarget:id});
+        } else {
+          unique.set(row.source_record_id || row.id, {...row, verifiedSaleTarget:id});
+        }
+        continue;
+      }
       const existing = current.get(keyFor(row))?.pop();
       const key = existing || row.source_record_id || row.id;
       unique.set(key, {...(unique.get(key) || row),verifiedSaleTarget:id});

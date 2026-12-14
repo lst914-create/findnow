@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import FloorPlans from "./FloorPlans";
 import dynamic from "next/dynamic";
 import {
   LineChart,
@@ -18,7 +19,6 @@ import {
 } from "recharts";
 
 import AptCommunitySection from "@/components/AptCommunitySection";
-import { validateApartment } from "@/lib/validateApartment";
 import { isWatched, toggleWatchlist } from "@/lib/watchlistStore";
 import NearbyRedevelopmentSection from "@/components/apt-detail/NearbyRedevelopmentSection";
 import SupplyVolumeSection from "@/components/apt-detail/SupplyVolumeSection";
@@ -317,7 +317,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   const [chartRange, setChartRange] = useState<"최근 1년" | "최근 3년" | "최근 5년">("최근 3년");
   const [showCount, setShowCount] = useState(5);
   const [activeLocation, setActiveLocation] = useState<"학군" | "교통" | "쾌적성" | "편의시설">("교통");
-  const [schoolTab, setSchoolTab] = useState<"초등학교" | "중학교" | "고등학교">("초등학교");
+  const [schoolTab, setSchoolTab] = useState<"어린이집" | "유치원" | "초등학교" | "중학교" | "고등학교">("초등학교");
 
   // 실시간 종합 교통 데이터 (지하철 호선별 + 고속철도 + 호갱노노 100% 실존 버스 노선)
   const [trafficData, setTrafficData] = useState<{
@@ -328,8 +328,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   } | null>(null);
   const [isTrafficLoading, setIsTrafficLoading] = useState(false);
 
-  // P0: 단지 데이터 검증 결과
-  const validationResult = useMemo(() => validateApartment(apt), [apt]);
+
 
   // P2: 관심단지 상태 (클라이언트 전용)
   const [watched, setWatched] = useState(false);
@@ -410,9 +409,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   const [isKaptLoading, setIsKaptLoading] = useState(false);
 
   // 카카오 기반 100% 공식 인프라 데이터 (지하철역, 학군, 공원)
+  const [infraPending, setInfraPending] = useState(true);
   const [infraData, setInfraData] = useState<any | null>(null);
 
   useEffect(() => {
+    setInfraData(null);
+    setInfraPending(Boolean(apt.lat && apt.lng));
     if (!apt.lat || !apt.lng) return;
     let isMounted = true;
     fetch(`/api/infra-summary?lat=${apt.lat}&lng=${apt.lng}`)
@@ -422,7 +424,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           setInfraData(data);
         }
       })
-      .catch(() => { });
+      .catch(() => { })
+      .finally(() => { if (isMounted) setInfraPending(false); });
     return () => {
       isMounted = false;
     };
@@ -464,17 +467,13 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     return apt.traffic_score || 75;
   }, [trafficData, infraData, apt.traffic_score]);
 
-  const computedSchoolScore = useMemo(() => {
-    if (infraData?.schools && infraData.schools.length > 0) {
-      const nearest = infraData.schools[0];
-      const hasChoPumAh = infraData.schools.some((s: any) => s.isChoPumAh);
-      if (hasChoPumAh) return 95;
-      if (nearest.distanceMeters <= 500) return 90;
-      if (nearest.distanceMeters <= 800) return 85;
-      return 78;
-    }
-    return apt.school_score || 75;
-  }, [infraData, apt.school_score]);
+  const educationPlaces = (tab: typeof schoolTab) =>
+    tab === "어린이집" || tab === "유치원" ? infraData?.childcare?.[tab]
+      : infraData?.schoolLookupFailed ? null : infraData?.schools?.filter((s: {type:string}) => s.type === tab);
+  const distance = educationPlaces("초등학교")?.[0]?.distanceMeters;
+  const computedSchoolScore = !Number.isFinite(distance) ? null
+    : distance <= 350 ? 95 : distance <= 500 ? 90 : distance <= 800 ? 85 : 78;
+
 
   const computedNatureScore = useMemo(() => {
     if (infraData?.parks) {
@@ -1221,17 +1220,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           </Link>
           <div className="flex items-center gap-2 min-w-0">
             <div className="text-sm font-bold text-slate-900 truncate max-w-[160px] sm:max-w-xs">{apt.name}</div>
-            {/* P0: 데이터 무결성 배지 */}
-            {!validationResult.isValid && (
-              <span className="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
-                ⚠️ 검증 이슈
-              </span>
-            )}
-            {validationResult.isValid && validationResult.hasWarnings && (
-              <span className="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 border border-amber-200">
-                ⚡ 확인 필요
-              </span>
-            )}
           </div>
           {/* P2: 관심단지 버튼 (watchlistStore 연결) */}
           <button
@@ -1267,43 +1255,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
             </div>
           </div>
         </div>
-
-        {/* P0: 단지 데이터 검증 이슈 패널 (이슈가 있을 때만 노출) */}
-        {(!validationResult.isValid || validationResult.hasWarnings) && (
-          <div className={`rounded-2xl border px-4 py-3 text-xs ${!validationResult.isValid
-            ? "bg-red-50 border-red-200"
-            : "bg-amber-50 border-amber-200"
-            }`}>
-            <div className="flex items-center gap-2 mb-2">
-              <span>{!validationResult.isValid ? "⚠️" : "⚡"}</span>
-              <span className={`font-bold ${!validationResult.isValid ? "text-red-700" : "text-amber-700"}`}>
-                {!validationResult.isValid
-                  ? "이 단지의 일부 정보를 검증하지 못했습니다"
-                  : "일부 정보에 확인이 필요합니다"}
-              </span>
-            </div>
-            <ul className="space-y-1">
-              {validationResult.issues.map((issue, i) => (
-                <li key={i} className={`flex items-start gap-2 ${issue.severity === "ERROR" ? "text-red-600" :
-                  issue.severity === "WARN" ? "text-amber-600" : "text-slate-500"
-                  }`}>
-                  <span className="mt-0.5 flex-shrink-0">
-                    {issue.severity === "ERROR" ? "✕" : issue.severity === "WARN" ? "·" : "ℹ"}
-                  </span>
-                  <span>
-                    <span className="font-semibold">[{issue.field}]</span> {issue.message}
-                    {issue.value !== undefined && (
-                      <span className="opacity-60 ml-1">(값: {String(issue.value)})</span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-slate-400">
-              출처: 국토교통부 K-apt 공동주택관리정보 기반 내부 검증 로직
-            </p>
-          </div>
-        )}
 
         {/* ===== 시세/실거래 섹션 ===== */}
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1803,6 +1754,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           </div>
         </div>
 
+        <FloorPlans key={apt.id} id={apt.id} />
         {/* ===== 주변 지도 뷰 (위치 변경: 단지 정보 위쪽) ===== */}
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-6 pb-3 flex items-center justify-between">
@@ -2375,12 +2327,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 >
                   <div className="flex justify-between text-sm font-semibold mb-2">
                     <span className="text-slate-700">{item.label}</span>
-                    <span className={`${item.text} font-extrabold`}>{item.score}점</span>
+                    <span className={`${item.text} font-extrabold`}>{item.score == null ? "—" : item.score + "점"}</span>
                   </div>
                   <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                     <div
                       className={`h-full ${item.color} rounded-full transition-all duration-500`}
-                      style={{ width: `${item.score}%` }}
+                      style={{ width: `${item.score ?? 0}%` }}
                     />
                   </div>
                   {activeLocation === item.key && (
@@ -2391,7 +2343,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               <div className="pt-3 border-t border-slate-100 text-center">
                 <div className="text-xs text-slate-400 mb-1">종합 점수</div>
                 <div className="text-3xl font-black text-blue-600">
-                  {Math.round((computedSchoolScore + computedTrafficScore + computedNatureScore + computedConvenienceScore) / 4)}
+                  {computedSchoolScore == null ? "—" : Math.round((computedSchoolScore + computedTrafficScore + computedNatureScore + computedConvenienceScore) / 4)}
                   <span className="text-base font-medium text-slate-400 ml-1">/ 100</span>
                 </div>
               </div>
@@ -2403,7 +2355,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   <span>입지 분석 4대 지표 산출 기준</span>
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
-                  국토부·카카오 공식 공간좌표 API 기반 실시간 거리 팩트를 100% 정량 집계하여 객관적으로 산출합니다.
+                  거리는 단지 좌표 기준이며 실제 이동 거리와 다를 수 있습니다.
                 </p>
                 <div className="space-y-1.5 text-[11px] text-slate-600">
                   <div className="flex items-start gap-1.5">
@@ -2412,7 +2364,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   </div>
                   <div className="flex items-start gap-1.5">
                     <span className="font-bold text-blue-600 shrink-0 w-14">학군</span>
-                    <span className="break-keep">초등학교 통학거리(350m 내 초품아 95점, 500m 90점, 800m 85점) 및 학교 분포</span>
+                    <span className="break-keep">가장 가까운 초등학교 직선거리 기준 · 350m 이내 95점, 500m 이내 90점, 800m 이내 85점, 그 외 78점</span>
                   </div>
                   <div className="flex items-start gap-1.5">
                     <span className="font-bold text-emerald-600 shrink-0 w-14">쾌적성</span>
@@ -2632,28 +2584,28 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 <div className="space-y-4 animate-in fade-in duration-200">
                   <div className="flex items-center justify-between pb-1 border-b border-slate-100">
                     <h4 className="text-sm font-extrabold text-slate-800">
-                      학군 입지 및 통학 환경
+                      보육·교육 시설
                     </h4>
                   </div>
 
-                  {/* 호갱노노 스타일 학교급 탭 (초등학교 | 중학교 | 고등학교) */}
-                  <div className="flex border-b border-slate-200">
-                    {(["초등학교", "중학교", "고등학교"] as const).map((tab) => {
-                      const count = (infraData?.schools || []).filter((s: any) => s.type === tab).length;
+                  <div className="grid grid-cols-5 border-b border-slate-200">
+                    {(["어린이집", "유치원", "초등학교", "중학교", "고등학교"] as const).map((tab) => {
+                      const count = educationPlaces(tab)?.length;
                       const isActive = schoolTab === tab;
                       return (
                         <button
                           key={tab}
                           onClick={() => setSchoolTab(tab)}
-                          className={`flex-1 py-2.5 text-center text-xs sm:text-sm font-bold transition-all border-b-2 cursor-pointer ${isActive
+                          aria-pressed={isActive}
+                          className={`flex flex-col items-center justify-center gap-1 py-2 text-center whitespace-nowrap text-[11px] sm:text-xs font-bold transition-all border-b-2 cursor-pointer ${isActive
                               ? "border-blue-600 text-blue-600 font-black"
                               : "border-transparent text-slate-400 hover:text-slate-600 font-medium"
                             }`}
                         >
                           <span>{tab}</span>
-                          {count > 0 && (
+                          {count != null && (
                             <span
-                              className={`ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isActive
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isActive
                                   ? "bg-blue-100 text-blue-700"
                                   : "bg-slate-100 text-slate-500"
                                 }`}
@@ -2666,14 +2618,16 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     })}
                   </div>
 
-                  {/* 필터링된 학교 목록 (이모티콘을 없애고 가로폭을 최대로 확보하여 어색한 한 글자 줄바꿈 원천 차단) */}
                   {(() => {
-                    const allSchools = infraData?.schools || [];
-                    const filteredSchools = allSchools.filter((s: any) => s.type === schoolTab);
-
+                    const filteredSchools = educationPlaces(schoolTab);
+                    if (!filteredSchools) return (
+                      <p className="py-5 text-center text-sm text-slate-500">
+                        {infraPending ? "조회 중…" : "주변 시설 정보를 불러올 수 없습니다."}
+                      </p>
+                    );
                     if (filteredSchools.length > 0) {
                       return (
-                        <div className="space-y-2.5">
+                        <div className="space-y-2.5 max-h-[28rem] overflow-y-auto">
                           {filteredSchools.map((s: any, i: number) => (
                             <div
                               key={i}
@@ -2689,19 +2643,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                                   <span className="font-extrabold text-slate-900 text-sm tracking-tight break-keep-all leading-snug">
                                     {s.name}
                                   </span>
-                                  {s.isChoPumAh && (
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-500 text-white shadow-2xs shrink-0">
-                                      초품아
-                                    </span>
-                                  )}
                                 </div>
-                                <div className="text-[12px] text-slate-500 mt-1 font-medium">
-                                  도보 약 {s.walkMinutes}분 ({s.distanceMeters.toLocaleString()}m)
-                                  {s.distanceMeters <= 400
-                                    ? " · 단지 바로 앞 안심통학"
-                                    : s.distanceMeters <= 800
-                                      ? " · 도보 통학권"
-                                      : ""}
+                                <div className="text-xs text-slate-500 mt-1">
+                                  직선 {s.distanceMeters.toLocaleString()}m · 도보 약 {Math.max(1, s.walkMinutes)}분
                                 </div>
                               </div>
                               <span
@@ -2722,53 +2666,21 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                       );
                     }
 
-                    // 카카오 인프라 데이터가 없거나 0건일 때
-                    if (allSchools.length === 0 && apt.schools && apt.schools.length > 0) {
-                      return (
-                        <div className="space-y-2">
-                          {apt.schools.map((s: string, i: number) => (
-                            <div key={i} className="flex items-center justify-between bg-blue-50/60 border border-blue-100 rounded-xl px-4 py-3">
-                              <div>
-                                <div className="font-extrabold text-slate-900 text-sm break-keep-all">{s}</div>
-                                <div className="text-[11px] text-slate-500 mt-0.5">{i === 0 ? "도보 통학권" : "인근 학교"}</div>
-                              </div>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-700">학교</span>
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    }
-
-                    // 해당 학교급 정보가 없을 때 정직한 안내
-                    return (
-                      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center">
-                        <p className="text-xs font-bold text-slate-600 mb-1">
-                          반경 2.5km 내 {schoolTab} 정보가 등록되지 않았습니다.
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          인근 다른 학군 배정 및 광역 통학 여부는 학교알리미를 통해 확인하실 수 있습니다.
-                        </p>
-                      </div>
-                    );
+                    return <p className="py-5 text-center text-sm text-slate-500">반경 2.5km 내 {schoolTab} 검색 결과가 없습니다.</p>;
                   })()}
 
-                  <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 rounded-xl px-4 py-3 border border-slate-200/80">
-                    <span className="font-semibold">단지 학군 평가 점수</span>
-                    <span className="font-bold">
-                      <strong className="text-blue-700 text-sm font-black">{apt.school_score}점</strong>
-                      <span className="text-slate-400 ml-1.5">
-                        ({apt.school_score >= 90 ? "최상위 명문 학군" : apt.school_score >= 80 ? "우수 학군 지역" : "평균 수준 학군"})
-                      </span>
-                    </span>
+                  <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 rounded-xl px-4 py-3">
+                    <span>학군 입지 점수</span>
+                    <strong className="text-blue-700 text-sm">{computedSchoolScore == null ? "—" : computedSchoolScore + "점"}</strong>
                   </div>
 
                   <a
-                    href={`https://map.naver.com/v5/search/${encodeURIComponent(apt.name + " 주변 학교")}`}
+                    href={"https://map.naver.com/v5/search/" + encodeURIComponent(apt.name + " 주변 " + schoolTab)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:underline"
                   >
-                    네이버 지도에서 주변 학교 위치 전체 보기 →
+                    네이버 지도에서 주변 {schoolTab} 보기 →
                   </a>
                 </div>
               )}
@@ -2977,7 +2889,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           aptId={apt.id}
           region={apt.region}
           trafficScore={apt.traffic_score}
-          schoolScore={apt.school_score}
+          schoolScore={computedSchoolScore ?? undefined}
         />
 
       </div>

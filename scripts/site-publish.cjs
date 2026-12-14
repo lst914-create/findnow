@@ -25,7 +25,7 @@ if(mode==='repairs'){
  const errors=[],checked=new Set();
  for(const [code,p] of Object.entries(byCode)){
   if(mode==='index'&&code)tasks.push(async()=>{
-   const obj={version:5,generatedAt:new Date().toISOString(),complete:true,prices:p};
+   const obj={version:6,generatedAt:new Date().toISOString(),complete:true,prices:p};
    await saveR2MarkerPriceIndex(code,obj);
    if(JSON.stringify(obj)!==JSON.stringify(await getR2MarkerPriceIndex(code)))throw Error(code);
   });

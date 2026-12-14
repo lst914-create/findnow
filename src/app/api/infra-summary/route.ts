@@ -17,6 +17,39 @@ interface SchoolInfo {
   isChoPumAh: boolean;
 }
 
+type ChildcarePlace = {
+  name: string;
+  type: "어린이집" | "유치원";
+  distanceMeters: number;
+  walkMinutes: number;
+};
+
+async function nearbyCare(type: ChildcarePlace["type"], lat: number, lng: number, key: string) {
+  // Separate searches keep less numerous kindergartens visible in dense areas.
+  const params = new URLSearchParams({
+    query: type, category_group_code: "PS3", x: String(lng), y: String(lat),
+    radius: "2500", size: "15", sort: "distance",
+  });
+  try {
+    const response = await fetch("https://dapi.kakao.com/v2/local/search/keyword.json?" + params, {
+      headers: { Authorization: "KakaoAK " + key }, signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return null;
+    const { documents } = await response.json();
+    const results = new Map<string, ChildcarePlace>();
+    for (const doc of documents) {
+      const name = doc.place_name?.trim();
+      const distanceMeters = Number(doc.distance);
+      if (!name || !Number.isFinite(distanceMeters) || distanceMeters < 0 || distanceMeters > 2500) continue;
+      if (doc.category_group_code !== "PS3" || !doc.category_name?.split(" > ").includes(type)) continue;
+      results.set(doc.id, { name, type, distanceMeters, walkMinutes: Math.max(1, Math.round(distanceMeters / 67)) });
+    }
+    return [...results.values()].sort((a,b) => a.distanceMeters - b.distanceMeters);
+  } catch {
+    return null;
+  }
+}
+
 interface ParkInfo {
   name: string;
   distanceMeters: number;
@@ -33,6 +66,8 @@ interface ConvenienceInfo {
 interface InfraSummaryResponse {
   subways: SubwayInfo[];
   schools: SchoolInfo[];
+  childcare: Record<"어린이집" | "유치원", ChildcarePlace[] | null>;
+  schoolLookupFailed: boolean;
   parks: ParkInfo[];
   conveniences: ConvenienceInfo[];
   summary: {
@@ -64,8 +99,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Invalid coordinates" }, { status: 400 });
   }
 
-  // 캐시 키: 위경도 소수점 3자리 (약 100m 그리드)
-  const cacheKey = `${lat.toFixed(3)}_${lng.toFixed(3)}`;
+  const cacheKey = lat + "_" + lng;
   const cached = INFRA_CACHE.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
     return NextResponse.json(cached.data);
@@ -91,7 +125,9 @@ export async function GET(request: NextRequest) {
     const schoolPromise = fetch(
       `https://dapi.kakao.com/v2/local/search/category.json?category_group_code=SC4&x=${lng}&y=${lat}&radius=2500&size=15&sort=distance`,
       { headers: { Authorization: `KakaoAK ${kakaoKey}` } }
-    ).then((r) => (r.ok ? r.json() : { documents: [] }));
+    ).then((r) => r.ok ? r.json() : null).catch(() => null);
+
+    const care = Promise.all([nearbyCare("어린이집", lat, lng, kakaoKey), nearbyCare("유치원", lat, lng, kakaoKey)]);
 
     // 3. 공원 조회 (키워드 검색, 반경 2km)
     const parkPromise = fetch(
@@ -137,7 +173,7 @@ export async function GET(request: NextRequest) {
     });
 
     // 학교 파싱 (초/중/고)
-    const allSchoolDocs = schoolRes.documents || [];
+    const allSchoolDocs = schoolRes?.documents || [];
 
     const seenSchools = new Set<string>();
     const schools: SchoolInfo[] = [];
@@ -202,7 +238,10 @@ export async function GET(request: NextRequest) {
     const nearestSubway = subways.length > 0 ? `${subways[0].name} (${subways[0].distanceMeters}m)` : null;
     const nearestSchool = schools.length > 0 ? `${schools[0].name} (${schools[0].distanceMeters}m)` : null;
 
+    const [daycare, kindergarten] = await care;
     const result: InfraSummaryResponse = {
+      schoolLookupFailed: !schoolRes,
+      childcare: { 어린이집: daycare, 유치원: kindergarten },
       subways,
       schools,
       parks,
@@ -216,7 +255,7 @@ export async function GET(request: NextRequest) {
       },
     };
 
-    INFRA_CACHE.set(cacheKey, { data: result, timestamp: Date.now() });
+    if (schoolRes && daycare && kindergarten) INFRA_CACHE.set(cacheKey, { data: result, timestamp: Date.now() });
 
     return NextResponse.json(result);
   } catch (error) {

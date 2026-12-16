@@ -394,6 +394,7 @@ export default function RedevelopmentPage() {
 
               {/* 퀵 카테고리 칩 */}
               <div className="p-2.5 sm:p-3 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto scrollbar-none bg-slate-50/50">
+                <Link href="/redevelopment/updates" className="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap bg-blue-600 text-white">전국 사업·공고</Link>
                 {QUICK_MENUS.map((menu) => (
                   <button
                     key={menu.filter}

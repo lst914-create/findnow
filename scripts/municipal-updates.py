@@ -24,10 +24,25 @@ for word in ['정비','재건축','재개발','모아타운','신속통합기획
    prev.add(pathpart)
    day,no,_,org=[t.get_text(strip=True) for t in a.find_parent('tr').select('td')]
    assert start<=day<=end and re.fullmatch(r'gvGosiDet.jsp\?seq=\d+',pathpart)
-   items[pathpart]=dict(url=base+pathpart,date=day,number=no,title=a['title'],issuer=org)
+   row=dict(url=base+pathpart,date=day,number=no,title=a['title'],issuer=org)
+   if any(items.get(pathpart,{}).get(k)!=v for k,v in row.items()):items[pathpart]=row
   if len(links)<50:break
  else:raise ValueError('too many pages')
  print(word,len(prev),flush=True)
+pending=[n for n in items.values() if 'attachments' not in n]
+for n in sorted(pending,key=lambda n:n['date'],reverse=True)[:30]:
+ if not re.fullmatch(re.escape(base)+r'gvGosiDet.jsp\?seq=\d+',n['url']):continue
+ time.sleep(.55)
+ try:
+  r=requests.get(n['url'],timeout=12)
+  if r.status_code==429:break
+  r.raise_for_status()
+  detail=BeautifulSoup(r.content.decode('cp949',errors='replace'),'html.parser')
+  names=[a.get_text(' ',strip=True) for a in detail.select('a[href*="FileDownload.do"]')]
+  if names or '첨부파일' in detail.get_text():n['attachments']=names
+ except requests.RequestException:
+  print('::warning::Attachment lookup failed',n['url'])
+  break
 tmp=path.with_suffix('.tmp')
 tmp.write_text(json.dumps(dict(through=end,items=items),ensure_ascii=False),'utf8')
 tmp.replace(path)

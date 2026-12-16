@@ -31,6 +31,28 @@ def gwanak():
         if min(dates)<dt.date.today()-dt.timedelta(days=7):break
         time.sleep(.5)
     return list(rows.values())
+def seocho():
+    base='https://www.seocho.go.kr/site/seocho/ex/bbs/'
+    rows={}
+    for board in [467,57]:
+        for i in range(1,9):
+            tags=page(base+'List.do',cbIdx=board,pageIndex=i).select('td.title a[href*="bcIdx="]')
+            if not tags:
+                if i==1:raise ValueError('Seocho board changed')
+                break
+            days=[]
+            for a in tags:
+                title=' '.join(a.stripped_strings)
+                date=re.search(r'\d{4}\.\d\d\.\d\d',a.find_parent('tr').get_text(' ',strip=True))
+                if not date:continue
+                days.append(dt.date.fromisoformat(date[0].replace('.','-')))
+                if not re.search(r'정비구역|정비사업|재개발|재건축|모아타운|모아통합|번호\s*부여|신속통합|가로주택',title):continue
+                code=re.search(r'bcIdx=(\d+)',a['href'])[1]
+                rows[code]=dict(id='seocho:'+code,issuer='서울특별시 서초구',title=title,date=str(days[-1]),url=base+f'View.do?cbIdx={board}&bcIdx={code}')
+            if not days:raise ValueError('Seocho dates missing')
+            if min(days)<dt.date.today()-dt.timedelta(days=14):break
+            time.sleep(.6)
+    return list(rows.values())
 def cleanup():
     url='https://cleanup.seoul.go.kr/cleanup/bbs/lscr.do'
     rows=[]
@@ -76,7 +98,7 @@ def collect(source):
         return source.__name__,dict(ok=True,result=len(data) if isinstance(data,list) else data)
     except Exception as e:
         return source.__name__,dict(ok=False,error=str(e)[:160])
-sources=[gwanak,cleanup,plans]
+sources=[gwanak,seocho,cleanup,plans]
 if '--monthly' in sys.argv:sources.append(directory)
 with ThreadPoolExecutor(3) as pool:
     status=dict(pool.map(collect,sources))

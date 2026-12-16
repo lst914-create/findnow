@@ -1,5 +1,14 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
+test('retain parcel identity across renames but separate districts and subnumbers',()=>{
+ const {anchor}=require('./renewal-daily.cjs');
+ const p={id:'national:a',province:'서울특별시',district:'서초구',type:'재개발',name:'가칭',address:'방배동 922-1'};
+ assert(anchor(p));
+ assert.equal(anchor(p),anchor({...p,name:'변경',id:'national:b'}));
+ assert.notEqual(anchor(p),anchor({...p,address:'방배동 922'}));
+ assert.notEqual(anchor(p),anchor({...p,district:'강남구'}));
+ assert.equal(anchor({...p,address:'방배동 922 일대'}),undefined);
+});
 const {nameHit,status,address,clean}=require('./renewal-daily.cjs');
 test('numbered zones remain distinct',()=>{
  assert(nameHit('장위제10구역 재개발사업','장위10구역'));

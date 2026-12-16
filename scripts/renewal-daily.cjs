@@ -19,7 +19,7 @@ async function required(key){
 function clean(s=''){
  return s.normalize('NFKC').replace(/\s+/g,'').replace(/제(?=\d)/g,'').replace(/(?:도시정비형|주택)?(?:재개발|재건축)(?:정비)?(?:사업)?$/,'').replace(/(?:재정비촉진|정비)?구역$/,'');
 }
-function kind(s=''){return s.match(/모아타운|신속통합기획|가로주택정비|재건축|재개발/)?.[0]}
+function kind(s=''){return s.replace('모아통합기획','모아타운').match(/모아타운|신속통합기획|가로주택정비|재건축|재개발/)?.[0]}
 function jurisdiction(n){
  return n.issuer.split(/\s+/).slice(1).filter(s=>/[시군구]$/.test(s)).at(-1)||'';
 }
@@ -38,6 +38,13 @@ function nameHit(title,name){
  if(n.length<3||!/[가-힣]/.test(n))return false;
  return new RegExp('(?:^|[\\s(·])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=구역|재정비촉진|재개발|재건축|정비구역|주택재|\\s|$)').test(title.replace(/제(?=\d)/g,''));
 }
+function anchor(p){
+ const area=[p.id.split(':')[0],p.province,p.district,kind(p.type)];
+ if(!area.every(Boolean))return;
+ if(p.number&&/^[A-Za-z0-9-]{4,}$/.test(p.number))return [...area,'number',p.number].join('|');
+ const parcel=String(p.address||'').trim().replace(/\s+/g,' ');
+ if(/(?:^| )[가-힣]+(?:동|리|동\d가) 산?\d+(?:-\d+)?(?:번지)?$/.test(parcel))return [...area,'parcel',parcel].join('|');
+}
 async function main(){
  fs.mkdirSync('.tools',{recursive:true});
  const active=await required(spatial+'current.json.gz');
@@ -47,7 +54,7 @@ async function main(){
    write('reconciled',base);write('active-zones',active);write('previous-plan',plan);return;
  }
  const checks=load('daily-checks',{});
- const direct=['cleanup','gwanak'].flatMap(s=>checks[s]?.ok?load('daily-'+s,[]):[]);
+ const direct=['cleanup','gwanak','seocho'].flatMap(s=>checks[s]?.ok?load('daily-'+s,[]):[]);
  const prior=await get(dir+'current.json.gz',null);
  const old=prior?await required(prior.key):{identities:{},projects:{},notices:{},events:[]};
  const points=await get(survey+'points.json.gz',{});
@@ -98,11 +105,19 @@ async function main(){
  const known=new Map(base.boundaries.map(b=>[b.key,b]));
  const original=new Map(base.projects.map(p=>[p.id,p]));
  const publicRows=[
-   ...national.records.map(n=>({id:'national:'+n.id,province:n.province,district:n.municipality,name:n.zoneName,type:n.projectType,stage:n.stage.replace(/^\d+\)/,'')})),
+   ...national.records.map(n=>({id:'national:'+n.id,province:n.province,district:n.municipality,name:n.zoneName,type:n.projectType,stage:n.stage.replace(/^\d+\)/,''),address:n.sourceRow?.소재지||n.sourceRow?.위치||n.sourceRow?.사업위치})),
    ...local.records.filter(n=>n.sourceId!=='seoul-upis-notices'&&n.projectName).map(n=>({id:n.sourceId+':'+n.id,province:n.province,district:n.municipality,name:n.projectName,type:n.projectType,stage:n.stage,address:n.location}))
  ];
+ const numbers=new Map(national.records.map(n=>['national:'+n.id,n.sourceRow?.사업관리번호]));
+ const anchors={...old.anchors};
+ for(const p of publicRows)p.number=numbers.get(p.id);
+ const groups=Object.groupBy(publicRows,anchor);
  for(const p of publicRows){
-   const t=add(p.id,p,unique(p));
+   const key=anchor(p);
+   const previous=key&&groups[key].length===1?anchors[key]:null;
+   const byName=unique(p);
+   const t=add(p.id,p,byName||previous);
+   if(key)anchors[key]=groups[key].length>1||(key in anchors&&anchors[key]!==t.id)?null:t.id;
    if(p.stage){
      t.reportedStage=p.stage;
      if(order[p.stage]>(order[t.stage]??0)&&p.stage!=='준공')t.stage=p.stage;
@@ -161,11 +176,11 @@ async function main(){
  for(const n of Object.values(notices).sort((a,b)=>a.date.localeCompare(b.date))){
    const district=jurisdiction(n);
    if(!district)continue;
-   const target=(grouped[n.issuer.slice(0,2)]||[]).filter(t=>t.district===district&&nameHit(n.title,t.name)&&(!kind(n.title)||kind(n.title)===kind(t.type)));
+   const target=(grouped[n.issuer.slice(0,2)]||[]).filter(t=>t.district===district&&t.aliases.some(a=>a&&nameHit(n.title,a))&&(!kind(n.title)||kind(n.title)===kind(t.type)));
    const q=address(n);
    let t=target.length===1?target[0]:null;
    if(target.length>1)conflicts.push(n.id);
-   if(!t&&q&&kind(n.title)&&!target.length&&(n.id.startsWith('gwanak:')||n.id.startsWith('eum:'))&&!/해제|취소|변경|철회|폐지|효력상실|도로|공원/.test(n.title)){
+   if(!t&&q&&kind(n.title)&&!target.length&&/^(gwanak|seocho|eum):/.test(n.id)&&!/해제|취소|변경|철회|폐지|효력상실|도로|공원/.test(n.title)){
      t=add('parcel:'+q+'|'+kind(n.title),{name:q.split(' ').slice(2).join(' ')+' 일대',province:n.issuer.split(' ')[0],district,type:kind(n.title),stage:'공고',point:points[q],address:q});
      if(/번호\s*부여\s*요청/.test(n.title))t.stage='번호부여 요청';
      if(t.point&&!markers.some(p=>p.id===t.id))markers.push(t);
@@ -193,7 +208,7 @@ async function main(){
      t.stage=prev.stage;t.stageDate=prev.stageDate;
    }
    if(!prev||prev.stage!==t.stage||prev.name!==t.name||hash(prev.boundaries)!==hash(t.boundaries))
-     events.push({day,id:t.id,from:prev?.stage,to:t.stage,name:t.name,boundaries:t.boundaries});
+     events.push({day,id:t.id,from:prev?.stage,to:t.stage,name:t.name,previousName:prev?.name,boundaries:t.boundaries,geometry:snapshot.key,plan:plan.key});
    const latest=t.notices.slice(0,5).map(id=>notices[id]);
    if(t.site)sites[t.site]={stage:t.stage,date:t.stageDate,latest};
    for(const k of t.boundaries){
@@ -204,7 +219,7 @@ async function main(){
  const summary={day,projects:Object.keys(projects).length,notices:Object.keys(notices).length,boundaries:Object.keys(registry).length,
    unlinked:features.filter(f=>!registry[f.key]&&!hidden.includes(f.key)).length,conflicts:conflicts.length,survey:snapshot.checkedAt,eum:eum.through,checks};
  const view={sites,registry,hidden,markers:markers.filter(t=>!['해제','준공'].includes(t.stage)).map(t=>({id:t.id,name:t.name,type:t.type,stage:t.stage,point:t.point,latest:notices[t.notices[0]]}))};
- const data={identities:ids,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
+ const data={identities:ids,anchors,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
  const key=dir+hash(data)+'.json.gz',viewKey=dir+'views/'+hash(view)+'.json.gz';
  console.log(summary,'markers',view.markers.length);
  write('renewal-view',view);
@@ -220,4 +235,4 @@ async function main(){
  }
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
-module.exports={nameHit,status,address,clean};
+module.exports={nameHit,status,address,clean,anchor};

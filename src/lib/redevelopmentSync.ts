@@ -98,10 +98,10 @@ export function extractZoneNameFromTitle(title: string): string | null {
  * 이름 유사도 또는 포함 관계 검증
  */
 export function isZoneMatched(existingName: string, candidate: string): boolean {
-  const norm1 = existingName.replace(/제/g, "").replace(/\s+/g, "").replace(/주택재개발|재개발|재건축|가로주택/g, "");
-  const norm2 = candidate.replace(/제/g, "").replace(/\s+/g, "").replace(/주택재개발|재개발|재건축|가로주택/g, "");
-
-  return norm1.includes(norm2) || norm2.includes(norm1);
+  const key = existingName.split("(")[0].replace(/제(?=\d)|\s+/g,"").replace(/구역$/,"");
+  if (key.length < 3) return false;
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  return new RegExp("(?:^|[\\s(·])"+escaped+"(?=구역|재정비촉진|재개발|재건축|정비구역|주택재|\\s|$)").test(candidate.replace(/제(?=\d)/g,""));
 }
 
 /**
@@ -145,18 +145,18 @@ export function applyNoticesToZones(
   zones: RedevelopmentZone[],
   notices: PublicNoticeItem[]
 ): { updatedZones: RedevelopmentZone[]; syncResult: SyncResult } {
-  const updatedZones = [...zones];
+  const updatedZones = zones.map(zone=>({...zone,notices:[...zone.notices]}));
   const changes: SyncResult["changes"] = [];
   let newNoticesCount = 0;
 
   for (const notice of notices) {
     const fullText = `${notice.title} ${notice.content || ""}`;
-    const detectedStatus = extractStatusFromNotice(fullText);
+    const detectedStatus = /요청|열람|공람|모집|신청|예정|변경|정정|의견|취소|취하/.test(notice.title) ? null : extractStatusFromNotice(fullText);
 
     // 자치구 일치 및 구역명 매칭
     for (let i = 0; i < updatedZones.length; i++) {
       const zone = updatedZones[i];
-      const matchDistrict = !notice.inst || zone.district.includes(notice.inst) || zone.address.includes(notice.inst);
+      const matchDistrict = zone.region.startsWith("서울") && (notice.inst?.includes(zone.district) || notice.title.includes(zone.district));
       const matchName = isZoneMatched(zone.name, notice.title);
 
       if (matchName && matchDistrict) {

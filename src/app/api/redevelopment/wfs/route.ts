@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { officialZonePlans } from "@/lib/officialZonePlans";
+import { renewalView } from "@/lib/renewalView";
 import { boundaryMatchIdentity, getBoundaryMatchSuggestion, loadBoundaryReviewOverrides, persistObservedBoundaryFeatures, type BoundaryFeatureInput } from "@/lib/redevelopmentBoundaryMatches";
-import { isR2TransactionArchiveConfigured } from "@/lib/r2TransactionArchive";
+import { getR2JsonObject, isR2TransactionArchiveConfigured } from "@/lib/r2TransactionArchive";
+import { createHash } from "node:crypto";
 
 export const dynamic = "force-dynamic";
 
@@ -78,7 +81,11 @@ export async function GET(request: Request) {
   // was not explicitly configured, even though a valid key was present.
   const domain = process.env.VWORLD_DOMAIN || originHost || requestHost;
 
+  const planRequest = officialZonePlans(coords);
+  const viewRequest = renewalView();
   if (!apiKey) {
+    const plans = await planRequest;
+    if (plans.length) return NextResponse.json({success:true,hasApiKey:false,features:plans,count:plans.length,bbox:coords,source:"서울플랜+"});
     return NextResponse.json({
       success: false,
       hasApiKey: false,
@@ -160,7 +167,14 @@ export async function GET(request: Request) {
     layerName: result.label,
   })));
   let overrides: Awaited<ReturnType<typeof loadBoundaryReviewOverrides>> = {};
+  let spatial: Record<string,string> = {};
+  type Registry = Record<string,{name:string;type:string;url:string|null}>;
+  let registry: Registry = {};
   if (isR2TransactionArchiveConfigured()) {
+    const ledger = await getR2JsonObject<{lookup: Record<string,string>; registry?:Registry}>("redevelopment/spatial/v1/current.json.gz", {lookup:{}})
+      .catch(() => null);
+    spatial = ledger?.lookup || {};
+    registry = ledger?.registry || {};
     try {
       overrides = await loadBoundaryReviewOverrides(boundaryInputs);
       // Persist only official boundary observations and linkage metadata, never user data.
@@ -169,17 +183,20 @@ export async function GET(request: Request) {
       console.warn("[VWorld boundary crosswalk] R2 update failed", error);
     }
   }
-  const features = layerResults.flatMap((result) =>
+  const features: GeoFeature[] = layerResults.flatMap((result) =>
     result.features.map((feature) => {
       const input: BoundaryFeatureInput = { feature, layerId: result.id, layerName: result.label };
       const id = boundaryMatchIdentity(input);
       const saved = id ? overrides[id] : undefined;
       const suggestion = getBoundaryMatchSuggestion(input);
+      const geometryHash = createHash("sha256").update(JSON.stringify(feature.geometry ?? null)).digest("hex");
+      const spatialKey = [result.id.toLowerCase(),feature.properties?.mnum,geometryHash].join(":");
+      const spatialId = spatial[spatialKey];
       const matchedZoneId = saved?.reviewStatus === "rejected"
         ? null
         : saved?.reviewStatus === "confirmed" && saved.matchedZoneId
           ? saved.matchedZoneId
-          : suggestion?.autoMatchedZoneId || null;
+          : spatialId || suggestion?.autoMatchedZoneId || null;
       return {
       ...feature,
       properties: {
@@ -192,12 +209,30 @@ export async function GET(request: Request) {
         __candidateZoneIds: suggestion?.candidateZoneIds || [],
         __autoMatchStatus: suggestion?.autoMatchStatus || "unmatched",
         __matchedZoneId: matchedZoneId,
+        __project: saved?.reviewStatus === "rejected" || saved?.reviewStatus === "confirmed" ? null : registry[spatialKey],
       },
     };
     })
   );
 
-  if (successfulLayers.length === 0) {
+  const [plans,view] = await Promise.all([planRequest,viewRequest]);
+  features.push(...plans);
+  if(view){
+    const hidden=new Set(view.hidden);
+    for(const f of features){
+      const p=f.properties;
+      if(!p||p.__reviewStatus==="rejected"||p.__reviewStatus==="confirmed")continue;
+      const key=p.__boundaryLayer==="서울플랜+"?String(p.__boundaryKey):
+        [String(p.__boundaryLayerId).toLowerCase(),p.mnum,createHash("sha256").update(JSON.stringify(f.geometry??null)).digest("hex")].join(":");
+      if(hidden.has(key)){p.__project=null;p.__matchedZoneId=null;continue}
+      const entry=view.registry[key];
+      if(entry){
+        p.__project={...(p.__project as object),...entry};
+        p.__matchedZoneId=entry.site||null;
+      }
+    }
+  }
+  if (successfulLayers.length === 0 && !plans.length) {
     return NextResponse.json({
       success: false,
       hasApiKey: true,
@@ -210,7 +245,9 @@ export async function GET(request: Request) {
   return NextResponse.json({
     success: true,
     hasApiKey: true,
-    source: "VWorld 법적 정비사업 경계 (LT_C_UD501, LT_C_UD602, LT_C_UD601)",
+    source: "VWorld 정비구역 · 서울시 서울플랜+",
+    planCount: plans.length,
+    noticeMarkers:view?.markers.filter(({point:p})=>p.lng>=minLng&&p.lng<=maxLng&&p.lat>=minLat&&p.lat<=maxLat)||[],
     count: features.length,
     layerCounts: Object.fromEntries(layerResults.map((result) => [result.id, result.features.length])),
     layerErrors: layerResults.filter((result) => result.error).map(({ id, label, error }) => ({ id, label, error })),

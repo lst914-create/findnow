@@ -1,10 +1,4 @@
 {
-  "crons": [
-    {
-      "path": "/api/redevelopment/sync",
-      "schedule": "0 19 * * *"
-    }
-  ],
   "functions": {
     "src/app/api/redevelopment/wfs/route.ts": {
       "regions": [

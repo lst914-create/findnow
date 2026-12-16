@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeRenewalView } from "@/lib/renewalView";
 import { REDEVELOPMENT_DATA } from "@/lib/redevelopment";
 import {
   fetchSeoulPublicNotices,
@@ -55,7 +56,7 @@ async function handleSync() {
         ...syncResult,
         totalZonesCount: updatedZones.length,
       },
-      updatedZones,
+      updatedZones: await mergeRenewalView(updatedZones),
       noticesPreview: notices.slice(0, 5),
     });
   } catch (error: unknown) {

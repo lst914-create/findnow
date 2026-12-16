@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { REDEVELOPMENT_DATA } from "@/lib/redevelopment";
 import { loadZoneOverridesFromR2 } from "@/lib/redevelopmentSync";
+import { mergeRenewalView } from "@/lib/renewalView";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
     const query = searchParams.get("q")?.toLowerCase();
 
     // 1. R2에 저장된 최신 단계 및 고시 오버라이드를 마스터 데이터와 병합
-    const zonesWithOverrides = await loadZoneOverridesFromR2(REDEVELOPMENT_DATA);
+    const zonesWithOverrides = await mergeRenewalView(await loadZoneOverridesFromR2(REDEVELOPMENT_DATA));
 
     // 2. 파라미터 필터링
     let filtered = zonesWithOverrides;

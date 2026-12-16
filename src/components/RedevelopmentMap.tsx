@@ -284,8 +284,12 @@ export default function RedevelopmentMap({
     }
 
     let debounceTimer: NodeJS.Timeout | null = null;
+    let activeRequest: AbortController | undefined;
 
     const fetchOfficialWfsPolygons = async () => {
+      activeRequest?.abort();
+      const controller = new AbortController();
+      activeRequest = controller;
       try {
         const bounds = map.getBounds();
         if (!bounds) return;
@@ -295,6 +299,10 @@ export default function RedevelopmentMap({
         // 줌 레벨이 너무 멀면 (전국 단위) WFS 호출 자제 (레벨 7 이하일 때만 정밀 지적선 조회)
         const currentLevel = map.getLevel();
         if (currentLevel > 7) {
+          wfsPolygonsRef.current.forEach(p => p.setMap(null));
+          wfsPolygonsRef.current = [];
+          wfsInfoOverlayRef.current?.setMap(null);
+          setWfsStatus(prev => ({ ...prev, count: 0 }));
           // 화면이 너무 축소된 상태일 때는 마커 중심 보기
           return;
         }
@@ -302,22 +310,34 @@ export default function RedevelopmentMap({
         setWfsStatus((prev) => ({ ...prev, loading: true }));
 
         const bbox = `${sw.getLng().toFixed(5)},${sw.getLat().toFixed(5)},${ne.getLng().toFixed(5)},${ne.getLat().toFixed(5)}`;
-        const res = await fetch(`/api/redevelopment/wfs?bbox=${bbox}`);
+        const res = await fetch(`/api/redevelopment/wfs?bbox=${bbox}`, {signal:controller.signal});
         const data = await res.json();
+        if (controller.signal.aborted) return;
         setWfsStatus({
           loading: false,
           hasKey: data.hasApiKey !== false,
-          count: data.count || 0,
+          count: 0,
           message: data.message || (!res.ok ? "VWorld 경계 조회에 실패했습니다." : undefined),
         });
-
-        if (!res.ok || !data.success || !Array.isArray(data.features) || data.features.length === 0) {
-          return;
-        }
 
         // 기존 WFS 폴리곤 초기화
         wfsPolygonsRef.current.forEach((p) => p.setMap(null));
         wfsPolygonsRef.current = [];
+        wfsInfoOverlayRef.current?.setMap(null);
+        if (!res.ok || !data.success || !Array.isArray(data.features)) return;
+        let displayed = 0;
+        for (const marker of data.noticeMarkers || []) {
+          const link=document.createElement("a");
+          if(!marker.latest?.url?.startsWith("https://"))continue;
+          link.href=marker.latest.url;
+          link.target="_blank";
+          link.rel="noopener noreferrer";
+          link.title=marker.latest.title;
+          link.textContent=marker.name+" · "+marker.stage;
+          link.style.cssText="display:block;color:#4338ca;background:white;border:1px dashed #6366f1;padding:6px 9px;border-radius:10px;font-size:11px;font-weight:700";
+          const overlay=new kakaoMaps.CustomOverlay({map,position:new kakaoMaps.LatLng(marker.point.lat,marker.point.lng),content:link,clickable:true,zIndex:22});
+          wfsPolygonsRef.current.push(overlay);
+        }
 
         data.features.forEach((feature: any) => {
           const geom = feature.geometry;
@@ -335,7 +355,10 @@ export default function RedevelopmentMap({
           // 이름/위치가 확인되지 않은 VWorld 경계와 일반 도시계획 폴리곤은
           // 정비사업 구역처럼 보일 수 있어 사업 데이터와 연결된 경계만 표시한다.
           const eligibleProjectTypes = new Set(["재개발", "재건축", "공공재개발", "신속통합기획", "모아타운"]);
-          if (!matchedZone || !eligibleProjectTypes.has(matchedZone.type)) return;
+          const project = !matchedZoneId ? props.__project : null;
+          const officialPlan = project?.url === "https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do";
+          if (matchedZone ? !eligibleProjectTypes.has(matchedZone.type) : !project || (!officialPlan && !["재개발","재건축"].includes(project.type))) return;
+          const color = project?.early ? "#6366f1" : "#0f766e";
           const polygons: number[][][][] =
             geom.type === "Polygon"
               ? [geom.coordinates]
@@ -343,6 +366,7 @@ export default function RedevelopmentMap({
                 ? geom.coordinates
                 : [];
 
+          let drawn = false;
           polygons.forEach((polygonCoords) => {
             const paths = polygonCoords
               .filter((ring: number[][]) => Array.isArray(ring) && ring.length >= 4)
@@ -352,15 +376,17 @@ export default function RedevelopmentMap({
             const polygon = new kakaoMaps.Polygon({
               path: paths,
               strokeWeight: 1.5,
-              strokeColor: "#0f766e",
+              strokeColor: color,
               strokeOpacity: 0.92,
-              strokeStyle: "solid",
-              fillColor: "#14b8a6",
+              strokeStyle: project?.early ? "shortdash" : "solid",
+              fillColor: project?.early ? "#818cf8" : "#14b8a6",
               fillOpacity: 0.13,
               zIndex: 10,
             });
 
             polygon.setMap(map);
+            if (!drawn) displayed++;
+            drawn = true;
 
             // 호버 인터랙션
             kakaoMaps.event.addListener(polygon, "mouseover", (mouseEvent: any) => {
@@ -386,7 +412,7 @@ export default function RedevelopmentMap({
               if (tooltipEl) {
                 tooltipEl.textContent = matchedZone
                   ? `🏛️ ${matchedZone.type} · ${matchedZone.name}`
-                  : `🏛️ ${sourceName} · ${zoneName}`;
+                  : [project?.type || sourceName, project?.name || zoneName, project?.stage].filter(Boolean).join(" · ");
               }
               wfsInfoOverlayRef.current.setPosition(mouseEvent.latLng);
               wfsInfoOverlayRef.current.setMap(map);
@@ -395,7 +421,7 @@ export default function RedevelopmentMap({
             kakaoMaps.event.addListener(polygon, "mouseout", () => {
               polygon.setOptions({
                 strokeWeight: 1.5,
-                strokeColor: "#0f766e",
+                strokeColor: color,
                 fillOpacity: 0.13,
               });
               if (wfsInfoOverlayRef.current) {
@@ -412,16 +438,21 @@ export default function RedevelopmentMap({
                   : undefined;
               if (matchedZone) {
                 onSelectZone(matchedZone);
+              } else if (project?.latest?.url?.startsWith("https://")) {
+                window.open(project.latest.url, "_blank", "noopener,noreferrer");
+              } else if (officialPlan || project?.url === "https://dynamice.busan.go.kr/home/BARA_0000000000215/main.do" || project?.url?.startsWith("https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=")) {
+                window.open(project.url, "_blank", "noopener,noreferrer");
               }
             });
 
             wfsPolygonsRef.current.push(polygon);
           });
         });
+        setWfsStatus(prev => ({ ...prev, count: displayed }));
       } catch (err) {
-        console.error("[WFS Auto Fetch Error]:", err);
+        if (!controller.signal.aborted) console.error("[WFS Auto Fetch Error]:", err);
       } finally {
-        setWfsStatus((prev) => ({ ...prev, loading: false }));
+        if (!controller.signal.aborted) setWfsStatus((prev) => ({ ...prev, loading: false }));
       }
     };
 
@@ -438,6 +469,7 @@ export default function RedevelopmentMap({
     fetchOfficialWfsPolygons();
 
     return () => {
+      activeRequest?.abort();
       if (debounceTimer) clearTimeout(debounceTimer);
       kakaoMaps.event.removeListener(map, "idle", handleIdle);
       wfsPolygonsRef.current.forEach((p) => p.setMap(null));
@@ -879,10 +911,10 @@ export default function RedevelopmentMap({
                 ? "bg-indigo-600 text-white shadow-md ring-2 ring-indigo-300"
                 : "text-slate-600 hover:bg-slate-100"
             }`}
-            title={wfsStatus.message || "국토교통부 공식 법적 정비구역 지적 경계(VWorld) 조회"}
+            title={wfsStatus.message || "VWorld 정비구역 · 서울플랜+ 기획 및 소규모 사업은 점선"}
           >
             <div className="flex items-center gap-1">
-              <span>법적경계</span>
+              <span>사업경계</span>
               {wfsStatus.loading && (
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
               )}

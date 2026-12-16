@@ -8,12 +8,14 @@ old=json.loads(path.read_text('utf8')) if path.exists() else {}
 start=sys.argv[1] if len(sys.argv)>1 else (date.fromisoformat(old.get('through','2026-06-16'))-timedelta(days=7)).isoformat()
 end=date.today().isoformat()
 base='https://www.eum.go.kr/web/gs/gv/'
+session=requests.Session()
+session.mount('https://',requests.adapters.HTTPAdapter(max_retries=requests.adapters.Retry(total=2,connect=2,read=1,backoff_factor=2,respect_retry_after_header=False)))
 items=old.get('items',{})
 for word in ['정비','재건축','재개발','모아타운','신속통합기획','연번부여','소규모주택','가로주택','번호부여','동의서','후보지']:
  prev=set()
  for page in range(1,1001):
   time.sleep(.45)
-  r=requests.get(base+'gvGosiList.jsp',params=dict(zonenm=word.encode('cp949'),startdt=start,enddt=end,pageNo=page,listSize=50),timeout=25)
+  r=session.get(base+'gvGosiList.jsp',params=dict(zonenm=word.encode('cp949'),startdt=start,enddt=end,pageNo=page,listSize=50),timeout=25)
   r.raise_for_status()
   s=BeautifulSoup(r.content,'html.parser')
   if not s.select_one('#listSize'):raise ValueError('invalid list')

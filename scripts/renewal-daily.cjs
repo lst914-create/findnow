@@ -29,7 +29,7 @@ function address(n){
  return n.issuer.split(' ')[0]+' '+jurisdiction(n)+' '+m[1]+' '+m[2];
 }
 function status(title){
- if(/요청|열람|공람|모집|신청|예정|변경|정정|의견|취소|취하|효력상실/.test(title))return null;
+ if(/요청|열람|공람|모집|신청|예정|변경|정정|의견|취소|취하|효력상실|부분|일부/.test(title))return null;
  if(/정비구역\s*(?:지정\s*)?해제\s*(?:고시|및|결정|$)/.test(title))return '해제';
  return extractStatusFromNotice(title);
 }
@@ -54,7 +54,7 @@ async function main(){
    write('reconciled',base);write('active-zones',active);write('previous-plan',plan);return;
  }
  const checks=load('daily-checks',{});
- const direct=['cleanup','gwanak','seocho'].flatMap(s=>checks[s]?.ok?load('daily-'+s,[]):[]);
+ const direct=['cleanup','gwanak','seocho','dongnae','busanjin','yeonje'].flatMap(s=>checks[s]?.ok?load('daily-'+s,[]):[]);
  const prior=await get(dir+'current.json.gz',null);
  const old=prior?await required(prior.key):{identities:{},projects:{},notices:{},events:[]};
  const points=await get(survey+'points.json.gz',{});

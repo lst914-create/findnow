@@ -53,6 +53,31 @@ def seocho():
             if min(days)<dt.date.today()-dt.timedelta(days=14):break
             time.sleep(.6)
     return list(rows.values())
+def busan(host,district):
+    url=f'https://eminwon.{host}.go.kr/emwp/gov/mogaha/ntis/web/ofr/action/OfrAction.do'
+    base=dict(jndinm='OfrNotAncmtEJB',context='NTIS',homepage_pbs_yn='Y',subCheck='Y')
+    params=dict(base,method='selectListOfrNotAncmt',methodnm='selectListOfrNotAncmtHomepage',pageIndex=1,ofr_pageSize=50,not_ancmt_se_code='01',countYn='Y')
+    r=requests.post(url,data=params,timeout=45)
+    r.raise_for_status()
+    rows=[]
+    seen=0
+    for tr in BeautifulSoup(r.content,'html.parser').select('tr'):
+        a=tr.select_one('a[onclick*="searchDetail"]')
+        if not a:continue
+        fields=[td.get_text(' ',strip=True) for td in tr.find_all('td',recursive=False)]
+        date=next((v for v in fields if re.fullmatch(r'\d{4}-\d\d-\d\d',v)),None)
+        if not date:continue
+        seen+=1
+        title=next((v for v in fields if re.search('정비구역|정비사업|재개발|재건축|가로주택|소규모주택|자율주택',v)),None)
+        if not title:continue
+        code=re.search(r"searchDetail\('(\d+)'",a['onclick'])[1]
+        link=requests.Request('GET',url,params=dict(base,method='selectOfrNotAncmt',methodnm='selectOfrNotAncmtRegst',not_ancmt_mgt_no=code)).prepare().url
+        rows.append(dict(id=host+':'+code,issuer='부산광역시 '+district,title=title,date=date,url=link))
+    if not seen:raise ValueError('No dated notices')
+    return rows
+def dongnae():return busan('dongnae','동래구')
+def busanjin():return busan('busanjin','부산진구')
+def yeonje():return busan('yeonje','연제구')
 def cleanup():
     url='https://cleanup.seoul.go.kr/cleanup/bbs/lscr.do'
     rows=[]
@@ -98,7 +123,7 @@ def collect(source):
         return source.__name__,dict(ok=True,result=len(data) if isinstance(data,list) else data)
     except Exception as e:
         return source.__name__,dict(ok=False,error=str(e)[:160])
-sources=[gwanak,seocho,cleanup,plans]
+sources=[gwanak,seocho,cleanup,plans,dongnae,busanjin,yeonje]
 if '--monthly' in sys.argv:sources.append(directory)
 with ThreadPoolExecutor(3) as pool:
     status=dict(pool.map(collect,sources))

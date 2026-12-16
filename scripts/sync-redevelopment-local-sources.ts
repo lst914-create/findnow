@@ -277,7 +277,7 @@ async function fetchSeoulNotices(key: string, source: (typeof REDEVELOPMENT_SOUR
     // Seoul's official OpenAPI examples and the existing redevelopment sync helper
     // use plain HTTP on port 8088. HTTPS handshakes on this port fail in Node runners.
     const url = `http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/upisAnnouncement/${start}/${end}/`;
-    const response = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
+    const response = await fetchSource(url, { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
     if (!response.ok) throw new Error(`서울 UPIS API HTTP ${response.status}`);
     const payload = await response.json() as Record<string, { list_total_count?: number; row?: SourceRow[]; RESULT?: { CODE?: string; MESSAGE?: string } }>;
     const result = payload.upisAnnouncement;
@@ -349,7 +349,7 @@ async function fetchBusanMaintenanceApi(key: string, source: (typeof REDEVELOPME
     url.searchParams.set("pageNo", String(pageNo));
     url.searchParams.set("numOfRows", String(pageSize));
     url.searchParams.set("resultType", "json");
-    const response = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
+    const response = await fetchSource(url, { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
     if (!response.ok) {
       const detail = (await response.text()).replaceAll(key, "[REDACTED]").replaceAll(serviceKey, "[REDACTED]").slice(0, 300);
       throw new Error(`부산시 정비사업 API HTTP ${response.status}: ${detail}`);
@@ -393,7 +393,7 @@ async function fetchIncheonMaintenanceApi(key: string, source: (typeof REDEVELOP
     url.searchParams.set("returnType", "JSON");
     let response: Response;
     try {
-      response = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
+      response = await fetchSource(url, { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
     } catch (error) {
       const cause = error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message})` : "";
       throw new Error(`인천시 OpenAPI 요청 연결 실패${cause}`);
@@ -430,7 +430,7 @@ async function fetchOfficialStandardFile(fetchedAt: string): Promise<{ records: 
   const source = REDEVELOPMENT_SOURCE_CATALOG.find((item) => item.id === "local-standard-national")!;
   let portalModifiedAt: string | null = null;
   try {
-    const catalogResponse = await fetch("https://www.data.go.kr/catalog/15155703/standard.json", { signal: AbortSignal.timeout(30_000), headers: { accept: "application/ld+json,application/json" } });
+    const catalogResponse = await fetchSource("https://www.data.go.kr/catalog/15155703/standard.json", { signal: AbortSignal.timeout(30_000), headers: { accept: "application/ld+json,application/json" } });
     if (catalogResponse.ok) {
       const catalog = await catalogResponse.json() as { dateModified?: string };
       portalModifiedAt = catalog.dateModified || null;
@@ -438,7 +438,7 @@ async function fetchOfficialStandardFile(fetchedAt: string): Promise<{ records: 
   } catch { /* 행별 데이터 기준일은 별도로 보존 */ }
   // These endpoints are the same-origin requests used by data.go.kr's official CSV download button
   // (verified in /js/biz/mvc/std/std-download-manager.js on the dataset page).
-  const headersResponse = await fetch("https://www.data.go.kr/download/columList.json?pk=15155703&ext=CSV", { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
+  const headersResponse = await fetchSource("https://www.data.go.kr/download/columList.json?pk=15155703&ext=CSV", { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
   if (!headersResponse.ok) throw new Error(`공식 CSV 헤더 조회 HTTP ${headersResponse.status}`);
   const header = await headersResponse.json() as { fileName?: string; totalCount?: number; columList?: Array<{ columCode: string; columNm: string }>; tableVO?: { colNmList?: string[]; svcTableNm?: string } };
   const totalCount = Number(header.totalCount || 0);
@@ -458,7 +458,7 @@ async function fetchOfficialStandardFile(fetchedAt: string): Promise<{ records: 
     url.searchParams.set("perPage", String(perPage));
     url.searchParams.set("page", String(page));
     for (const code of columnCodes) url.searchParams.append("colNmList", code);
-    const response = await fetch(url, { signal: AbortSignal.timeout(90_000), headers: { accept: "application/json" } });
+    const response = await fetchSource(url, { signal: AbortSignal.timeout(90_000), headers: { accept: "application/json" } });
     if (!response.ok) throw new Error(`공식 CSV 원문 데이터 페이지 ${page}/${pageCount} HTTP ${response.status}`);
     const bytes = Buffer.from(await response.arrayBuffer());
     rawPages.push(bytes);
@@ -1104,3 +1104,16 @@ main().catch((error) => {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
 });
+
+async function fetchSource(url: string | URL, init: RequestInit) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(url, init);
+      if (attempt >= 2 || ![502, 503, 504].includes(response.status)) return response;
+      await response.body?.cancel();
+    } catch (error) {
+      if (attempt >= 2 || init.signal?.aborted) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+  }
+}

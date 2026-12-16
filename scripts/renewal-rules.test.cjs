@@ -80,3 +80,19 @@ test('allow a returned city subdivision only for an exact lookup of the same par
  assert(!valid(q,{...p,address:p.address+'1'}));
  assert(!valid(q,{...p,exactQuery:undefined}));
 });
+
+test('unique municipal records can share a boundary, competing records cannot',()=>{
+ const {resolveLocations}=require('./renewal-locations.cjs');
+ const p={id:'a',province:'경기',district:'부천시',name:'원종3구역',sources:['national:a'],type:'재개발',boundaries:[]};
+ const t={...p,id:'b',sources:['ggDistrict:b'],boundaries:['x']};
+ const registry={x:{uid:'b'}};
+ assert.equal(resolveLocations({p,t,c:{...t,id:'c'}},registry,[]).length,0);
+ assert.equal(resolveLocations({p,t},registry,[]).length,1);
+ assert.deepEqual(registry.x.relatedIds,['a']);
+ assert.deepEqual(p.boundaries,['x']);
+});
+test('only an official site list can supply a representative parcel',()=>{
+ const {query}=require('./renewal-points.cjs');
+ const p={province:'인천광역시',district:'제물포구',address:'경동 40번지 및 율목동 10번지 일원',sources:['incheon-maintenance-monthly:b'],boundaries:[]};
+ assert.equal(query(p),'인천 제물포구 경동 40');
+});

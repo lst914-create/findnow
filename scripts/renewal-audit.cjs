@@ -26,6 +26,13 @@ async function save(path,data){
  const types=require('./renewal-coverage.cjs').coverage(db.projects,view.registry,geometry);
  fs.mkdirSync('.tools/renewal-latest',{recursive:true});
  fs.writeFileSync('.tools/renewal-latest/type-coverage-'+date+'.csv','\uFEFF시도,사업유형,사업ID,경계보유ID,좌표만보유ID,위치미확정ID,연결구획\n'+types.map(r=>Object.values(r).join(',')).join('\n'));
+ const quote=s=>'"'+String(s??'').replace(/^[=+\-@]/,"'$&").replaceAll('"','""')+'"';
+ const missing=unmapped.map(id=>{
+   const t=db.projects[id];
+   const reason=t.sources.some(s=>s.startsWith('busan-maintenance-api:'))?'사업지와 사무실 구분 필요':!t.address?'원문 사업지 주소 없음':require('./renewal-points.cjs').query(t)?'지번 좌표 미확정':'상세 주소 확인 필요';
+   return [id,t.province,t.district,t.name,t.type,t.stage,reason,t.sources.some(s=>s.startsWith('busan-maintenance-api:'))?'':t.address].map(quote).join(',');
+ });
+ fs.writeFileSync('.tools/renewal-latest/missing-'+date+'.csv','\uFEFF사업ID,시도,시군구,사업명,유형,단계,미확보 사유,사업지\n'+missing.join('\n'));
  const weekly={types,date,key:meta.key,orphan,unlinked,unmapped,byArea,conflicts:db.conflicts};
  if(process.argv.includes('--weekly')){
    await save('weekly/'+date,weekly);

@@ -34,7 +34,9 @@ export default function RedevelopmentMap({
   const kakaoMapInstanceRef = useRef<any>(null);
   const overlaysRef = useRef<any[]>([]);
   const polygonsRef = useRef<any[]>([]);
-  const wfsPolygonsRef = useRef<any[]>([]);
+  const wfsPolygonsRef = useRef(new Map<string,any>());
+  const selection = useRef(onSelectZone);
+  useEffect(()=>{selection.current=onSelectZone},[onSelectZone]);
   const wfsInfoOverlayRef = useRef<any>(null);
   const aptOverlaysRef = useRef<any[]>([]);
   const measurePathRef = useRef<any[]>([]);
@@ -278,7 +280,7 @@ export default function RedevelopmentMap({
     // WFS 비활성화 시 기존 WFS 폴리곤 제거 후 종료
     if (!useOfficialWfs) {
       wfsPolygonsRef.current.forEach((p) => p.setMap(null));
-      wfsPolygonsRef.current = [];
+      wfsPolygonsRef.current.clear();
       if (wfsInfoOverlayRef.current) {
         wfsInfoOverlayRef.current.setMap(null);
       }
@@ -303,9 +305,9 @@ export default function RedevelopmentMap({
         const currentLevel = map.getLevel();
         if (currentLevel > 7) {
           wfsPolygonsRef.current.forEach(p => p.setMap(null));
-          wfsPolygonsRef.current = [];
+          wfsPolygonsRef.current.clear();
           wfsInfoOverlayRef.current?.setMap(null);
-          setWfsStatus(prev => ({ ...prev, count: 0 }));
+          setWfsStatus(prev => ({ ...prev, loading:false,count: 0 }));
           // 화면이 너무 축소된 상태일 때는 마커 중심 보기
           return;
         }
@@ -316,17 +318,14 @@ export default function RedevelopmentMap({
         const res = await fetch(`/api/redevelopment/wfs?bbox=${bbox}`, {signal:controller.signal});
         const data = await res.json();
         if (controller.signal.aborted) return;
-        setWfsStatus({
+        setWfsStatus(prev=>({
           loading: false,
           hasKey: data.hasApiKey !== false,
-          count: 0,
+          count: prev.count,
           message: data.message || (!res.ok ? "VWorld 경계 조회에 실패했습니다." : undefined),
-        });
-
-        // 기존 WFS 폴리곤 초기화
-        wfsPolygonsRef.current.forEach((p) => p.setMap(null));
-        wfsPolygonsRef.current = [];
-        wfsInfoOverlayRef.current?.setMap(null);
+        }));
+        const layers=wfsPolygonsRef.current;
+        const keep=new Set<string>();
         if (!res.ok || !data.success || !Array.isArray(data.features)) return;
         let displayed = 0;
         for (const marker of data.noticeMarkers || []) {
@@ -334,6 +333,9 @@ export default function RedevelopmentMap({
           const link=document.createElement("a");
           if(!/^project:[a-f0-9]{32}$/.test(marker.id))continue;
           if(currentLevel>5&&marker.point.parcel)continue;
+          const markerKey=JSON.stringify([marker.id,marker.point,marker.name,marker.stage,marker.latest?.title]);
+          keep.add(markerKey);
+          if(layers.has(markerKey))continue;
           link.href="/redevelopment/updates?tab=projects&q="+encodeURIComponent(marker.id);
           link.target="_blank";
           link.rel="noopener noreferrer";
@@ -342,7 +344,7 @@ export default function RedevelopmentMap({
 
           link.style.cssText="display:block;max-width:175px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4338ca;background:white;border:1px dashed #6366f1;padding:6px 9px;border-radius:10px;font-size:11px;font-weight:700";
           const overlay=new kakaoMaps.CustomOverlay({map,position:new kakaoMaps.LatLng(marker.point.lat,marker.point.lng),content:link,clickable:true,zIndex:22});
-          wfsPolygonsRef.current.push(overlay);
+          layers.set(markerKey,overlay);
         }
 
         data.features.forEach((feature: any) => {
@@ -374,6 +376,13 @@ export default function RedevelopmentMap({
 
           let drawn = false;
           polygons.forEach((polygonCoords) => {
+            const polygonKey=JSON.stringify([matchedZoneId,project?.uid,project?.stage,project?.name,color,polygonCoords]);
+            keep.add(polygonKey);
+            if(layers.has(polygonKey)){
+              if(!drawn)displayed++;
+              drawn=true;
+              return;
+            }
             const paths = polygonCoords
               .filter((ring: number[][]) => Array.isArray(ring) && ring.length >= 4)
               .map((ring: number[][]) => ring.map((c) => new kakaoMaps.LatLng(c[1], c[0])));
@@ -447,7 +456,7 @@ export default function RedevelopmentMap({
                   ? zones.find((zone) => zone.name.replace(/\s+/g, "").includes(zoneName.replace(/\s+/g, "")) || zoneName.replace(/\s+/g, "").includes(zone.name.replace(/\s+/g, "")))
                   : undefined;
               if (matchedZone) {
-                onSelectZone(matchedZone);
+                selection.current(matchedZone);
               } else if (project?.latest?.url?.startsWith("https://")) {
                 window.open(project.latest.url, "_blank", "noopener,noreferrer");
               } else if (officialPlan || project?.url === "https://dynamice.busan.go.kr/home/BARA_0000000000215/main.do" || project?.url?.startsWith("https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=")) {
@@ -455,8 +464,11 @@ export default function RedevelopmentMap({
               }
             });
 
-            wfsPolygonsRef.current.push(polygon);
+            layers.set(polygonKey,polygon);
           });
+        });
+        layers.forEach((layer,key)=>{
+          if(!keep.has(key)){layer.setMap(null);layers.delete(key)}
         });
         setWfsStatus(prev => ({ ...prev, count: displayed }));
       } catch (err) {
@@ -467,6 +479,12 @@ export default function RedevelopmentMap({
     };
 
     // 지도가 멈췄을 때(idle) 디바운스로 실시간 공식 지적선 호출
+    const invalidate = () => {
+      activeRequest?.abort();
+      if(debounceTimer)clearTimeout(debounceTimer);
+      wfsInfoOverlayRef.current?.setMap(null);
+    };
+    kakaoMaps.event.addListener(map,"bounds_changed",invalidate);
     const handleIdle = () => {
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
@@ -481,14 +499,15 @@ export default function RedevelopmentMap({
     return () => {
       activeRequest?.abort();
       if (debounceTimer) clearTimeout(debounceTimer);
+      kakaoMaps.event.removeListener(map,"bounds_changed",invalidate);
       kakaoMaps.event.removeListener(map, "idle", handleIdle);
       wfsPolygonsRef.current.forEach((p) => p.setMap(null));
-      wfsPolygonsRef.current = [];
+      wfsPolygonsRef.current.clear();
       if (wfsInfoOverlayRef.current) {
         wfsInfoOverlayRef.current.setMap(null);
       }
     };
-  }, [mapLoaded, useOfficialWfs, zones, onSelectZone,typeFilter]);
+  }, [mapLoaded, useOfficialWfs, zones,typeFilter]);
 
   // 2. 구역 마커 & 폴리곤 & 인근 아파트 단지 핀 렌더링
   useEffect(() => {
@@ -554,7 +573,7 @@ export default function RedevelopmentMap({
         });
 
         kakaoMaps.event.addListener(polygon, "click", () => {
-          onSelectZone(zone);
+          selection.current(zone);
         });
 
         polygonsRef.current.push(polygon);
@@ -644,7 +663,7 @@ export default function RedevelopmentMap({
       `;
 
       contentDiv.addEventListener("click", () => {
-        onSelectZone(zone);
+        selection.current(zone);
       });
 
       const position = new kakaoMaps.LatLng(zone.lat, zone.lng);
@@ -722,7 +741,6 @@ export default function RedevelopmentMap({
     zones,
     selectedZone,
     mapLoaded,
-    onSelectZone,
     showVirtualZone,
     showDeterioration,
     markerMode,

@@ -63,6 +63,7 @@ function connect({projects,registry,features,plans,known,locations,markers}){
    t.spatialEvidence=early?'planned-parcel-area':t.point?'name-type-parcel-inside':'district-type-name';
    links.push({id:t.id,name:t.name,key,shared:!!entry,method:t.spatialEvidence});
  }
+ const recovered=require('./renewal-locations.cjs').resolveLocations(projects,registry,require('../public/data/master_apartments.json'));
  const seen=new Set(markers.map(m=>m.point?.lat+'|'+m.point?.lng));
  for(const t of pending){
    if(!t.point||t.boundaries.length||inactive(t)||!kind(t.type))continue;
@@ -70,6 +71,6 @@ function connect({projects,registry,features,plans,known,locations,markers}){
    if(seen.has(k))continue;
    seen.add(k);markers.push(t);
  }
- return {linked:links.length,added:links.filter(l=>!l.shared).length,located:pending.filter(t=>t.point).length,links};
+ return {recovered,linked:links.length,added:links.filter(l=>!l.shared).length,located:pending.filter(t=>t.point).length,links};
 }
 module.exports={connect};

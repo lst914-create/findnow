@@ -49,7 +49,7 @@ function integrate({old,projects,add,ids,day,incoming}){
      if(locator)addressIds[locator]=parcels[locator].length!==1||(locator in addressIds&&addressIds[locator]!==t.id)?null:t.id;
      if(t.sources.length>1)joined++;
      remember(t);
-     (t.reports??=[]).push({source,name:p.name,stage:p.stage,date:p.date,link:file.link});
+     (t.reports??=[]).push({source,name:p.name,stage:p.stage,date:p.date,link:file.link,area:p.area});
    }
    coverage[source]={rows:rows.length,joined,day:file.day,retained:!valid};
  }

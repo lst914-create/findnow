@@ -45,3 +45,21 @@ test('district changes keep an exact parcel ID and reject a different subnumber'
  restoreIds([p],{},ids,archive,{});
  assert.equal(ids[id],'old');
 });
+test('only accept exact legal parcels, never office locations',()=>{
+ const {query,valid}=require('./renewal-points.cjs');
+ const t={province:'서울특별시',district:'강남구',address:'개포동 187번지 일대',sources:[],boundaries:[]};
+ const q=query(t);
+ assert.equal(q,'서울 강남구 개포동 187');
+ assert(!query({...t,address:'개포동 187 및 189'}));
+ assert(!query({...t,sources:['busan-maintenance-api:office']}));
+ assert(!valid(q,{address:q+'-1',bjd:'1168010100',lat:37,lng:127}));
+});
+test('planned boundary requires unique containment, matching city and published area',()=>{
+ const {connect}=require('./renewal-spatial.cjs');
+ const t={id:'p',name:'미도아파트',type:'재건축',aliases:[],province:'경기도',district:'성남시',address:'수정구 단대동 182',sources:['ggDistrict:a'],boundaries:[],reports:[{source:'ggDistrict',stage:'예정구역',area:10913}]};
+ const key='example',q='경기 성남시 수정구 단대동 182';
+ const run=(area,lng=127.15)=>connect({projects:{p:structuredClone(t)},registry:{},markers:[],plans:[],locations:{[q]:{address:q,bjd:'4113110400',lat:37.45,lng}},known:new Map([[key,{verification:{area},verificationStatus:'경기 사업단계 검토'}]]),features:[{key,attributes:{alias:'정비예정구역',sido_cd:'41',std_sggcd:'41130',sigg_name:'성남시'},geometry:{type:'Polygon',coordinates:[[[127,37],[128,37],[128,38],[127,38],[127,37]]]}}]});
+ assert.equal(run(10903).added,1);
+ assert.equal(run(9900).added,0);
+ assert.equal(run(10903,129).added,0);
+});

@@ -328,13 +328,15 @@ export default function RedevelopmentMap({
         let displayed = 0;
         for (const marker of data.noticeMarkers || []) {
           const link=document.createElement("a");
-          if(!marker.latest?.url?.startsWith("https://"))continue;
-          link.href=marker.latest.url;
+          if(!/^project:[a-f0-9]{32}$/.test(marker.id))continue;
+          if(currentLevel>5&&marker.point.parcel)continue;
+          link.href="/redevelopment/updates?tab=projects&q="+encodeURIComponent(marker.id);
           link.target="_blank";
           link.rel="noopener noreferrer";
-          link.title=marker.latest.title;
-          link.textContent=marker.name+" · "+marker.stage;
-          link.style.cssText="display:block;color:#4338ca;background:white;border:1px dashed #6366f1;padding:6px 9px;border-radius:10px;font-size:11px;font-weight:700";
+          link.title=marker.latest?.title||marker.name;
+          link.textContent=marker.name+" · "+(marker.stage||marker.type);
+
+          link.style.cssText="display:block;max-width:175px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4338ca;background:white;border:1px dashed #6366f1;padding:6px 9px;border-radius:10px;font-size:11px;font-weight:700";
           const overlay=new kakaoMaps.CustomOverlay({map,position:new kakaoMaps.LatLng(marker.point.lat,marker.point.lng),content:link,clickable:true,zIndex:22});
           wfsPolygonsRef.current.push(overlay);
         }
@@ -431,6 +433,10 @@ export default function RedevelopmentMap({
 
             // 클릭 시 해당 구역과 이름이 매칭되는 존 선택
             kakaoMaps.event.addListener(polygon, "click", () => {
+              if(!matchedZoneId&&/^project:[a-f0-9]{32}$/.test(project?.uid||"")){
+                window.open("/redevelopment/updates?tab=projects&q="+encodeURIComponent(project.uid),"_blank","noopener,noreferrer");
+                return;
+              }
               const matchedZone = matchedZoneId
                 ? zones.find((zone) => zone.id === matchedZoneId)
                 : !props.__boundaryKey

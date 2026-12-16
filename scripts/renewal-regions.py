@@ -66,7 +66,8 @@ def gyeonggi():
     rows=[]
     for cells in book['일반정비구역'].values:
         i,city,stage,typ,name,addr=cells[:6]
-        if str(i).isdigit() and city and name:rows.append(row(city,name,typ,addr,stage))
+        if str(i).isdigit() and city and name:
+            rows.append(dict(row(city,name,typ,addr,stage),area=cells[6] if isinstance(cells[6],(float,int)) else None))
     return link,rows
 
 def incheon():

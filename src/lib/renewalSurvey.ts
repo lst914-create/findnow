@@ -60,7 +60,7 @@ export async function survey(addresses:string[]){
       if(!res.ok){errors.push("address");break}
       const {documents}=await res.json();
       const p=documents?.length===1?documents[0]:null;
-      if(p?.address?.b_code&&p.address.main_address_no)points[query]={lng:+p.x,lat:+p.y,code:p.address.b_code};
+      if(p?.address?.b_code&&p.address.main_address_no)Object.assign(points,{[query]:{lng:+p.x,lat:+p.y,code:p.address.b_code,bjd:p.address.b_code,address:p.address.address_name}});
     }
     await write(file,points);
   };

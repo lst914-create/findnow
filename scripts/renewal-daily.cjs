@@ -3,6 +3,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require(
 const {getR2JsonObject:get,putR2JsonObject:put,getR2GzippedSourceFile}=require('../src/lib/r2TransactionArchive.ts');
 const {hash}=require('./zone-spatial.cjs');
 const {integrate,track,restoreIds}=require('./renewal-identity.cjs');
+const {query,valid}=require('./renewal-points.cjs');
+const {connect}=require('./renewal-spatial.cjs');
 const {REDEVELOPMENT_DATA}=require('../src/lib/redevelopment.ts');
 const {extractStatusFromNotice}=require('../src/lib/redevelopmentSync.ts');
 const {STAGE_PROGRESSION_ORDER:order}=require('../src/lib/redevelopmentStageValidator.ts');
@@ -64,9 +66,14 @@ async function main(){
    for(const t of Object.values(earlier.projects))if(!old.projects[t.id])archive[t.id]=t;
  }
  const points=await get(survey+'points.json.gz',{});
+ const locations={...old.locations,...load('renewal-points',{})};
+ for(const [q,p] of Object.entries(points))if(valid(q,p))locations[q]=p;
  if(process.argv.includes('--survey')){
    const feed=await required((await required(root+'municipal/v1/latest.json.gz')).key);
    const addresses=[...new Set([...direct,...Object.values(feed.items)].filter(n=>kind(n.title)&&!/취소|해제|폐지|변경/.test(n.title)).map(address).filter(q=>q&&!points[q]))].slice(0,30);
+   const queue=[...new Set(Object.values(old.projects).map(query).filter(q=>q&&!locations[q]&&!points[q]))];
+   const start=(Math.floor(Date.now()/86400000)*23)%Math.max(1,queue.length);
+   addresses.push(...queue.slice(start).concat(queue.slice(0,start)).slice(0,30-addresses.length));
    const token=crypto.randomBytes(32).toString('hex');
    await put(survey+'job.json.gz',{expires:Date.now()+300000,digest:crypto.createHash('sha256').update(token).digest('hex'),addresses});
    const r=await fetch('https://findnow-five.vercel.app/api/redevelopment/survey',{method:'POST',redirect:'error',headers:{authorization:'Bearer '+token},signal:AbortSignal.timeout(125000)});
@@ -226,21 +233,27 @@ async function main(){
       (prev.stage==='해제'||order[prev.stage]>(order[t.stage]??0))){
      t.stage=prev.stage;t.stageDate=prev.stageDate;
    }
+ }
+ const geo=connect({projects,registry,features,plans,known,locations,markers});
+ write('renewal-spatial-links',geo);
+ for(const t of Object.values(projects)){
+   const prev=old.projects[t.id];
    if(!prev||prev.stage!==t.stage||prev.name!==t.name||hash(prev.boundaries)!==hash(t.boundaries))
      events.push({day,id:t.id,from:prev?.stage,to:t.stage,name:t.name,previousName:prev?.name,boundaries:t.boundaries,geometry:snapshot.key,plan:plan.key});
    const latest=t.notices.slice(0,5).map(id=>notices[id]);
    if(t.site)sites[t.site]={stage:t.stage,date:t.stageDate,latest};
    for(const k of t.boundaries){
+     if(registry[k]?.uid!==t.id)continue;
      if(['해제','준공'].includes(t.stage)&&t.stageDate){hidden.push(k);delete registry[k];continue}
-     Object.assign(registry[k],{stage:t.stage||registry[k].stage,latest:latest[0]});
+     Object.assign(registry[k],{stage:t.spatialEvidence==='planned-parcel-area'?'예정구역':t.stage||registry[k].stage,latest:latest[0]});
    }
  }
- const summary={day,coverage,projects:Object.keys(projects).length,notices:Object.keys(notices).length,boundaries:Object.keys(registry).length,
+ const summary={day,coverage,spatialLinks:geo.linked,added:geo.added,located:geo.located,projects:Object.keys(projects).length,notices:Object.keys(notices).length,boundaries:Object.keys(registry).length,
    unlinked:features.filter(f=>!registry[f.key]&&!hidden.includes(f.key)).length,conflicts:conflicts.length,survey:snapshot.checkedAt,eum:eum.through,checks};
  const view={sites,registry,hidden,markers:markers.filter(t=>!['해제','준공'].includes(t.stage)).map(t=>({id:t.id,name:t.name,type:t.type,stage:t.stage,point:t.point,latest:notices[t.notices[0]]}))};
  for(const t of Object.values(old.projects))if(!projects[t.id]&&!redirects[t.id])archive[t.id]=t;
  for(const id of Object.keys(projects))delete archive[id];
- const data={identities:ids,archive,redirects,anchors,addressIds,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
+ const data={identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
  const key=dir+hash(data)+'.json.gz',viewKey=dir+'views/'+hash(view)+'.json.gz';
  console.log(summary,'markers',view.markers.length);
  write('renewal-view',view);

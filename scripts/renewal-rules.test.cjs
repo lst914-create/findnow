@@ -71,3 +71,12 @@ test('national categories separate small projects and count geometry independent
  assert.equal(rows.find(r=>r.area==='경남'&&r.type==='소규모재건축').polygons,1);
  assert.equal(rows.find(r=>r.area==='경남'&&r.type==='재건축').projects,0);
 });
+
+test('allow a returned city subdivision only for an exact lookup of the same parcel',()=>{
+ const {valid}=require('./renewal-points.cjs');
+ const q='경기 부천시 원종동 276-2';
+ const p={address:'경기 부천시 오정구 원종동 276-2',lat:37.5,lng:126.8,bjd:'4119600000',exactQuery:q};
+ assert(valid(q,p));
+ assert(!valid(q,{...p,address:p.address+'1'}));
+ assert(!valid(q,{...p,exactQuery:undefined}));
+});

@@ -11,7 +11,12 @@ function query(t){
 }
 function shorten(s){return s.replace(/^\S+\s+/,x=>regions.includes(region(x.trim()))&&/^(서울|경기|인천|부산|대전|대구|광주|울산|경남|충북|충남|전북|전남|경북|강원|세종|제주|경상[남북]|충청[남북]|전라[남북])(?:특별시|광역시|특별자치시|특별자치도|도)?$/.test(x.trim())?'':x)}
 const compact=s=>(region(s.split(' ')[0])+shorten(s)).replace(/\s+/g,'');
-function valid(q,p){return !!p?.address&&compact(q)===compact(p.address)&&/^\d{10}$/.test(p.bjd)&&p.lat>32&&p.lat<39&&p.lng>124&&p.lng<132}
+function valid(q,p){
+ if(!p?.address)return false;
+ // A unique exact parcel hit may include a city subdivision absent in the source.
+ const cityOnly=/^\S+ \S+시 [가-힣\d]+동 산?\d/.test(q);
+ const same=compact(q)===compact(p.address)||cityOnly&&p.exactQuery===q&&compact(q)===compact(p.address.replace(/^(\S+ \S+시) \S+구 /,'$1 '));
+ return same&&/^\d{10}$/.test(p.bjd)&&p.lat>32&&p.lat<39&&p.lng>124&&p.lng<132}
 async function collect(){
  const get=require('../src/lib/r2TransactionArchive.ts').getR2JsonObject;
  const meta=await get('redevelopment/integrated/v1/current.json.gz',null);
@@ -19,12 +24,12 @@ async function collect(){
  if(!process.env.KAKAO_REST_API_KEY||!d?.projects)throw Error('Regional ledger or address key unavailable');
  const cache={};for(const p of Object.values(d.locations||{}))cache[compact(p.address)]=p;
  for(const f of ['legacy-coords','regional-coords','seoul-coords','renewal-points']){
- if(fs.existsSync('.tools/'+f+'.json'))for(const p of Object.values(require('../.tools/'+f+'.json')))if(p?.address)cache[compact(p.address)]=p
+ if(fs.existsSync('.tools/'+f+'.json'))for(const p of Object.values(require('../.tools/'+f+'.json')))if(p?.address){cache[compact(p.address)]=p;if(p.exactQuery)cache[compact(p.exactQuery)]=p}
  }
  const targets=process.argv.includes('--gg-street')?require('../.tools/renewal-regions.json').ggStreet.rows.map(t=>({...t,province:'경기도',sources:['ggStreet:'],boundaries:[]})):Object.values(d.projects);
  const queries=[...new Set(targets.map(query).filter(Boolean))];
  const points={...d.locations},pending=[];
- for(const q of queries){const p=cache[compact(q)];if(valid(q,p))points[q]=p;else pending.push(q)}
+ for(const q of queries){const p=d.locations?.[q]||cache[compact(q)];if(valid(q,p))points[q]=p;else if(!process.argv.includes('--city-only')||/^경기 (부천|성남|수원|용인|안양|고양)시 /.test(q))pending.push(q)}
  const save=()=>fs.writeFileSync(file,JSON.stringify(points));
  console.log({total:queries.length,cached:Object.keys(points).length,pending:pending.length});
  let stop=false,errors=0;
@@ -36,7 +41,7 @@ async function collect(){
  if(!r.ok){console.log(r.status);stop=true;break}
  const {documents}=await r.json();
  const a=documents.length===1?documents[0].address:null;
- if(a){const p={address:a.address_name,bjd:a.b_code,lng:+a.x,lat:+a.y};if(valid(q,p))points[q]=p}
+ if(a){const p={exactQuery:q,address:a.address_name,bjd:a.b_code,lng:+a.x,lat:+a.y};if(valid(q,p))points[q]=p}
  }catch{if(++errors>8)stop=true}
  if(pending.length%100===0){save();console.log('remaining',pending.length,'matched',Object.keys(points).length)}
  await new Promise(r=>setTimeout(r,220))

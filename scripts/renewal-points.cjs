@@ -1,13 +1,16 @@
 const fs=require('fs');
+const {regions,region}=require('./renewal-coverage.cjs');
 function query(t){
  if(!t.address||t.boundaries.length||t.point||t.sources.some(s=>s.startsWith('busan-maintenance-api:')))return;
- const province={'서울특별시':'서울','경기도':'경기','인천광역시':'인천'}[t.province];
- if(!province||!t.district||!/[구시군]$/.test(t.district))return;
- const a=t.address.replace(/^(서울특별시|서울|경기도|경기|인천광역시|인천)\s+/,'').replace(new RegExp('^'+t.district+'\\s+'),'').trim();
+ const province=region(t.province,t.district);
+ if(!regions.includes(province)||!t.district||!/[구시군]$/.test(t.district))return;
+ const address=t.sources.some(s=>s.startsWith('ggStreet:'))?t.address.replace(/\s*외\s*\d+\s*필지\s*$/,''):t.address;
+ const a=(region(address.split(' ')[0])===province?shorten(address):address).replace(new RegExp('^'+t.district+'\\s+'),'').trim();
  const m=a.match(/^((?:[가-힣]+(?:구|읍|면)\s+){0,2}[가-힣\d]+(?:동\d가|동|리|가))\s*(산?\s*\d+(?:-\d+)?)(?:번지)?\s*(?:일원|일대|일부)?$/);
  if(m)return [province,t.district,m[1],m[2].replace(/\s/g,'')].join(' ');
 }
-const compact=s=>s.replace(/^서울특별시/,'서울').replace(/^경기도/,'경기').replace(/^인천광역시/,'인천').replace(/\s+/g,'');
+function shorten(s){return s.replace(/^\S+\s+/,x=>regions.includes(region(x.trim()))&&/^(서울|경기|인천|부산|대전|대구|광주|울산|경남|충북|충남|전북|전남|경북|강원|세종|제주|경상[남북]|충청[남북]|전라[남북])(?:특별시|광역시|특별자치시|특별자치도|도)?$/.test(x.trim())?'':x)}
+const compact=s=>(region(s.split(' ')[0])+shorten(s)).replace(/\s+/g,'');
 function valid(q,p){return !!p?.address&&compact(q)===compact(p.address)&&/^\d{10}$/.test(p.bjd)&&p.lat>32&&p.lat<39&&p.lng>124&&p.lng<132}
 async function collect(){
  const get=require('../src/lib/r2TransactionArchive.ts').getR2JsonObject;
@@ -18,7 +21,8 @@ async function collect(){
  for(const f of ['legacy-coords','regional-coords','seoul-coords','renewal-points']){
  if(fs.existsSync('.tools/'+f+'.json'))for(const p of Object.values(require('../.tools/'+f+'.json')))if(p?.address)cache[compact(p.address)]=p
  }
- const queries=[...new Set(Object.values(d.projects).map(query).filter(Boolean))];
+ const targets=process.argv.includes('--gg-street')?require('../.tools/renewal-regions.json').ggStreet.rows.map(t=>({...t,province:'경기도',sources:['ggStreet:'],boundaries:[]})):Object.values(d.projects);
+ const queries=[...new Set(targets.map(query).filter(Boolean))];
  const points={...d.locations},pending=[];
  for(const q of queries){const p=cache[compact(q)];if(valid(q,p))points[q]=p;else pending.push(q)}
  const save=()=>fs.writeFileSync(file,JSON.stringify(points));

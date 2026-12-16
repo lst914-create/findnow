@@ -23,7 +23,10 @@ async function save(path,data){
  }
  for(const key of geometry.keys())if(!view.registry[key]&&!view.hidden.includes(key))unlinked.push(key);
  for(const p of Object.values(db.projects))if(!p.boundaries.length&&!p.point)unmapped.push(p.id);
- const weekly={date,key:meta.key,orphan,unlinked,unmapped,byArea,conflicts:db.conflicts};
+ const types=require('./renewal-coverage.cjs').coverage(db.projects,view.registry,geometry);
+ fs.mkdirSync('.tools/renewal-latest',{recursive:true});
+ fs.writeFileSync('.tools/renewal-latest/type-coverage-'+date+'.csv','\uFEFF시도,사업유형,사업ID,경계보유ID,좌표만보유ID,위치미확정ID,연결구획\n'+types.map(r=>Object.values(r).join(',')).join('\n'));
+ const weekly={types,date,key:meta.key,orphan,unlinked,unmapped,byArea,conflicts:db.conflicts};
  if(process.argv.includes('--weekly')){
    await save('weekly/'+date,weekly);
    console.log('weekly',{orphan:orphan.length,unlinked:unlinked.length,unmapped:unmapped.length,conflicts:db.conflicts.length});

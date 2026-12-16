@@ -4,8 +4,8 @@ function title(s){
  return s.normalize('NFKC').replace(/\s/g,'').replace(/^\(가칭\)/,'').replace(/제(?=\d)/g,'')
   .replace(/(?:도시정비형|주택정비형|주택)?(?:재건축|재개발)(?:정비)?(?:구역|사업)?(?:조합)?$/,'').replace(/(?:정비구역|구역|아파트)$/,'');
 }
-const inactive=t=>/준공|청산|해산|이전고시|해제|취소|철회|폐지|실효/.test([t.stage,...(t.reports||[]).map(r=>r.stage)].join(' '));
-const kind=t=>t.match(/소규모재건축|소규모재개발|재개발|재건축|가로주택|모아타운|신속통합/)?.[0];
+const inactive=t=>/준공|청산|해산|이전고시|해제|취소|철회|폐지|실효|사업중단|추진보류/.test([t.stage,...(t.reports||[]).map(r=>r.stage)].join(' '));
+const kind=t=>t.match(/소규모재건축|소규모재개발|재개발|재건축|가로주택|자율주택|모아타운|신속통합/)?.[0];
 function connect({projects,registry,features,plans,known,locations,markers}){
  const pending=Object.values(projects).filter(t=>!t.boundaries.length&&!t.point);
  const lookup=new Map(),links=[],unique=new Map();

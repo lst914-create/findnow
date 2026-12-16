@@ -1,7 +1,7 @@
 const {hash}=require('./zone-spatial.cjs');
-const regions={seoulPlan:'서울특별시',seoulStats:'서울특별시',seoulCleanup:'서울특별시',ggDistrict:'경기도',icSmall:'인천광역시'};
+const regions={seoulPlan:'서울특별시',seoulStats:'서울특별시',seoulCleanup:'서울특별시',ggDistrict:'경기도',ggStreet:'경기도',icSmall:'인천광역시'};
 function parcel(p){
- const a=String(p.address||'').replace(/\s|번지|일대|일원/g,'');
+ const a=String(p.address||'').replace(/\s*외\s*\d+\s*필지\s*$/,'').replace(/\s|번지|일대|일원/g,'');
  return a.match(/(?:^|[구시])([가-힣]+(?:동\d가|동|리)산?\d+(?:-\d+)?)$/)?.[1]||'';
 }
 function category(s=''){
@@ -49,7 +49,7 @@ function integrate({old,projects,add,ids,day,incoming}){
      if(locator)addressIds[locator]=parcels[locator].length!==1||(locator in addressIds&&addressIds[locator]!==t.id)?null:t.id;
      if(t.sources.length>1)joined++;
      remember(t);
-     (t.reports??=[]).push({source,name:p.name,stage:p.stage,date:p.date,link:file.link,area:p.area});
+     if(!(t.reports??=[]).some(r=>r.source===source&&r.name===p.name&&r.stage===p.stage&&r.date===p.date&&r.area===p.area))t.reports.push({source,name:p.name,stage:p.stage,date:p.date,link:file.link,area:p.area});
    }
    coverage[source]={rows:rows.length,joined,day:file.day,retained:!valid};
  }

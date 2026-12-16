@@ -1,8 +1,9 @@
 import Link from "next/link";
+import {renewalType,renewalTypes} from "@/lib/renewalTypes";
 import {getR2JsonObject as read} from "@/lib/r2TransactionArchive";
 
 type Notice={id:string;date:string;issuer:string;title:string;url:string;number?:string;parcel?:string;attachments?:string[]};
-const labels:Record<string,string>={seoulPlan:"서울플랜+",seoulStats:"서울시 정비사업 통계",seoulCleanup:"정비사업 정보몽땅",ggDistrict:"경기도청",icSmall:"인천 소규모주택","busan-maintenance-api":"부산시 정비사업","incheon-maintenance-monthly":"인천시 정비사업",national:"국토교통부",site:"찾아줘",seoul:"서울시 공간정보"};
+const labels:Record<string,string>={seoulPlan:"서울플랜+",seoulStats:"서울시 정비사업 통계",seoulCleanup:"정비사업 정보몽땅",ggStreet:"경기도 가로주택",ggDistrict:"경기도청",icSmall:"인천 소규모주택","busan-maintenance-api":"부산시 정비사업","incheon-maintenance-monthly":"인천시 정비사업",national:"국토교통부",site:"찾아줘",seoul:"서울시 공간정보"};
 type Project={id:string;name:string;aliases:string[];province:string;district:string;address?:string;stageDate?:string;stage:string;type:string;notices:string[];boundaries:string[];point?:{lat:number;lng:number};
   nameHistory?:{source:string;day:string;name:string}[];reports?:{source:string;name:string;stage:string;date?:string;link:string}[]};
 type Ledger={archive?:Record<string,Project>;redirects?:Record<string,string>;projects:Record<string,Project>;notices:Record<string,Notice>;events:{day:string;id:string;name:string;to:string;boundaries:string[]}[]};
@@ -31,10 +32,11 @@ export default async function Updates({searchParams}:{searchParams:Promise<Recor
   const q=String(params.q||"").slice(0,80),term=normalize(q);
   const projects=params.tab==="projects";
   const page=Math.max(1,Math.floor(Number(params.page)||1));
-  const link=(tab:boolean,p=1)=>"?"+new URLSearchParams({tab:tab?"projects":"news",q,page:String(p)});
+  const kind=renewalTypes.find(t=>t===params.kind)||"전체";
+  const link=(tab:boolean,p=1)=>"?"+new URLSearchParams({tab:tab?"projects":"news",q,kind,page:String(p)});
   const projectId=/^project:[0-9a-f]{32}$/.test(q)?db.redirects?.[q]||q:"";
   const history=projectId?db.archive?.[projectId]:undefined;
-  const items=history?[history]:Object.values(db.projects);
+  const items=history?[history]:Object.values(db.projects).filter(t=>projectId||kind==="전체"||renewalType(t.type)===kind);
   const entries=projects?items.filter(t=>projectId?t.id===projectId:normalize([t.id,t.province,t.district,t.name,...t.aliases,t.address,t.type,t.stage].join(" ")).includes(term))
     .sort((a,b)=>(db.notices[b.notices[0]]?.date||"").localeCompare(db.notices[a.notices[0]]?.date||"")):
     Object.values(db.notices).filter(n=>normalize([n.issuer,n.title,n.number,n.parcel].join(" ")).includes(term)).sort((a,b)=>b.date.localeCompare(a.date));
@@ -45,6 +47,10 @@ export default async function Updates({searchParams}:{searchParams:Promise<Recor
     <nav className="flex gap-2">{[false,true].map(t=><Link prefetch={false} key={String(t)} href={link(t)} className={"rounded-full px-4 py-2 text-sm font-semibold "+(t===projects?"bg-blue-700 text-white":"bg-slate-100")}>{t?"사업별 이력":"최근 고시·공고"}</Link>)}</nav>
     <form className="my-4 flex gap-2">
       <input type="hidden" name="tab" value={projects?"projects":"news"}/>
+      {projects&&<select aria-label="사업 유형" name="kind" defaultValue={kind} className="max-w-[36%] border rounded-xl text-sm">
+        <option value="전체">전체 유형</option>
+        {renewalTypes.map(t=><option key={t}>{t}</option>)}
+      </select>}
       <input type="search" name="q" defaultValue={q} aria-label="지역 또는 사업명" placeholder="지역, 사업명, 지번 검색" className="min-w-0 flex-1 border border-slate-300 rounded-xl px-3 py-2"/>
       <button className="bg-slate-900 text-white rounded-xl px-5">검색</button>
     </form>

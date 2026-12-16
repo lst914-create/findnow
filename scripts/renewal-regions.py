@@ -70,6 +70,22 @@ def gyeonggi():
             rows.append(dict(row(city,name,typ,addr,stage),area=cells[6] if isinstance(cells[6],(float,int)) else None))
     return link,rows
 
+def ggStreet():
+    url='https://www.gg.go.kr/opendata/openDataBoard.do?boardIdx=NdB'
+    tr=next(t for t in soup(url).select('tr[onclick]') if '가로주택정비사업' in t.get_text())
+    idx=re.search(r"selectBoardContent\('(\d+)','5655'",tr['onclick'])[1]
+    link='https://www.gg.go.kr/opendata/openDataContent.do?gg_content_idx='+idx+'&decodeIdx=5655'
+    a=next(a for a in soup(link).select('a.filename') if '가로주택' in a.text and '.xlsx' in a.text)
+    assert a['href'].startswith('/cmmn/download.do?')
+    book=openpyxl.load_workbook(io.BytesIO(get(urljoin(url,a['href'])).content),read_only=True,data_only=True)
+    rows=[]
+    for cells in book['가로주택'].values:
+        if not str(cells[0]).isdigit():continue
+        assert cells[1] in ('경기','경기도') and cells[2] and (cells[5] or cells[3])
+        name=cells[5] or str(cells[3])+' 가로주택정비'
+        rows.append(row(cells[2],name,'가로주택정비',cells[3] or cells[4],cells[11]))
+    return link,rows
+
 def incheon():
     url='https://www.data.go.kr/data/15072776/fileData.do'
     pk=soup(url).select_one('#publicDataDetailPk')['value']
@@ -80,6 +96,7 @@ def incheon():
     return url,rows
 
 sources={'seoulPlan':lambda:seoul('vnBsnsNmtn','OA-23112'),'seoulStats':lambda:seoul('TbSeoulRedevStatus','OA-22856'),'seoulCleanup':cleanup,'ggDistrict':gyeonggi,'icSmall':incheon}
+sources['ggStreet']=ggStreet
 def collect(name):
     for retry in range(2):
         try:

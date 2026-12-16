@@ -7,6 +7,7 @@ import { REDEVELOPMENT_DATA, RedevelopmentZone } from "@/lib/redevelopment";
 import RedevelopmentDetailView from "@/components/RedevelopmentDetailView";
 import { formatBillionPriceText } from "@/lib/representativePrice";
 import { SIGUNGU_MAP, SIDO_LIST } from "@/lib/regionData";
+import {renewalTypes,renewalType} from "@/lib/renewalTypes";
 
 const RedevelopmentMap = dynamic(() => import("@/components/RedevelopmentMap"), {
   ssr: false,
@@ -229,7 +230,7 @@ export default function RedevelopmentPage() {
       }
 
       // 4. 유형 필터
-      if (typeFilter !== "전체" && zone.type !== typeFilter) {
+      if (typeFilter !== "전체" && renewalType(zone.type) !== typeFilter) {
         return false;
       }
 
@@ -435,10 +436,7 @@ export default function RedevelopmentPage() {
                   className="w-full min-w-0 px-1.5 sm:px-2 py-2 border border-slate-200 rounded-xl bg-slate-50 font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 text-[11px] sm:text-xs truncate cursor-pointer"
                 >
                   <option value="전체">유형: 전체</option>
-                  <option value="재개발">재개발</option>
-                  <option value="신속통합기획">신통기획</option>
-                  <option value="모아타운">모아타운</option>
-                  <option value="재건축">재건축</option>
+                  {renewalTypes.slice(0,8).map(type=><option key={type} value={type}>{type}</option>)}
                 </select>
 
                 {/* 지역 필터: 아파트 검색과 동일한 시·도 → 시·군·구 2단계 선택 */}
@@ -597,7 +595,7 @@ export default function RedevelopmentPage() {
 
                 {filteredZones.length === 0 && (
                   <div className="py-16 text-center text-slate-400 text-sm">
-                    조건에 맞는 재개발 구역이 없습니다.
+                    <Link className="text-blue-700 font-bold" href={"/redevelopment/updates?tab=projects&kind="+encodeURIComponent(typeFilter)}>전국 {typeFilter} 사업 목록 보기 →</Link>
                   </div>
                 )}
               </div>
@@ -658,7 +656,8 @@ export default function RedevelopmentPage() {
           </div>
 
           <RedevelopmentMap
-            zones={filteredZones.length > 0 ? filteredZones : zones}
+            zones={filteredZones}
+            typeFilter={typeFilter}
             selectedZone={selectedZone}
             focusCoord={focusCoord}
             onSelectZone={(zone) => {

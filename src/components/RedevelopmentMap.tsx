@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {renewalType,renewalTypes} from "@/lib/renewalTypes";
 import { RedevelopmentZone, NearbyApartment } from "@/lib/redevelopment";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import { formatBillionPriceText } from "@/lib/representativePrice";
@@ -9,6 +10,7 @@ import { hasProAccess } from "@/lib/planAccess";
 import ProPaywallModal from "@/components/ProPaywallModal";
 
 interface RedevelopmentMapProps {
+  typeFilter?: string;
   zones: RedevelopmentZone[];
   selectedZone: RedevelopmentZone | null;
   onSelectZone: (zone: RedevelopmentZone) => void;
@@ -22,6 +24,7 @@ type MarkerDataMode = "trades" | "asks" | "auctions" | "apartments";
 type MarkerBadgeCriteria = "진행단계" | "세대수" | "평당가";
 
 export default function RedevelopmentMap({
+  typeFilter="전체",
   zones,
   selectedZone,
   onSelectZone,
@@ -327,6 +330,7 @@ export default function RedevelopmentMap({
         if (!res.ok || !data.success || !Array.isArray(data.features)) return;
         let displayed = 0;
         for (const marker of data.noticeMarkers || []) {
+          if(typeFilter!=="전체"&&renewalType(marker.type)!==typeFilter)continue;
           const link=document.createElement("a");
           if(!/^project:[a-f0-9]{32}$/.test(marker.id))continue;
           if(currentLevel>5&&marker.point.parcel)continue;
@@ -356,10 +360,10 @@ export default function RedevelopmentMap({
           const matchedZone = matchedZoneId ? zones.find((zone) => zone.id === matchedZoneId) || null : null;
           // 이름/위치가 확인되지 않은 VWorld 경계와 일반 도시계획 폴리곤은
           // 정비사업 구역처럼 보일 수 있어 사업 데이터와 연결된 경계만 표시한다.
-          const eligibleProjectTypes = new Set(["재개발", "재건축", "공공재개발", "신속통합기획", "모아타운"]);
-          const project = !matchedZoneId ? props.__project : null;
+          const project = (!matchedZoneId || (!matchedZone && typeFilter!=="전체")) ? props.__project : null;
           const officialPlan = project?.url === "https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do";
-          if (matchedZone ? !eligibleProjectTypes.has(matchedZone.type) : !project || (!officialPlan && !["재개발","재건축"].includes(project.type))) return;
+          const category=renewalType(matchedZone?.type||project?.type);
+          if (!renewalTypes.slice(0,8).some(t=>t===category)||(typeFilter!=="전체"&&category!==typeFilter)) return;
           const color = project?.early ? "#6366f1" : "#0f766e";
           const polygons: number[][][][] =
             geom.type === "Polygon"
@@ -484,7 +488,7 @@ export default function RedevelopmentMap({
         wfsInfoOverlayRef.current.setMap(null);
       }
     };
-  }, [mapLoaded, useOfficialWfs, zones, onSelectZone]);
+  }, [mapLoaded, useOfficialWfs, zones, onSelectZone,typeFilter]);
 
   // 2. 구역 마커 & 폴리곤 & 인근 아파트 단지 핀 렌더링
   useEffect(() => {

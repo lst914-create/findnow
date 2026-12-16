@@ -63,3 +63,11 @@ test('planned boundary requires unique containment, matching city and published 
  assert.equal(run(9900).added,0);
  assert.equal(run(10903,129).added,0);
 });
+
+test('national categories separate small projects and count geometry independently',()=>{
+ const {coverage}=require('./renewal-coverage.cjs');
+ const rows=coverage({a:{province:'경상남도',type:'소규모 재건축사업',boundaries:['b']}},{b:{uid:'a',type:'소규모재건축'}},new Map());
+ assert.equal(rows.length,136);
+ assert.equal(rows.find(r=>r.area==='경남'&&r.type==='소규모재건축').polygons,1);
+ assert.equal(rows.find(r=>r.area==='경남'&&r.type==='재건축').projects,0);
+});

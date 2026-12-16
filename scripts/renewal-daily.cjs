@@ -22,7 +22,8 @@ async function required(key){
 function clean(s=''){
  return s.normalize('NFKC').replace(/\s+/g,'').replace(/제(?=\d)/g,'').replace(/(?:도시정비형|주택)?(?:재개발|재건축)(?:정비)?(?:사업)?$/,'').replace(/(?:재정비촉진|정비)?구역$/,'');
 }
-function kind(s=''){return s.replace('모아통합기획','모아타운').match(/모아타운|신속통합기획|가로주택정비|재건축|재개발/)?.[0]}
+const {renewalType,renewalTypes}=require('../src/lib/renewalTypes.ts');
+function kind(s=''){const k=renewalType(s||'');return renewalTypes.slice(0,8).includes(k)?k:undefined}
 function jurisdiction(n){
  return n.issuer.split(/\s+/).slice(1).filter(s=>/[시군구]$/.test(s)).at(-1)||'';
 }

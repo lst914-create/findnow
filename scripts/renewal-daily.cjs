@@ -1,0 +1,220 @@
+// One immutable R2 version per change; only publish the pointer after readback.
+const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const {getR2JsonObject:get,putR2JsonObject:put,getR2GzippedSourceFile}=require('../src/lib/r2TransactionArchive.ts');
+const {hash}=require('./zone-spatial.cjs');
+const {REDEVELOPMENT_DATA}=require('../src/lib/redevelopment.ts');
+const {extractStatusFromNotice}=require('../src/lib/redevelopmentSync.ts');
+const {STAGE_PROGRESSION_ORDER:order}=require('../src/lib/redevelopmentStageValidator.ts');
+const root='redevelopment/',dir=root+'integrated/v1/',spatial=root+'spatial/v1/',survey=root+'survey/v1/';
+const write=(name,value)=>fs.writeFileSync('.tools/'+name+'.json',JSON.stringify(value));
+const load=(name,def=null)=>fs.existsSync('.tools/'+name+'.json')?JSON.parse(fs.readFileSync('.tools/'+name+'.json')):def;
+const now=new Date().toISOString(),day=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+const publish=process.argv.includes('--publish');
+async function verified(key,data){
+ await put(key,data);assert.equal(hash(await get(key,null)),hash(data));
+}
+async function required(key){
+ const data=await get(key,null);assert(data,'missing '+key);return data;
+}
+function clean(s=''){
+ return s.normalize('NFKC').replace(/\s+/g,'').replace(/제(?=\d)/g,'').replace(/(?:도시정비형|주택)?(?:재개발|재건축)(?:정비)?(?:사업)?$/,'').replace(/(?:재정비촉진|정비)?구역$/,'');
+}
+function kind(s=''){return s.match(/모아타운|신속통합기획|가로주택정비|재건축|재개발/)?.[0]}
+function jurisdiction(n){
+ return n.issuer.split(/\s+/).slice(1).filter(s=>/[시군구]$/.test(s)).at(-1)||'';
+}
+function address(n){
+ const m=n.title.match(/([가-힣]+(?:동\d가|동|리))\s*(산?\d+(?:-\d+)?)번지/);
+ if(!m||!jurisdiction(n))return;
+ return n.issuer.split(' ')[0]+' '+jurisdiction(n)+' '+m[1]+' '+m[2];
+}
+function status(title){
+ if(/요청|열람|공람|모집|신청|예정|변경|정정|의견|취소|취하|효력상실/.test(title))return null;
+ if(/정비구역\s*(?:지정\s*)?해제\s*(?:고시|및|결정|$)/.test(title))return '해제';
+ return extractStatusFromNotice(title);
+}
+function nameHit(title,name){
+ const n=clean(name);
+ if(n.length<3||!/[가-힣]/.test(n))return false;
+ return new RegExp('(?:^|[\\s(·])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=구역|재정비촉진|재개발|재건축|정비구역|주택재|\\s|$)').test(title.replace(/제(?=\d)/g,''));
+}
+async function main(){
+ fs.mkdirSync('.tools',{recursive:true});
+ const active=await required(spatial+'current.json.gz');
+ const base=await required(active.key);
+ const plan=await required(spatial+'plans/current.json.gz');
+ if(process.argv.includes('--prepare')){
+   write('reconciled',base);write('active-zones',active);write('previous-plan',plan);return;
+ }
+ const checks=load('daily-checks',{});
+ const direct=['cleanup','gwanak'].flatMap(s=>checks[s]?.ok?load('daily-'+s,[]):[]);
+ const prior=await get(dir+'current.json.gz',null);
+ const old=prior?await required(prior.key):{identities:{},projects:{},notices:{},events:[]};
+ const points=await get(survey+'points.json.gz',{});
+ if(process.argv.includes('--survey')){
+   const feed=await required((await required(root+'municipal/v1/latest.json.gz')).key);
+   const addresses=[...new Set([...direct,...Object.values(feed.items)].filter(n=>kind(n.title)&&!/취소|해제|폐지|변경/.test(n.title)).map(address).filter(q=>q&&!points[q]))].slice(0,30);
+   const token=crypto.randomBytes(32).toString('hex');
+   await put(survey+'job.json.gz',{expires:Date.now()+300000,digest:crypto.createHash('sha256').update(token).digest('hex'),addresses});
+   const r=await fetch('https://findnow-five.vercel.app/api/redevelopment/survey',{method:'POST',redirect:'error',headers:{authorization:'Bearer '+token},signal:AbortSignal.timeout(125000)});
+   if(!r.ok)throw Error('Survey HTTP '+r.status);
+   return;
+ }
+ const [national,local,eumMeta,snapshot]=await Promise.all(['national-baseline/v1/current','local-sources/v1/current','municipal/v1/latest','survey/v1/current'].map(k=>required(root+k+'.json.gz')));
+ const eum=await required(eumMeta.key),features=await required(snapshot.key);
+ assert(features.length===snapshot.count&&features.length>=base.boundaries.length*.9);
+ const next=checks.plans?.ok&&checks.plans.result>plan.edition;
+ const plans=next?load('plan-supplement'):await required(plan.key);
+ assert(plans.length>=plan.count*.9);
+ if(next){
+   assert.equal(load('next-edition'),checks.plans.result);
+   Object.assign(plan,{edition:checks.plans.result,digest:hash(plans),key:spatial+'plans/'+hash(plans)+'.json.gz',count:plans.length,base:active.key});
+ }
+ const projects={},ids={...old.identities},index=new Map(),events=[...old.events],registry={},conflicts=[];
+ const identity=(p)=>[p.province?.slice(0,2),p.district,kind(p.type),clean(p.name)].join('|');
+ const add=(source,p,existing)=>{
+   const key=identity(p);
+   const id=ids[source]||existing||'project:'+hash(source).slice(0,32);
+   ids[source]=id;
+   const t=projects[id]??={id,province:p.province,district:p.district,name:p.name,type:p.type,aliases:[...(old.projects[id]?.aliases||[])],sources:[],boundaries:[],notices:[],stage:p.stage||'',address:p.address||'',point:p.point};
+   if(!t.aliases.includes(p.name))t.aliases.push(p.name);
+   if(!t.sources.includes(source))t.sources.push(source);
+   if(!t.address&&p.address)t.address=p.address;
+   if(p.point&&!t.point)t.point=p.point;
+   if(p.district&&p.district!=='관할 구 미확인'&&kind(p.type)&&clean(p.name).length>=3){
+     if(!index.has(key))index.set(key,new Set());
+     index.get(key).add(id);
+   }
+   return t;
+ };
+ const unique=p=>{const hits=index.get(identity(p));return hits?.size===1?[...hits][0]:undefined};
+ for(const z of REDEVELOPMENT_DATA){
+   const t=add('site:'+z.id,{...z,province:z.region,point:{lat:z.lat,lng:z.lng},stage:z.status});
+   t.site=z.id;t.stageDate=z.statusDate?.replaceAll('.','-');
+ }
+ const known=new Map(base.boundaries.map(b=>[b.key,b]));
+ const original=new Map(base.projects.map(p=>[p.id,p]));
+ const publicRows=[
+   ...national.records.map(n=>({id:'national:'+n.id,province:n.province,district:n.municipality,name:n.zoneName,type:n.projectType,stage:n.stage.replace(/^\d+\)/,'')})),
+   ...local.records.filter(n=>n.sourceId!=='seoul-upis-notices'&&n.projectName).map(n=>({id:n.sourceId+':'+n.id,province:n.province,district:n.municipality,name:n.projectName,type:n.projectType,stage:n.stage,address:n.location}))
+ ];
+ for(const p of publicRows){
+   const t=add(p.id,p,unique(p));
+   if(p.stage){
+     t.reportedStage=p.stage;
+     if(order[p.stage]>(order[t.stage]??0)&&p.stage!=='준공')t.stage=p.stage;
+   }
+ }
+ const currentKeys=new Set(features.map(f=>f.key));
+ const byNumber=new Map();
+ for(const b of base.boundaries)if(active.registry[b.key]){
+   const num=b.attributes.mnum;
+   if(!byNumber.has(num))byNumber.set(num,[]);
+   byNumber.get(num).push(b);
+ }
+ const attach=(t,key,p)=>{
+   t.boundaries.push(key);
+   registry[key]={...p,uid:t.id,site:t.site,stage:t.stage};
+ };
+ for(const f of features){
+   const a=f.attributes, alias=a.alias||'';
+   let b=known.get(f.key);
+   if(!b){
+     const same=byNumber.get(a.mnum);
+     if(same?.length===1&&!currentKeys.has(same[0].key)&&same[0].attributes.std_sggcd===a.std_sggcd&&alias&&alias===same[0].attributes.alias)b=same[0];
+   }
+   const entry=b&&active.registry[b.key];
+   if(entry){
+     const p=original.get(b.confirmed[0]);
+     const site=active.lookup[b.key];
+     const data={...p,province:a.sido_name,district:a.sigg_name,name:entry.name,type:entry.type};
+     const t=add(p?.id||'boundary:'+b.key,data,site?ids['site:'+site]:unique(data));
+     attach(t,f.key,entry);
+   }else if(!b&&alias&&/재개발|재건축/.test(alias)&&!/해제|폐지|변경|존치|예정|취소/.test(alias)){
+     const u=unique({province:a.sido_name,district:a.sigg_name,type:kind(alias),name:alias});
+     if(u&&projects[u].sources.some(s=>s.startsWith('national:')))attach(projects[u],f.key,{name:projects[u].name,type:kind(alias)});
+   }
+ }
+ const districts=Object.fromEntries(base.boundaries.map(b=>[b.attributes.std_sggcd,b.attributes.sigg_name]));
+ for(const p of plans){
+   const data={name:p.name,type:p.type,province:'서울특별시',district:districts[p.sgg]||p.sgg,stage:p.stage};
+   const t=add(p.id,data,unique(data));
+   if(!t.site)t.stage=p.stage;
+   attach(t,p.id,{name:p.name,type:p.type,url:plan.source,early:p.early});
+ }
+ const notices={...old.notices};
+ for(const [id,n] of Object.entries(eum.items))notices['eum:'+id]={...n,id:'eum:'+id};
+ for(const n of direct)notices[n.id]=n;
+ const source=local.sourceFileMetadata['seoul-upis-notices']?.objectKey;
+ if(source){
+   const raw=JSON.parse((await getR2GzippedSourceFile(source)).toString());
+   for(const n of raw)if(n.ANCMNT_MNG_CD&&/재개발|재건축|모아타운|정비구역|신속통합/.test(n.TTL)){
+     const id='upis:'+n.ANCMNT_MNG_CD;
+     notices[id]={id,issuer:'서울특별시 '+(n.ANCMNT_INST||''),title:n.TTL,date:String(n.ANCMNT_YMD).slice(0,10).replace(/^(\d{4})(\d\d)(\d\d)$/,'$1-$2-$3'),url:'https://data.seoul.go.kr/dataList/OA-20283/A/1/datasetView.do'};
+   }
+ }
+ const grouped=Object.groupBy(Object.values(projects).filter(t=>t.district&&t.name),t=>t.province.slice(0,2));
+ const markers=[];
+ for(const n of Object.values(notices).sort((a,b)=>a.date.localeCompare(b.date))){
+   const district=jurisdiction(n);
+   if(!district)continue;
+   const target=(grouped[n.issuer.slice(0,2)]||[]).filter(t=>t.district===district&&nameHit(n.title,t.name)&&(!kind(n.title)||kind(n.title)===kind(t.type)));
+   const q=address(n);
+   let t=target.length===1?target[0]:null;
+   if(target.length>1)conflicts.push(n.id);
+   if(!t&&q&&kind(n.title)&&!target.length&&(n.id.startsWith('gwanak:')||n.id.startsWith('eum:'))&&!/해제|취소|변경|철회|폐지|효력상실|도로|공원/.test(n.title)){
+     t=add('parcel:'+q+'|'+kind(n.title),{name:q.split(' ').slice(2).join(' ')+' 일대',province:n.issuer.split(' ')[0],district,type:kind(n.title),stage:'공고',point:points[q],address:q});
+     if(/번호\s*부여\s*요청/.test(n.title))t.stage='번호부여 요청';
+     if(t.point&&!markers.some(p=>p.id===t.id))markers.push(t);
+   }
+   if(!t&&!target.length&&n.id.startsWith('eum:')&&status(n.title)==='정비구역지정'){
+     const m=n.title.match(/^([가-힣A-Z0-9·-]{3,24})\s+(?:주택정비형\s+|도시정비형\s+)?(재개발|재건축)사업/);
+     if(m){
+       const p={name:m[1],province:n.issuer.split(' ')[0],district,type:m[2],stage:'정비구역지정'};
+       t=add('designation:'+identity(p),p,unique(p));
+     }
+   }
+   if(!t)continue;
+   t.notices.unshift(n.id);
+   const stage=status(n.title);
+   if(!stage||!/^\d{4}-\d\d-\d\d$/.test(n.date)||n.date<(t.stageDate||'')||n.date>day||n.date<plan.edition.slice(0,4)+'-'+plan.edition.slice(4)+'-01')continue;
+   if(stage==='해제'||(t.stage!=='해제'&&order[stage]>(order[t.stage]??0))){
+     t.stage=stage;t.stageDate=n.date;
+   }
+ }
+ const sites={},hidden=[];
+ for(const t of Object.values(projects)){
+   const prev=old.projects[t.id];
+   if(prev?.stageDate&&(!t.stageDate||prev.stageDate>t.stageDate)&&
+      (prev.stage==='해제'||order[prev.stage]>(order[t.stage]??0))){
+     t.stage=prev.stage;t.stageDate=prev.stageDate;
+   }
+   if(!prev||prev.stage!==t.stage||prev.name!==t.name||hash(prev.boundaries)!==hash(t.boundaries))
+     events.push({day,id:t.id,from:prev?.stage,to:t.stage,name:t.name,boundaries:t.boundaries});
+   const latest=t.notices.slice(0,5).map(id=>notices[id]);
+   if(t.site)sites[t.site]={stage:t.stage,date:t.stageDate,latest};
+   for(const k of t.boundaries){
+     if(['해제','준공'].includes(t.stage)&&t.stageDate){hidden.push(k);delete registry[k];continue}
+     Object.assign(registry[k],{stage:t.stage||registry[k].stage,latest:latest[0]});
+   }
+ }
+ const summary={day,projects:Object.keys(projects).length,notices:Object.keys(notices).length,boundaries:Object.keys(registry).length,
+   unlinked:features.filter(f=>!registry[f.key]&&!hidden.includes(f.key)).length,conflicts:conflicts.length,survey:snapshot.checkedAt,eum:eum.through,checks};
+ const view={sites,registry,hidden,markers:markers.filter(t=>!['해제','준공'].includes(t.stage)).map(t=>({id:t.id,name:t.name,type:t.type,stage:t.stage,point:t.point,latest:notices[t.notices[0]]}))};
+ const data={identities:ids,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
+ const key=dir+hash(data)+'.json.gz',viewKey=dir+'views/'+hash(view)+'.json.gz';
+ console.log(summary,'markers',view.markers.length);
+ write('renewal-view',view);
+ assert(summary.boundaries>active.stats.map*.9&&Object.keys(sites).length===REDEVELOPMENT_DATA.length);
+ if(publish){
+   if(next){await verified(plan.key,plans);await verified(spatial+'plans/current.json.gz',plan)}
+   await verified(key,data);await verified(viewKey,view);
+   assert.equal((await get(dir+'current.json.gz',null))?.key,prior?.key);
+   await verified(dir+'current.json.gz',{key,viewKey,summary,updatedAt:now});
+   if(!snapshot.checkedAt||Date.parse(now)-Date.parse(snapshot.checkedAt)>36*3600000||eum.through<day)
+     console.log('::warning::사용한 원천 중 갱신 지연이 있습니다.');
+   for(const [source,check] of Object.entries(checks))if(!check.ok)console.log('::warning::수집 실패 '+source);
+ }
+}
+if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
+module.exports={nameHit,status,address,clean};

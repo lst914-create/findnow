@@ -1,0 +1,84 @@
+"""Daily official boards, planning maps and monthly public directory check."""
+from pathlib import Path
+from urllib.parse import urljoin
+import datetime as dt, json, re, sys, time
+from concurrent.futures import ThreadPoolExecutor
+import requests
+from bs4 import BeautifulSoup
+
+root=Path('.tools')
+root.mkdir(exist_ok=True)
+def save(name,data):
+    (root/(name+'.json')).write_text(json.dumps(data,ensure_ascii=False),'utf8')
+def page(url,**params):
+    r=requests.get(url,params=params,timeout=25)
+    r.raise_for_status()
+    return BeautifulSoup(r.content,'html.parser')
+def gwanak():
+    base='https://www.gwanak.go.kr/site/gwanak/ex/bbsNew/'
+    rows={}
+    for i in range(1,31):
+        tags=page(base+'List.do',typeCode=1,pageIndex=i).select('tr a[onclick*="doBbsFView"]')
+        if not tags:raise ValueError('Gwanak list changed')
+        dates=[]
+        for tag in tags:
+            title=tag.get_text(strip=True)
+            day=dt.datetime.strptime(tag.find_parent('tr').select('td.wdate')[-1].get_text(strip=True),'%Y%m%d').date()
+            dates.append(day)
+            if not re.search('정비구역|정비사업|재개발|재건축|모아타운|번호부여|번호 부여|신속통합|가로주택',title):continue
+            code=re.search(r"'(\d+)'",tag['onclick'])[1]
+            rows[code]=dict(id='gwanak:'+code,issuer='서울특별시 관악구',title=title,date=str(day),url=base+'View.do?not_ancmt_mgt_no='+code+'&typeCode=1')
+        if min(dates)<dt.date.today()-dt.timedelta(days=7):break
+        time.sleep(.5)
+    return list(rows.values())
+def cleanup():
+    url='https://cleanup.seoul.go.kr/cleanup/bbs/lscr.do'
+    rows=[]
+    for a in page(url,bbsClCode=1000).select('a[href*="nttSn="]:has(h3.b-tit)'):
+        code=re.search(r'nttSn=(\d+)',a['href'])[1]
+        date=re.search(r'등록일\s*:\s*([\d-]+)',a.get_text(' ',strip=True))[1]
+        rows.append(dict(id='cleanup:'+code,issuer='서울특별시',title=a.h3.get_text(strip=True),date=date,url=urljoin(url,a['href'])))
+    assert rows
+    return rows
+def plans():
+    s=page('https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do')
+    versions=[(m[1],re.search(r"(\d+)",t['onclick'])[1]) for t in s.select('span[onclick*="downloadFile"][title]') if (m:=re.search(r'UQ120.*_(\d{6})\.zip',t['title']))]
+    edition,seq=max(versions)
+    previous=json.loads((root/'previous-plan.json').read_text('utf8'))
+    if edition<previous['edition']:raise ValueError('stale edition')
+    if edition==previous['edition']:return edition
+    r=requests.post('https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?&useCache=false',data=dict(infId='OA-22712',seq=seq,infSeq=1),timeout=60)
+    r.raise_for_status()
+    assert r.content.startswith(b'PK')
+    (root/'plan.zip').write_bytes(r.content)
+    import subprocess
+    subprocess.run([sys.executable,'scripts/official-plan-export.py'],check=True)
+    save('next-edition',edition)
+    return edition
+def directory():
+    url='https://jaegebal.com/regions'
+    rows=[]
+    for a in page(url).select('a[href^="/regions/"]'):
+        m=re.fullmatch(r'(.+?)\s*(\d+)개\s*구역',a.get_text(' ',strip=True))
+        if not m or not re.fullmatch(r'/regions/\d+',a['href']):continue
+        link=urljoin(url,a['href'])
+        names=[x.get_text(strip=True) for x in page(link).select('li a[href]') if x.get_text(strip=True)]
+        if abs(len(names)-int(m[2]))>2:raise ValueError('directory mismatch')
+        rows.append(dict(url=link,d=m[1],n=int(m[2]),names=names))
+        time.sleep(.6)
+    assert len(rows)>=85
+    save('directory-new',rows)
+    return len(rows)
+def collect(source):
+    try:
+        data=source()
+        if isinstance(data,list):save('daily-'+source.__name__,data)
+        return source.__name__,dict(ok=True,result=len(data) if isinstance(data,list) else data)
+    except Exception as e:
+        return source.__name__,dict(ok=False,error=str(e)[:160])
+sources=[gwanak,cleanup,plans]
+if '--monthly' in sys.argv:sources.append(directory)
+with ThreadPoolExecutor(3) as pool:
+    status=dict(pool.map(collect,sources))
+save('daily-checks',status)
+print(status)

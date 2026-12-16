@@ -27,3 +27,21 @@ test('include issuing district and preserve parcel subnumbers',()=>{
  assert.equal(address({title:'사업 공고(신림동 633-1번지)',issuer:'서울특별시 관악구 주택과'}),'서울특별시 관악구 신림동 633-1');
  assert.equal(address({title:'신림동 633번지',issuer:'서울특별시'}),undefined);
 });
+test('renames are dated once per source and do not mutate earlier snapshots',()=>{
+ const {track}=require('./renewal-identity.cjs');
+ const t={},past=[{source:'a',name:'가칭',day:'2026-01-01'}];
+ track(t,'a','정식명','2026-02-01',past);
+ track(t,'a','정식명','2026-03-01',past);
+ assert.equal(past.length,1);
+ assert.deepEqual(t.nameHistory.map(x=>x.name),['가칭','정식명']);
+});
+test('district changes keep an exact parcel ID and reject a different subnumber',()=>{
+ const {restoreIds}=require('./renewal-identity.cjs');
+ const id='incheon-maintenance-monthly:A',p={id,name:'송월',type:'재개발',province:'인천광역시',address:'송월동 12-16'};
+ const archive={old:{...p,id:'old',boundaries:[],sources:['incheon-maintenance-monthly:B']}};
+ const ids={};
+ restoreIds([{...p,address:'송월동 12-17'}],{},ids,archive,{});
+ assert.equal(ids[id],undefined);
+ restoreIds([p],{},ids,archive,{});
+ assert.equal(ids[id],'old');
+});

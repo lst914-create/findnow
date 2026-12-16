@@ -2,6 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {getR2JsonObject:get,putR2JsonObject:put,getR2GzippedSourceFile}=require('../src/lib/r2TransactionArchive.ts');
 const {hash}=require('./zone-spatial.cjs');
+const {integrate,track,restoreIds}=require('./renewal-identity.cjs');
 const {REDEVELOPMENT_DATA}=require('../src/lib/redevelopment.ts');
 const {extractStatusFromNotice}=require('../src/lib/redevelopmentSync.ts');
 const {STAGE_PROGRESSION_ORDER:order}=require('../src/lib/redevelopmentStageValidator.ts');
@@ -57,6 +58,11 @@ async function main(){
  const direct=['cleanup','gwanak','seocho','dongnae','busanjin','yeonje'].flatMap(s=>checks[s]?.ok?load('daily-'+s,[]):[]);
  const prior=await get(dir+'current.json.gz',null);
  const old=prior?await required(prior.key):{identities:{},projects:{},notices:{},events:[]};
+ const archive={...old.archive},redirects={...old.redirects};
+ if(!old.archive&&old.previous&&publish){
+   const earlier=await required(old.previous);
+   for(const t of Object.values(earlier.projects))if(!old.projects[t.id])archive[t.id]=t;
+ }
  const points=await get(survey+'points.json.gz',{});
  if(process.argv.includes('--survey')){
    const feed=await required((await required(root+'municipal/v1/latest.json.gz')).key);
@@ -89,6 +95,9 @@ async function main(){
    const t=projects[id]??={id,province:p.province,district:p.district,name:p.name,type:p.type,aliases:[...(old.projects[id]?.aliases||[])],sources:[],boundaries:[],notices:[],stage:p.stage||'',address:p.address||'',point:p.point};
    if(!t.aliases.includes(p.name))t.aliases.push(p.name);
    if(!t.sources.includes(source))t.sources.push(source);
+   const past=old.projects[id]||archive[id];
+   if(past)for(const alias of past.aliases)if(!t.aliases.includes(alias))t.aliases.push(alias);
+   track(t,source,p.name,day,past?.nameHistory);
    if(!t.address&&p.address)t.address=p.address;
    if(p.point&&!t.point)t.point=p.point;
    if(p.district&&p.district!=='관할 구 미확인'&&kind(p.type)&&clean(p.name).length>=3){
@@ -109,6 +118,7 @@ async function main(){
    ...local.records.filter(n=>n.sourceId!=='seoul-upis-notices'&&n.projectName).map(n=>({id:n.sourceId+':'+n.id,province:n.province,district:n.municipality,name:n.projectName,type:n.projectType,stage:n.stage,address:n.location}))
  ];
  const numbers=new Map(national.records.map(n=>['national:'+n.id,n.sourceRow?.사업관리번호]));
+ restoreIds(publicRows,old,ids,archive,redirects);
  const anchors={...old.anchors};
  for(const p of publicRows)p.number=numbers.get(p.id);
  const groups=Object.groupBy(publicRows,anchor);
@@ -117,6 +127,8 @@ async function main(){
    const previous=key&&groups[key].length===1?anchors[key]:null;
    const byName=unique(p);
    const t=add(p.id,p,byName||previous);
+   const feed=local.sourceFileMetadata[p.id.split(':')[0]];
+   if(feed?.sourceUrl)(t.reports??=[]).push({source:p.id.split(':')[0],name:p.name,stage:p.stage,link:feed.sourceUrl});
    if(key)anchors[key]=groups[key].length>1||(key in anchors&&anchors[key]!==t.id)?null:t.id;
    if(p.stage){
      t.reportedStage=p.stage;
@@ -160,6 +172,8 @@ async function main(){
    if(!t.site)t.stage=p.stage;
    attach(t,p.id,{name:p.name,type:p.type,url:plan.source,early:p.early});
  }
+ const {inventory,coverage,addressIds}=integrate({old,projects,add,ids,day,incoming:load('renewal-regions',{})});
+ for(const [source,s] of Object.entries(coverage))if(s.retained||s.missing)console.log('::warning::regional source not refreshed',source);
  const notices={...old.notices};
  for(const [id,n] of Object.entries(eum.items))notices['eum:'+id]={...n,id:'eum:'+id};
  for(const n of direct)notices[n.id]=notices[n.id]?.title===n.title?{...notices[n.id],...n}:n;
@@ -173,13 +187,18 @@ async function main(){
  }
  const grouped=Object.groupBy(Object.values(projects).filter(t=>t.district&&t.name),t=>t.province.slice(0,2));
  const markers=[];
+ const priorLinks=new Map();
+ for(const p of Object.values(old.projects))for(const n of p.notices)priorLinks.set(n,p.id);
  for(const n of Object.values(notices).sort((a,b)=>a.date.localeCompare(b.date))){
    const district=jurisdiction(n);
    if(!district)continue;
    const target=(grouped[n.issuer.slice(0,2)]||[]).filter(t=>t.district===district&&t.aliases.some(a=>a&&nameHit(n.title,a))&&(!kind(n.title)||kind(n.title)===kind(t.type)));
    const q=address(n);
    let t=target.length===1?target[0]:null;
-   if(target.length>1)conflicts.push(n.id);
+   if(target.length>1){
+     t=target.find(p=>p.id===priorLinks.get(n.id)&&old.notices[n.id]?.title===n.title&&old.notices[n.id]?.issuer===n.issuer);
+     if(!t)conflicts.push(n.id);
+   }
    if(!t&&q&&kind(n.title)&&!target.length&&/^(gwanak|seocho|eum|dongnae|busanjin|yeonje):/.test(n.id)&&!/준공|해제|취소|변경|철회|폐지|효력상실|도로|공원/.test(n.title)){
      t=add('parcel:'+q+'|'+kind(n.title),{name:q.split(' ').slice(2).join(' ')+' 일대',province:n.issuer.split(' ')[0],district,type:kind(n.title),stage:'공고',point:points[q],address:q});
      if(/번호\s*부여\s*요청/.test(n.title))t.stage='번호부여 요청';
@@ -216,10 +235,12 @@ async function main(){
      Object.assign(registry[k],{stage:t.stage||registry[k].stage,latest:latest[0]});
    }
  }
- const summary={day,projects:Object.keys(projects).length,notices:Object.keys(notices).length,boundaries:Object.keys(registry).length,
+ const summary={day,coverage,projects:Object.keys(projects).length,notices:Object.keys(notices).length,boundaries:Object.keys(registry).length,
    unlinked:features.filter(f=>!registry[f.key]&&!hidden.includes(f.key)).length,conflicts:conflicts.length,survey:snapshot.checkedAt,eum:eum.through,checks};
  const view={sites,registry,hidden,markers:markers.filter(t=>!['해제','준공'].includes(t.stage)).map(t=>({id:t.id,name:t.name,type:t.type,stage:t.stage,point:t.point,latest:notices[t.notices[0]]}))};
- const data={identities:ids,anchors,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
+ for(const t of Object.values(old.projects))if(!projects[t.id]&&!redirects[t.id])archive[t.id]=t;
+ for(const id of Object.keys(projects))delete archive[id];
+ const data={identities:ids,archive,redirects,anchors,addressIds,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
  const key=dir+hash(data)+'.json.gz',viewKey=dir+'views/'+hash(view)+'.json.gz';
  console.log(summary,'markers',view.markers.length);
  write('renewal-view',view);

@@ -237,7 +237,7 @@ function makeRecord(sourceId: string, sourceName: string, publisher: string, sco
   const sourceRecordId = sourceRecordIdHint || pick(row, ["고시관리코드", "ANCMNT_MNG_CD", "사업관리번호", "관리번호", "고시번호", "ANCMNT_NO", "연번"])
     || (sourceId === "busan-maintenance-api" ? createHash("sha256").update([title, pick(row, ["location", "loc", "address", "위치", "소재지", "주소"]), pick(row, ["businessEntities", "businessEntity", "사업주체"])].join("|"), "utf8").digest("hex") : "");
   const id = createHash("sha256").update([sourceId, sourceRecordId || province, municipality, projectName, issuedAt].join("|"), "utf8").digest("hex");
-  const stage = pick(row, sourceId === "busan-maintenance-api" ? ["step", "사업추진단계"] : ["현사업추진단계", "추진단계", "진행단계내용", "사업추진단계", "사업단계", "PRGRS_STP_CN"]) || extractStatusFromNotice(`${projectName} ${pick(row, ["내용", "CN", "고시내용"])}`) || "";
+  const stage = pick(row, sourceId === "busan-maintenance-api" ? ["step", "사업추진단계"] : ["현사업추진단계", "추진단계", "진행단계", "진행단계내용", "사업추진단계", "사업단계", "PRGRS_STP_CN"]) || extractStatusFromNotice(`${projectName} ${pick(row, ["내용", "CN", "고시내용"])}`) || "";
   // Avoid assigning unrelated planning notices to a project just because their short title
   // happens to resemble a known zone. Only explicitly relevant records can be auto-matched.
   const matchedZoneIds = review.reviewClass === "likely_redevelopment" ? matchExistingZones(projectName, province, municipality) : [];
@@ -376,13 +376,13 @@ async function fetchBusanMaintenanceApi(key: string, source: (typeof REDEVELOPME
   return { records, bytes: Buffer.from(JSON.stringify({ sourceUrl: source.sourceUrl, fetchedAt, totalCount: totalCount || rows.length, pages }), "utf8"), headers: [...new Set(rows.flatMap((row) => Object.keys(row)))].sort() };
 }
 
-async function fetchIncheonMaintenanceApi(key: string, source: (typeof REDEVELOPMENT_SOURCE_CATALOG)[number], fetchedAt: string): Promise<{ records: LocalSourceRecord[]; bytes: Buffer; headers: string[]; totalCount: number }> {
+async function fetchIncheonMaintenanceApi(endpoint: string, key: string, source: (typeof REDEVELOPMENT_SOURCE_CATALOG)[number], fetchedAt: string): Promise<{ records: LocalSourceRecord[]; bytes: Buffer; headers: string[]; totalCount: number }> {
   const rows: SourceRow[] = [];
   const pages: unknown[] = [];
   const perPage = 1000;
   let totalCount = 0;
   // This is the official ODCloud OpenAPI operation documented for data.go.kr dataset 15055212.
-  const endpoint = "https://api.odcloud.kr/api/15055212/v1/uddi:17c88ad7-c2dc-465d-867e-de9148541064_201910241039";
+
   let serviceKey = key.trim();
   try { serviceKey = decodeURIComponent(serviceKey); } catch { /* 원문 키일 수 있음 */ }
   for (let page = 1; page <= 1000; page += 1) {
@@ -591,14 +591,21 @@ async function main() {
   const incheonSource = REDEVELOPMENT_SOURCE_CATALOG.find((source) => source.id === "incheon-maintenance-monthly")!;
   if (publicDataKey && publicDataKey !== "sample") {
     try {
-      const { records, bytes, headers, totalCount } = await fetchIncheonMaintenanceApi(publicDataKey, incheonSource, fetchedAt);
+      const spec = await fetchSource("https://infuser.odcloud.kr/oas/docs?namespace=15055212/v1",{signal:AbortSignal.timeout(30000)});
+      if(!spec.ok) throw Error("인천 API 목록 조회 실패");
+      const {paths} = await spec.json() as {paths:Record<string,{get:{summary:string}}>};
+      const latest = Object.entries(paths).filter(([path,v])=>/^\/15055212\/v1\/uddi:[a-f0-9-]+$/.test(path)&&/\d{8}$/.test(v.get.summary))
+        .sort((a,b)=>b[1].get.summary.slice(-8).localeCompare(a[1].get.summary.slice(-8)))[0];
+      if(!latest) throw Error("인천 최신 월보 미확인");
+      const endpoint = "https://api.odcloud.kr/api"+latest[0];
+      const { records, bytes, headers, totalCount } = await fetchIncheonMaintenanceApi(endpoint, publicDataKey, incheonSource, fetchedAt);
       const fileSha256 = createHash("sha256").update(bytes).digest("hex");
       const objectKey = `redevelopment/local-sources/v1/source-files/incheon-maintenance-monthly/${fileSha256}.json.gz`;
       await archiveAndVerifySourceFile(objectKey, bytes, fileSha256);
       allRecords.push(...records);
       sourceFileMetadata[incheonSource.id] = {
         sourceUrl: incheonSource.sourceUrl,
-        fileUrl: "https://api.odcloud.kr/api/15055212/v1/uddi:17c88ad7-c2dc-465d-867e-de9148541064_201910241039",
+        fileUrl: endpoint,
         sourceModifiedAt: null,
         sourceDataDateMin: sourceDateRange(records).min,
         sourceDataDateMax: sourceDateRange(records).max,

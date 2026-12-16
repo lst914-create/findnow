@@ -2,8 +2,10 @@ import Link from "next/link";
 import {getR2JsonObject as read} from "@/lib/r2TransactionArchive";
 
 type Notice={id:string;date:string;issuer:string;title:string;url:string;number?:string;parcel?:string;attachments?:string[]};
-type Project={id:string;name:string;aliases:string[];province:string;district:string;address?:string;stage:string;type:string;notices:string[];boundaries:string[];point?:{lat:number;lng:number}};
-type Ledger={projects:Record<string,Project>;notices:Record<string,Notice>;events:{day:string;id:string;name:string;to:string;boundaries:string[]}[]};
+const labels:Record<string,string>={seoulPlan:"서울플랜+",seoulStats:"서울시 정비사업 통계",seoulCleanup:"정비사업 정보몽땅",ggDistrict:"경기도청",icSmall:"인천 소규모주택","busan-maintenance-api":"부산시 정비사업","incheon-maintenance-monthly":"인천시 정비사업",national:"국토교통부",site:"찾아줘",seoul:"서울시 공간정보"};
+type Project={id:string;name:string;aliases:string[];province:string;district:string;address?:string;stage:string;type:string;notices:string[];boundaries:string[];point?:{lat:number;lng:number};
+  nameHistory?:{source:string;day:string;name:string}[];reports?:{source:string;name:string;stage:string;date?:string;link:string}[]};
+type Ledger={archive?:Record<string,Project>;redirects?:Record<string,string>;projects:Record<string,Project>;notices:Record<string,Notice>;events:{day:string;id:string;name:string;to:string;boundaries:string[]}[]};
 const prefix="redevelopment/integrated/v1/";
 let cache:{key:string;value:Ledger}|undefined;
 async function ledger(){
@@ -30,7 +32,10 @@ export default async function Updates({searchParams}:{searchParams:Promise<Recor
   const projects=params.tab==="projects";
   const page=Math.max(1,Math.floor(Number(params.page)||1));
   const link=(tab:boolean,p=1)=>"?"+new URLSearchParams({tab:tab?"projects":"news",q,page:String(p)});
-  const entries=projects?Object.values(db.projects).filter(t=>normalize([t.province,t.district,t.name,...t.aliases,t.address,t.type,t.stage].join(" ")).includes(term))
+  const projectId=/^project:[0-9a-f]{32}$/.test(q)?db.redirects?.[q]||q:"";
+  const history=projectId?db.archive?.[projectId]:undefined;
+  const items=history?[history]:Object.values(db.projects);
+  const entries=projects?items.filter(t=>projectId?t.id===projectId:normalize([t.id,t.province,t.district,t.name,...t.aliases,t.address,t.type,t.stage].join(" ")).includes(term))
     .sort((a,b)=>(db.notices[b.notices[0]]?.date||"").localeCompare(db.notices[a.notices[0]]?.date||"")):
     Object.values(db.notices).filter(n=>normalize([n.issuer,n.title,n.number,n.parcel].join(" ")).includes(term)).sort((a,b)=>b.date.localeCompare(a.date));
   const size=25;
@@ -47,12 +52,15 @@ export default async function Updates({searchParams}:{searchParams:Promise<Recor
     <section className="divide-y divide-slate-200">{entries.slice((page-1)*size,page*size).map(t=>{
       if("title" in t)return <News key={t.id} item={t}/>;
       const point=t.point;
-      return <details key={t.id} className="py-4">
-        <summary className="cursor-pointer font-bold">{t.name} <span className="text-blue-700 text-sm">{t.stage}</span>
+      return <details key={t.id} open={projectId===t.id} className="py-4">
+        <summary className="cursor-pointer font-bold">{history?"이전 자료 · ":""}{t.name} <span className="text-blue-700 text-sm">{t.stage}</span>
           <p className="text-xs font-normal text-slate-500 mt-2">{t.province} {t.district} · {t.type} · 공고 {t.notices.length}건</p>
         </summary>
         <p className="mt-3 text-sm">{t.address} {point?.lat&&point?.lng?<a className="text-blue-700" target="_blank" rel="noopener noreferrer" href={"https://map.kakao.com/link/map/"+encodeURIComponent(t.name)+","+point.lat+","+point.lng}>위치 보기 ↗</a>:null}</p>
-        {t.aliases.length>1&&<p className="text-xs mt-2">관련 명칭 · {t.aliases.join(" / ")}</p>}
+        <Link prefetch={false} className="text-blue-700 text-xs" href={"?tab=projects&q="+encodeURIComponent(t.id)}>사업 고유 링크 ↗</Link>
+        {t.reports?.map((r,i)=><a key={i} href={r.link} target="_blank" rel="noopener noreferrer" className="block mt-2 text-xs text-blue-800">{labels[r.source]||"공식 자료"} · {r.stage} {r.date} ↗</a>)}
+        <h2 className="mt-4 text-sm font-bold">명칭 이력</h2>
+        {t.nameHistory?.map((h,i)=><p key={i} className="mt-1 text-xs">{h.day} 확인 · {labels[h.source.split(":")[0]]||"공식 자료"} · {h.name}</p>)}
         <h2 className="mt-4 text-sm font-bold">자료 반영 이력</h2>
         {db.events.filter(e=>e.id===t.id).reverse().map((e,i)=><p key={i} className="mt-1 text-xs">{e.day} · {e.name} {e.to} · 연결 경계 {e.boundaries.length}개</p>)}
         {t.notices.map(id=>db.notices[id]&&<News key={id} item={db.notices[id]}/>)}

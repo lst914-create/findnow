@@ -107,6 +107,12 @@ jobs:
         env: *archive
         run: node --import tsx scripts/renewal-daily.cjs --prepare
 
+      - name: Collect Seoul project APIs, Cleanup, Gyeonggi and Incheon inventories
+        if: always()
+        env:
+          SEOUL_OPENAPI_KEY: ${{ secrets.SEOUL_OPENAPI_KEY }}
+        run: python3 scripts/renewal-regions.py
+
       - name: Read municipal boards and check for new plan editions
         if: always()
         run: python3 scripts/renewal-sources.py $MONTHLY

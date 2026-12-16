@@ -1,5 +1,5 @@
 """Official project inventories. Store only public project fields, never contacts."""
-import csv,io,json,os,re,time
+import csv,io,json,re,time,subprocess
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urljoin
@@ -20,8 +20,20 @@ def row(district,name,kind,address,stage,code='',date=''):
 def seoul(service,oid):
     rows=[]
     for i in range(1,5001,1000):
-        url='http://openapi.seoul.go.kr:8088/'+os.environ['SEOUL_OPENAPI_KEY']+'/json/'+service+f'/{i}/{i+999}/'
-        data=get(url).json()[service]
+        # Match the UPIS transport. Keep credentials out of arguments and error logs.
+        result=subprocess.run(['node','-e',"""
+        const key=encodeURIComponent(process.env.SEOUL_OPENAPI_KEY.trim());
+        const url='http://openapi.seoul.go.kr:8088/'+key+'/json/'+process.argv[1];
+        fetch(url,{headers:{accept:'application/json'},signal:AbortSignal.timeout(45000)})
+          .then(async r=>{
+            const body=await r.text();
+            if(!r.ok||!body.trim().startsWith('{')){
+              console.error('Seoul response',r.status,body.match(/(?:ERROR|INFO)-[0-9]+/)?.[0]||'non-JSON');
+              process.exitCode=1;
+            }else process.stdout.write(body);
+          }).catch(()=>{process.exitCode=1});
+        """,f'{service}/{i}/{i+999}/'],stdout=subprocess.PIPE,check=True,timeout=50)
+        data=json.loads(result.stdout)[service]
         for n in data['row']:
             if service=='vnBsnsNmtn':
                 rows.append(row(n['SITE_CODE_NM'],n['BSNS_NAME'],n['CLASSIFY_L_NM'],n['BSNS_ADDR'],n['PROPEL_CD_NM'],n['BASIC_INFO_SEQ'],str(n['PROPEL_DT'] or '')[:10]))

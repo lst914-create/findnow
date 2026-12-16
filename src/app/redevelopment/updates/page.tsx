@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {getR2JsonObject as read} from "@/lib/r2TransactionArchive";
 
-type Notice={id:string;date:string;issuer:string;title:string;url:string;number?:string;attachments?:string[]};
+type Notice={id:string;date:string;issuer:string;title:string;url:string;number?:string;parcel?:string;attachments?:string[]};
 type Project={id:string;name:string;aliases:string[];province:string;district:string;address?:string;stage:string;type:string;notices:string[];boundaries:string[];point?:{lat:number;lng:number}};
 type Ledger={projects:Record<string,Project>;notices:Record<string,Notice>;events:{day:string;id:string;name:string;to:string;boundaries:string[]}[]};
 const prefix="redevelopment/integrated/v1/";
@@ -16,7 +16,7 @@ async function ledger(){
 }
 function News({item:n}:{item:Notice}){
   return <article className="py-4">
-    <p className="text-xs text-slate-500">{n.date} · {n.issuer} {n.number}</p>
+    <p className="text-xs text-slate-500">{n.date} · {n.issuer} {n.number} {n.parcel}</p>
     <a href={n.url} target="_blank" rel="noopener noreferrer" className="block mt-1 font-semibold text-blue-800 hover:underline">{n.title} ↗</a>
     {n.attachments?.map((a,i)=><p className="mt-1 text-xs break-all text-slate-600" key={i}>원문 첨부 · {a}</p>)}
   </article>;
@@ -32,7 +32,7 @@ export default async function Updates({searchParams}:{searchParams:Promise<Recor
   const link=(tab:boolean,p=1)=>"?"+new URLSearchParams({tab:tab?"projects":"news",q,page:String(p)});
   const entries=projects?Object.values(db.projects).filter(t=>normalize([t.province,t.district,t.name,...t.aliases,t.address,t.type,t.stage].join(" ")).includes(term))
     .sort((a,b)=>(db.notices[b.notices[0]]?.date||"").localeCompare(db.notices[a.notices[0]]?.date||"")):
-    Object.values(db.notices).filter(n=>normalize([n.issuer,n.title,n.number].join(" ")).includes(term)).sort((a,b)=>b.date.localeCompare(a.date));
+    Object.values(db.notices).filter(n=>normalize([n.issuer,n.title,n.number,n.parcel].join(" ")).includes(term)).sort((a,b)=>b.date.localeCompare(a.date));
   const size=25;
   return <main className="max-w-3xl mx-auto px-4 pt-6 pb-32 text-slate-900">
     <Link className="text-sm text-blue-700" href="/redevelopment">← 정비사업 지도</Link>

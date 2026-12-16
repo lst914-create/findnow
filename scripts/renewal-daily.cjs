@@ -24,7 +24,7 @@ function jurisdiction(n){
  return n.issuer.split(/\s+/).slice(1).filter(s=>/[시군구]$/.test(s)).at(-1)||'';
 }
 function address(n){
- const m=n.title.match(/([가-힣]+(?:동\d가|동|리))\s*(산?\d+(?:-\d+)?)번지/);
+ const m=(n.parcel?n.parcel+'번지':n.title).match(/([가-힣]+(?:동\d가|동|리))\s*(산?\d+(?:-\d+)?)번지/);
  if(!m||!jurisdiction(n))return;
  return n.issuer.split(' ')[0]+' '+jurisdiction(n)+' '+m[1]+' '+m[2];
 }
@@ -162,7 +162,7 @@ async function main(){
  }
  const notices={...old.notices};
  for(const [id,n] of Object.entries(eum.items))notices['eum:'+id]={...n,id:'eum:'+id};
- for(const n of direct)notices[n.id]=n;
+ for(const n of direct)notices[n.id]=notices[n.id]?.title===n.title?{...notices[n.id],...n}:n;
  const source=local.sourceFileMetadata['seoul-upis-notices']?.objectKey;
  if(source){
    const raw=JSON.parse((await getR2GzippedSourceFile(source)).toString());
@@ -180,7 +180,7 @@ async function main(){
    const q=address(n);
    let t=target.length===1?target[0]:null;
    if(target.length>1)conflicts.push(n.id);
-   if(!t&&q&&kind(n.title)&&!target.length&&/^(gwanak|seocho|eum):/.test(n.id)&&!/해제|취소|변경|철회|폐지|효력상실|도로|공원/.test(n.title)){
+   if(!t&&q&&kind(n.title)&&!target.length&&/^(gwanak|seocho|eum|dongnae|busanjin|yeonje):/.test(n.id)&&!/준공|해제|취소|변경|철회|폐지|효력상실|도로|공원/.test(n.title)){
      t=add('parcel:'+q+'|'+kind(n.title),{name:q.split(' ').slice(2).join(' ')+' 일대',province:n.issuer.split(' ')[0],district,type:kind(n.title),stage:'공고',point:points[q],address:q});
      if(/번호\s*부여\s*요청/.test(n.title))t.stage='번호부여 요청';
      if(t.point&&!markers.some(p=>p.id===t.id))markers.push(t);

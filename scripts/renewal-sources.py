@@ -74,6 +74,20 @@ def busan(host,district):
         link=requests.Request('GET',url,params=dict(base,method='selectOfrNotAncmt',methodnm='selectOfrNotAncmtRegst',not_ancmt_mgt_no=code)).prepare().url
         rows.append(dict(id=host+':'+code,issuer='부산광역시 '+district,title=title,date=date,url=link))
     if not seen:raise ValueError('No dated notices')
+    for row in rows[:10]:
+        if dt.date.fromisoformat(row['date'])<dt.date.today()-dt.timedelta(days=14):continue
+        time.sleep(.6)
+        try:
+            detail=page(row['url'])
+        except requests.RequestException:
+            print('::warning::Notice detail unavailable',row['id'])
+            break
+        text=' '.join(detail.get_text(' ',strip=True).split())
+        if ''.join(row['title'].split()) not in ''.join(text.split()):continue
+        files=[th.find_next_sibling('td') for th in detail.select('th') if '첨부파일' in th.get_text(strip=True)]
+        row['attachments']=[s for td in files if td for s in td.stripped_strings if re.search(r'\.(?:pdf|hwpx?|zip|docx?)',s,re.I)]
+        numbers=set(re.findall(re.escape(district)+r'\s+([가-힣]+동(?:\d가)?)\s+(산?\d+(?:-\d+)?)번지',text))
+        if len(numbers)==1:row['parcel']=' '.join(numbers.pop())
     return rows
 def dongnae():return busan('dongnae','동래구')
 def busanjin():return busan('busanjin','부산진구')

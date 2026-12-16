@@ -1,5 +1,8 @@
 {
   "functions": {
+    "src/app/api/redevelopment/survey/route.ts": {
+      "regions": ["icn1"]
+    },
     "src/app/api/redevelopment/wfs/route.ts": {
       "regions": [
         "icn1"

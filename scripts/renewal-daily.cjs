@@ -57,7 +57,10 @@ async function main(){
    const token=crypto.randomBytes(32).toString('hex');
    await put(survey+'job.json.gz',{expires:Date.now()+300000,digest:crypto.createHash('sha256').update(token).digest('hex'),addresses});
    const r=await fetch('https://findnow-five.vercel.app/api/redevelopment/survey',{method:'POST',redirect:'error',headers:{authorization:'Bearer '+token},signal:AbortSignal.timeout(125000)});
-   if(!r.ok)throw Error('Survey HTTP '+r.status);
+   if(!r.ok){
+     const result=await r.json().catch(()=>null);
+     throw Error('Survey HTTP '+r.status+' '+(result?.errors||[]).join(', '));
+   }
    return;
  }
  const [national,local,eumMeta,snapshot]=await Promise.all(['national-baseline/v1/current','local-sources/v1/current','municipal/v1/latest','survey/v1/current'].map(k=>required(root+k+'.json.gz')));

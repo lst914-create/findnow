@@ -28,7 +28,7 @@ async function tile(layer:string,x=124,y=32,size=9):Promise<Feature[]> {
 export async function survey(addresses:string[]){
   const errors:string[]=[];
   const scan=async()=>{
-    if(!process.env.VWORLD_API_KEY)throw Error();
+    if(!process.env.VWORLD_API_KEY)throw Error("WFS configuration");
     const layers=await Promise.all(["lt_c_ud501","lt_c_ud602"].map(async layer=>{
       const features=await tile(layer);
       if(!features.length)throw Error();
@@ -64,6 +64,9 @@ export async function survey(addresses:string[]){
     }
     await write(file,points);
   };
-  await Promise.all([scan().catch(()=>errors.push("wfs")),locate().catch(()=>errors.push("address"))]);
+  await Promise.all([scan().catch(e=>{
+    const reason=String(e?.message || "");
+    errors.push(/^([A-Za-z ]*WFS[A-Za-z 0-9]*)$/.test(reason)?reason:"wfs "+(e instanceof Error?e.name:"unknown"));
+  }),locate().catch(()=>errors.push("address"))]);
   return errors;
 }

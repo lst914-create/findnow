@@ -37,7 +37,7 @@ const AptDetailMap = dynamic(() => import("@/components/AptDetailMap"), {
   ),
 });
 
-import { monthlyAverages, representativeAreaRows, calculateRepresentativePrice, excludeLowPriceOutliers, formatPriceToKorean, isRentalOnlyApt, supplyPyeongFromArea } from "@/lib/representativePrice";
+import { monthlyAverages, representativeAreaRows, calculateRepresentativePrice, filterAboveFirstFloor, latestOneMonthAverage, excludeLowPriceOutliers, formatPriceToKorean, isRentalOnlyApt, supplyPyeongFromArea } from "@/lib/representativePrice";
 
 interface DetailProps {
   params: Promise<{ id: string }>;
@@ -788,8 +788,23 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
   // 36개월 풀 타임라인 기반 국토부 실거래가 월별 추이 (호갱노노 스타일: 매매선 + 전세선 동시 비교 지원)
   const activeTrend = useMemo(() => {
-    const sales = monthlyAverages(filteredApiTrades, t => Number(t.dealAmount),
+    const nonFirstFloorSales = filterAboveFirstFloor(filteredApiTrades, (t) => t.floor);
+    const sales = monthlyAverages(nonFirstFloorSales, t => Number(t.dealAmount),
       t => String(t.dealYear) + "-" + String(t.dealMonth).padStart(2, "0"));
+
+    // 그래프 최신 월 포인트를 상단 대표가(1층 제외 최근 1개월 평균)와 100% 일치시킴
+    if (sales.size > 0) {
+      const latestYm = [...sales.keys()].sort().pop()!;
+      const latestOneMonth = latestOneMonthAverage(
+        nonFirstFloorSales,
+        (t) => Number(t.dealAmount),
+        (t) => `${t.dealYear}-${String(t.dealMonth).padStart(2, "0")}-${String(t.dealDay || 1).padStart(2, "0")}`,
+      );
+      if (latestOneMonth.amount > 0) {
+        const existing = sales.get(latestYm)!;
+        sales.set(latestYm, { ...existing, amount: latestOneMonth.amount });
+      }
+    }
 
     // 2. 유효 전세 거래 월별 집계 (1층 제외 & 순수 전세 월세=0)
     const validRents = filteredApiRents.filter((r: any) => {
@@ -956,7 +971,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   // 1층 제외 & 비정상 저가 특수거래 제외 & 전월세는 순수 전세(월세=0)만 필터한 실제 체결 거래 목록
   const validPeriodTxs = useMemo(() => {
     if (tradeType !== "전월세") {
-      return filteredApiTrades.map(t => ({
+      const aboveFirst = filterAboveFirstFloor(filteredApiTrades, (t: any) => t.floor);
+      return aboveFirst.map(t => ({
         ...t, rawPrice: Number(t.dealAmount), area: formatTransactionArea(t.excluUseAr),
         date: [String(t.dealYear).slice(-2), String(t.dealMonth).padStart(2, "0"), String(t.dealDay).padStart(2, "0")].join("."),
       }));
@@ -1315,7 +1331,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     ? "국토교통부 전월세 실거래 기준"
                     : tradeType === "매매/전월세"
                       ? "국토교통부 실거래 기준 (매매/전세 동시 비교)"
-                      : "국토교통부 실거래 기준 (최근 거래월 평균)"}
+                      : "국토교통부 실거래 기준 (최근 1개월 평균)"}
                 </p>
               </div>
 
@@ -1374,7 +1390,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         ? `전체 평형${apt.area_pyeong ? ` (${apt.area_pyeong}평형 기준)` : ""}`
                         : `${selectedArea}형 기준`)
                     : (priceStatsSummary.isFromRealTxs && priceStatsSummary.latestTx
-                      ? `${filteredApiTrades.some(t => t.isRight) ? "매매·권리 포함" : "매매 기준"} · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 최근 거래월 ${priceStatsSummary.monthCount || 1}건 평균 (최근 거래 ${priceStatsSummary.latestTx.date})`
+                      ? `${filteredApiTrades.some(t => t.isRight) ? "매매·권리 포함" : "매매 기준"} · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 최근 1개월 ${priceStatsSummary.monthCount || 1}건 평균 (최근 거래 ${priceStatsSummary.latestTx.date})`
                       : (priceStatsSummary.hasBaselinePrice
                         ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 단지 기준 시세`
                         : `국토교통부 실거래가 공개시스템 기준 · 최근 신고 내역 없음`))}
@@ -1444,7 +1460,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     </span>
                     {priceStatsSummary.recent1MonthCount > 0 && (
                       <span className="text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-2 py-0.5 rounded-md font-semibold">
-                        최근 거래월 {priceStatsSummary.recent1MonthCount}건
+                        최근 1개월 {priceStatsSummary.recent1MonthCount}건
                       </span>
                     )}
                   </div>
@@ -1827,7 +1843,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           return (
             <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7">
               <h2 className="text-lg font-bold text-slate-900 mb-1">🏡 인근 단지 비교</h2>
-              <p className="text-xs text-slate-400 mb-5">국토교통부 실거래가 기준 · 동일 평형 최근 거래월 평균 · 직선거리 순</p>
+              <p className="text-xs text-slate-400 mb-5">국토교통부 실거래가 기준 · 동일 평형 최근 1개월 평균 · 직선거리 순</p>
               <div className="space-y-3">
                 {nearbyApts.map(({ id, a, dist }) => {
                   // nearby cards use the recent-five same-area average from R2, never a stale catalog estimate.

@@ -1,4 +1,4 @@
-/** 매매 대표가격은 동일 면적군의 가장 최근 거래월 전체 계약 평균이다. */
+/** 매매 대표가격은 동일 면적군의 1층 제외 최근 1개월(31일) 계약 평균이다. */
 export interface RepresentativePriceResult {
   priceNum: number;         // 만원 단위 정수 (예: 103550, 104000)
   priceUk: number;          // 억 단위 소수점 1자리 (예: 10.4)
@@ -105,9 +105,47 @@ export function monthlyAverages<T>(rows: T[], amount: (t: T) => number, date: (t
   return groups;
 }
 
+export function filterAboveFirstFloor<T>(rows: T[], getFloor: (row: T) => unknown): T[] {
+  const above = rows.filter((row) => {
+    const raw = getFloor(row);
+    const floorNum = typeof raw === "number" ? raw : parseInt(String(raw || "").replace("층", "").trim(), 10);
+    return isNaN(floorNum) || floorNum > 1;
+  });
+  return above.length > 0 ? above : rows;
+}
+
+export function latestOneMonthAverage<T>(rows: T[], amount: (t: T) => number, date: (t: T) => string) {
+  const datedRows: { row: T; price: number; time: number }[] = [];
+  for (const row of rows) {
+    const price = amount(row);
+    const dStr = date(row).slice(0, 10);
+    if (!Number.isFinite(price) || price <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(dStr)) continue;
+    const [y, m, d] = dStr.split("-").map(Number);
+    const time = new Date(y, m - 1, d).getTime();
+    if (Number.isFinite(time)) {
+      datedRows.push({ row, price, time });
+    }
+  }
+  if (datedRows.length === 0) return { amount: 0, count: 0 };
+
+  let latestTime = datedRows[0].time;
+  for (const item of datedRows) {
+    if (item.time > latestTime) latestTime = item.time;
+  }
+
+  const ONE_MONTH_MS = 31 * 24 * 60 * 60 * 1000;
+  const recent = datedRows.filter((item) => latestTime - item.time <= ONE_MONTH_MS && item.time <= latestTime);
+  if (recent.length === 0) return { amount: 0, count: 0 };
+
+  const sum = recent.reduce((acc, item) => acc + item.price, 0);
+  return {
+    amount: Math.round(sum / recent.length),
+    count: recent.length,
+  };
+}
+
 export function latestMonthAverage<T>(rows: T[], amount: (t: T) => number, date: (t: T) => string) {
-  const groups = monthlyAverages(rows, amount, date);
-  return groups.get([...groups.keys()].sort().pop() || "") ?? { amount: 0, count: 0 };
+  return latestOneMonthAverage(rows, amount, date);
 }
 
 export function excludeLowPriceOutliers<T>(trades: T[], getAmount: (trade: T) => number): T[] {
@@ -146,8 +184,9 @@ export function calculateRepresentativePrice(apt: any, trades: any[] = []): Repr
     };
   }
 
-  const targetTrades = trades.filter(t => !t.isCanceled && t.cdealType !== "O" &&
+  const validTrades = trades.filter(t => !t.isCanceled && t.cdealType !== "O" &&
     !String(t.cdealDay || "").trim() && Number(t.dealAmount ?? t.rawPrice) > 0);
+  const targetTrades = filterAboveFirstFloor(validTrades, (t: any) => t.floorNum ?? t.floor);
 
   if (targetTrades.length > 0) {
     // 최신 계약일자 순 정렬 (dealYear/Month/Day 또는 date 문자열 기준)

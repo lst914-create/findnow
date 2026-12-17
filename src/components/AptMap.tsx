@@ -72,7 +72,7 @@ interface ArchivedMarkerPrice {
   wolse: ArchivedMarkerTrade | null;
 }
 
-const MARKER_PRICE_CACHE_KEY = "findnow:r2-marker-prices:v8";
+const MARKER_PRICE_CACHE_KEY = "findnow:r2-marker-prices:v9";
 const MARKER_PRICE_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const MARKER_PRICE_CACHE_FRESH_MS = 60 * 60 * 1000;
 const MARKER_PRICE_CACHE_MAX_ENTRIES = 1500;
@@ -1843,7 +1843,7 @@ export default function AptMap({
               <div className="grid grid-cols-3 gap-1.5 mb-2.5">
                 <div className="bg-rose-50/80 rounded-2xl p-2.5 border border-rose-100/90 text-center">
                   <div className="text-[10px] text-rose-500 font-bold mb-0.5">
-                    {sale?.rightsOnly ? "분양·입주권 월평균" : "매매 월평균"}
+                    {sale?.rightsOnly ? "분양·입주권 최근 1개월" : "매매 최근 1개월"}
                   </div>
                   <div className="text-base font-black text-rose-700 leading-tight">
                     {hasPrice ? displayPrice : "-"}

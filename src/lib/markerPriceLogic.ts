@@ -2,7 +2,7 @@ import { hasVerifiedSales, readApartmentRows } from "@/lib/verifiedSales";
 import { hasSiteLinks } from "./transactionSites";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { findLawdCode } from "@/lib/publicDataApi";
-import { representativeAreaRows, latestMonthAverage, excludeLowPriceOutliers, supplyPyeongFromArea } from "@/lib/representativePrice";
+import { representativeAreaRows, latestOneMonthAverage, filterAboveFirstFloor, excludeLowPriceOutliers, supplyPyeongFromArea } from "@/lib/representativePrice";
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import { matchesApartmentTransactionName, matchesApartmentTransactionParcel } from "@/lib/apartmentTransactionAliases";
 
@@ -132,16 +132,16 @@ export function selectLatestTrade(
     String(row.deal_date || "") >= fromDate && !row.is_canceled && !String(row.cancel_date||"").trim() &&
     Number(row.price) > 0 && Number(row.area_sqm) > 0);
   candidates = representativeAreaRows(candidates, targetAreaSqm, row => Number(row.area_sqm));
-  if (tradeType !== "매매") {
-    const upper = candidates.filter(row => Number(row.floor || 0) > 1);
-    candidates = excludeLowPriceOutliers(upper.length ? upper : candidates, row => Number(row.price || 0));
-  }
+  const upper = filterAboveFirstFloor(candidates, row => row.floor);
+  candidates = tradeType === "매매"
+    ? upper
+    : excludeLowPriceOutliers(upper, row => Number(row.price || 0));
   candidates.sort((a, b) => String(b.deal_date).localeCompare(String(a.deal_date)));
   const latest = candidates[0];
   if (!latest) return null;
   const areaSqm = Number(latest.area_sqm);
   const average = tradeType === "매매"
-    ? latestMonthAverage(candidates, (row) => Number(row.price || 0), (row) => String(row.deal_date || ""))
+    ? latestOneMonthAverage(candidates, (row) => Number(row.price || 0), (row) => String(row.deal_date || ""))
     : { amount: Number(latest.price || 0), count: 1 };
   return {
     amount: average.amount,

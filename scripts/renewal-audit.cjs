@@ -34,10 +34,11 @@ async function save(path,data){
  });
  fs.writeFileSync('.tools/renewal-latest/missing-'+date+'.csv','\uFEFF사업ID,시도,시군구,사업명,유형,단계,미확보 사유,사업지\n'+missing.join('\n'));
  if(db.evidenceKey){
-   const {docs,links,candidates,consensus=[],boundaryIndex={}}=await get(db.evidenceKey,null);
+   const {docs,links,candidates,footprints=[],consensus=[],boundaryIndex={}}=await get(db.evidenceKey,null);
    function csv(prefix,header,rows){
      fs.writeFileSync('.tools/renewal-latest/'+prefix+'-'+date+'.csv','\uFEFF'+header+'\n'+rows.map(row=>row.map(quote).join(',')).join('\n'));
    }
+   csv('footprint','사업ID,사업명,경계ID,구분,공시면적㎡,도형면적㎡',footprints.map(x=>[x.id,db.projects[x.id].name,x.shape,x.owner?'기존 경계 공유':'추가 구획',x.reported,x.measured]));
    csv('consensus','사업ID,사업명,근거사업ID,근거사업명,경계ID,연결근거',consensus.map(x=>[x.id,db.projects[x.id].name,x.owner,db.projects[x.owner].name,x.shape,x.method]));
    csv('no-boundary','사업ID,시도,시군구,사업명,유형,단계,위치상태,위도,경도',Object.values(db.projects).filter(t=>!t.boundaries.length).map(t=>[t.id,t.province,t.district,t.name,t.type,t.stage,t.point?'좌표만 확보':'위치 미확보',t.point?.lat,t.point?.lng]));
    const labels={linked:'연결',unmatched:'일치 사업 미확인',ambiguous:'후보 중복',review:'추가 검토','type-conflict':'유형 불일치','point-conflict':'위치 불일치','unrelated-notice':'고시 불일치','historical-designation':'과거 지정 고시 확인'};

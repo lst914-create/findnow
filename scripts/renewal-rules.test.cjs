@@ -159,3 +159,21 @@ test('resolve duplicate source IDs by boundary, preserving phase and spatial con
  projects.c.boundaries=[];projects.b.boundaries=['k2'];registry.k2={uid:'b'};
  assert.equal(reconcile(options).length,0);
 });
+
+test('parcel area requires unique active site, district and clean notice',()=>{
+ const {area,footprint}=require('./renewal-footprint.cjs');
+ const geometry={type:'Polygon',coordinates:[[[127,37],[127.001,37],[127.001,37.001],[127,37.001],[127,37]]]};
+ const size=area(geometry);
+ assert(size>9800&&size<10000);
+ function run(change={},title='',duplicate=false){
+   const t={id:'a',district:'수원시',type:'재개발',name:'테스트1',stage:'착공',point:{code:'4111300000',parcel:'평동 1',lat:37.0005,lng:127.0005},reports:[{area:size}],boundaries:[],...change};
+   const projects=duplicate?{a:t,b:{...t,id:'b'}}:{a:t};
+   return footprint({projects,features:[{key:'k',geometry,attributes:{uname:'정비구역',sigg_name:'수원시',std_sggcd:'41110'}}],plans:[],known:new Map(),registry:{},markers:[],evidence:{docs:{d:{title}},links:{d:{ids:[]}},boundaryIndex:{a:{docs:['d'],features:{k:{status:'unmatched'}}}}}}).length;
+ }
+ assert.equal(run(),1);
+ assert.equal(run({district:'성남시'}),0);
+ assert.equal(run({reports:[{area:size*1.05}]}),0);
+ assert.equal(run({stage:'준공'}),0);
+ assert.equal(run({},'정비구역 해제'),0);
+ assert.equal(run({},'',true),0);
+});

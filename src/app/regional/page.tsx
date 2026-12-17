@@ -418,13 +418,18 @@ export default function RegionalInfoPage() {
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           loading="lazy"
                         />
-                        <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-1.5">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold border backdrop-blur-md shadow-xs ${categoryBadge}`}
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold border backdrop-blur-md shadow-xs truncate ${categoryBadge}`}
                           >
                             {getCategoryLabel(place.category).split(" ")[0]}{" "}
                             {place.categoryDetail || getCategoryLabel(place.category)}
                           </span>
+                          {place.source === "tourapi" && (
+                            <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-900/75 text-white backdrop-blur-md">
+                              공식 관광정보
+                            </span>
+                          )}
                         </div>
                       </div>
                     )}
@@ -476,7 +481,7 @@ export default function RegionalInfoPage() {
                       rel="noopener noreferrer"
                       className="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors shadow-xs cursor-pointer text-center"
                     >
-                      카카오맵 상세 정보 ↗
+                      {place.source === "tourapi" ? "한국관광공사 공식 상세 ↗" : "카카오맵 상세 정보 ↗"}
                     </a>
                     {place.lat > 0 && place.lng > 0 && (
                       <a

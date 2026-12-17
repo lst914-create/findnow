@@ -1,4 +1,10 @@
 {
+  "crons": [
+    {
+      "path": "/api/cron/sync-regional",
+      "schedule": "0 16 * * *"
+    }
+  ],
   "functions": {
     "src/app/api/redevelopment/survey/route.ts": {
       "regions": ["icn1"]

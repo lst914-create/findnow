@@ -1,7 +1,7 @@
 /**
- * 지역정보 (관광지, 관광시설, 특수시설, 맛집) 하이브리드 연동 모듈
+ * 지역정보 (관광지, 관광시설, 특수시설, 맛집) 하이브리드 연동 모듈 (클라이언트·서버 공용)
  * 1. 카카오 로컬 REST API: 실시간 맛집, 명소, 문화시설, 복합쇼핑/특수시설
- * 2. 한국관광공사 TourAPI 4.0: 국문 관광정보 서비스 (공공데이터포털)
+ * 2. 한국관광공사 TourAPI 4.0 (KorService2): 공식 관광지·랜드마크 정보
  */
 
 export type RegionalCategory = "tourist" | "facility" | "special" | "food";
@@ -16,10 +16,11 @@ export interface RegionalPlace {
   tel?: string; // 전화번호
   lat: number; // 위도
   lng: number; // 경도
-  url: string; // 카카오맵 상세페이지 or 웹사이트
+  url: string; // 카카오맵 상세페이지 or 한국관광공사 상세페이지
   imageUrl?: string; // 대표 사진 (한국관광공사 or 카테고리별 테마)
   description?: string; // 소개/개요
   distanceMeters?: number; // 거리 (미터)
+  modifiedTime?: string; // TourAPI 최종 수정일시 (YYYYMMDDHHmmss)
   source: "kakao" | "tourapi";
 }
 
@@ -62,7 +63,7 @@ function getKakaoKey(): string {
  * 한국관광공사 TourAPI 공공데이터포털 서비스키 안전 처리
  * - 공공데이터포털 특유의 이중 인코딩 방지를 위해 decode 후 깨끗한 키 반환
  */
-function getTourApiKey(): string {
+export function getTourApiKey(): string {
   const rawKey =
     process.env.TOUR_API_KEY ||
     process.env.KTO_API_KEY ||
@@ -192,9 +193,80 @@ export async function fetchKakaoPlaces(
 }
 
 /**
- * 2. 한국관광공사 TourAPI 4.0 연동 (공공데이터포털)
+ * 2. 한국관광공사 TourAPI 4.0 연동 (공공데이터포털 KorService2)
  * - contentTypeId: 12(관광지), 14(문화시설), 15(행사/공연), 28(레포츠/특수), 38(쇼핑), 39(음식점)
  */
+const TOUR_API_BASE = "https://apis.data.go.kr/B551011/KorService2";
+
+function mapContentTypeToCategory(contentTypeId: string): RegionalCategory {
+  switch (String(contentTypeId)) {
+    case "14":
+    case "15":
+      return "facility";
+    case "28":
+    case "38":
+      return "special";
+    case "39":
+      return "food";
+    case "12":
+    default:
+      return "tourist";
+  }
+}
+
+function getContentTypeLabel(contentTypeId: string, cat3?: string): string {
+  if (cat3 && cat3.trim()) return cat3.trim();
+  switch (String(contentTypeId)) {
+    case "12":
+      return "관광지 · 명소";
+    case "14":
+      return "문화시설";
+    case "15":
+      return "축제 · 행사";
+    case "28":
+      return "레포츠 · 체험";
+    case "38":
+      return "쇼핑 · 랜드마크";
+    case "39":
+      return "지역 맛집";
+    default:
+      return "관광정보";
+  }
+}
+
+export function stripHtmlTags(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const cleaned = raw
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned || undefined;
+}
+
+export function mapTourItemToPlace(item: any): RegionalPlace {
+  const ctId = String(item.contenttypeid || "12");
+  const category = mapContentTypeToCategory(ctId);
+  return {
+    id: `tourapi_${item.contentid}`,
+    title: String(item.title || "").trim(),
+    category,
+    categoryDetail: getContentTypeLabel(ctId, item.cat3),
+    address: item.addr1 || "",
+    roadAddress: item.addr2 ? `${item.addr1} ${item.addr2}`.trim() : item.addr1 || undefined,
+    tel: item.tel || undefined,
+    lat: parseFloat(item.mapy) || 0,
+    lng: parseFloat(item.mapx) || 0,
+    url: `https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=${item.contentid}`,
+    imageUrl: item.firstimage || item.firstimage2 || DEFAULT_CATEGORY_IMAGES[category],
+    description: stripHtmlTags(item.overview),
+    modifiedTime: item.modifiedtime ? String(item.modifiedtime) : undefined,
+    source: "tourapi",
+  };
+}
+
 export async function fetchTourApiPlaces(
   keyword: string,
   category: RegionalCategory
@@ -208,7 +280,7 @@ export async function fetchTourApiPlaces(
   else if (category === "food") contentTypeId = "39"; // 음식점
 
   const encodedKey = encodeURIComponent(serviceKey);
-  const url = `https://apis.data.go.kr/B551011/KorService2/searchKeyword2?serviceKey=${encodedKey}&keyword=${encodeURIComponent(
+  const url = `${TOUR_API_BASE}/searchKeyword2?serviceKey=${encodedKey}&keyword=${encodeURIComponent(
     keyword
   )}&contentTypeId=${contentTypeId}&numOfRows=15&pageNo=1&MobileOS=ETC&MobileApp=Chajwo&_type=json`;
 
@@ -226,29 +298,14 @@ export async function fetchTourApiPlaces(
 
     return list
       .filter((item: any) => item && item.contentid)
-      .map((item: any) => ({
-        id: `tourapi_${item.contentid}`,
-        title: item.title,
-        category,
-        categoryDetail: item.cat3 || getCategoryLabel(category),
-        address: item.addr1 || "",
-        roadAddress: item.addr2 ? `${item.addr1} ${item.addr2}` : item.addr1,
-        tel: item.tel || undefined,
-        lat: parseFloat(item.mapy) || 0,
-        lng: parseFloat(item.mapx) || 0,
-        url: `https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=${item.contentid}`,
-        imageUrl: item.firstimage || item.firstimage2 || DEFAULT_CATEGORY_IMAGES[category],
-        description: item.overview || undefined,
-        source: "tourapi",
-      }));
-  } catch (err) {
-    // TourAPI 키 미승인 시 graceful fallback
+      .map((item: any) => mapTourItemToPlace(item));
+  } catch {
     return [];
   }
 }
 
 /**
- * 3. 통합 장소 조회 (카카오 로컬 + 한국관광공사 하이브리드)
+ * 3. 통합 장소 조회 (클라이언트/범용 하이브리드)
  */
 export async function getRegionalPlaces(
   region = "서울 강남구",
@@ -270,23 +327,18 @@ export async function getRegionalPlaces(
       : [category];
 
   const fetchPromises = categoriesToFetch.map(async (cat) => {
-    // 1차: 카카오 로컬 실시간 API
     const kakaoPlaces = await fetchKakaoPlaces(region, cat, keyword);
-
-    // 2차: TourAPI 병렬 시도 (키워드 매칭)
     const tourQuery = keyword ? `${region} ${keyword}` : region;
     const tourPlaces = await fetchTourApiPlaces(tourQuery, cat);
 
-    // 합치기 (카카오 우선 + TourAPI 사진/개요 장소 추가)
-    const combined = [...kakaoPlaces];
-    const seenNames = new Set(
-      kakaoPlaces.map((p) => p.title.replace(/\s+/g, ""))
-    );
+    const combined = [...tourPlaces];
+    const seenNames = new Set(tourPlaces.map((p) => p.title.replace(/\s+/g, "")));
 
-    for (const tp of tourPlaces) {
-      const cleanName = tp.title.replace(/\s+/g, "");
+    for (const kp of kakaoPlaces) {
+      const cleanName = kp.title.replace(/\s+/g, "");
       if (!seenNames.has(cleanName)) {
-        combined.push(tp);
+        seenNames.add(cleanName);
+        combined.push(kp);
       }
     }
 
@@ -296,7 +348,6 @@ export async function getRegionalPlaces(
   const placeArrays = await Promise.all(fetchPromises);
   let allPlaces = placeArrays.flat();
 
-  // 만약 검색 결과가 없으면(API 장애 등) 신뢰성 있는 Fallback 추천 데이터 제공
   if (allPlaces.length === 0) {
     allPlaces = getFallbackRegionalPlaces(region, category);
   }
@@ -321,7 +372,7 @@ export function getCategoryLabel(cat: RegionalCategory): string {
 /**
  * 지역별 대표 Fallback 데이터 (고품질 시드)
  */
-function getFallbackRegionalPlaces(
+export function getFallbackRegionalPlaces(
   region: string,
   category: RegionalCategory | "all"
 ): RegionalPlace[] {

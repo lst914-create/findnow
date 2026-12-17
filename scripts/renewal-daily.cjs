@@ -256,6 +256,7 @@ async function main(){
  });
  const geo=connect({projects,registry,features,plans,known,locations,markers});
  require('./renewal-reverse.cjs').reverse({projects,features,registry,known,markers,evidence});
+ const consensus=require('./renewal-consensus.cjs').reconcile({projects,features,plans,registry,markers,evidence});
  for(const c of Object.values(evidence.candidates))if(c.matches.length===1){
    const t=projects[c.matches[0]];
    c.status=t.boundaries.length?'boundary':t.point?'point':'unlocated';
@@ -275,7 +276,7 @@ async function main(){
      Object.assign(registry[k],{stage:t.spatialEvidence==='planned-parcel-area'?'예정구역':t.stage||registry[k].stage,latest:latest[0]});
    }
  }
- const summary={day,coverage,spatialLinks:geo.linked,added:geo.added,located:geo.located,projects:Object.keys(projects).length,notices:Object.keys(notices).length,boundaries:Object.keys(registry).length,
+ const summary={day,coverage,consensusLinks:consensus.length,spatialLinks:geo.linked,added:geo.added,located:geo.located,projects:Object.keys(projects).length,notices:Object.keys(notices).length,boundaries:Object.keys(registry).length,
    unlinked:features.filter(f=>!registry[f.key]&&!hidden.includes(f.key)).length,conflicts:conflicts.length,survey:snapshot.checkedAt,eum:eum.through,checks};
  const view={sites,registry,hidden,markers:markers.filter(t=>!['해제','준공'].includes(t.stage)).map(t=>({id:t.id,name:t.name,type:t.type,stage:t.stage,point:t.point,latest:notices[t.notices[0]]}))};
  for(const t of Object.values(old.projects))if(!projects[t.id]&&!redirects[t.id])archive[t.id]=t;

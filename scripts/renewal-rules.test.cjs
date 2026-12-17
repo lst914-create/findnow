@@ -138,3 +138,24 @@ test('reverse evidence preserves phase numbers and rejects conflicting coordinat
  assert.equal(run('중구11',35),undefined);
  assert.equal(run('중구11',37),'t');
 });
+
+test('resolve duplicate source IDs by boundary, preserving phase and spatial conflicts',()=>{
+ const {reconcile}=require('./renewal-consensus.cjs');
+ const row=(id,extra={})=>({id,name:'장위10구역',district:'성북구',province:'서울특별시',type:'재개발',stage:'관리처분인가',sources:[],aliases:[],boundaries:[],...extra});
+ const projects={
+   a:row('a',{address:'서울특별시 성북구 장위동 68-37 일원',boundaries:['k']}),
+   b:row('b',{address:'장위동 68-37',boundaries:['k']}),
+   c:row('c',{name:'장위10재정비촉진'}),
+   d:row('d',{name:'장위4구역',point:{lat:37.5,lng:127.5}}),
+   e:row('e',{point:{lat:36,lng:127.5},locationSource:'other'}),
+   f:row('f',{stage:'해제'}),g:row('g',{address:'장위동 68-38'})
+ };
+ const registry={k:{uid:'a'}},evidence={pendingProjects:{c:{}},links:{doc:{keys:['k'],ids:['a']}}};
+ const options={projects,features:[{key:'k',geometry:{type:'Polygon',coordinates:[[[127,37],[128,37],[128,38],[127,38],[127,37]]]}}],plans:[],registry,markers:[],evidence};
+ assert.deepEqual(reconcile(options).map(x=>x.id),['c']);
+ assert.deepEqual(registry.k.relatedIds,['c']);
+ assert.deepEqual(evidence.links.doc.ids,['a','c']);
+ assert.deepEqual(evidence.pendingProjects,{});
+ projects.c.boundaries=[];projects.b.boundaries=['k2'];registry.k2={uid:'b'};
+ assert.equal(reconcile(options).length,0);
+});

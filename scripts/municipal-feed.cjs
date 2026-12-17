@@ -19,9 +19,9 @@ const prefix='redevelopment/municipal/v1/',file='.tools/municipal-updates.json';
  }
  const issuers={};
  for(const [id,v] of Object.entries(items))(issuers[v.issuer]??=[]).push(id);
- const data={through:incoming.through,items,issuers,history};
+ const data={through:incoming.through,items,issuers,history,incomplete:incoming.incomplete||[]};
  const digest=hash(data),key=prefix+digest+'.json.gz';
- const meta={key,digest,through:data.through,issuers:Object.keys(issuers).length,rows:Object.keys(items).length};
+ const meta={key,digest,through:data.through,issuers:Object.keys(issuers).length,rows:Object.keys(items).length,incomplete:data.incomplete};
  console.log(meta);
  if(process.argv.includes('--publish')&&prev?.digest!==digest){
  assert(meta.rows>0);
@@ -29,5 +29,9 @@ const prefix='redevelopment/municipal/v1/',file='.tools/municipal-updates.json';
  assert.equal(hash(await getR2JsonObject(key,null)),digest);
  await putR2JsonObject(prefix+'latest.json.gz',meta);
  assert.deepEqual(await getR2JsonObject(prefix+'latest.json.gz',null),meta);
+ }
+ if(process.argv.includes('--publish')&&data.incomplete.length){
+   console.error('EUM partial snapshot saved, watermark preserved',data.incomplete);
+   process.exitCode=1;
  }
 })();

@@ -124,3 +124,17 @@ test('external candidates are scoped to municipality and never create a project'
  assert.equal(Object.keys(r.candidates).length,2);
  assert.equal(Object.keys(opts.projects).length,0);
 });
+
+test('reverse evidence preserves phase numbers and rejects conflicting coordinates',()=>{
+ const {reverse}=require('./renewal-reverse.cjs');
+ const f={key:'zone:x',attributes:{sido_name:'서울',sigg_name:'중구',mnum:'x',alias:'중구11구역 재개발'},geometry:{type:'Polygon',coordinates:[[[126,36],[128,36],[128,38],[126,38],[126,36]]]}};
+ const run=(n,lat)=>{
+   const p={id:'t',province:'서울',district:'중구',name:n,aliases:[n],type:'재개발',stage:'착공',point:{lng:127,lat},boundaries:[]};
+   const registry={};
+   reverse({projects:{t:p},features:[f],registry,known:new Map(),markers:[],evidence:{refs:{}}});
+   return registry[f.key]?.uid;
+ };
+ assert.equal(run('중구1',37),undefined);
+ assert.equal(run('중구11',35),undefined);
+ assert.equal(run('중구11',37),'t');
+});

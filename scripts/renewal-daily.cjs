@@ -255,6 +255,7 @@ async function main(){
    partner:load('licensed-renewal',[])
  });
  const geo=connect({projects,registry,features,plans,known,locations,markers});
+ require('./renewal-reverse.cjs').reverse({projects,features,registry,known,markers,evidence});
  for(const c of Object.values(evidence.candidates))if(c.matches.length===1){
    const t=projects[c.matches[0]];
    c.status=t.boundaries.length?'boundary':t.point?'point':'unlocated';

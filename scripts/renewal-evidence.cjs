@@ -11,6 +11,7 @@ function enrich({prior={},incoming,legacy,projects,features,registry,notices,ref
    if(!/^\d+$/.test(k)||row.url!=='https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq='+k)continue;
    const prev=docs[k];
    if(prev&&prev.fingerprint&&!row.fingerprint)continue;
+   if(prev?.detailFingerprint&&prev.detailFingerprint===row.detailFingerprint)row.parsed=mergeBatch({[k]:row},{[k]:prev})[k].parsed;
    if(prev&&prev.number===row.number&&prev.date===row.date&&row.fingerprint){
      for(const old of prev.parsed||[])if(old.sha256&&!row.parsed.some(f=>f.file===old.file)&&row.files.some(n=>n.endsWith('/'+old.file)))row.parsed.push(old);
    }
@@ -107,3 +108,18 @@ function enrich({prior={},incoming,legacy,projects,features,registry,notices,ref
  return {docs,history,refs,links,candidates};
 }
 module.exports={enrich};
+
+// Merge checkpoints only within the same immutable notice revision.
+function mergeBatch(current,staged){
+ const merged={...current};
+ for(const [k,b] of Object.entries(staged)){
+   const a=current[k];
+   if(!a||(!a.detailFingerprint&&!a.fingerprint)){merged[k]=b;continue}
+   if(!b.detailFingerprint||a.detailFingerprint!==b.detailFingerprint||a.url!==b.url||a.fingerprint)continue;
+   if(b.fingerprint){merged[k]=b;continue}
+   const saved=new Set(a.parsed.map(f=>f.path));
+   merged[k]={...a,parsed:[...a.parsed,...b.parsed.filter(f=>f.path&&a.files.includes(f.path)&&!saved.has(f.path))]};
+ }
+ return merged;
+}
+module.exports.mergeBatch=mergeBatch;

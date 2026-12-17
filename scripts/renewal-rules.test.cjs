@@ -177,3 +177,13 @@ test('parcel area requires unique active site, district and clean notice',()=>{
  assert.equal(run({},'정비구역 해제'),0);
  assert.equal(run({},'',true),0);
 });
+
+test('merge attachment checkpoints without mixing revisions or losing completed work',()=>{
+ const {mergeBatch}=require('./renewal-evidence.cjs');
+ const a={url:'u',detailFingerprint:'one',files:['a','b'],parsed:[{path:'a'}]};
+ const b={...a,parsed:[{path:'a'},{path:'b'},{path:'unknown'}]};
+ assert.deepEqual(mergeBatch({k:a},{k:b}).k.parsed,[{path:'a'},{path:'b'}]);
+ assert.equal(mergeBatch({k:a},{k:{...b,detailFingerprint:'two'}}).k,a);
+ const done={...a,fingerprint:'one'};
+ assert.equal(mergeBatch({k:done},{k:b}).k,done);
+});

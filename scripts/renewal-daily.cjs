@@ -54,10 +54,23 @@ async function main(){
  const active=await required(spatial+'current.json.gz');
  const base=await required(active.key);
  const plan=await required(spatial+'plans/current.json.gz');
+ const batchKey=dir+'notice-batch/current.json.gz';
+ if(process.argv.includes('--stage-notices')){
+   const rows=Object.fromEntries(Object.entries(load('notice-evidence',{})).filter(([id,d])=>/^\d+$/.test(id)&&d.detailFingerprint&&d.url==='https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq='+id));
+   const count=Object.keys(rows).length;
+   assert(count>0);
+   const key=dir+'notice-batch/'+hash(rows)+'.json.gz';
+   await verified(key,rows);
+   await verified(batchKey,{key,count,updatedAt:now});
+   console.log('Verified notice batch',count);return;
+ }
+ const batch=await get(batchKey,null);
+ const staged=batch?await required(batch.key):{};
  if(process.argv.includes('--prepare')){
    const meta=await get(dir+'current.json.gz',null);
    const previous=meta?await required(meta.key):{};
-   write('prior-evidence',previous.evidenceKey?(await required(previous.evidenceKey)).docs:{});
+   const docs=previous.evidenceKey?(await required(previous.evidenceKey)).docs:{};
+   write('prior-evidence',require('./renewal-evidence.cjs').mergeBatch(docs,staged));
    write('reconciled',base);write('active-zones',active);write('previous-plan',plan);return;
  }
  const checks=load('daily-checks',{});
@@ -249,7 +262,7 @@ async function main(){
  }
  const previousEvidence=old.evidenceKey?await required(old.evidenceKey):{};
  const evidence=require('./renewal-evidence.cjs').enrich({
-   prior:previousEvidence,incoming:load('notice-evidence',{}),
+   prior:previousEvidence,incoming:require('./renewal-evidence.cjs').mergeBatch(load('notice-evidence',{}),staged),
    legacy:load('zone-eum-ledger',{boundaries:base.boundaries}).boundaries,
    projects,features,registry,notices,ref:await required(dir+'reference.json.gz'),day,
    partner:load('licensed-renewal',[])

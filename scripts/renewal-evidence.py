@@ -52,8 +52,8 @@ def parse(buf,name,depth=0):
             r=subprocess.run(['pdftoppm','-singlefile','-scale-to','1800','-png','-'],input=buf,capture_output=True,timeout=25)
             if r.stdout:item['raster']=outlines(r.stdout)
     return item
-def detail(url):
-    r=requests.get(url,timeout=15,allow_redirects=False)
+def detail(url,session=requests):
+    r=session.get(url,timeout=15,allow_redirects=False)
     r.raise_for_status()
     s=BeautifulSoup(r.content.decode('cp949',errors='replace'),'html.parser')
     fields={t.get_text(strip=True):t.find_next_sibling('td').get_text(strip=True) for t in s.select('th.bg') if t.find_next_sibling('td')}
@@ -82,37 +82,77 @@ def main():
     tasks=[]
     for n in items.values():
         m=re.fullmatch(r'https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp\?seq=(\d+)',n['url'])
-        if not m or not re.search('재개발|재건축|정비구역|가로주택|정비계획|모아타운',n['title']):continue
+        if not m or not re.search('재개발|재건축|정비구역|가로주택|정비계획|모아타운|모아주택|소규모주택|자율주택|주거환경개선|신속통합|도시환경정비',n['title']):continue
         k=m[1]
         fingerprint=hashlib.sha256(json.dumps(n,sort_keys=True).encode()).hexdigest()
         if docs.get(k,{}).get('fingerprint')!=fingerprint:tasks.append((n['date'],k,n,fingerprint))
-    # Rotate the backlog so inaccessible notices cannot block all following items.
     tasks.sort(reverse=True)
-    backlog=tasks[12:]
-    start=(int(time.time()//86400)*11)%max(1,len(backlog))
-    deadline=time.monotonic()+900
-    for _,k,n,fp in tasks[:12]+(backlog[start:]+backlog[:start])[:12]:
+    # Collect all notice metadata before spending the remaining budget on attachments.
+    target=root/'notice-evidence.json'
+    cached=read(target)
+    deadline=time.monotonic()+(7200 if '--bulk' in sys.argv else 900)
+    queue=[]
+    failures={}
+    stopped=False
+    def save():
+        tmp=target.with_suffix('.tmp')
+        tmp.write_text(json.dumps(out,ensure_ascii=False),'utf8')
+        tmp.replace(target)
+        (root/'notice-progress.json').write_text(json.dumps(dict(total=len(tasks),details=len(queue),completed=sum(out[k].get('fingerprint')==fp for k,fp in queue),failures=failures,stopped=stopped)),'utf8')
+    def supported(f):
+        return re.search(r'\.(pdf|hwpx?|zip|png|jpe?g)$',f,re.I)
+    for _,k,n,fp in tasks:
+        prev=next((x for x in [cached.get(k,{}),docs.get(k,{})] if x.get('detailFingerprint')==fp and x.get('url')==n['url']),None)
+        if prev:
+            out[k]=prev
+            queue.append((k,fp))
+    save()
+    session=requests.Session()
+    ready=set(k for k,_ in queue)
+    for _,k,n,fp in tasks:
+        if k in ready:continue
         if time.monotonic()>deadline:break
-        print('notice',k,flush=True)
         try:
             time.sleep(.45)
-            d=detail(n['url'])
-            if d['date']!=n['date'] or re.sub(r'\s','',d['number'] or '')!=re.sub(r'\s','',n['number']):continue
-            parsed=[]
-            for f in d['files']:
-                if time.monotonic()>deadline:raise TimeoutError()
-                if not re.search(r'\.(pdf|hwpx?|zip|png|jpe?g)$',f,re.I):continue
-                time.sleep(.4)
-                try:parsed.append(fetch(f))
-                except requests.HTTPError:raise
-                except Exception:parsed.append(dict(file=f,failed=True))
-            out[k]=dict(url=n['url'],date=d['date'],number=d['number'],title=n['title'],issuer=n['issuer'],lots=lots(d['body']),files=d['files'],parsed=parsed,fingerprint=None if any(f.get('failed') for f in parsed) else fp)
-            (root/'notice-evidence.json').write_text(json.dumps(out,ensure_ascii=False),'utf8')
-        except requests.HTTPError as e:
-            if e.response.status_code in (403,429):break
-        except Exception as exc:print('::warning::notice',k,type(exc).__name__)
-    (root/'notice-evidence.json').write_text(json.dumps(out,ensure_ascii=False),'utf8')
-    print('official evidence',len(out),'queue',len(tasks), 'new',sum('fingerprint' in x for x in out.values()))
+            d=detail(n['url'],session)
+            if d['date']!=n['date'] or re.sub(r'\s','',d['number'] or '')!=re.sub(r'\s','',n['number']):raise ValueError('identity')
+            out[k]=dict(url=n['url'],date=d['date'],number=d['number'],title=n['title'],issuer=n['issuer'],lots=lots(d['body']),files=d['files'],parsed=[],detailFingerprint=fp,fingerprint=None if any(map(supported,d['files'])) else fp)
+            queue.append((k,fp))
+        except Exception as exc:
+            failures[k]=type(exc).__name__
+            if isinstance(exc,requests.HTTPError) and exc.response.status_code in (403,429):
+                stopped=True
+                break
+        if (len(queue)+len(failures))%10==0:
+            save()
+            print('details',len(queue),'errors',len(failures),flush=True)
+    save()
+    # Try previously untouched documents before retrying failing files.
+    queue.sort(key=lambda pair: bool(docs.get(pair[0],{}).get('attempted')))
+    for k,fp in queue:
+        if stopped or time.monotonic()>deadline:break
+        row=out[k]
+        if row.get('fingerprint')==fp:continue
+        row['attempted']=True
+        done={f.get('path') for f in row['parsed'] if f.get('sha256')}
+        for f in dict.fromkeys(row['files']):
+            if not supported(f) or f in done:continue
+            if time.monotonic()>deadline:break
+            time.sleep(.4)
+            try:
+                item=fetch(f)
+                row['parsed'].append(dict(item,path=f))
+                done.add(f)
+            except Exception as exc:
+                failures[k]=type(exc).__name__
+                if isinstance(exc,requests.HTTPError) and exc.response.status_code in (403,429):
+                    stopped=True
+                    break
+        if all(not supported(f) or f in done for f in row['files']):row['fingerprint']=fp
+        save()
+    save()
+    if stopped:print('::warning::EUM stopped on HTTP 403 or 429. Kept partial checkpoint.')
+    print('official evidence',len(out),'queue',len(tasks),'details',len(queue),'failed',len(failures))
 if __name__=='__main__':
     if sys.argv[1:2]==['--parse']:
         print(json.dumps(parse(sys.stdin.buffer.read(),sys.argv[2])))

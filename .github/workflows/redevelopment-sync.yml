@@ -9,6 +9,7 @@ on:
       - "scripts/sync-redevelopment-local-sources.ts"
       - "src/lib/redevelopmentSourceCatalog.ts"
       - "scripts/renewal-*"
+      - "scripts/renewal_document.py"
       - "scripts/municipal-updates.py"
       - "scripts/municipal-feed.cjs"
       - "scripts/official-plan-export.py"
@@ -80,7 +81,7 @@ jobs:
 
       - name: Install municipal notice reader
         if: always()
-        run: python3 -m pip install requests beautifulsoup4 openpyxl pyproj pyshp 'shapely>=2.1,<3'
+        run: python3 -m pip install pypdf olefile pillow numpy opencv-python-headless requests beautifulsoup4 openpyxl pyproj pyshp 'shapely>=2.1,<3'
 
       - name: Collect EUM notices by issuing authority
         if: always()
@@ -106,6 +107,13 @@ jobs:
         if: always()
         env: *archive
         run: node --import tsx scripts/renewal-daily.cjs --prepare
+
+      - name: Process nationwide land notices and drawings
+        if: always()
+        run: |
+          if ! command -v pdftoppm >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
+          python3 scripts/renewal-evidence-test.py
+          python3 scripts/renewal-evidence.py
 
       - name: Collect Seoul project APIs, Cleanup, Gyeonggi and Incheon inventories
         if: always()

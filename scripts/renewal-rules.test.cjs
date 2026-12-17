@@ -106,3 +106,21 @@ test('Busan site detail replaces office for lookup and survives temporary feed l
  assert.equal(require('./renewal-points.cjs').query({...p,boundaries:[]}),'부산 부산진구 가야동 410');
  assert.equal(applyBusan({...opts,old:{busanSites:ledger},rows:{}}).BARA_01.address,r.address);
 });
+
+test('notice requires matching issuer, legal number, and corroborated lot',()=>{
+ const {enrich}=require('./renewal-evidence.cjs');
+ const n={url:'https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=1',date:'2026-12-09',issuer:'부산광역시 남구',title:'재개발',number:'부산광역시 남구 고시 제2026-12호'};
+ const key='eum:gvGosiDet.jsp?seq=1';
+ const p={id:'p',district:'남구',province:'부산',aliases:['문현1'],notices:[key],boundaries:[]};
+ const opts={incoming:{1:{...n,lots:['문현동 3'],parsed:[{lots:['문현동 3']}]}},legacy:[],projects:{p},registry:{},notices:{[key]:n},features:['남구','북구'].map(s=>({attributes:{mnum:s,dyear:'2026',dnum:'0012',sido_name:'부산광역시',sigg_name:s},key:s})),ref:{rows:[]}};
+ const r=enrich(opts);
+ assert.deepEqual(r.links[1].keys,['남구']);
+ assert.equal(p.address,'문현동 3');
+});
+test('external candidates are scoped to municipality and never create a project',()=>{
+ const {enrich}=require('./renewal-evidence.cjs');
+ const opts={incoming:{},legacy:[],projects:{},registry:{},notices:{},features:[],ref:{rows:['11680','26140'].map(k=>({url:'https://jaegebal.com/regions/'+k,d:'서구',names:['현대1']}))}};
+ const r=enrich(opts);
+ assert.equal(Object.keys(r.candidates).length,2);
+ assert.equal(Object.keys(opts.projects).length,0);
+});

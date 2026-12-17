@@ -55,6 +55,9 @@ async function main(){
  const base=await required(active.key);
  const plan=await required(spatial+'plans/current.json.gz');
  if(process.argv.includes('--prepare')){
+   const meta=await get(dir+'current.json.gz',null);
+   const previous=meta?await required(meta.key):{};
+   write('prior-evidence',previous.evidenceKey?(await required(previous.evidenceKey)).docs:{});
    write('reconciled',base);write('active-zones',active);write('previous-plan',plan);return;
  }
  const checks=load('daily-checks',{});
@@ -244,7 +247,20 @@ async function main(){
      t.stage=prev.stage;t.stageDate=prev.stageDate;
    }
  }
+ const previousEvidence=old.evidenceKey?await required(old.evidenceKey):{};
+ const evidence=require('./renewal-evidence.cjs').enrich({
+   prior:previousEvidence,incoming:load('notice-evidence',{}),
+   legacy:load('zone-eum-ledger',{boundaries:base.boundaries}).boundaries,
+   projects,features,registry,notices,ref:await required(dir+'reference.json.gz'),day,
+   partner:load('licensed-renewal',[])
+ });
  const geo=connect({projects,registry,features,plans,known,locations,markers});
+ for(const c of Object.values(evidence.candidates))if(c.matches.length===1){
+   const t=projects[c.matches[0]];
+   c.status=t.boundaries.length?'boundary':t.point?'point':'unlocated';
+ }
+ const evidenceKey=dir+'evidence/'+hash(evidence)+'.json.gz';
+ console.log('evidence',Object.keys(evidence.docs).length,Object.keys(evidence.candidates).length);
  write('renewal-spatial-links',geo);
  for(const t of Object.values(projects)){
    const prev=old.projects[t.id];
@@ -263,15 +279,15 @@ async function main(){
  const view={sites,registry,hidden,markers:markers.filter(t=>!['해제','준공'].includes(t.stage)).map(t=>({id:t.id,name:t.name,type:t.type,stage:t.stage,point:t.point,latest:notices[t.notices[0]]}))};
  for(const t of Object.values(old.projects))if(!projects[t.id]&&!redirects[t.id])archive[t.id]=t;
  for(const id of Object.keys(projects))delete archive[id];
- const data={busanSites,identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
+ const data={evidenceKey,busanSites,identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
  const key=dir+hash(data)+'.json.gz',viewKey=dir+'views/'+hash(view)+'.json.gz';
  console.log(summary,'markers',view.markers.length);
  write('renewal-view',view);
- if(!publish)write('renewal-preview',projects);
+ if(!publish){write('renewal-preview',projects);write('evidence-preview',evidence)}
  assert(summary.boundaries>active.stats.map*.9&&Object.keys(sites).length===REDEVELOPMENT_DATA.length);
  if(publish){
    if(next){await verified(plan.key,plans);await verified(spatial+'plans/current.json.gz',plan)}
-   await verified(key,data);await verified(viewKey,view);
+   await verified(evidenceKey,evidence);await verified(key,data);await verified(viewKey,view);
    assert.equal((await get(dir+'current.json.gz',null))?.key,prior?.key);
    await verified(dir+'current.json.gz',{key,viewKey,summary,updatedAt:now});
    if(!snapshot.checkedAt||Date.parse(now)-Date.parse(snapshot.checkedAt)>36*3600000||eum.through<day)

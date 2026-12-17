@@ -33,6 +33,15 @@ async function save(path,data){
    return [id,t.province,t.district,t.name,t.type,t.stage,reason,(!t.siteAddressSource&&t.sources.some(s=>s.startsWith('busan-maintenance-api:')))?'':t.address].map(quote).join(',');
  });
  fs.writeFileSync('.tools/renewal-latest/missing-'+date+'.csv','\uFEFF사업ID,시도,시군구,사업명,유형,단계,미확보 사유,사업지\n'+missing.join('\n'));
+ if(db.evidenceKey){
+   const {docs,links,candidates}=await get(db.evidenceKey,null);
+   function csv(prefix,header,rows){
+     fs.writeFileSync('.tools/renewal-latest/'+prefix+'-'+date+'.csv','\uFEFF'+header+'\n'+rows.map(row=>row.map(quote).join(',')).join('\n'));
+   }
+   const status={missing:'명칭 미일치',ambiguous:'복수 후보',unlocated:'위치 미확인',point:'좌표 보유',boundary:'경계 보유'};
+   csv('reference-match','대조ID,시도,시군구,기준일,대조상태,후보 사업ID',Object.entries(candidates).map(([id,c])=>[id,c.province,c.district,c.asOf,status[c.status],c.matches.join('|')]));
+   csv('notice-links','고시ID,고시번호,날짜,고시 원문,지번 후보,사업ID,공간정보 경계 수,도면 벡터 후보,도면 픽셀 후보',Object.entries(links).map(([id,t])=>[id,docs[id].number,docs[id].date,docs[id].url,t.lots.join('|'),t.ids.join('|'),t.keys.length,t.vector,t.raster]));
+ }
  const weekly={types,date,key:meta.key,orphan,unlinked,unmapped,byArea,conflicts:db.conflicts};
  if(process.argv.includes('--weekly')){
    await save('weekly/'+date,weekly);
@@ -40,15 +49,7 @@ async function save(path,data){
    assert.equal(orphan.length,0);
  }
  if(process.argv.includes('--monthly')){
-   const fresh=fs.existsSync('.tools/directory-new.json')&&require('../.tools/daily-checks.json').directory?.ok;
-   const seed=process.argv.includes('--seed');
-   if(seed)await save('districts',Object.fromEntries(Object.entries(require('../.tools/catalog-centers.json')).map(([k,v])=>[k,v.code?.slice(0,5)||null])));
-   const districts=await get(root+'districts.json.gz',{});
-   if(fresh||seed){
-     const rows=fresh?require('../.tools/directory-new.json'):require('../.tools/reference-regions.json');
-     assert(rows.length>=85&&rows.every(r=>r.names?.length&&/^https:\/\/jaegebal.com\/regions\/\d+$/.test(r.url)));
-     await save('reference',{date:fresh?date:'2026-12-16',rows});
-   }
+   const fresh=false;
    const ref=await get(root+'reference.json.gz',null);
    assert(ref);
    const missing=[];
@@ -67,6 +68,6 @@ async function save(path,data){
    }
    await save('monthly/'+date.slice(0,7),{date,key:meta.key,total,referenceDate:ref.date,fresh,missing});
    console.log('monthly',{total,missing:missing.length,referenceDate:ref.date,fresh});
-   if(!fresh)console.log('::warning::공개 목록 갱신 실패. 저장된 비교 기준일 '+ref.date);
+   console.log('기존 비교 목록 기준일 '+ref.date);
  }
 })().catch(e=>{console.error(e.message);process.exitCode=1});

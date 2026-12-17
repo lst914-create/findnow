@@ -116,20 +116,6 @@ def plans():
     subprocess.run([sys.executable,'scripts/official-plan-export.py'],check=True)
     save('next-edition',edition)
     return edition
-def directory():
-    url='https://jaegebal.com/regions'
-    rows=[]
-    for a in page(url).select('a[href^="/regions/"]'):
-        m=re.fullmatch(r'(.+?)\s*(\d+)개\s*구역',a.get_text(' ',strip=True))
-        if not m or not re.fullmatch(r'/regions/\d+',a['href']):continue
-        link=urljoin(url,a['href'])
-        names=[x.get_text(strip=True) for x in page(link).select('li a[href]') if x.get_text(strip=True)]
-        if abs(len(names)-int(m[2]))>2:raise ValueError('directory mismatch')
-        rows.append(dict(url=link,d=m[1],n=int(m[2]),names=names))
-        time.sleep(.6)
-    assert len(rows)>=85
-    save('directory-new',rows)
-    return len(rows)
 def collect(source):
     try:
         data=source()
@@ -138,7 +124,7 @@ def collect(source):
     except Exception as e:
         return source.__name__,dict(ok=False,error=str(e)[:160])
 sources=[gwanak,seocho,cleanup,plans,dongnae,busanjin,yeonje]
-if '--monthly' in sys.argv:sources.append(directory)
+
 with ThreadPoolExecutor(3) as pool:
     status=dict(pool.map(collect,sources))
 save('daily-checks',status)

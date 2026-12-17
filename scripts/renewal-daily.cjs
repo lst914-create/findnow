@@ -100,8 +100,20 @@ async function main(){
    }
    return;
  }
- const [national,local,eumMeta,snapshot]=await Promise.all(['national-baseline/v1/current','local-sources/v1/current','municipal/v1/latest','survey/v1/current'].map(k=>required(root+k+'.json.gz')));
- const eum=await required(eumMeta.key),features=await required(snapshot.key);
+ const [national,local,eumMeta]=await Promise.all(['national-baseline/v1/current','local-sources/v1/current','municipal/v1/latest'].map(k=>required(root+k+'.json.gz')));
+ const eum=await required(eumMeta.key);
+ let features,snapshot;
+ try{
+   snapshot=await required(root+'survey/v1/current.json.gz');
+   features=await required(snapshot.key);
+   assert(features.length===snapshot.count&&features.length>=base.boundaries.length*.9);
+ }catch(err){
+   if(!old.geometryKey)throw err;
+   const db=await required(old.geometryKey);
+   features=db.rows.filter(r=>r.source==='VWorld');
+   snapshot={key:old.geometry,count:features.length,checkedAt:old.summary.survey};
+   console.warn('::warning::Restored previous spatial database');
+ }
  assert(features.length===snapshot.count&&features.length>=base.boundaries.length*.9);
  const next=checks.plans?.ok&&checks.plans.result>plan.edition;
  const plans=next?load('plan-supplement'):await required(plan.key);
@@ -295,7 +307,21 @@ async function main(){
  const view={sites,registry,hidden,markers:markers.filter(t=>!['해제','준공'].includes(t.stage)).map(t=>({id:t.id,name:t.name,type:t.type,stage:t.stage,point:t.point,latest:notices[t.notices[0]]}))};
  for(const t of Object.values(old.projects))if(!projects[t.id]&&!redirects[t.id])archive[t.id]=t;
  for(const id of Object.keys(projects))delete archive[id];
- const data={evidenceKey,busanSites,identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
+ const municipal={...old.municipal};
+ if(process.argv.includes('--import-municipal')){
+   const incoming=load('municipal-geometry');
+   assert(Array.isArray(incoming)&&incoming.length);
+   for(const row of incoming){
+     assert(Object.hasOwn(projects,row.id)&&/^https:\/\/([a-z0-9-]+\.)+go\.kr\//i.test(row.url));
+     assert(/^\d{4}-\d{2}-\d{2}$/.test(row.date)&&row.date<=day);
+     if(municipal[row.id])assert(row.date>municipal[row.id].date||hash(row)===hash(municipal[row.id]));
+     assert(row.withdrawn===true||row.geometry);
+     municipal[row.id]=row;
+   }
+ }
+ await require('./renewal-geometry.cjs').materialize({view,features,plans,edition:plan.edition,verified,publish,projects,municipal:Object.values(municipal).filter(r=>!r.withdrawn&&projects[r.id])});
+ summary.boundaries=Object.keys(view.registry).length;
+ const data={municipal,geometryKey:view.geometryKey,evidenceKey,busanSites,identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
  const key=dir+hash(data)+'.json.gz',viewKey=dir+'views/'+hash(view)+'.json.gz';
  console.log(summary,'markers',view.markers.length);
  write('renewal-view',view);

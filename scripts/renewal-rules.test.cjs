@@ -187,3 +187,17 @@ test('merge attachment checkpoints without mixing revisions or losing completed 
  const done={...a,fingerprint:'one'};
  assert.equal(mergeBatch({k:done},{k:b}).k,done);
 });
+
+test('spatial database indexes across cells and validates municipal outlines',async()=>{
+ const {materialize}=require('./renewal-geometry.cjs');
+ const {queryGeometry,buildGeometry}=require('../src/lib/renewalGeometry.ts');
+ const geometry={type:'Polygon',coordinates:[[[127,37],[127.2,37],[127.2,37.2],[127,37.2],[127,37]]]};
+ const row={id:'p',geometry,date:'2026-01-01',url:'https://www.seoul.go.kr/notice'};
+ const options=(lat)=>({features:[],plans:[],projects:{p:{point:{lng:127.1,lat},boundaries:[]}},view:{registry:{},markers:[]},municipal:[row]});
+ const db=await materialize(options(37.1));
+ assert.equal(queryGeometry(db,[127,37,127.2,37.2]).length,1);
+ assert.equal(queryGeometry(db,[128,37,129,38]).length,0);
+ assert.equal(queryGeometry(db,[127.15,37.15,127.16,37.16])[0].key,'municipal:p');
+ await assert.rejects(materialize(options(38)),/outside/);
+ assert.throws(()=>buildGeometry([{key:'bad',geometry:{type:'Polygon',coordinates:[[[1,1],[1,2],[2,2],[1,1]]]}}]));
+});

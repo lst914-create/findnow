@@ -4,6 +4,7 @@ import {STAGE_PROGRESSION_ORDER as order} from "./redevelopmentStageValidator";
 type News={id:string;issuer:string;date:string;title:string;url:string};
 type Details={stage:string;date?:string;latest:News[]};
 type View={
+  geometryKey?:string;
   sites:Record<string,Details>;
   registry:Record<string,{uid:string;name:string;type:string;stage:string;url?:string;site?:string;latest?:News}>;
   hidden:string[];

@@ -322,7 +322,7 @@ export default function RedevelopmentMap({
           loading: false,
           hasKey: data.hasApiKey !== false,
           count: prev.count,
-          message: data.message || (!res.ok ? "VWorld 경계 조회에 실패했습니다." : undefined),
+          message: data.message || (!res.ok ? "정비구역 조회에 실패했습니다." : undefined),
         }));
         const layers=wfsPolygonsRef.current;
         const keep=new Set<string>();
@@ -939,7 +939,7 @@ export default function RedevelopmentMap({
                 ? "bg-indigo-600 text-white shadow-md ring-2 ring-indigo-300"
                 : "text-slate-600 hover:bg-slate-100"
             }`}
-            title={wfsStatus.message || "VWorld 정비구역 · 서울플랜+ 기획 및 소규모 사업은 점선"}
+            title={wfsStatus.message || "찾아줘 공간 DB · 기획 및 소규모 사업은 점선"}
           >
             <div className="flex items-center gap-1">
               <span>사업경계</span>

@@ -32,10 +32,25 @@ def detail(task):
     try:d=r.json()['busiareaVo']
     except (ValueError,KeyError):return None
     if not d or d.get('busiAraId',code)!=code:return None
-    return dict(code=code,no=no,name=d.get('busiAraNm') or '',district=d.get('sigunGbnNm') or '',address=d.get('lctnBunji') or '',stage=d.get('busiProcStepName') or '')
+    district=d.get('sigunGbnNm') or ''
+    raw=str(d.get('lctnBunji') or '').strip()
+    lead=str(d.get('leadBunji') or '').strip()
+    # Lead lot and address can differ. Never infer a dong from a project title.
+    m=re.match(r'^(?:(?:부산시|부산광역시|부산)\s*)?(?:'+re.escape(district)+r'\s*)?((?:[가-힣]+[읍면]\s+)?[가-힣\d]+(?:동\d가|동|리|가))\s*(산?\s*\d+(?:-\d+)?)(?=번지|\s|\(|$)',lead)
+    if m and (not raw or raw.replace('번지','').strip()==m[2]):
+        raw=m[1]+' '+m[2]
+    return dict(code=code,no=no,name=d.get('busiAraNm') or '',district=d.get('sigunGbnNm') or '',address=raw,stage=d.get('busiProcStepName') or '')
 if __name__=='__main__':
     path=Path('.tools/renewal-busan.json')
     path.parent.mkdir(exist_ok=True)
+    if '--supplement' in sys.argv:
+        rows=json.loads(path.read_text('utf8'))
+        with ThreadPoolExecutor(4) as pool:
+            for r in pool.map(detail,[(k,v['no']) for k,v in rows.items() if not v['address'] or re.match(r'^\d',v['address'])]):
+                if r:rows[r['code']]=r
+        path.write_text(json.dumps(rows,ensure_ascii=False),'utf8')
+        print('full addresses',sum(bool(re.search('[동리]',v['address'])) for v in rows.values()))
+        sys.exit()
     with ThreadPoolExecutor(4) as pool:
         ids={};pages=[]
         for no,(data,n) in zip([273,274,424,275],pool.map(listing,[(i,1) for i in (273,274,424,275)])):

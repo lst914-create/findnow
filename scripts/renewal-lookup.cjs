@@ -3,8 +3,8 @@ const {query,valid}=require('./renewal-points.cjs');
 const {getR2JsonObject:get}=require('../src/lib/r2TransactionArchive.ts');
 async function main(){
  const m=await get('redevelopment/integrated/v1/current.json.gz',null),db=await get(m.key,null);
- const sites=Object.values(require('../.tools/renewal-busan.json')).map(s=>({...s,province:'부산광역시',sources:['busanSite:'],boundaries:[]}));
- const points={...db.locations},todo=[...new Set([...sites,...Object.values(db.projects)].map(query).filter(q=>q&&!points[q]))];
+ const sites=Object.values(require('../.tools/renewal-busan.json')).filter(s=>!process.argv.includes('--new-parcels')||s.address!==db.busanSites?.[s.code]?.address).map(s=>({...s,province:'부산광역시',sources:['busanSite:'],boundaries:[]}));
+ const points={...db.locations},todo=[...new Set([...sites,...(process.argv.includes('--new-parcels')?[]:Object.values(db.projects))].map(query).filter(q=>q&&!points[q]))];
  const save=()=>fs.writeFileSync('.tools/renewal-points.json',JSON.stringify(points));
  const stats={pending:todo.length,kakao:0,vworld:0,errors:0};
  let stop=false;

@@ -26,6 +26,7 @@ export default function SiteFooter() {
             </div>
             <div><dt className="inline font-semibold text-slate-700">사업자등록번호:</dt> <dd className="inline">435-71-00579</dd></div>
             <div><dt className="inline font-semibold text-slate-700">통신판매업 신고번호:</dt> <dd className="inline">제 2025-다산-0747 호</dd></div>
+            <div><dt className="inline font-semibold text-slate-700">이메일:</dt> <dd className="inline"><a href="mailto:lst914@gmail.com" className="hover:text-blue-700">lst914@gmail.com</a></dd></div>
             <div><dt className="inline font-semibold text-slate-700">사업장 소재지:</dt> <dd className="inline">경기도 남양주시 다산지금로146번길 67, 7405동 801호 (다산동, 다산 한강 반도유보라)</dd></div>
           </dl>
         </section>

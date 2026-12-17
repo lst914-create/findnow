@@ -143,6 +143,7 @@ async function main(){
      if(order[p.stage]>(order[t.stage]??0)&&p.stage!=='준공')t.stage=p.stage;
    }
  }
+ const busanSites=require('./renewal-busan.cjs').applyBusan({projects,ids,add,old,rows:load('renewal-busan',{}),day});
  const currentKeys=new Set(features.map(f=>f.key));
  const byNumber=new Map();
  for(const b of base.boundaries)if(active.registry[b.key]){
@@ -203,6 +204,14 @@ async function main(){
    const target=(grouped[n.issuer.slice(0,2)]||[]).filter(t=>t.district===district&&t.aliases.some(a=>a&&nameHit(n.title,a))&&(!kind(n.title)||kind(n.title)===kind(t.type)));
    const q=address(n);
    let t=target.length===1?target[0]:null;
+   const priorId=priorLinks.get(n.id);
+   if(t&&q&&t.siteAddressSource&&priorId&&priorId!==t.id&&old.projects[priorId]?.sources[0]==='parcel:'+q+'|'+kind(n.title)&&old.notices[n.id]?.title===n.title){
+     const before=old.projects[priorId];
+     if(before.point&&before.notices.length===1){
+       t.point??=before.point;
+       redirects[priorId]=t.id;
+     }
+   }
    if(target.length>1){
      t=target.find(p=>p.id===priorLinks.get(n.id)&&old.notices[n.id]?.title===n.title&&old.notices[n.id]?.issuer===n.issuer);
      if(!t)conflicts.push(n.id);
@@ -254,10 +263,11 @@ async function main(){
  const view={sites,registry,hidden,markers:markers.filter(t=>!['해제','준공'].includes(t.stage)).map(t=>({id:t.id,name:t.name,type:t.type,stage:t.stage,point:t.point,latest:notices[t.notices[0]]}))};
  for(const t of Object.values(old.projects))if(!projects[t.id]&&!redirects[t.id])archive[t.id]=t;
  for(const id of Object.keys(projects))delete archive[id];
- const data={identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
+ const data={busanSites,identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
  const key=dir+hash(data)+'.json.gz',viewKey=dir+'views/'+hash(view)+'.json.gz';
  console.log(summary,'markers',view.markers.length);
  write('renewal-view',view);
+ if(!publish)write('renewal-preview',projects);
  assert(summary.boundaries>active.stats.map*.9&&Object.keys(sites).length===REDEVELOPMENT_DATA.length);
  if(publish){
    if(next){await verified(plan.key,plans);await verified(spatial+'plans/current.json.gz',plan)}

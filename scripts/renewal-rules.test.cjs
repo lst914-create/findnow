@@ -96,3 +96,13 @@ test('only an official site list can supply a representative parcel',()=>{
  const p={province:'인천광역시',district:'제물포구',address:'경동 40번지 및 율목동 10번지 일원',sources:['incheon-maintenance-monthly:b'],boundaries:[]};
  assert.equal(query(p),'인천 제물포구 경동 40');
 });
+
+test('Busan site detail replaces office for lookup and survives temporary feed loss',()=>{
+ const {applyBusan}=require('./renewal-busan.cjs');
+ const p={id:'p',name:'가야1',aliases:['가야1 재개발'],district:'부산진구',province:'부산',type:'재개발',address:'사무실',sources:['busan-maintenance-api:1']};
+ const r={code:'BARA_01',name:'가야1',district:'부산진구',no:273,address:'가야동 410'};
+ const opts={projects:{p},ids:{},day:'2026-12-17',add:(s,t,id)=>{assert.equal(id,'p');p.sources.push(s);return p}};
+ const ledger=applyBusan({...opts,old:{},rows:{BARA_01:r}});
+ assert.equal(require('./renewal-points.cjs').query({...p,boundaries:[]}),'부산 부산진구 가야동 410');
+ assert.equal(applyBusan({...opts,old:{busanSites:ledger},rows:{}}).BARA_01.address,r.address);
+});

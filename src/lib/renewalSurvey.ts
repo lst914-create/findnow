@@ -60,7 +60,23 @@ export async function survey(addresses:string[]){
       if(!res.ok){errors.push("address");break}
       const {documents}=await res.json();
       const p=documents?.length===1?documents[0]:null;
-      if(p?.address?.b_code&&p.address.main_address_no)Object.assign(points,{[query]:{exactQuery:query,lng:+p.x,lat:+p.y,code:p.address.b_code,bjd:p.address.b_code,address:p.address.address_name}});
+      if(p?.address?.b_code&&p.address.main_address_no){
+        Object.assign(points,{[query]:{exactQuery:query,lng:+p.x,lat:+p.y,code:p.address.b_code,bjd:p.address.b_code,address:p.address.address_name}});
+      }else if(process.env.VWORLD_API_KEY){
+        const params=new URLSearchParams({service:'address',request:'getcoord',type:'parcel',address:query,key:process.env.VWORLD_API_KEY,domain:'findnow-five.vercel.app'});
+        const res=await fetch('https://api.vworld.kr/req/address?'+params,{signal:AbortSignal.timeout(4000)});
+        if(!res.ok){errors.push('address');break}
+        const {response:v}=await res.json();
+        if(v?.status!=='OK')continue;
+        const code=v.refined?.structure?.level4LC?.slice(0,10);
+        const address=v.refined?.text||'';
+        const parts=query.split(' ');
+        const lat=Number(v.result?.point?.y),lng=Number(v.result?.point?.x);
+        if(/^\d{10}$/.test(code)&&lat>32&&lat<39&&lng>124&&lng<132&&
+           address.split(' ')[0].startsWith(parts[0])&&address.split(' ').slice(1).join(' ')===parts.slice(1).join(' ')){
+          Object.assign(points,{[query]:{exactQuery:query,lng,lat,code,bjd:code,address,source:'vworld'}});
+        }
+      }
     }
     await write(file,points);
   };

@@ -1,10 +1,10 @@
 const fs=require('fs');
 const {regions,region}=require('./renewal-coverage.cjs');
 function query(t){
- if(!t.address||t.boundaries.length||t.point||t.sources.some(s=>s.startsWith('busan-maintenance-api:')))return;
+ if(!t.address||t.boundaries.length||t.point||(!t.siteAddressSource&&t.sources.some(s=>s.startsWith('busan-maintenance-api:'))))return;
  const province=region(t.province,t.district);
  if(!regions.includes(province)||!t.district||!/[구시군]$/.test(t.district))return;
- const multi=t.sources.some(s=>/^(ggStreet|ggDistrict|icSmall|incheon-maintenance-monthly|seoulPlan|seoulStats|seoulCleanup):/.test(s));
+ const multi=t.sources.some(s=>/^(busanSite|ggStreet|ggDistrict|icSmall|incheon-maintenance-monthly|seoulPlan|seoulStats|seoulCleanup):/.test(s));
  const address=!multi?t.address.trim():t.address.trim().replace(/(?:번지)?\s*(?:외\s*\d+\s*(?:필지|개필지)|및\s*(?:[가-힣]+동\s*)?\d.*|[,，]\s*\d.*|\(당초.*|\d+단지)\s*(?:일원|일대)?$/,'');
  const a=(region(address.split(' ')[0])===province?shorten(address):address).replace(new RegExp('^'+t.district+'\\s+'),'').trim();
  const m=(multi?a.replace(/([가-힣]+)[1-9]동(?=\s*(?:산|\d))/,'$1동'):a).match(/^((?:[가-힣]+(?:구|읍|면)\s+){0,2}[가-힣\d]+(?:동\d가|동|리|가))\s*(산?\s*\d+(?:-\d+)?)(?:번지)?\s*(?:일원|일대|일부)?$/);

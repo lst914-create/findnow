@@ -113,6 +113,10 @@ jobs:
           SEOUL_OPENAPI_KEY: ${{ secrets.SEOUL_OPENAPI_KEY }}
         run: python3 scripts/renewal-regions.py
 
+      - name: Read official Busan site parcels
+        if: always()
+        run: python3 scripts/renewal-busan.py
+
       - name: Read municipal boards and check for new plan editions
         if: always()
         run: python3 scripts/renewal-sources.py $MONTHLY

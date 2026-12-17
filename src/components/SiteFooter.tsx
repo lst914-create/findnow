@@ -16,15 +16,18 @@ export default function SiteFooter() {
             아파트 실거래와 재개발, 청약 정보를 한곳에서 비교할 수 있습니다.
             거래 신고·공개 시차와 데이터 매칭 오류가 있을 수 있으니 계약 전 원자료를 확인해 주세요.
           </p>
-          <p className="mt-3 text-[11px] leading-5 text-amber-800">
-            정식 운영자·사업자 정보와 개인정보 처리 문서는 확인 후 게시해야 합니다.
-          </p>
         </div>
         <section aria-labelledby="footer-business-info">
           <h2 id="footer-business-info" className="text-xs font-extrabold text-slate-900">사업자 정보</h2>
-          <div className="mt-3 min-h-16 rounded-xl border border-dashed border-slate-300 px-3 py-3 text-xs leading-5 text-slate-400">
-            사업자 정보를 게시할 공간입니다.
-          </div>
+          <dl className="mt-3 space-y-1 text-xs leading-5 text-slate-500">
+            <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+              <div><dt className="inline font-semibold text-slate-700">상호:</dt> <dd className="inline">정품온리원</dd></div>
+              <div><dt className="inline font-semibold text-slate-700">대표자:</dt> <dd className="inline">서유나</dd></div>
+            </div>
+            <div><dt className="inline font-semibold text-slate-700">사업자등록번호:</dt> <dd className="inline">435-71-00579</dd></div>
+            <div><dt className="inline font-semibold text-slate-700">통신판매업 신고번호:</dt> <dd className="inline">제 2025-다산-0747 호</dd></div>
+            <div><dt className="inline font-semibold text-slate-700">사업장 소재지:</dt> <dd className="inline">경기도 남양주시 다산지금로146번길 67, 7405동 801호 (다산동, 다산 한강 반도유보라)</dd></div>
+          </dl>
         </section>
         <nav aria-label="정책 및 데이터 안내">
           <h2 className="text-xs font-extrabold text-slate-900">안내</h2>

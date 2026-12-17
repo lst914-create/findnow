@@ -82,8 +82,8 @@ export default function RedevelopmentFooter({ className = "" }: RedevelopmentFoo
       <hr className="border-slate-100 my-3.5" />
 
       {/* 5. 사업자정보 & 데이터 출처 헤더 */}
-      <div className="flex items-center gap-2.5 text-slate-500 font-semibold text-[11px] mb-2.5 whitespace-nowrap">
-        <span className="whitespace-nowrap">운영자·사업자 정보 확인 중</span>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-500 font-semibold text-[11px] mb-2.5">
+        <span>정품온리원 (대표 서유나) · 사업자등록번호 435-71-00579 · 통신판매업 제 2025-다산-0747 호</span>
         <span className="text-slate-300">|</span>
         <button
           onClick={() => setShowApiModal(true)}

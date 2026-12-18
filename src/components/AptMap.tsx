@@ -925,6 +925,13 @@ export default function AptMap({
             dong_count: a.dong_count,
           };
         });
+        const getListingTier = (apt: Apartment) => {
+          if (isRentalOnlyApt(apt)) return 2;
+          if ((apt.price_min || 0) > 0) return 0;
+          if ((apt.rent_min || 0) > 0) return 1;
+          return 2;
+        };
+        matchedApts.sort((a, b) => getListingTier(a) - getListingTier(b));
         onVisibleApartmentsChange(matchedApts, regName);
       }
 

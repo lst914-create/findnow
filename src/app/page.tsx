@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
@@ -12,7 +12,7 @@ import ApartmentListingCard from "@/components/ApartmentListingCard";
 import { useR2MarkerPrices } from "@/hooks/useR2MarkerPrices";
 import { getStoredUser, saveStoredUser } from "@/lib/authStore";
 import { UserProfile, UserRole } from "@/types/auth";
-import { formatPriceToKorean } from "@/lib/representativePrice";
+import { formatPriceToKorean, isRentalOnlyApt } from "@/lib/representativePrice";
 
 const AptMap = dynamic(() => import("@/components/AptMap"), {
   ssr: false,
@@ -346,8 +346,26 @@ export default function Home() {
   const [selectedTag, setSelectedTag] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const [visibleCount, setVisibleCount] = useState(24);
-  const visibleApartments = apartments.slice(0, visibleCount);
-  const { prices: cardPrices, loading: cardPricesLoading, error: cardPricesError } = useR2MarkerPrices(visibleApartments);
+  const rawVisibleApartments = useMemo(
+    () => apartments.slice(0, visibleCount),
+    [apartments, visibleCount]
+  );
+  const { prices: cardPrices, loading: cardPricesLoading, error: cardPricesError } = useR2MarkerPrices(rawVisibleApartments);
+  const visibleApartments = useMemo(() => {
+    const getCardTier = (apt: Apartment) => {
+      if (isRentalOnlyApt(apt)) return 2;
+      const live = cardPrices[apt.id];
+      if (live) {
+        if ((live.sale?.amount || 0) > 0) return 0;
+        if ((live.jeonse?.amount || 0) > 0 || (live.wolse?.amount || 0) > 0) return 1;
+        return 2;
+      }
+      if ((apt.price_min || 0) > 0) return 0;
+      if ((apt.rent_min || 0) > 0) return 1;
+      return 2;
+    };
+    return [...rawVisibleApartments].sort((a, b) => getCardTier(a) - getCardTier(b));
+  }, [rawVisibleApartments, cardPrices]);
   const [mapRegionSummary, setMapRegionSummary] = useState<string>("수도권 주요 지역");
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | undefined>(undefined);
   const [isMapDriven, setIsMapDriven] = useState<boolean>(true);

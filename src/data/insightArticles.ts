@@ -5,6 +5,12 @@ export type InsightCategory =
   | "대출·세금·계약"
   | "지역·입지";
 
+export interface InsightImage {
+  src: string;
+  alt: string;
+  caption?: string;
+}
+
 export interface InsightSection {
   heading: string;
   paragraphs: string[];
@@ -21,13 +27,28 @@ export interface InsightArticle {
   readMinutes: number;
   keywords: string[];
   keyTakeaways: string[];
+  images?: InsightImage[];
   sections: InsightSection[];
   relatedTool: {
     label: string;
     href: string;
     description: string;
   };
+  isCustom?: boolean;
 }
+
+export const INSIGHT_IMAGE_PRESETS: Array<{ label: string; src: string }> = [
+  { label: "프리미엄 아파트 전경 (반포)", src: "/images/apts/banpo.png" },
+  { label: "학군·대단지 아파트 (대치)", src: "/images/apts/daechi.png" },
+  { label: "대단지 주거 타운 (헬리오)", src: "/images/apts/helio.png" },
+  { label: "신도시 역세권 단지 (킨텍스)", src: "/images/apts/kintex.png" },
+  { label: "도심 주상복합·직주근접 (마포)", src: "/images/apts/mapo.png" },
+  { label: "신축 브랜드 단지 (판교)", src: "/images/apts/pangyo.png" },
+  { label: "초고가 하이엔드 단지", src: "/apt-tier-ultra.jpg" },
+  { label: "신축 브랜드 대단지", src: "/apt-tier-premium.jpg" },
+  { label: "중형 실수요 아파트", src: "/apt-tier-mid.jpg" },
+  { label: "실속형 주거 단지", src: "/apt-tier-standard.jpg" },
+];
 
 export const INSIGHT_CATEGORIES: InsightCategory[] = [
   "실거래·시세",
@@ -516,6 +537,69 @@ export const INSIGHT_ARTICLES: InsightArticle[] = [
     },
   },
 ];
+
+const DEFAULT_IMAGES_BY_SLUG: Record<string, InsightImage[]> = {
+  "real-estate-price-guide": [
+    { src: "/images/apts/banpo.png", alt: "아파트 단지 전경", caption: "동일 단지 내에서도 층수·향에 따라 실거래가 편차가 발생합니다." },
+    { src: "/apt-tier-premium.jpg", alt: "기준층과 로열층 아파트 외관", caption: "1층 제외 최근 거래월 평균을 기준으로 기준층 시세를 가늠할 수 있습니다." },
+  ],
+  "jeonse-ratio-gap-risk": [
+    { src: "/images/apts/helio.png", alt: "대단지 아파트 전경", caption: "인근 신축 대단지 입주 시점에는 전세 매물이 집중될 수 있습니다." },
+    { src: "/apt-tier-mid.jpg", alt: "중형 아파트 주거 단지", caption: "매매가 대비 전세가율 변화를 함께 살피면 역전세 리스크를 줄일 수 있습니다." },
+  ],
+  "redevelopment-stages-guide": [
+    { src: "/images/apts/mapo.png", alt: "도심 정비사업 신축 단지", caption: "정비사업은 구역지정부터 준공까지 단계별로 사업 확정성과 프리미엄이 달라집니다." },
+    { src: "/apt-tier-ultra.jpg", alt: "재개발 완료 후 신축 아파트", caption: "사업시행인가와 관리처분인가 통과 여부가 핵심 분기점입니다." },
+  ],
+  "redevelopment-checklist": [
+    { src: "/images/apts/daechi.png", alt: "정비사업 예정지 인근 단지", caption: "권리산정기준일과 조합원 분양 자격을 계약 전 반드시 확인해야 합니다." },
+    { src: "/apt-tier-standard.jpg", alt: "노후 주거지와 신축 단지", caption: "감정평가액, 비례율, 예상 추가분담금을 합산해 안전마진을 계산하세요." },
+  ],
+  "subscription-score-guide": [
+    { src: "/images/apts/pangyo.png", alt: "신축 분양 아파트 단지", caption: "청약 가점은 무주택 기간·부양가족 수·통장 가입기간의 합산으로 결정됩니다." },
+    { src: "/apt-tier-premium.jpg", alt: "신축 아파트 외관", caption: "부적격 당첨을 막으려면 세대원 전원의 주택 소유 이력을 사전에 확인하세요." },
+  ],
+  "special-supply-comparison": [
+    { src: "/images/apts/kintex.png", alt: "신도시 분양 단지", caption: "생애최초·신혼부부·신생아 특공은 일반공급과 중복 청약 전략이 유효합니다." },
+    { src: "/apt-tier-mid.jpg", alt: "신혼·실수요 선호 아파트", caption: "모집공고문의 소득 기준과 추첨제 물량 비율을 꼼꼼히 비교하세요." },
+  ],
+  "location-value-factors": [
+    { src: "/images/apts/daechi.png", alt: "학군지·초품아 아파트 단지", caption: "도보 통학이 가능한 초품아와 학군지는 실수요 락인 효과가 강합니다." },
+    { src: "/images/apts/banpo.png", alt: "역세권 대단지 아파트", caption: "역세권·학군지 단지는 조정기에도 거래량과 시세 방어력이 우수합니다." },
+  ],
+  "floor-plan-59-vs-84": [
+    { src: "/apt-tier-mid.jpg", alt: "전용 59㎡·84㎡ 실수요 단지", caption: "신축 59㎡는 4베이 판상형 구조로 체감 공간감이 크게 개선되었습니다." },
+    { src: "/images/apts/helio.png", alt: "국민평형 중심 대단지", caption: "가족 구성원과 예산, 향후 갈아타기 계획에 맞춰 평형을 선택하세요." },
+  ],
+  "mortgage-dsr-ltv-guide": [
+    { src: "/apt-tier-standard.jpg", alt: "실수요 매수 대상 아파트", caption: "LTV 한도와 DSR 40% 기준 중 더 적은 금액이 실제 대출 가능 한도가 됩니다." },
+    { src: "/images/apts/pangyo.png", alt: "신축 주거 단지", caption: "자금조달계획서 작성 시 예금·대출·차용금 증빙을 정확히 맞춰야 합니다." },
+  ],
+  "contract-due-diligence": [
+    { src: "/images/apts/mapo.png", alt: "주거용 아파트 및 주상복합", caption: "등기부등본 갑구·을구와 건축물대장의 위반건축물 여부를 반드시 대조하세요." },
+    { src: "/apt-tier-standard.jpg", alt: "계약 전 점검 대상 단지", caption: "가계약금 입금 전에도 당일 발급된 최신 등기부등본 확인이 필수입니다." },
+  ],
+  "new-town-gtx-checkpoint": [
+    { src: "/images/apts/kintex.png", alt: "GTX 역세권 신도시 단지", caption: "광역교통망 호재는 계획 발표, 착공, 개통 시점에 걸쳐 단계적으로 반영됩니다." },
+    { src: "/apt-tier-premium.jpg", alt: "신도시 신축 아파트", caption: "청약 분양가상한제 단지와 인근 완성형 신도시 구축 시세를 함께 비교하세요." },
+  ],
+  "regional-infra-guide": [
+    { src: "/images/apts/banpo.png", alt: "공원·수변 인접 아파트", caption: "공원·산책로·문화시설 등 생활 인프라는 장기 거주 만족도를 좌우합니다." },
+    { src: "/images/apts/pangyo.png", alt: "생활권 인프라가 갖춰진 단지", caption: "지역정보 데이터를 통해 이사 전 동네의 랜드마크와 생활권을 미리 살펴보세요." },
+  ],
+};
+
+export function getArticleImages(article: InsightArticle): InsightImage[] {
+  if (article.images && article.images.length > 0) {
+    return article.images;
+  }
+  return (
+    DEFAULT_IMAGES_BY_SLUG[article.slug] || [
+      { src: "/images/apts/banpo.png", alt: article.title },
+      { src: "/apt-tier-premium.jpg", alt: `${article.category} 참고 이미지` },
+    ]
+  );
+}
 
 export function getInsightArticleBySlug(slug: string): InsightArticle | undefined {
   return INSIGHT_ARTICLES.find((article) => article.slug === slug);

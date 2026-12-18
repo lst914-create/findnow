@@ -1,9 +1,12 @@
 import type { MetadataRoute } from "next";
-import { INSIGHT_ARTICLES } from "@/data/insightArticles";
+import { getAllInsightArticles } from "@/lib/insightStore";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://findnow.co.kr";
   const now = new Date();
+  const insightArticles = await getAllInsightArticles();
 
   const routes = [
     {
@@ -48,7 +51,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
       priority: 0.85,
     },
-    ...INSIGHT_ARTICLES.map((article) => ({
+    ...insightArticles.map((article) => ({
       url: `${baseUrl}/insights/${article.slug}`,
       lastModified: new Date(article.updatedAt),
       changeFrequency: "monthly" as const,

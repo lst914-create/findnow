@@ -2,9 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  getArticleImages,
   INSIGHT_ARTICLES,
-  getInsightArticleBySlug,
 } from "@/data/insightArticles";
+import {
+  getAllInsightArticles,
+  getMergedInsightArticleBySlug,
+} from "@/lib/insightStore";
+
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return INSIGHT_ARTICLES.map((article) => ({
@@ -18,7 +24,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = getInsightArticleBySlug(slug);
+  const article = await getMergedInsightArticleBySlug(slug);
   if (!article) {
     return {
       title: "가이드를 찾을 수 없습니다",
@@ -49,15 +55,16 @@ export default async function InsightDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = getInsightArticleBySlug(slug);
+  const article = await getMergedInsightArticleBySlug(slug);
 
   if (!article) {
     notFound();
   }
 
-  const relatedArticles = INSIGHT_ARTICLES.filter(
-    (item) => item.slug !== article.slug
-  )
+  const allArticles = await getAllInsightArticles();
+  const images = getArticleImages(article);
+  const relatedArticles = allArticles
+    .filter((item) => item.slug !== article.slug)
     .sort((a, b) =>
       a.category === article.category && b.category !== article.category ? -1 : 0
     )
@@ -145,6 +152,21 @@ export default async function InsightDetailPage({
             {article.summary}
           </p>
 
+          {images[0] && (
+            <figure className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+              <img
+                src={images[0].src}
+                alt={images[0].alt}
+                className="max-h-[380px] w-full object-cover"
+              />
+              {images[0].caption && (
+                <figcaption className="border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-500">
+                  {images[0].caption}
+                </figcaption>
+              )}
+            </figure>
+          )}
+
           <section
             aria-label="핵심 요약"
             className="mt-6 rounded-2xl border border-blue-100 bg-blue-50/60 p-5"
@@ -163,7 +185,7 @@ export default async function InsightDetailPage({
           </section>
 
           <div className="mt-8 space-y-8 border-t border-slate-100 pt-8">
-            {article.sections.map((section) => (
+            {article.sections.map((section, idx) => (
               <section key={section.heading}>
                 <h2 className="text-xl font-extrabold text-slate-900">
                   {section.heading}
@@ -182,6 +204,21 @@ export default async function InsightDetailPage({
                       </li>
                     ))}
                   </ul>
+                )}
+                {idx === 0 && images[1] && (
+                  <figure className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+                    <img
+                      src={images[1].src}
+                      alt={images[1].alt}
+                      className="max-h-[360px] w-full object-cover"
+                      loading="lazy"
+                    />
+                    {images[1].caption && (
+                      <figcaption className="border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-500">
+                        {images[1].caption}
+                      </figcaption>
+                    )}
+                  </figure>
                 )}
               </section>
             ))}

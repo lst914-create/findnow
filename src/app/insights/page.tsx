@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  INSIGHT_ARTICLES,
+  getArticleImages,
   INSIGHT_CATEGORIES,
   type InsightCategory,
 } from "@/data/insightArticles";
+import { getAllInsightArticles } from "@/lib/insightStore";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "부동산 가이드·인사이트 — 실거래가·재개발·청약·입지 분석",
@@ -29,13 +32,14 @@ export default async function InsightsPage({
   searchParams: Promise<{ category?: string }>;
 }) {
   const { category } = await searchParams;
+  const allArticles = await getAllInsightArticles();
   const activeCategory = INSIGHT_CATEGORIES.includes(category as InsightCategory)
     ? (category as InsightCategory)
     : null;
 
   const filteredArticles = activeCategory
-    ? INSIGHT_ARTICLES.filter((article) => article.category === activeCategory)
-    : INSIGHT_ARTICLES;
+    ? allArticles.filter((article) => article.category === activeCategory)
+    : allArticles;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -101,10 +105,10 @@ export default async function InsightsPage({
                   : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white"
               }`}
             >
-              전체 ({INSIGHT_ARTICLES.length})
+              전체 ({allArticles.length})
             </Link>
             {INSIGHT_CATEGORIES.map((cat) => {
-              const count = INSIGHT_ARTICLES.filter((a) => a.category === cat).length;
+              const count = allArticles.filter((a) => a.category === cat).length;
               const isSelected = activeCategory === cat;
               return (
                 <Link
@@ -124,50 +128,65 @@ export default async function InsightsPage({
         </section>
 
         <section className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="가이드 목록">
-          {filteredArticles.map((article) => (
-            <article
-              key={article.slug}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                      CATEGORY_COLORS[article.category]
-                    }`}
-                  >
-                    {article.category}
-                  </span>
-                  <span className="text-xs font-medium text-slate-400">
-                    약 {article.readMinutes}분 읽기
-                  </span>
+          {filteredArticles.map((article) => {
+            const coverImage = getArticleImages(article)[0];
+            return (
+              <article
+                key={article.slug}
+                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
+              >
+                <div>
+                  {coverImage && (
+                    <Link href={`/insights/${article.slug}`} className="block overflow-hidden bg-slate-100">
+                      <img
+                        src={coverImage.src}
+                        alt={coverImage.alt}
+                        className="h-44 w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                        loading="lazy"
+                      />
+                    </Link>
+                  )}
+                  <div className="p-6 pb-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                          CATEGORY_COLORS[article.category]
+                        }`}
+                      >
+                        {article.category}
+                      </span>
+                      <span className="text-xs font-medium text-slate-400">
+                        약 {article.readMinutes}분 읽기
+                      </span>
+                    </div>
+                    <h2 className="mt-3 text-lg font-extrabold leading-snug text-slate-900">
+                      <Link
+                        href={`/insights/${article.slug}`}
+                        className="hover:text-blue-600"
+                      >
+                        {article.title}
+                      </Link>
+                    </h2>
+                    <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-slate-600">
+                      {article.summary}
+                    </p>
+                  </div>
                 </div>
-                <h2 className="mt-3 text-lg font-extrabold leading-snug text-slate-900">
+
+                <div className="mt-5 flex items-center justify-between border-t border-slate-100 px-6 py-4 text-xs">
+                  <time dateTime={article.updatedAt} className="text-slate-400">
+                    {article.updatedAt} 기준
+                  </time>
                   <Link
                     href={`/insights/${article.slug}`}
-                    className="hover:text-blue-600"
+                    className="font-bold text-blue-600 hover:text-blue-700"
                   >
-                    {article.title}
+                    자세히 읽기 →
                   </Link>
-                </h2>
-                <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-slate-600">
-                  {article.summary}
-                </p>
-              </div>
-
-              <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-xs">
-                <time dateTime={article.updatedAt} className="text-slate-400">
-                  {article.updatedAt} 기준
-                </time>
-                <Link
-                  href={`/insights/${article.slug}`}
-                  className="font-bold text-blue-600 hover:text-blue-700"
-                >
-                  자세히 읽기 →
-                </Link>
-              </div>
-            </article>
-          ))}
+                </div>
+              </article>
+            );
+          })}
         </section>
       </main>
     </div>

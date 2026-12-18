@@ -122,7 +122,8 @@ export default function AdminDashboardPage() {
             <h1 className="mt-1 text-3xl font-black">서비스 운영 현황</h1>
             <p className="mt-2 text-sm text-slate-500">운영 데이터와 실행 상태를 확인합니다. 파트너 신청·콘텐츠 검수와 최근 활동 집계는 파트너 관리에서 확인할 수 있습니다.</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/insights" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800">가이드 글쓰기</Link>
             <Link href="/admin/floor-plans" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">평면도 관리</Link>
             <Link href="/admin/partners" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">파트너 검수</Link>
             <button onClick={() => void loadDashboard()} disabled={loading} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold disabled:opacity-50">{loading ? "새로고침 중…" : "현황 새로고침"}</button>

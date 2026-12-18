@@ -8,8 +8,8 @@ export default function SiteFooter() {
   if (pathname === "/redevelopment") return null;
 
   return (
-    <footer className="border-t border-slate-200 bg-white px-5 py-8 text-slate-600 md:px-8 md:py-10">
-      <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-2">
+    <footer className="border-t border-slate-200 bg-white py-8 text-slate-600 md:py-10">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:gap-4 lg:px-8">
         <div>
           <Link href="/" className="text-lg font-black tracking-tight text-slate-900">찾아줘</Link>
           <nav aria-label="정책 및 데이터 안내" className="mt-3">
@@ -21,7 +21,7 @@ export default function SiteFooter() {
             </ul>
           </nav>
         </div>
-        <section aria-labelledby="footer-business-info">
+        <section aria-labelledby="footer-business-info" className="lg:col-span-3">
           <h2 id="footer-business-info" className="text-xs font-extrabold text-slate-900">사업자 정보</h2>
           <dl className="mt-3 space-y-1 text-xs leading-5 text-slate-500">
             <div className="flex flex-wrap gap-x-3 gap-y-0.5">

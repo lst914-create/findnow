@@ -41,7 +41,7 @@ export default function PricingSection({
         <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white mb-3">
           귀하에게 맞는 요금제 선택
         </h2>
-        <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-xl mx-auto">
+        <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-3xl mx-auto sm:whitespace-nowrap">
           전국 실거래 흐름, 단지 비교, 입지·정비사업 분석을 하나의 PRO 멤버십으로 이용할 수 있습니다.
         </p>
         <p className="mt-3 text-xs font-bold text-amber-300">현재 결제 연동 전이므로 구독 신청과 자동결제는 아직 진행되지 않습니다.</p>

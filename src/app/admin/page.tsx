@@ -2,6 +2,17 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { MemberSection, OverviewSection, useOverview, VisitorSection } from "@/components/admin/AdminOverview";
+import AdminSecurity from "@/components/admin/AdminSecurity";
+
+const TABS = [
+  { id: "overview", label: "운영 요약" },
+  { id: "members", label: "회원·권한" },
+  { id: "visitors", label: "방문자" },
+  { id: "data", label: "데이터 수집" },
+  { id: "security", label: "계정·보안" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
 
 type Dashboard = {
   generatedAt: string;
@@ -24,6 +35,9 @@ export default function AdminDashboardPage() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(false);
   const [updatedAt, setUpdatedAt] = useState("");
+  const [tab, setTab] = useState<TabId>("overview");
+  const [days, setDays] = useState(30);
+  const overview = useOverview(days, authenticated === true);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -91,7 +105,7 @@ export default function AdminDashboardPage() {
           <div>
             <p className="text-sm font-bold text-blue-600">찾아줘 · 운영자 전용</p>
             <h1 className="mt-2 text-2xl font-black text-slate-900">관리자 로그인</h1>
-            <p className="mt-2 text-sm text-slate-500">계정은 서버 환경변수로 설정된 관리자 한 명만 사용할 수 있습니다.</p>
+            <p className="mt-2 text-sm text-slate-500">운영자 한 명만 쓰는 계정입니다. 아이디·비밀번호는 로그인 후 계정·보안 탭에서 바꿀 수 있습니다.</p>
           </div>
           <label className="block text-sm font-semibold text-slate-700">관리자 아이디
             <input autoComplete="username" value={id} onChange={(event) => setId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-blue-500" required />
@@ -127,11 +141,31 @@ export default function AdminDashboardPage() {
             <Link href="/admin/floor-plans" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">평면도 관리</Link>
             <Link href="/admin/partners" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">파트너 검수</Link>
             <Link href="/admin/members" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-800">유료 회원·결제</Link>
-            <button onClick={() => void loadDashboard()} disabled={loading} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold disabled:opacity-50">{loading ? "새로고침 중…" : "현황 새로고침"}</button>
+            <button onClick={() => { void loadDashboard(); void overview.reload(); }} disabled={loading || overview.loading} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold disabled:opacity-50">{loading ? "새로고침 중…" : "현황 새로고침"}</button>
             <button onClick={signOut} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">로그아웃</button>
           </div>
         </header>
 
+        <nav className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3" aria-label="관리자 메뉴">
+          {TABS.map((t) => (
+            <button key={t.id} onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined}
+              className={`rounded-xl px-4 py-2 text-sm font-bold transition ${tab === t.id ? "bg-slate-900 text-white" : "bg-white text-slate-600 hover:bg-slate-100"}`}>{t.label}</button>
+          ))}
+          {(tab === "overview" || tab === "visitors") && (
+            <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="방문 집계 기간" className="ml-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold">
+              <option value={7}>최근 7일</option><option value={30}>최근 30일</option><option value={90}>최근 90일</option>
+            </select>
+          )}
+        </nav>
+
+        {tab !== "data" && tab !== "security" && overview.error && <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{overview.error}</div>}
+        {tab !== "data" && tab !== "security" && !overview.data && !overview.error && <div className="h-64 animate-pulse rounded-3xl bg-slate-100" />}
+        {tab === "overview" && overview.data && <OverviewSection data={overview.data} />}
+        {tab === "members" && overview.data && <MemberSection data={overview.data} />}
+        {tab === "visitors" && overview.data && <VisitorSection data={overview.data} />}
+        {tab === "security" && <AdminSecurity />}
+
+        {tab === "data" && <>
         {error && <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
 
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -269,6 +303,7 @@ export default function AdminDashboardPage() {
           </div>
           <p className="mt-5 text-xs text-slate-400">{updatedAt ? `마지막 조회: ${updatedAt}` : "조회 시각 대기 중"}</p>
         </section>
+        </>}
       </div>
     </main>
   );

@@ -83,3 +83,60 @@ export async function saveAdminCredentialDocument(document: AdminCredentialDocum
   await putR2JsonObject(ADMIN_CREDENTIALS_KEY, document);
   cachedCredentials = document; cacheExpiresAt = Date.now() + 30_000;
 }
+
+// ── 로그인 보호·이력 ──────────────────────────────────────────────
+// 같은 접속지(IP 해시)에서 15분 안에 5번 틀리면 15분 동안 로그인을 막는다. IP 원문은 저장하지 않는다.
+export const ADMIN_SECURITY_KEY = "customer-data/admin-auth/v1/security.json.gz";
+const LOCK_WINDOW_MS = 15 * 60 * 1000;
+const LOCK_FAILURES = 5;
+export type AdminLoginEvent = { at: string; ok: boolean; adminId: string; ip: string; device: string; reason?: string };
+type SecurityDocument = { failures: { at: number; ipHash: string }[]; history: AdminLoginEvent[] };
+
+export function requestFingerprint(request: NextRequest) {
+  const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || request.headers.get("x-real-ip") || "local";
+  const ua = request.headers.get("user-agent") || "";
+  const masked = ip.includes(".") ? ip.split(".").slice(0, 2).join(".") + ".*.*" : ip.includes(":") ? ip.split(":").slice(0, 2).join(":") + ":…" : ip;
+  const device = `${/iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "macOS" : "기타"} · ${/Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /Firefox\//.test(ua) ? "Firefox" : "브라우저"}`;
+  return { ipHash: createHmac("sha256", "findnow-admin-ip").update(ip).digest("hex").slice(0, 24), masked, device };
+}
+
+async function readSecurity(): Promise<SecurityDocument> {
+  const doc = await getR2JsonObject<SecurityDocument | null>(ADMIN_SECURITY_KEY, null).catch(() => null);
+  return { failures: doc?.failures || [], history: doc?.history || [] };
+}
+
+/** 잠금 중이면 풀리는 시각(ms)을, 아니면 null을 돌려준다. */
+export async function adminLockedUntil(request: NextRequest): Promise<number | null> {
+  const { ipHash } = requestFingerprint(request);
+  const recent = (await readSecurity()).failures.filter((f) => f.ipHash === ipHash && Date.now() - f.at < LOCK_WINDOW_MS);
+  return recent.length >= LOCK_FAILURES ? Math.max(...recent.map((f) => f.at)) + LOCK_WINDOW_MS : null;
+}
+
+export async function recordAdminLogin(request: NextRequest, adminId: string, ok: boolean, reason?: string) {
+  const { ipHash, masked, device } = requestFingerprint(request);
+  const doc = await readSecurity();
+  const now = Date.now();
+  doc.failures = doc.failures.filter((f) => now - f.at < LOCK_WINDOW_MS && !(ok && f.ipHash === ipHash));
+  if (!ok) doc.failures.push({ at: now, ipHash });
+  doc.history = [{ at: new Date(now).toISOString(), ok, adminId: adminId.slice(0, 40), ip: masked, device, reason }, ...doc.history].slice(0, 100);
+  await putR2JsonObject(ADMIN_SECURITY_KEY, doc).catch(() => undefined);
+}
+
+export async function adminLoginHistory() { return (await readSecurity()).history; }
+
+export const ADMIN_ID_RULE = /^[a-zA-Z0-9_.-]{4,32}$/;
+/** 10자 이상, 영문·숫자·특수문자 중 두 종류 이상. */
+export function adminPasswordProblem(password: string, adminId: string) {
+  if (password.length < 10) return "비밀번호는 10자 이상이어야 합니다.";
+  const kinds = [/[a-zA-Z]/, /\d/, /[^a-zA-Z0-9]/].filter((r) => r.test(password)).length;
+  if (kinds < 2) return "영문·숫자·특수문자 중 두 종류 이상을 섞어 주세요.";
+  if (password.toLowerCase().includes(adminId.toLowerCase())) return "비밀번호에 아이디를 넣을 수 없습니다.";
+  return null;
+}
+
+/** 아이디·비밀번호를 바꾸고 서명 키를 새로 만든다. 다른 곳에 열려 있던 관리자 세션은 모두 끊긴다. */
+export async function changeAdminCredentials(newId: string, newPassword: string) {
+  const document = buildAdminCredentialDocument(newId, newPassword, randomBytes(48).toString("base64url"));
+  await saveAdminCredentialDocument(document);
+  return document;
+}

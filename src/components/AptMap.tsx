@@ -17,6 +17,27 @@ function formatPrice(manwon: number): string {
   return `${manwon.toLocaleString()}만`;
 }
 
+function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371000;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+const NEARBY_CATEGORIES = [
+  { code: "SW8", label: "지하철역", icon: "🚇", color: "#2563eb" },
+  { code: "SC4", label: "학교", icon: "🏫", color: "#059669" },
+  { code: "MT1", label: "대형마트", icon: "🛒", color: "#d97706" },
+  { code: "HP8", label: "병원", icon: "🏥", color: "#e11d48" },
+  { code: "AT4", label: "명소·공원", icon: "🌳", color: "#0d9488" },
+] as const;
+
 export interface AptMarker {
   id: string;
   name: string;
@@ -269,8 +290,25 @@ export default function AptMap({
 
   const [isMapReady, setIsMapReady] = useState(false);
   const [activeTab, setActiveTab] = useState<"지도" | "주변" | "거리" | "분석">("지도");
+  const [mapType, setMapType] = useState<"ROADMAP" | "HYBRID">("ROADMAP");
   const [currentRegion, setCurrentRegion] = useState<string>("수도권 주요 단지");
   const [visibleCount, setVisibleCount] = useState<number>(0);
+  const [viewportSummaryApts, setViewportSummaryApts] = useState<AptMarker[]>([]);
+
+  // 주변 인프라 탐색 상태
+  const [nearbyCat, setNearbyCat] = useState<string>("SW8");
+  const [nearbyPlaces, setNearbyPlaces] = useState<
+    Array<{ id: string; name: string; distance: number; lat: number; lng: number; address: string }>
+  >([]);
+  const [nearbyLoading, setNearbyLoading] = useState(false);
+  const nearbyOverlaysRef = useRef<any[]>([]);
+
+  // 거리 측정 상태
+  const [measurePoints, setMeasurePoints] = useState<Array<{ lat: number; lng: number }>>([]);
+  const measureOverlaysRef = useRef<{ polyline: any | null; dots: any[] }>({
+    polyline: null,
+    dots: [],
+  });
 
   // 선택 단지 정보는 마커 가격 캐시(R2 결과)와 동일한 값을 사용합니다.
   useEffect(() => {
@@ -838,6 +876,7 @@ export default function AptMap({
       }
       setCurrentRegion(regName);
       setVisibleCount(inBounds.length);
+      setViewportSummaryApts(pricedInBounds);
 
       // 상위 컴포넌트 목록 동기화
       if (onVisibleApartmentsChange) {
@@ -1030,6 +1069,215 @@ export default function AptMap({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters, isMapReady, highlightId, livePriceLoaded, markerCacheReady]);
+
+  /* ── 지도 타입 전환 (일반 / 위성) ── */
+  useEffect(() => {
+    if (!isMapReady || !mapRef.current || !window.kakao?.maps) return;
+    const kakaoMaps = window.kakao.maps;
+    mapRef.current.setMapTypeId(
+      mapType === "HYBRID" ? kakaoMaps.MapTypeId.HYBRID : kakaoMaps.MapTypeId.ROADMAP
+    );
+  }, [isMapReady, mapType]);
+
+  /* ── 주변 인프라(POI) 탐색 ── */
+  useEffect(() => {
+    const clearNearby = () => {
+      nearbyOverlaysRef.current.forEach((ov) => ov.setMap(null));
+      nearbyOverlaysRef.current = [];
+    };
+
+    if (!isMapReady || !mapRef.current || !window.kakao?.maps?.services || activeTab !== "주변") {
+      clearNearby();
+      setNearbyPlaces([]);
+      return;
+    }
+
+    const kakaoMaps = window.kakao.maps;
+    const map = mapRef.current;
+    const places = new kakaoMaps.services.Places();
+    const catMeta = NEARBY_CATEGORIES.find((c) => c.code === nearbyCat) || NEARBY_CATEGORIES[0];
+
+    const searchNearby = () => {
+      const centerPos = map.getCenter();
+      const centerLat = centerPos.getLat();
+      const centerLng = centerPos.getLng();
+      setNearbyLoading(true);
+
+      places.categorySearch(
+        nearbyCat,
+        (data: any[], status: string) => {
+          setNearbyLoading(false);
+          clearNearby();
+          if (status !== kakaoMaps.services.Status.OK || !Array.isArray(data)) {
+            setNearbyPlaces([]);
+            return;
+          }
+          const items = data.slice(0, 10).map((place) => {
+            const lat = Number(place.y);
+            const lng = Number(place.x);
+            const distance = Number(place.distance) || haversineMeters(centerLat, centerLng, lat, lng);
+            return {
+              id: String(place.id),
+              name: String(place.place_name || ""),
+              distance,
+              lat,
+              lng,
+              address: String(place.road_address_name || place.address_name || ""),
+            };
+          });
+          setNearbyPlaces(items);
+
+          items.forEach((item) => {
+            const el = document.createElement("button");
+            el.type = "button";
+            el.style.cssText = `
+              display:inline-flex;align-items:center;gap:4px;
+              background:${catMeta.color};color:#fff;
+              padding:4px 8px;border-radius:9999px;
+              font-size:11px;font-weight:800;white-space:nowrap;
+              border:2px solid #fff;box-shadow:0 4px 10px rgba(15,23,42,0.22);
+              cursor:pointer;transform:translateY(-4px);
+            `;
+            el.innerHTML = `<span>${catMeta.icon}</span><span>${item.name}</span>`;
+            el.onclick = () => {
+              map.panTo(new kakaoMaps.LatLng(item.lat, item.lng));
+            };
+            const overlay = new kakaoMaps.CustomOverlay({
+              position: new kakaoMaps.LatLng(item.lat, item.lng),
+              content: el,
+              yAnchor: 1,
+              zIndex: 25,
+            });
+            overlay.setMap(map);
+            nearbyOverlaysRef.current.push(overlay);
+          });
+        },
+        {
+          location: centerPos,
+          radius: 1500,
+          sort: kakaoMaps.services.SortBy.DISTANCE,
+        }
+      );
+    };
+
+    searchNearby();
+    kakaoMaps.event.addListener(map, "dragend", searchNearby);
+    return () => {
+      kakaoMaps.event.removeListener(map, "dragend", searchNearby);
+      clearNearby();
+    };
+  }, [isMapReady, activeTab, nearbyCat]);
+
+  /* ── 거리 측정 모드 (지도 클릭으로 직선거리·도보시간 계산) ── */
+  useEffect(() => {
+    const clearMeasure = () => {
+      if (measureOverlaysRef.current.polyline) {
+        measureOverlaysRef.current.polyline.setMap(null);
+        measureOverlaysRef.current.polyline = null;
+      }
+      measureOverlaysRef.current.dots.forEach((dot) => dot.setMap(null));
+      measureOverlaysRef.current.dots = [];
+    };
+
+    if (!isMapReady || !mapRef.current || !window.kakao?.maps || activeTab !== "거리") {
+      clearMeasure();
+      return;
+    }
+
+    const kakaoMaps = window.kakao.maps;
+    const map = mapRef.current;
+
+    const handleMapClick = (mouseEvent: any) => {
+      const latLng = mouseEvent?.latLng;
+      if (!latLng) return;
+      setMeasurePoints((prev) => [
+        ...prev,
+        { lat: latLng.getLat(), lng: latLng.getLng() },
+      ]);
+    };
+
+    kakaoMaps.event.addListener(map, "click", handleMapClick);
+    return () => {
+      kakaoMaps.event.removeListener(map, "click", handleMapClick);
+    };
+  }, [isMapReady, activeTab]);
+
+  useEffect(() => {
+    const clearMeasure = () => {
+      if (measureOverlaysRef.current.polyline) {
+        measureOverlaysRef.current.polyline.setMap(null);
+        measureOverlaysRef.current.polyline = null;
+      }
+      measureOverlaysRef.current.dots.forEach((dot) => dot.setMap(null));
+      measureOverlaysRef.current.dots = [];
+    };
+
+    clearMeasure();
+    if (!isMapReady || !mapRef.current || !window.kakao?.maps || activeTab !== "거리" || measurePoints.length === 0) {
+      return;
+    }
+
+    const kakaoMaps = window.kakao.maps;
+    const map = mapRef.current;
+    const path = measurePoints.map((pt) => new kakaoMaps.LatLng(pt.lat, pt.lng));
+
+    if (path.length >= 2) {
+      const polyline = new kakaoMaps.Polyline({
+        path,
+        strokeWeight: 4,
+        strokeColor: "#4f46e5",
+        strokeOpacity: 0.9,
+        strokeStyle: "shortdash",
+      });
+      polyline.setMap(map);
+      measureOverlaysRef.current.polyline = polyline;
+    }
+
+    measurePoints.forEach((pt, index) => {
+      const dot = document.createElement("div");
+      dot.style.cssText =
+        "width:12px;height:12px;border-radius:9999px;background:#4f46e5;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);";
+      if (index === measurePoints.length - 1 && measurePoints.length >= 2) {
+        let total = 0;
+        for (let i = 1; i < measurePoints.length; i++) {
+          total += haversineMeters(
+            measurePoints[i - 1].lat,
+            measurePoints[i - 1].lng,
+            measurePoints[i].lat,
+            measurePoints[i].lng
+          );
+        }
+        const walkMin = Math.max(1, Math.round(total / 75));
+        const label = document.createElement("div");
+        label.style.cssText =
+          "display:flex;flex-direction:column;align-items:center;gap:4px;";
+        const badge = document.createElement("div");
+        badge.style.cssText =
+          "background:#1e1b4b;color:#fff;padding:4px 9px;border-radius:9999px;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.25);";
+        const distText = total >= 1000 ? `${(total / 1000).toFixed(2)}km` : `${total}m`;
+        badge.textContent = `${distText} · 도보 ${walkMin}분`;
+        label.appendChild(badge);
+        label.appendChild(dot);
+        const ov = new kakaoMaps.CustomOverlay({
+          position: new kakaoMaps.LatLng(pt.lat, pt.lng),
+          content: label,
+          yAnchor: 0.9,
+          zIndex: 30,
+        });
+        ov.setMap(map);
+        measureOverlaysRef.current.dots.push(ov);
+      } else {
+        const ov = new kakaoMaps.CustomOverlay({
+          position: new kakaoMaps.LatLng(pt.lat, pt.lng),
+          content: dot,
+          yAnchor: 0.5,
+          zIndex: 29,
+        });
+        ov.setMap(map);
+        measureOverlaysRef.current.dots.push(ov);
+      }
+    });
+  }, [isMapReady, activeTab, measurePoints]);
 
   /* ── 외부 center prop 변경 시 지도 중심 및 줌 레벨 이동 (검색 결과 반영) ── */
   useEffect(() => {
@@ -1731,16 +1979,32 @@ export default function AptMap({
           </div>
 
           {/* 탭 버튼 */}
-          <div className="hidden sm:flex flex-col bg-white/95 backdrop-blur rounded-2xl shadow-lg border border-slate-200/80 py-1 text-[11px] font-bold text-slate-600">
+          <div className="flex flex-col bg-white/95 backdrop-blur rounded-2xl shadow-lg border border-slate-200/80 py-1 text-[11px] font-bold text-slate-600">
             {(["지도", "주변", "거리", "분석"] as const).map((menu) => (
               <button
                 key={menu}
-                onClick={() => setActiveTab(menu)}
+                onClick={() => {
+                  if (menu === "지도" && activeTab === "지도") {
+                    setMapType((prev) => (prev === "ROADMAP" ? "HYBRID" : "ROADMAP"));
+                    return;
+                  }
+                  if (menu !== "거리") setMeasurePoints([]);
+                  setActiveTab(menu);
+                }}
+                title={
+                  menu === "지도"
+                    ? "일반지도 / 위성지도 전환"
+                    : menu === "주변"
+                      ? "주변 지하철·학교·마트·병원 탐색"
+                      : menu === "거리"
+                        ? "지도 클릭으로 직선거리·도보시간 측정"
+                        : "현재 화면 단지 시세 요약 분석"
+                }
                 className={`px-2.5 py-1.5 transition-colors cursor-pointer text-center ${
                   activeTab === menu ? "text-indigo-600 bg-indigo-50 font-extrabold" : "hover:bg-slate-50"
                 }`}
               >
-                {menu}
+                {menu === "지도" && mapType === "HYBRID" ? "위성" : menu}
               </button>
             ))}
           </div>
@@ -1771,6 +2035,211 @@ export default function AptMap({
             </div>
           </div>
         )}
+
+        {/* [주변] 인프라 탐색 패널 */}
+        {activeTab === "주변" && (
+          <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:w-80 z-[25] rounded-2xl bg-white/95 backdrop-blur-md shadow-xl border border-slate-200 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-slate-900">주변 인프라 탐색 (반경 1.5km)</span>
+              <button
+                type="button"
+                onClick={() => setActiveTab("지도")}
+                className="text-xs font-bold text-slate-400 hover:text-slate-700"
+              >
+                닫기 ✕
+              </button>
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {NEARBY_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.code}
+                  type="button"
+                  onClick={() => setNearbyCat(cat.code)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                    nearbyCat === cat.code
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  {cat.icon} {cat.label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2.5 max-h-36 overflow-y-auto divide-y divide-slate-100 text-xs">
+              {nearbyLoading ? (
+                <p className="py-3 text-center text-slate-400">주변 시설 검색 중…</p>
+              ) : nearbyPlaces.length === 0 ? (
+                <p className="py-3 text-center text-slate-400">반경 내 검색 결과가 없습니다.</p>
+              ) : (
+                nearbyPlaces.slice(0, 5).map((place) => (
+                  <button
+                    key={place.id}
+                    type="button"
+                    onClick={() => {
+                      if (!mapRef.current || !window.kakao?.maps) return;
+                      mapRef.current.panTo(new window.kakao.maps.LatLng(place.lat, place.lng));
+                    }}
+                    className="flex w-full items-center justify-between gap-2 py-2 text-left hover:bg-slate-50 rounded-lg px-1 cursor-pointer"
+                  >
+                    <span className="truncate font-semibold text-slate-800">{place.name}</span>
+                    <span className="shrink-0 font-bold text-indigo-600">
+                      {place.distance >= 1000
+                        ? `${(place.distance / 1000).toFixed(1)}km`
+                        : `${place.distance}m`}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* [거리] 직선거리 측정 HUD */}
+        {activeTab === "거리" && (() => {
+          let totalMeters = 0;
+          for (let i = 1; i < measurePoints.length; i++) {
+            totalMeters += haversineMeters(
+              measurePoints[i - 1].lat,
+              measurePoints[i - 1].lng,
+              measurePoints[i].lat,
+              measurePoints[i].lng
+            );
+          }
+          const walkMinutes = totalMeters > 0 ? Math.max(1, Math.round(totalMeters / 75)) : 0;
+          return (
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[25] w-[92%] max-w-md rounded-2xl bg-slate-900/95 text-white px-4 py-3 shadow-xl border border-slate-700 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold text-indigo-300">거리 측정 모드</p>
+                {measurePoints.length < 2 ? (
+                  <p className="text-xs font-semibold text-slate-200 truncate">
+                    {measurePoints.length === 0
+                      ? "지도에서 첫 번째 지점을 클릭하세요"
+                      : "다음 지점을 클릭하면 거리가 표시됩니다"}
+                  </p>
+                ) : (
+                  <p className="text-sm font-black">
+                    총 {totalMeters >= 1000 ? `${(totalMeters / 1000).toFixed(2)}km` : `${totalMeters}m`}{" "}
+                    <span className="text-xs font-semibold text-amber-300">(도보 약 {walkMinutes}분)</span>
+                  </p>
+                )}
+              </div>
+              <div className="flex shrink-0 gap-1.5">
+                {measurePoints.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setMeasurePoints([])}
+                    className="rounded-xl bg-slate-700 px-2.5 py-1.5 text-[11px] font-bold hover:bg-slate-600 cursor-pointer"
+                  >
+                    초기화
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMeasurePoints([]);
+                    setActiveTab("지도");
+                  }}
+                  className="rounded-xl bg-indigo-600 px-2.5 py-1.5 text-[11px] font-bold hover:bg-indigo-500 cursor-pointer"
+                >
+                  종료
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* [분석] 현재 화면 시세 요약 패널 */}
+        {activeTab === "분석" && (() => {
+          const valid = viewportSummaryApts.filter((a) => {
+            const val = filters.tradeType === "매매" ? a.priceNum : (a.rentNum ?? 0);
+            return !a.isRentalOnly && val > 0;
+          });
+          const valueOf = (a: AptMarker) =>
+            filters.tradeType === "매매" ? a.priceNum : (a.rentNum ?? 0);
+          const sortedDesc = [...valid].sort((a, b) => valueOf(b) - valueOf(a));
+          const sortedAsc = [...valid].sort((a, b) => valueOf(a) - valueOf(b));
+          const avgVal =
+            valid.length > 0
+              ? Math.round(valid.reduce((acc, cur) => acc + valueOf(cur), 0) / valid.length)
+              : 0;
+
+          return (
+            <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:w-80 z-[25] rounded-2xl bg-white/95 backdrop-blur-md shadow-xl border border-slate-200 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold text-indigo-600">{currentRegion} 화면 분석</p>
+                  <h3 className="text-sm font-black text-slate-900">
+                    {filters.tradeType} 시세 요약 ({valid.length}개 단지)
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("지도")}
+                  className="text-xs font-bold text-slate-400 hover:text-slate-700"
+                >
+                  닫기 ✕
+                </button>
+              </div>
+
+              {valid.length === 0 ? (
+                <p className="mt-3 text-xs text-slate-500">
+                  현재 화면에 실거래 시세가 있는 단지가 없습니다. 지도를 이동하거나 축소해 보세요.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-3 text-xs">
+                  <div className="rounded-xl bg-indigo-50 px-3 py-2 flex items-center justify-between">
+                    <span className="font-bold text-slate-700">화면 평균 시세</span>
+                    <span className="text-sm font-black text-indigo-700">{formatPrice(avgVal)}</span>
+                  </div>
+
+                  <div>
+                    <p className="font-extrabold text-slate-700 mb-1">최고가 TOP 3</p>
+                    <div className="space-y-1">
+                      {sortedDesc.slice(0, 3).map((apt) => (
+                        <button
+                          key={`high-${apt.id}`}
+                          type="button"
+                          onClick={() => {
+                            setSelectedApt(apt);
+                            if (mapRef.current && window.kakao?.maps) {
+                              mapRef.current.panTo(new window.kakao.maps.LatLng(apt.lat, apt.lng));
+                            }
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1 hover:bg-slate-50 text-left cursor-pointer"
+                        >
+                          <span className="truncate font-semibold text-slate-800">{apt.name}</span>
+                          <span className="shrink-0 font-black text-rose-600">{formatPrice(valueOf(apt))}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="font-extrabold text-slate-700 mb-1">가성비 TOP 3</p>
+                    <div className="space-y-1">
+                      {sortedAsc.slice(0, 3).map((apt) => (
+                        <button
+                          key={`low-${apt.id}`}
+                          type="button"
+                          onClick={() => {
+                            setSelectedApt(apt);
+                            if (mapRef.current && window.kakao?.maps) {
+                              mapRef.current.panTo(new window.kakao.maps.LatLng(apt.lat, apt.lng));
+                            }
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1 hover:bg-slate-50 text-left cursor-pointer"
+                        >
+                          <span className="truncate font-semibold text-slate-800">{apt.name}</span>
+                          <span className="shrink-0 font-black text-emerald-700">{formatPrice(valueOf(apt))}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* 선택 단지 팝업 카드 */}
         {selectedApt && (() => {

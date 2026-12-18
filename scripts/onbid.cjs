@@ -5,17 +5,25 @@ fs.mkdirSync(dir,{recursive:true});
 const base='redevelopment/onbid/v1/';
 const day=ms=>new Date(ms+32400000).toISOString().slice(0,10).replaceAll('-','');
 let filters={};
+function parsePage(j,i){
+ const code=j?.header?.resultCode??j?.result?.resultCode;
+ if(i===1&&(code==='03'||(code==='00'&&String(j.body?.totalCount)==='0')))
+   return {totalCount:0,numOfRows:500,items:{item:[]}};
+ if(code!=='00'||Number(j.body?.pageNo)!==i||!(j.body.totalCount>0&&j.body.numOfRows>0))return null;
+ const item=j.body.items?.item;
+ if(!Array.isArray(item)||!item.length||item.some(x=>!x?.cltrMngNo||!x.pbctCdtnNo))return null;
+ return j.body;
+}
 async function page(flag,i){
- const file=dir+'/'+flag+i+'.json';
+ const file=dir+'/'+(filters.mdfcnYmdStart?filters.mdfcnYmdStart+'-'+filters.mdfcnYmdEnd+'-':'')+flag+i+'.json';
  if(process.argv.includes('--resume')&&fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<3600000)return JSON.parse(fs.readFileSync(file));
  for(let retry=0;retry<3;retry++){
  const r=await fetch('https://apis.data.go.kr/B010003/OnbidRlstListSrvc2/getRlstCltrList2?'+new URLSearchParams({serviceKey:decodeURIComponent(process.env.DATA_GO_KR_API_KEY),...filters,pageNo:i,numOfRows:500,resultType:'json',prptDivCd:'0007,0010,0005,0004,0002,0003,0006,0008,0011,0013',pvctTrgtYn:flag}),{signal:AbortSignal.timeout(35000)}).catch(()=>null);
  if(r?.status===429||r?.status===403)throw Error('HTTP '+r.status);
  const j=r?.ok?await r.json().catch(()=>null):null;
- if(i===1&&((j?.header?.resultCode==='00'&&Number(j.body?.totalCount)===0)||j?.header?.resultCode==='03'))return {totalCount:0,numOfRows:500,items:{item:[]}};
- if(j?.header?.resultCode==='00'&&Number(j.body.pageNo)===i&&j.body.items?.item?.length){
- fs.writeFileSync(file,JSON.stringify(j.body));return j.body;
- }
+ const body=parsePage(j,i);
+ if(body){fs.writeFileSync(file,JSON.stringify(body));return body}
+ console.warn('Page retry',flag,i,r?.status,j?.result?.resultCode??j?.header?.resultCode);
  await new Promise(ok=>setTimeout(ok,2000));
  }
  throw Error('Incomplete '+flag+i);
@@ -32,6 +40,7 @@ async function run(){
  let end=1;
  for(let i=1;i<=end;i++){
  const body=await page(flag,i);
+ if(!filters.mdfcnYmdStart&&!body.totalCount)throw Error('Empty full snapshot '+flag);
  if(i===1){end=Math.ceil(body.totalCount/body.numOfRows); console.log(flag,body.totalCount,end)}
  for(const x of body.items.item)rows.set([x.cltrMngNo,x.pbctCdtnNo,x.pbctNo].join('/'),x);
  }
@@ -105,4 +114,5 @@ async function run(){
  }
 
 }
-run().catch(e=>{console.error(e.message);process.exitCode=1});
+module.exports={parsePage};
+if(require.main===module)run().catch(e=>{console.error(e.message);process.exitCode=1});

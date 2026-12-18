@@ -21,7 +21,7 @@ const PRICE_LOOKUP_LIMIT = 360;
  * 지도 마커와 같은 R2 대표 실거래가(최근 5년)로 단지별 가격을 가져온다. 브라우저에서만 동작하고,
  * 실패하면 null을 돌려 호출부가 단지 정보의 가격으로 대신 판단하게 한다.
  */
-async function lookupDealPrices(apts: Apartment[], dealType: DealType): Promise<Record<string, number> | null> {
+export async function lookupDealPrices(apts: Apartment[], dealType: DealType): Promise<Record<string, number> | null> {
   if (typeof window === "undefined" || !apts.length) return null;
   try {
     const prices: Record<string, CachedMarkerPrice | null> = getCachedApartmentMarkerPricesMap(apts.map((a) => a.id));
@@ -85,6 +85,8 @@ export interface SearchExplanation {
   /** 가격 판단에 쓴 대표 실거래가 (만원) */
   priceById: Record<string, number>;
   priceSource: "실거래" | "단지 정보" | null;
+  /** 결과 중 눈여겨볼 단지 (가장 가까운·가장 저렴한·가장 새 단지 등) */
+  highlights?: { icon: string; label: string; id: string; name: string; detail: string }[];
 }
 
 export interface UnifiedSearchOutput {

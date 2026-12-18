@@ -8,6 +8,8 @@ import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
 import ApartmentListingCard from "@/components/ApartmentListingCard";
 import { useR2MarkerPrices, type R2MarkerPrices } from "@/hooks/useR2MarkerPrices";
 import { searchApartmentsWithNlp } from "@/lib/nlpSearch";
+import SearchInsightPanel from "@/components/SearchInsightPanel";
+import type { SearchExplanation } from "@/lib/unifiedSearch";
 import { isRentalOnlyApt } from "@/lib/representativePrice";
 
 function getApartmentPriceTier(apt: Apartment, live?: R2MarkerPrices | null): number {
@@ -204,6 +206,7 @@ function ApartmentSearchContent() {
   // 자연어 검색어 State
   const [nlpQuery, setNlpQuery] = useState("");
   const [nlpSummary, setNlpSummary] = useState<string | null>(null);
+  const [nlpExplanation, setNlpExplanation] = useState<SearchExplanation | null>(null);
 
   // 2단계 지역 검색 조건 State (시/도 먼저 -> 시/군/구)
   const [sido, setSido] = useState("전체");
@@ -258,6 +261,7 @@ function ApartmentSearchContent() {
       const res = await searchApartmentsWithNlp(queryText.trim(), APARTMENTS_DATA);
       setResults(res.apartments);
       setNlpSummary(res.summaryBadge);
+      setNlpExplanation(res.explanation);
       setIsSearched(true);
 
       if (res.targetCenter) {
@@ -373,6 +377,7 @@ function ApartmentSearchContent() {
       setIsSearched(true);
       setLoading(false);
       setNlpSummary(null);
+      setNlpExplanation(null);
 
       // 지역 중심 좌표 이동
       let newCenter: { lat: number; lng: number } | undefined;
@@ -402,6 +407,7 @@ function ApartmentSearchContent() {
   const handleReset = () => {
     setNlpQuery("");
     setNlpSummary(null);
+    setNlpExplanation(null);
     setSido("전체");
     setSigungu("전체");
     setBuiltYearOption("전체");
@@ -587,8 +593,12 @@ function ApartmentSearchContent() {
               ))}
             </div>
 
-            {/* 검색 파싱 분석 결과 배지 */}
-            {nlpSummary && (
+            {/* 검색 결과 설명: 읽은 조건 · 단계별로 좁힌 결과 · 눈여겨볼 단지 · 다시 찾기 */}
+            {nlpExplanation ? (
+              <div className="w-full text-left animate-fadeIn">
+                <SearchInsightPanel explanation={nlpExplanation} onSearch={triggerQuickSearch} />
+              </div>
+            ) : nlpSummary && (
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 border border-indigo-200/80 rounded-2xl text-indigo-900 text-xs sm:text-sm font-semibold shadow-2xs animate-fadeIn max-w-full">
                 <span>🎯</span>
                 <span className="break-keep">{nlpSummary}</span>

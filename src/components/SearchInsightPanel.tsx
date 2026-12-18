@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { SearchExplanation } from "@/lib/unifiedSearch";
 
 const TONE = {
@@ -11,7 +12,7 @@ const TONE = {
 
 /** 검색어를 어떻게 이해했고, 어떤 순서로 좁혀서 이 결과가 나왔는지 보여주는 카드. */
 export default function SearchInsightPanel({ explanation, onSearch }: { explanation: SearchExplanation; onSearch?: (query: string) => void }) {
-  const { focus, funnel, verdict, suggestions, priceSource } = explanation;
+  const { focus, funnel, verdict, suggestions, priceSource, highlights = [] } = explanation;
   const tone = TONE[verdict.tone];
   const top = Math.max(1, ...funnel.map((f) => f.count));
 
@@ -71,6 +72,22 @@ export default function SearchInsightPanel({ explanation, onSearch }: { explanat
             </div>
           )}
         </div>
+
+        {highlights.length > 0 && (
+          <div className="mt-5">
+            <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-slate-400">결과에서 눈여겨볼 단지</p>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {highlights.map((h) => (
+                <Link key={h.label} href={`/apt/${encodeURIComponent(h.id)}`}
+                  className="group rounded-2xl border border-slate-100 bg-gradient-to-br from-white to-slate-50 p-3 transition hover:border-indigo-200 hover:shadow-sm">
+                  <p className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400"><span className="text-sm">{h.icon}</span>{h.label}</p>
+                  <p className="mt-1 truncate text-sm font-black text-slate-900 group-hover:text-indigo-700">{h.name}</p>
+                  <p className="mt-0.5 break-keep text-[11px] font-semibold text-slate-500">{h.detail}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
 
         {(suggestions.length > 0 || priceSource) && (
           <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">

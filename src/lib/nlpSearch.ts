@@ -1,5 +1,6 @@
 import { Apartment } from "./apartments";
-import { resolveStationOrPlace, getDistanceMeters, GeoLocation, KNOWN_STATIONS } from "./searchGeoHelper";
+import { formatManwon, lookupDealPrices, type SearchExplanation } from "./unifiedSearch";
+import { resolveStationOrPlace, getDistanceMeters, KNOWN_STATIONS } from "./searchGeoHelper";
 
 export interface ParsedSearchQuery {
   keywords: string[];
@@ -95,7 +96,7 @@ export function extractSearchKeywords(rawQuery: string): ParsedSearchQuery {
   if (upperMatch) {
     const uk = parseFloat(upperMatch[1]);
     const cheon = upperMatch[2] ? parseInt(upperMatch[2], 10) : 0;
-    priceMaxManwon = Math.round(uk * 10000 + cheon * 1000);
+    priceMaxManwon = Math.round(uk * 10000 + cheon * 1000) - (upperMatch[3] === "미만" ? 1 : 0);
     isPriceUpperBound = true;
     targetPriceManwon = priceMaxManwon;
   }
@@ -118,8 +119,9 @@ export function extractSearchKeywords(rawQuery: string): ParsedSearchQuery {
       targetPriceManwon = Math.round(uk * 10000 + cheon * 1000);
 
       if (ukMatch[3] === "대" || ukMatch[3] === "데") {
-        priceMinManwon = Math.max(0, targetPriceManwon - 15000);
-        priceMaxManwon = targetPriceManwon + 15000;
+        // "5억대" = 5억 이상 6억 미만
+        priceMinManwon = targetPriceManwon;
+        priceMaxManwon = targetPriceManwon + 9999;
       } else {
         priceMinManwon = Math.max(0, targetPriceManwon - 10000);
         priceMaxManwon = targetPriceManwon + 10000;
@@ -313,6 +315,21 @@ export interface NlpSearchResult {
   targetCenter: { lat: number; lng: number } | null;
   queryInfo: ParsedSearchQuery;
   summaryBadge: string;
+  /** 검색어를 어떻게 읽고 어떤 순서로 좁혔는지 (설명 카드용) */
+  explanation: SearchExplanation;
+}
+
+const PRICE_LOOKUP_LIMIT = 360;
+const km = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace(/\.0$/, "")}km` : `${m}m`);
+
+/** 신축·대단지·초품아·평형처럼 가격이 아닌 단지 조건. 통과 여부와 탈락 사유를 돌려준다. */
+function attributeCheck(apt: Apartment, q: ParsedSearchQuery) {
+  if (q.minPyeong && apt.area_pyeong && apt.area_pyeong < q.minPyeong) return false;
+  if (q.maxPyeong && apt.area_pyeong && apt.area_pyeong > q.maxPyeong) return false;
+  if (q.isNewApartment && !(apt.built_year && apt.built_year >= 2019) && !apt.tags?.includes("신축")) return false;
+  if (q.isLargeComplex && (apt.household_count || 0) < 800) return false;
+  if (q.isSchoolZone && (!apt.schools || apt.schools.length === 0) && !apt.tags?.includes("초품아")) return false;
+  return true;
 }
 
 export async function searchApartmentsWithNlp(
@@ -321,117 +338,212 @@ export async function searchApartmentsWithNlp(
 ): Promise<NlpSearchResult> {
   const queryInfo = extractSearchKeywords(rawQuery);
   const { keywords } = queryInfo;
+  const dealType = queryInfo.tradeType === "rent" ? "전세" : "매매";
+  const hasPrice = Boolean(queryInfo.priceMaxManwon || queryInfo.priceMinManwon);
+  const hasAttr = Boolean(queryInfo.minPyeong || queryInfo.isNewApartment || queryInfo.isLargeComplex || queryInfo.isSchoolZone);
 
-  let filtered = allApartments;
   let targetCenter: { lat: number; lng: number } | null = null;
-  let summaryParts: string[] = [];
+  // 위치·키워드 단계는 가격을 보지 않는다. 가격은 아래에서 실거래가로 따로 판단한다.
+  const noPrice: ParsedSearchQuery = { ...queryInfo, targetPriceManwon: undefined, isPriceUpperBound: false, isPriceLowerBound: false, priceMinManwon: undefined, priceMaxManwon: undefined };
 
-  // 1. 역 위치 해석 (예: "잠실역", "도농역")
+  // 1) 위치: 역·장소 반경 또는 지역명·단지명 키워드
   const stationLoc = await resolveStationOrPlace(rawQuery);
+  const walkMinLimit = queryInfo.maxWalkMinutes || 15;
+  const baseRadius = walkMinLimit * 80 + 200;
+  let radius = baseRadius;
+  let radiusExpanded = false;
+  const distById: Record<string, number> = {};
+  let located: Apartment[] = [];
 
+  let near: ((maxM: number) => Apartment[]) | null = null;
   if (stationLoc) {
     targetCenter = { lat: stationLoc.lat, lng: stationLoc.lng };
-    const walkMinLimit = queryInfo.maxWalkMinutes || 15;
-    let maxAllowedMeters = walkMinLimit * 80 + 200; // 기본 15분(1,400m) 여유 오차
-
-    summaryParts.push(`${stationLoc.name} 인근 도보 생활권`);
-
-    const checkAptList = (maxM: number) => {
-      const list: (Apartment & { distMeters: number })[] = [];
+    near = (maxM: number) => {
+      const list: Apartment[] = [];
       for (const apt of allApartments) {
         if (!apt.lat || !apt.lng) continue;
         const distM = getDistanceMeters(stationLoc.lat, stationLoc.lng, apt.lat, apt.lng);
-        const walkMin = Math.round(distM / 80);
-
         if (distM > maxM) continue;
-
-        // 가격 상한
-        if (queryInfo.isPriceUpperBound && queryInfo.priceMaxManwon) {
-          if (queryInfo.tradeType === "rent") {
-            const rentMin = apt.rent_min || Math.round((apt.price_min ?? 0) * 0.55);
-            if (rentMin > queryInfo.priceMaxManwon) continue;
-          } else {
-            if ((apt.price_min ?? 0) > queryInfo.priceMaxManwon) continue;
-          }
-        }
-
-        // 가격 하한
-        if (queryInfo.isPriceLowerBound && queryInfo.priceMinManwon) {
-          if (queryInfo.tradeType === "rent") {
-            const rentMax = apt.rent_max || Math.round((apt.price_max ?? 0) * 0.6);
-            if (rentMax < queryInfo.priceMinManwon) continue;
-          } else {
-            if ((apt.price_max ?? 0) < queryInfo.priceMinManwon) continue;
-          }
-        }
-
-        // 평형 필터
-        if (queryInfo.minPyeong && apt.area_pyeong && apt.area_pyeong < queryInfo.minPyeong) continue;
-        if (queryInfo.maxPyeong && apt.area_pyeong && apt.area_pyeong > queryInfo.maxPyeong) continue;
-
-        list.push({
-          ...apt,
-          walk_minutes: walkMin,
-          station: stationLoc.name,
-          station_dist: `${stationLoc.name} 도보 ${walkMin}분 (${distM}m)`,
-          distMeters: distM,
-        });
+        const walkMin = Math.round(distM / 80);
+        distById[apt.id] = distM;
+        list.push({ ...apt, walk_minutes: walkMin, station: stationLoc.name, station_dist: `${stationLoc.name} 도보 ${walkMin}분 (${distM}m)` });
       }
-      return list;
+      return list.sort((a, b) => distById[a.id] - distById[b.id]);
     };
-
-    let stationMatched = checkAptList(maxAllowedMeters);
-
-    // 1차 반경에서 3개 미만인 경우 3km(도보 35분 생활권)까지 자동 확장
-    if (stationMatched.length < 3) {
-      stationMatched = checkAptList(3000);
-    }
-
-    stationMatched.sort((a, b) => a.distMeters - b.distMeters);
-    filtered = stationMatched;
+    located = near(radius);
+    if (located.filter((a) => attributeCheck(a, queryInfo)).length < 3) { radius = 3000; radiusExpanded = true; located = near(radius); }
   } else if (keywords.length > 0 || queryInfo.targetPriceManwon !== undefined) {
-    const scored = allApartments
-      .map((apt) => ({ apt, score: scoreApartment(apt, queryInfo) }))
-      .filter((item) => item.score > 0);
-
-    scored.sort((a, b) => b.score - a.score);
-    filtered = scored.map((item) => item.apt);
+    located = allApartments
+      .map((apt) => ({ apt, score: scoreApartment(apt, { ...noPrice, minPyeong: undefined, maxPyeong: undefined, isNewApartment: false, isLargeComplex: false, isSchoolZone: false }) }))
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((item) => item.apt);
+  } else {
+    located = allApartments;
   }
 
-  // 가격 요약 텍스트
-  if (queryInfo.isPriceUpperBound && queryInfo.priceMaxManwon) {
-    summaryParts.push(`${(queryInfo.priceMaxManwon / 10000).toFixed(1)}억 이하`);
-  } else if (queryInfo.isPriceLowerBound && queryInfo.priceMinManwon) {
-    summaryParts.push(`${(queryInfo.priceMinManwon / 10000).toFixed(1)}억 이상`);
-  } else if (queryInfo.targetPriceManwon) {
-    summaryParts.push(`${Math.round(queryInfo.targetPriceManwon / 10000)}억대`);
+  // 2) 단지 조건 (평형·신축·대단지·초품아)
+  let attrPassed = located.filter((a) => attributeCheck(a, queryInfo));
+
+  // 3) 가격: 지도 마커와 같은 국토부 실거래 대표가로 판단 (가격 정보가 없는 단지는 조건 판단에서 제외)
+  let filtered = attrPassed;
+  let priceChecked = 0, withPrice = 0, priceMatches = 0;
+  let priceSource: SearchExplanation["priceSource"] = null;
+  const priceById: Record<string, number> = {};
+  let alternativeIds: string[] = [];
+  let cheapest: { apt: Apartment; price: number } | null = null;
+  let priciest: { apt: Apartment; price: number } | null = null;
+  const inRange = (p: number) => (!queryInfo.priceMinManwon || p >= queryInfo.priceMinManwon) && (!queryInfo.priceMaxManwon || p <= queryInfo.priceMaxManwon);
+  const gap = (p: number) => (queryInfo.priceMinManwon && p < queryInfo.priceMinManwon ? queryInfo.priceMinManwon - p : queryInfo.priceMaxManwon && p > queryInfo.priceMaxManwon ? p - queryInfo.priceMaxManwon : 0);
+  const applyPrice = async () => {
+    cheapest = null; priciest = null; alternativeIds = [];
+    const targets = attrPassed.slice(0, PRICE_LOOKUP_LIMIT);
+    const live = await lookupDealPrices(targets, dealType);
+    priceSource = live ? "실거래" : "단지 정보";
+    priceChecked = targets.length;
+    const priced: { apt: Apartment; price: number }[] = [];
+    for (const apt of targets) {
+      const price = live ? live[apt.id] : dealType === "매매" ? apt.price_min || 0 : apt.rent_min || 0;
+      if (price && price > 0) { priced.push({ apt, price }); priceById[apt.id] = price; }
+    }
+    withPrice = priced.length;
+    for (const x of priced) {
+      if (!cheapest || x.price < cheapest.price) cheapest = x;
+      if (!priciest || x.price > priciest.price) priciest = x;
+    }
+    const matches = priced.filter((x) => inRange(x.price));
+    priceMatches = matches.length;
+    filtered = matches.map((x) => x.apt);
+    if (matches.length < 3) {
+      const alternatives = priced.filter((x) => !inRange(x.price)).sort((a, b) => gap(a.price) - gap(b.price)).slice(0, 6 - matches.length);
+      alternativeIds = alternatives.map((x) => x.apt.id);
+      filtered = [...filtered, ...alternatives.map((x) => x.apt)];
+    }
+  };
+  if (hasPrice) {
+    await applyPrice();
+    // 역 반경 안에서 가격까지 맞는 단지가 3곳 미만이면 3km(도보 약 35분)로 한 번 넓혀 다시 찾는다.
+    if (near && !radiusExpanded && priceMatches < 3) {
+      const wider = near(3000);
+      if (wider.length > located.length) {
+        radius = 3000; radiusExpanded = true; located = wider;
+        attrPassed = located.filter((a) => attributeCheck(a, queryInfo));
+        await applyPrice();
+      }
+    }
   }
 
-  // 평형 요약 텍스트
-  if (queryInfo.minPyeong) {
-    summaryParts.push(`${queryInfo.minPyeong}평대`);
-  }
+  // 클로저 안에서 바뀐 값이라 타입 추론이 null로 고정되므로 명시적으로 넓혀 둔다.
+  const low = cheapest as { apt: Apartment; price: number } | null;
+  const high = priciest as { apt: Apartment; price: number } | null;
 
   // 중심 좌표가 없으면 결과 단지 평균 좌표로 설정
   if (!targetCenter && filtered.length > 0) {
-    const validApts = filtered.filter((a) => a.lat && a.lng);
-    if (validApts.length > 0) {
-      const sample = validApts.slice(0, Math.min(8, validApts.length));
-      const avgLat = sample.reduce((sum, a) => sum + (a.lat ?? 0), 0) / sample.length;
-      const avgLng = sample.reduce((sum, a) => sum + (a.lng ?? 0), 0) / sample.length;
-      targetCenter = { lat: avgLat, lng: avgLng };
+    const sample = filtered.filter((a) => a.lat && a.lng).slice(0, 8);
+    if (sample.length > 0) {
+      targetCenter = {
+        lat: sample.reduce((sum, a) => sum + (a.lat ?? 0), 0) / sample.length,
+        lng: sample.reduce((sum, a) => sum + (a.lng ?? 0), 0) / sample.length,
+      };
     }
   }
 
-  const summaryBadge = summaryParts.length > 0
-    ? `조건 분석: [${summaryParts.join(" · ")}] 기준 총 ${filtered.length}개 단지 발견`
-    : `검색어 기준 총 ${filtered.length}개 단지 발견`;
+  // 4) 설명 만들기
+  const priceLabel = queryInfo.isPriceUpperBound && queryInfo.priceMaxManwon
+    ? `${formatManwon(Math.round(queryInfo.priceMaxManwon / 1000) * 1000)} ${/미만/.test(rawQuery) ? "미만" : "이하"}`
+    : queryInfo.isPriceLowerBound && queryInfo.priceMinManwon
+      ? `${formatManwon(queryInfo.priceMinManwon)} 이상`
+      : queryInfo.priceMinManwon !== undefined && queryInfo.priceMaxManwon !== undefined
+        ? `${formatManwon(queryInfo.priceMinManwon)} ~ ${formatManwon(queryInfo.priceMaxManwon)}`
+        : "";
+  const placeName = stationLoc?.name;
+  const locationLabel = placeName ? `${placeName} 반경 ${km(radius)}` : keywords.length ? keywords.slice(0, 3).join(" · ") : "전국";
+  const attrLabels = [
+    queryInfo.minPyeong ? `${queryInfo.minPyeong}~${queryInfo.maxPyeong}평` : "",
+    queryInfo.isNewApartment ? "신축(2019년 이후)" : "",
+    queryInfo.isLargeComplex ? "대단지(800세대 이상)" : "",
+    queryInfo.isSchoolZone ? "초품아(단지 옆 초등학교)" : "",
+  ].filter(Boolean);
+
+  const focus: SearchExplanation["focus"] = [{
+    key: "loc", icon: "📍", label: "위치", value: locationLabel,
+    note: placeName
+      ? (radiusExpanded ? `도보 ${walkMinLimit}분(${km(baseRadius)}) 안에서 조건에 맞는 단지가 적어 넓혔어요` : `도보 약 ${walkMinLimit}분 거리 기준 · 가까운 순`)
+      : keywords.length ? "단지명·동네·역 이름이 일치하는 단지" : "위치 조건 없음",
+  }];
+  if (hasPrice) focus.push({ key: "price", icon: "💰", label: "가격", value: `${dealType} ${priceLabel}`, note: `${queryInfo.tradeType ? "" : "거래 유형이 없어 매매로 봤어요 · "}최근 5년 대표 실거래가 기준` });
+  if (attrLabels.length) focus.push({ key: "attr", icon: "🏢", label: "단지 조건", value: attrLabels.join(" · "), note: queryInfo.minPyeong ? "대표 평형 기준" : undefined });
+  if (!attrLabels.length) focus.push({ key: "target", icon: "🏢", label: "찾는 대상", value: "아파트 단지", note: hasPrice ? "실거래가 있는 단지만 가격 판단" : undefined });
+
+  const funnel: SearchExplanation["funnel"] = [{ label: placeName ? `${km(radius)} 안 아파트` : "위치·키워드에 맞는 아파트", count: located.length }];
+  if (hasAttr) funnel.push({ label: `${attrLabels.join("·")} 조건`, count: attrPassed.length });
+  if (hasPrice) {
+    funnel.push({ label: `${dealType} 실거래가 있는 단지`, count: withPrice, note: priceChecked < attrPassed.length ? `가까운 ${priceChecked}곳까지 확인` : undefined });
+    funnel.push({ label: `${priceLabel} 조건 일치`, count: priceMatches });
+  }
+
+  const matchCount = hasPrice ? priceMatches : filtered.length;
+  const matched = filtered.filter((a) => !alternativeIds.includes(a.id));
+  const fmt = (v: number) => formatManwon(Math.round(v / 100) * 100);
+  let verdict: SearchExplanation["verdict"];
+  if (!located.length) {
+    verdict = { tone: "empty", title: "검색어에 맞는 지역·단지를 찾지 못했어요", message: "역 이름, 동네 이름, 단지명을 넣어 다시 검색해 보세요. 예: \"다산역 5억 이하\", \"토평동 25평\"." };
+  } else if (!matchCount) {
+    const range = low && high ? ` 이 지역 ${dealType} 실거래가는 ${fmt(low.price)}(${low.apt.name}) ~ ${fmt(high.price)}예요.` : "";
+    verdict = { tone: alternativeIds.length ? "relaxed" : "empty", title: hasPrice ? `${priceLabel} 조건에 맞는 단지가 없어요` : "조건에 맞는 단지가 없어요", message: `${hasAttr && !attrPassed.length ? `${attrLabels.join("·")} 조건을 만족하는 단지가 없었어요.` : ""}${range}${alternativeIds.length ? " 대신 가격이 가장 가까운 단지를 보여드려요." : ""}` };
+  } else if (hasPrice) {
+    const prices = matched.map((a) => priceById[a.id]).filter(Boolean);
+    const lo = Math.min(...prices), hi = Math.max(...prices);
+    verdict = {
+      tone: matchCount < 3 ? "relaxed" : "match",
+      title: `${placeName ? placeName + " 근처에서 " : ""}${priceLabel} ${dealType} 가능한 단지 ${matchCount}곳을 찾았어요`,
+      message: `실거래가 확인된 ${withPrice}곳 중 ${dealType} 대표가가 ${priceLabel}인 단지만 남겼어요. 찾은 단지의 가격대는 ${fmt(lo)}${lo !== hi ? ` ~ ${fmt(hi)}` : ""}이고, ${placeName ? "역에서 가까운 순서" : "검색어 일치도 순서"}로 보여드려요.${matchCount < 3 && alternativeIds.length ? " 결과가 적어 가격이 가장 가까운 단지도 함께 보여드려요." : ""}`,
+    };
+  } else {
+    verdict = { tone: "info", title: `${locationLabel}에서 ${matchCount}개 단지를 찾았어요`, message: `${hasAttr ? `${attrLabels.join("·")} 조건을 적용했어요. ` : ""}${placeName ? "역에서 가까운 순서로" : "검색어와 많이 일치하는 순서로"} 보여드려요. 가격을 함께 적으면(예: "5억 이하") 실거래가로 걸러 드려요.` };
+  }
+
+  // 눈여겨볼 단지: 가장 가까운 · 가장 저렴한 · 가장 새 · 가장 큰 단지
+  const highlights: NonNullable<SearchExplanation["highlights"]> = [];
+  const pool = matched.length ? matched : filtered;
+  const priceText = (a: Apartment) => (priceById[a.id] ? ` · ${dealType} ${fmt(priceById[a.id])}` : "");
+  if (placeName && pool.length) {
+    const a = pool.reduce((m, x) => (distById[x.id] < distById[m.id] ? x : m));
+    highlights.push({ icon: "🚶", label: "가장 가까운 단지", id: a.id, name: a.name, detail: `도보 ${Math.round(distById[a.id] / 80)}분 (${km(distById[a.id])})${priceText(a)}` });
+  }
+  const pricedPool = pool.filter((a) => priceById[a.id]);
+  if (pricedPool.length) {
+    const a = pricedPool.reduce((m, x) => (priceById[x.id] < priceById[m.id] ? x : m));
+    if (!highlights.some((h) => h.id === a.id)) highlights.push({ icon: "💸", label: "가장 저렴한 단지", id: a.id, name: a.name, detail: `${dealType} ${fmt(priceById[a.id])}${a.built_year ? ` · ${a.built_year}년` : ""}` });
+  }
+  const dated = pool.filter((a) => a.built_year);
+  if (dated.length) {
+    const a = dated.reduce((m, x) => ((x.built_year || 0) > (m.built_year || 0) ? x : m));
+    if (!highlights.some((h) => h.id === a.id)) highlights.push({ icon: "✨", label: "가장 새 단지", id: a.id, name: a.name, detail: `${a.built_year}년 준공${priceText(a)}` });
+  }
+  const sized = pool.filter((a) => a.household_count);
+  if (sized.length > 1) {
+    const a = sized.reduce((m, x) => ((x.household_count || 0) > (m.household_count || 0) ? x : m));
+    if (!highlights.some((h) => h.id === a.id)) highlights.push({ icon: "🏘️", label: "가장 큰 단지", id: a.id, name: a.name, detail: `${(a.household_count || 0).toLocaleString()}세대${priceText(a)}` });
+  }
+
+  const suggestions: SearchExplanation["suggestions"] = [];
+  const base = rawQuery.replace(/(\d+(?:\.\d+)?)\s*억\s*(?:(\d+)\s*천)?\s*(?:원)?\s*(이내|이하|미만|안으로|밑으로|이상|초과|위로|넘는|대|데)?/, "").replace(/\s+/g, " ").trim();
+  if (hasPrice && matchCount < 3 && queryInfo.priceMaxManwon && low && low.price > queryInfo.priceMaxManwon) {
+    const next = Math.ceil(low.price / 10000);
+    suggestions.push({ label: `${next}억 이하로 넓혀 보기`, query: `${base} ${next}억 이하`.trim() });
+  }
+  if (placeName && !radiusExpanded && matchCount < 5 && walkMinLimit < 20) suggestions.push({ label: "도보 20분까지 넓히기", query: `${rawQuery.replace(/(?:도보\s*)?\d+\s*분/, "").trim()} 도보 20분` });
+  if (hasPrice && dealType === "매매") suggestions.push({ label: "전세로 같은 가격 보기", query: `${base} 전세 ${priceLabel.replace(/\s*~.*$/, "")}`.replace(/\s+/g, " ").trim() });
+  if (hasPrice) suggestions.push({ label: "가격 조건 없이 보기", query: base || rawQuery });
+
+  const summaryBadge = `${locationLabel}${hasPrice ? ` · ${dealType} ${priceLabel}` : ""}${attrLabels.length ? ` · ${attrLabels.join(" · ")}` : ""} → ${matchCount}곳`;
 
   return {
     apartments: filtered,
     targetCenter,
     queryInfo,
     summaryBadge,
+    explanation: { focus, funnel, verdict, suggestions: suggestions.slice(0, 3), alternativeIds, priceById, priceSource, highlights: highlights.slice(0, 4) },
   };
 }
-

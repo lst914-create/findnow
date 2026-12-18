@@ -61,7 +61,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 12,
-    "recentTradePriceDisplay": "50.4억",
+    "recentTradePriceDisplay": "5.0억",
     "avgLandPricePerPyeongManwon": 4200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4410,
@@ -69,9 +69,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1470
     },
     "askCount": 10,
-    "minPriceDisplay": "46.2억",
-    "minInvestmentDisplay": "29.4억",
-    "estimatedPremiumDisplay": "16.8억~25.2억",
+    "minPriceDisplay": "4.6억",
+    "minInvestmentDisplay": "2.9억",
+    "estimatedPremiumDisplay": "1.7억~2.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -201,7 +201,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 16,
-    "recentTradePriceDisplay": "54.0억",
+    "recentTradePriceDisplay": "5.4억",
     "avgLandPricePerPyeongManwon": 4500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4725,
@@ -209,9 +209,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1575
     },
     "askCount": 10,
-    "minPriceDisplay": "49.5억",
-    "minInvestmentDisplay": "31.5억",
-    "estimatedPremiumDisplay": "18.0억~27.0억",
+    "minPriceDisplay": "5.0억",
+    "minInvestmentDisplay": "3.1억",
+    "estimatedPremiumDisplay": "1.8억~2.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -347,7 +347,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "49.2억",
+    "recentTradePriceDisplay": "4.9억",
     "avgLandPricePerPyeongManwon": 4100,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4305,
@@ -355,9 +355,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1435
     },
     "askCount": 10,
-    "minPriceDisplay": "45.1억",
-    "minInvestmentDisplay": "28.7억",
-    "estimatedPremiumDisplay": "16.4억~24.6억",
+    "minPriceDisplay": "4.5억",
+    "minInvestmentDisplay": "2.9억",
+    "estimatedPremiumDisplay": "1.6억~2.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -495,7 +495,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 6,
-    "recentTradePriceDisplay": "46.8억",
+    "recentTradePriceDisplay": "4.7억",
     "avgLandPricePerPyeongManwon": 3900,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4095,
@@ -503,9 +503,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1365
     },
     "askCount": 10,
-    "minPriceDisplay": "42.9억",
-    "minInvestmentDisplay": "27.3억",
-    "estimatedPremiumDisplay": "15.6억~23.4억",
+    "minPriceDisplay": "4.3억",
+    "minInvestmentDisplay": "2.7억",
+    "estimatedPremiumDisplay": "1.6억~2.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -633,7 +633,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "57.6억",
+    "recentTradePriceDisplay": "5.8억",
     "avgLandPricePerPyeongManwon": 4800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 5040,
@@ -641,9 +641,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1680
     },
     "askCount": 10,
-    "minPriceDisplay": "52.8억",
-    "minInvestmentDisplay": "33.6억",
-    "estimatedPremiumDisplay": "19.2억~28.8억",
+    "minPriceDisplay": "5.3억",
+    "minInvestmentDisplay": "3.4억",
+    "estimatedPremiumDisplay": "1.9억~2.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -771,7 +771,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 5,
-    "recentTradePriceDisplay": "54.0억",
+    "recentTradePriceDisplay": "5.4억",
     "avgLandPricePerPyeongManwon": 4500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4725,
@@ -779,9 +779,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1575
     },
     "askCount": 10,
-    "minPriceDisplay": "49.5억",
-    "minInvestmentDisplay": "31.5억",
-    "estimatedPremiumDisplay": "18.0억~27.0억",
+    "minPriceDisplay": "5.0억",
+    "minInvestmentDisplay": "3.1억",
+    "estimatedPremiumDisplay": "1.8억~2.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -911,7 +911,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "51.6억",
+    "recentTradePriceDisplay": "5.2억",
     "avgLandPricePerPyeongManwon": 4300,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4515,
@@ -919,9 +919,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1505
     },
     "askCount": 10,
-    "minPriceDisplay": "47.3억",
-    "minInvestmentDisplay": "30.1억",
-    "estimatedPremiumDisplay": "17.2억~25.8억",
+    "minPriceDisplay": "4.7억",
+    "minInvestmentDisplay": "3.0억",
+    "estimatedPremiumDisplay": "1.7억~2.6억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -1053,7 +1053,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 4,
-    "recentTradePriceDisplay": "50.4억",
+    "recentTradePriceDisplay": "5.0억",
     "avgLandPricePerPyeongManwon": 4200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4410,
@@ -1061,9 +1061,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1470
     },
     "askCount": 10,
-    "minPriceDisplay": "46.2억",
-    "minInvestmentDisplay": "29.4억",
-    "estimatedPremiumDisplay": "16.8억~25.2억",
+    "minPriceDisplay": "4.6억",
+    "minInvestmentDisplay": "2.9억",
+    "estimatedPremiumDisplay": "1.7억~2.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -1193,7 +1193,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "55.2억",
+    "recentTradePriceDisplay": "5.5억",
     "avgLandPricePerPyeongManwon": 4600,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4830,
@@ -1201,9 +1201,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1610
     },
     "askCount": 10,
-    "minPriceDisplay": "50.6억",
-    "minInvestmentDisplay": "32.2억",
-    "estimatedPremiumDisplay": "18.4억~27.6억",
+    "minPriceDisplay": "5.1억",
+    "minInvestmentDisplay": "3.2억",
+    "estimatedPremiumDisplay": "1.8억~2.8억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -1339,7 +1339,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "52.8억",
+    "recentTradePriceDisplay": "5.3억",
     "avgLandPricePerPyeongManwon": 4400,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4620,
@@ -1347,9 +1347,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1540
     },
     "askCount": 10,
-    "minPriceDisplay": "48.4억",
-    "minInvestmentDisplay": "30.8억",
-    "estimatedPremiumDisplay": "17.6억~26.4억",
+    "minPriceDisplay": "4.8억",
+    "minInvestmentDisplay": "3.1억",
+    "estimatedPremiumDisplay": "1.8억~2.6억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -1487,7 +1487,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 5,
-    "recentTradePriceDisplay": "45.6억",
+    "recentTradePriceDisplay": "4.6억",
     "avgLandPricePerPyeongManwon": 3800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3990,
@@ -1495,9 +1495,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1330
     },
     "askCount": 10,
-    "minPriceDisplay": "41.8억",
-    "minInvestmentDisplay": "26.6억",
-    "estimatedPremiumDisplay": "15.2억~22.8억",
+    "minPriceDisplay": "4.2억",
+    "minInvestmentDisplay": "2.7억",
+    "estimatedPremiumDisplay": "1.5억~2.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -1633,7 +1633,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "48.0억",
+    "recentTradePriceDisplay": "4.8억",
     "avgLandPricePerPyeongManwon": 4000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4200,
@@ -1641,9 +1641,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1400
     },
     "askCount": 10,
-    "minPriceDisplay": "44.0억",
-    "minInvestmentDisplay": "28.0억",
-    "estimatedPremiumDisplay": "16.0억~24.0억",
+    "minPriceDisplay": "4.4억",
+    "minInvestmentDisplay": "2.8억",
+    "estimatedPremiumDisplay": "1.6억~2.4억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -1776,7 +1776,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 5,
-    "recentTradePriceDisplay": "44.4억",
+    "recentTradePriceDisplay": "4.4억",
     "avgLandPricePerPyeongManwon": 3700,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3885,
@@ -1784,9 +1784,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1295
     },
     "askCount": 10,
-    "minPriceDisplay": "40.7억",
-    "minInvestmentDisplay": "25.9억",
-    "estimatedPremiumDisplay": "14.8억~22.2억",
+    "minPriceDisplay": "4.1억",
+    "minInvestmentDisplay": "2.6억",
+    "estimatedPremiumDisplay": "1.5억~2.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -1924,7 +1924,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 12,
-    "recentTradePriceDisplay": "62.4억",
+    "recentTradePriceDisplay": "6.2억",
     "avgLandPricePerPyeongManwon": 5200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 5460,
@@ -1932,9 +1932,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1820
     },
     "askCount": 10,
-    "minPriceDisplay": "57.2억",
-    "minInvestmentDisplay": "36.4억",
-    "estimatedPremiumDisplay": "20.8억~31.2억",
+    "minPriceDisplay": "5.7억",
+    "minInvestmentDisplay": "3.6억",
+    "estimatedPremiumDisplay": "2.1억~3.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -2063,7 +2063,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 9,
-    "recentTradePriceDisplay": "60.0억",
+    "recentTradePriceDisplay": "6.0억",
     "avgLandPricePerPyeongManwon": 5000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 5250,
@@ -2071,9 +2071,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1750
     },
     "askCount": 10,
-    "minPriceDisplay": "55.0억",
-    "minInvestmentDisplay": "35.0억",
-    "estimatedPremiumDisplay": "20.0억~30.0억",
+    "minPriceDisplay": "5.5억",
+    "minInvestmentDisplay": "3.5억",
+    "estimatedPremiumDisplay": "2.0억~3.0억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -2205,7 +2205,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "54.0억",
+    "recentTradePriceDisplay": "5.4억",
     "avgLandPricePerPyeongManwon": 4500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4725,
@@ -2213,9 +2213,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1575
     },
     "askCount": 10,
-    "minPriceDisplay": "49.5억",
-    "minInvestmentDisplay": "31.5억",
-    "estimatedPremiumDisplay": "18.0억~27.0억",
+    "minPriceDisplay": "5.0억",
+    "minInvestmentDisplay": "3.1억",
+    "estimatedPremiumDisplay": "1.8억~2.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -2349,7 +2349,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 6,
-    "recentTradePriceDisplay": "50.4억",
+    "recentTradePriceDisplay": "5.0억",
     "avgLandPricePerPyeongManwon": 4200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4410,
@@ -2357,9 +2357,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1470
     },
     "askCount": 10,
-    "minPriceDisplay": "46.2억",
-    "minInvestmentDisplay": "29.4억",
-    "estimatedPremiumDisplay": "16.8억~25.2억",
+    "minPriceDisplay": "4.6억",
+    "minInvestmentDisplay": "2.9억",
+    "estimatedPremiumDisplay": "1.7억~2.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -2487,7 +2487,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 4,
-    "recentTradePriceDisplay": "45.6억",
+    "recentTradePriceDisplay": "4.6억",
     "avgLandPricePerPyeongManwon": 3800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3990,
@@ -2495,9 +2495,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1330
     },
     "askCount": 10,
-    "minPriceDisplay": "41.8억",
-    "minInvestmentDisplay": "26.6억",
-    "estimatedPremiumDisplay": "15.2억~22.8억",
+    "minPriceDisplay": "4.2억",
+    "minInvestmentDisplay": "2.7억",
+    "estimatedPremiumDisplay": "1.5억~2.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -2622,7 +2622,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 14,
-    "recentTradePriceDisplay": "69.6억",
+    "recentTradePriceDisplay": "7.0억",
     "avgLandPricePerPyeongManwon": 5800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 6090,
@@ -2630,9 +2630,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2030
     },
     "askCount": 10,
-    "minPriceDisplay": "63.8억",
-    "minInvestmentDisplay": "40.6억",
-    "estimatedPremiumDisplay": "23.2억~34.8억",
+    "minPriceDisplay": "6.4억",
+    "minInvestmentDisplay": "4.1억",
+    "estimatedPremiumDisplay": "2.3억~3.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -2767,7 +2767,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "66.0억",
+    "recentTradePriceDisplay": "6.6억",
     "avgLandPricePerPyeongManwon": 5500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 5775,
@@ -2775,9 +2775,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1925
     },
     "askCount": 10,
-    "minPriceDisplay": "60.5억",
-    "minInvestmentDisplay": "38.5억",
-    "estimatedPremiumDisplay": "22.0억~33.0억",
+    "minPriceDisplay": "6.0억",
+    "minInvestmentDisplay": "3.9억",
+    "estimatedPremiumDisplay": "2.2억~3.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -2913,7 +2913,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 12,
-    "recentTradePriceDisplay": "67.2억",
+    "recentTradePriceDisplay": "6.7억",
     "avgLandPricePerPyeongManwon": 5600,
     "pricePerPyeongByAge": {
       "villa11To30Year": 5880,
@@ -2921,9 +2921,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1960
     },
     "askCount": 10,
-    "minPriceDisplay": "61.6억",
-    "minInvestmentDisplay": "39.2억",
-    "estimatedPremiumDisplay": "22.4억~33.6억",
+    "minPriceDisplay": "6.2억",
+    "minInvestmentDisplay": "3.9억",
+    "estimatedPremiumDisplay": "2.2억~3.4억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -3056,7 +3056,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 21,
-    "recentTradePriceDisplay": "74.4억",
+    "recentTradePriceDisplay": "7.4억",
     "avgLandPricePerPyeongManwon": 6200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 6510,
@@ -3064,9 +3064,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2170
     },
     "askCount": 10,
-    "minPriceDisplay": "68.2억",
-    "minInvestmentDisplay": "43.4억",
-    "estimatedPremiumDisplay": "24.8억~37.2억",
+    "minPriceDisplay": "6.8억",
+    "minInvestmentDisplay": "4.3억",
+    "estimatedPremiumDisplay": "2.5억~3.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -3201,7 +3201,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 6,
-    "recentTradePriceDisplay": "62.4억",
+    "recentTradePriceDisplay": "6.2억",
     "avgLandPricePerPyeongManwon": 5200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 5460,
@@ -3209,9 +3209,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1820
     },
     "askCount": 10,
-    "minPriceDisplay": "57.2억",
-    "minInvestmentDisplay": "36.4억",
-    "estimatedPremiumDisplay": "20.8억~31.2억",
+    "minPriceDisplay": "5.7억",
+    "minInvestmentDisplay": "3.6억",
+    "estimatedPremiumDisplay": "2.1억~3.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -3337,7 +3337,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 16,
-    "recentTradePriceDisplay": "117.6억",
+    "recentTradePriceDisplay": "11.8억",
     "avgLandPricePerPyeongManwon": 9800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 10290,
@@ -3345,9 +3345,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3430
     },
     "askCount": 10,
-    "minPriceDisplay": "107.8억",
-    "minInvestmentDisplay": "68.6억",
-    "estimatedPremiumDisplay": "39.2억~58.8억",
+    "minPriceDisplay": "10.8억",
+    "minInvestmentDisplay": "6.9억",
+    "estimatedPremiumDisplay": "3.9억~5.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -3486,7 +3486,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 12,
-    "recentTradePriceDisplay": "114.0억",
+    "recentTradePriceDisplay": "11.4억",
     "avgLandPricePerPyeongManwon": 9500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 9975,
@@ -3494,9 +3494,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3325
     },
     "askCount": 10,
-    "minPriceDisplay": "104.5억",
-    "minInvestmentDisplay": "66.5억",
-    "estimatedPremiumDisplay": "38.0억~57.0억",
+    "minPriceDisplay": "10.4억",
+    "minInvestmentDisplay": "6.7억",
+    "estimatedPremiumDisplay": "3.8억~5.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -3636,7 +3636,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 9,
-    "recentTradePriceDisplay": "122.4억",
+    "recentTradePriceDisplay": "12.2억",
     "avgLandPricePerPyeongManwon": 10200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 10710,
@@ -3644,9 +3644,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3570
     },
     "askCount": 10,
-    "minPriceDisplay": "112.2억",
-    "minInvestmentDisplay": "71.4억",
-    "estimatedPremiumDisplay": "40.8억~61.2억",
+    "minPriceDisplay": "11.2억",
+    "minInvestmentDisplay": "7.1억",
+    "estimatedPremiumDisplay": "4.1억~6.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -3787,7 +3787,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "108.0억",
+    "recentTradePriceDisplay": "10.8억",
     "avgLandPricePerPyeongManwon": 9000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 9450,
@@ -3795,9 +3795,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3150
     },
     "askCount": 10,
-    "minPriceDisplay": "99.0억",
-    "minInvestmentDisplay": "63.0억",
-    "estimatedPremiumDisplay": "36.0억~54.0억",
+    "minPriceDisplay": "9.9억",
+    "minInvestmentDisplay": "6.3억",
+    "estimatedPremiumDisplay": "3.6억~5.4억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -3923,7 +3923,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "93.6억",
+    "recentTradePriceDisplay": "9.4억",
     "avgLandPricePerPyeongManwon": 7800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 8190,
@@ -3931,9 +3931,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2730
     },
     "askCount": 10,
-    "minPriceDisplay": "85.8억",
-    "minInvestmentDisplay": "54.6억",
-    "estimatedPremiumDisplay": "31.2억~46.8억",
+    "minPriceDisplay": "8.6억",
+    "minInvestmentDisplay": "5.5억",
+    "estimatedPremiumDisplay": "3.1억~4.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -4069,7 +4069,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 14,
-    "recentTradePriceDisplay": "98.4억",
+    "recentTradePriceDisplay": "9.8억",
     "avgLandPricePerPyeongManwon": 8200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 8610,
@@ -4077,9 +4077,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2870
     },
     "askCount": 10,
-    "minPriceDisplay": "90.2억",
-    "minInvestmentDisplay": "57.4억",
-    "estimatedPremiumDisplay": "32.8억~49.2억",
+    "minPriceDisplay": "9.0억",
+    "minInvestmentDisplay": "5.7억",
+    "estimatedPremiumDisplay": "3.3억~4.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -4208,7 +4208,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "102.0억",
+    "recentTradePriceDisplay": "10.2억",
     "avgLandPricePerPyeongManwon": 8500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 8925,
@@ -4216,9 +4216,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2975
     },
     "askCount": 10,
-    "minPriceDisplay": "93.5억",
-    "minInvestmentDisplay": "59.5억",
-    "estimatedPremiumDisplay": "34.0억~51.0억",
+    "minPriceDisplay": "9.3억",
+    "minInvestmentDisplay": "6.0억",
+    "estimatedPremiumDisplay": "3.4억~5.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -4350,7 +4350,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 13,
-    "recentTradePriceDisplay": "138.0억",
+    "recentTradePriceDisplay": "13.8억",
     "avgLandPricePerPyeongManwon": 11500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 12075,
@@ -4358,9 +4358,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 4025
     },
     "askCount": 10,
-    "minPriceDisplay": "126.5억",
-    "minInvestmentDisplay": "80.5억",
-    "estimatedPremiumDisplay": "46.0억~69.0억",
+    "minPriceDisplay": "12.7억",
+    "minInvestmentDisplay": "8.1억",
+    "estimatedPremiumDisplay": "4.6억~6.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -4497,7 +4497,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 16,
-    "recentTradePriceDisplay": "129.6억",
+    "recentTradePriceDisplay": "13.0억",
     "avgLandPricePerPyeongManwon": 10800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 11340,
@@ -4505,9 +4505,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3780
     },
     "askCount": 10,
-    "minPriceDisplay": "118.8억",
-    "minInvestmentDisplay": "75.6억",
-    "estimatedPremiumDisplay": "43.2억~64.8억",
+    "minPriceDisplay": "11.9억",
+    "minInvestmentDisplay": "7.6억",
+    "estimatedPremiumDisplay": "4.3억~6.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -4642,7 +4642,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "126.0억",
+    "recentTradePriceDisplay": "12.6억",
     "avgLandPricePerPyeongManwon": 10500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 11025,
@@ -4650,9 +4650,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3675
     },
     "askCount": 10,
-    "minPriceDisplay": "115.5억",
-    "minInvestmentDisplay": "73.5억",
-    "estimatedPremiumDisplay": "42.0억~63.0억",
+    "minPriceDisplay": "11.6억",
+    "minInvestmentDisplay": "7.3억",
+    "estimatedPremiumDisplay": "4.2억~6.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -4784,7 +4784,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "117.6억",
+    "recentTradePriceDisplay": "11.8억",
     "avgLandPricePerPyeongManwon": 9800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 10290,
@@ -4792,9 +4792,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3430
     },
     "askCount": 10,
-    "minPriceDisplay": "107.8억",
-    "minInvestmentDisplay": "68.6억",
-    "estimatedPremiumDisplay": "39.2억~58.8억",
+    "minPriceDisplay": "10.8억",
+    "minInvestmentDisplay": "6.9억",
+    "estimatedPremiumDisplay": "3.9억~5.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -4928,7 +4928,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 13,
-    "recentTradePriceDisplay": "102.0억",
+    "recentTradePriceDisplay": "10.2억",
     "avgLandPricePerPyeongManwon": 8500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 8925,
@@ -4936,9 +4936,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2975
     },
     "askCount": 10,
-    "minPriceDisplay": "93.5억",
-    "minInvestmentDisplay": "59.5억",
-    "estimatedPremiumDisplay": "34.0억~51.0억",
+    "minPriceDisplay": "9.3억",
+    "minInvestmentDisplay": "6.0억",
+    "estimatedPremiumDisplay": "3.4억~5.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -5081,7 +5081,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "98.4억",
+    "recentTradePriceDisplay": "9.8억",
     "avgLandPricePerPyeongManwon": 8200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 8610,
@@ -5089,9 +5089,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2870
     },
     "askCount": 10,
-    "minPriceDisplay": "90.2억",
-    "minInvestmentDisplay": "57.4억",
-    "estimatedPremiumDisplay": "32.8억~49.2억",
+    "minPriceDisplay": "9.0억",
+    "minInvestmentDisplay": "5.7억",
+    "estimatedPremiumDisplay": "3.3억~4.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -5219,7 +5219,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "105.6억",
+    "recentTradePriceDisplay": "10.6억",
     "avgLandPricePerPyeongManwon": 8800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 9240,
@@ -5227,9 +5227,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3080
     },
     "askCount": 10,
-    "minPriceDisplay": "96.8억",
-    "minInvestmentDisplay": "61.6억",
-    "estimatedPremiumDisplay": "35.2억~52.8억",
+    "minPriceDisplay": "9.7억",
+    "minInvestmentDisplay": "6.2억",
+    "estimatedPremiumDisplay": "3.5억~5.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -5370,7 +5370,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "81.6억",
+    "recentTradePriceDisplay": "8.2억",
     "avgLandPricePerPyeongManwon": 6800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 7140,
@@ -5378,9 +5378,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2380
     },
     "askCount": 10,
-    "minPriceDisplay": "74.8억",
-    "minInvestmentDisplay": "47.6억",
-    "estimatedPremiumDisplay": "27.2억~40.8억",
+    "minPriceDisplay": "7.5억",
+    "minInvestmentDisplay": "4.8억",
+    "estimatedPremiumDisplay": "2.7억~4.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -5512,7 +5512,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 13,
-    "recentTradePriceDisplay": "86.4억",
+    "recentTradePriceDisplay": "8.6억",
     "avgLandPricePerPyeongManwon": 7200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 7560,
@@ -5520,9 +5520,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2520
     },
     "askCount": 10,
-    "minPriceDisplay": "79.2억",
-    "minInvestmentDisplay": "50.4억",
-    "estimatedPremiumDisplay": "28.8억~43.2억",
+    "minPriceDisplay": "7.9억",
+    "minInvestmentDisplay": "5.0억",
+    "estimatedPremiumDisplay": "2.9억~4.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -5651,7 +5651,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "84.0억",
+    "recentTradePriceDisplay": "8.4억",
     "avgLandPricePerPyeongManwon": 7000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 7350,
@@ -5659,9 +5659,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2450
     },
     "askCount": 10,
-    "minPriceDisplay": "77.0억",
-    "minInvestmentDisplay": "49.0억",
-    "estimatedPremiumDisplay": "28.0억~42.0억",
+    "minPriceDisplay": "7.7억",
+    "minInvestmentDisplay": "4.9억",
+    "estimatedPremiumDisplay": "2.8억~4.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -5801,7 +5801,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "88.8억",
+    "recentTradePriceDisplay": "8.9억",
     "avgLandPricePerPyeongManwon": 7400,
     "pricePerPyeongByAge": {
       "villa11To30Year": 7770,
@@ -5809,9 +5809,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2590
     },
     "askCount": 10,
-    "minPriceDisplay": "81.4억",
-    "minInvestmentDisplay": "51.8억",
-    "estimatedPremiumDisplay": "29.6억~44.4억",
+    "minPriceDisplay": "8.1억",
+    "minInvestmentDisplay": "5.2억",
+    "estimatedPremiumDisplay": "3.0억~4.4억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -5943,7 +5943,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "84.0억",
+    "recentTradePriceDisplay": "8.4억",
     "avgLandPricePerPyeongManwon": 7000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 7350,
@@ -5951,9 +5951,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2450
     },
     "askCount": 10,
-    "minPriceDisplay": "77.0억",
-    "minInvestmentDisplay": "49.0억",
-    "estimatedPremiumDisplay": "28.0억~42.0억",
+    "minPriceDisplay": "7.7억",
+    "minInvestmentDisplay": "4.9억",
+    "estimatedPremiumDisplay": "2.8억~4.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -6083,7 +6083,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 13,
-    "recentTradePriceDisplay": "117.6억",
+    "recentTradePriceDisplay": "11.8억",
     "avgLandPricePerPyeongManwon": 9800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 10290,
@@ -6091,9 +6091,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3430
     },
     "askCount": 10,
-    "minPriceDisplay": "107.8억",
-    "minInvestmentDisplay": "68.6억",
-    "estimatedPremiumDisplay": "39.2억~58.8억",
+    "minPriceDisplay": "10.8억",
+    "minInvestmentDisplay": "6.9억",
+    "estimatedPremiumDisplay": "3.9억~5.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -6224,7 +6224,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "114.0억",
+    "recentTradePriceDisplay": "11.4억",
     "avgLandPricePerPyeongManwon": 9500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 9975,
@@ -6232,9 +6232,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3325
     },
     "askCount": 10,
-    "minPriceDisplay": "104.5억",
-    "minInvestmentDisplay": "66.5억",
-    "estimatedPremiumDisplay": "38.0억~57.0억",
+    "minPriceDisplay": "10.4억",
+    "minInvestmentDisplay": "6.7억",
+    "estimatedPremiumDisplay": "3.8억~5.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -6366,7 +6366,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 14,
-    "recentTradePriceDisplay": "126.0억",
+    "recentTradePriceDisplay": "12.6억",
     "avgLandPricePerPyeongManwon": 10500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 11025,
@@ -6374,9 +6374,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3675
     },
     "askCount": 10,
-    "minPriceDisplay": "115.5억",
-    "minInvestmentDisplay": "73.5억",
-    "estimatedPremiumDisplay": "42.0억~63.0억",
+    "minPriceDisplay": "11.6억",
+    "minInvestmentDisplay": "7.3억",
+    "estimatedPremiumDisplay": "4.2억~6.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -6509,7 +6509,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "110.4억",
+    "recentTradePriceDisplay": "11.0억",
     "avgLandPricePerPyeongManwon": 9200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 9660,
@@ -6517,9 +6517,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3220
     },
     "askCount": 10,
-    "minPriceDisplay": "101.2억",
-    "minInvestmentDisplay": "64.4억",
-    "estimatedPremiumDisplay": "36.8억~55.2억",
+    "minPriceDisplay": "10.1억",
+    "minInvestmentDisplay": "6.4억",
+    "estimatedPremiumDisplay": "3.7억~5.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -6655,7 +6655,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "98.4억",
+    "recentTradePriceDisplay": "9.8억",
     "avgLandPricePerPyeongManwon": 8200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 8610,
@@ -6663,9 +6663,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2870
     },
     "askCount": 10,
-    "minPriceDisplay": "90.2억",
-    "minInvestmentDisplay": "57.4억",
-    "estimatedPremiumDisplay": "32.8억~49.2억",
+    "minPriceDisplay": "9.0억",
+    "minInvestmentDisplay": "5.7억",
+    "estimatedPremiumDisplay": "3.3억~4.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -6794,7 +6794,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "93.6억",
+    "recentTradePriceDisplay": "9.4억",
     "avgLandPricePerPyeongManwon": 7800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 8190,
@@ -6802,9 +6802,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2730
     },
     "askCount": 10,
-    "minPriceDisplay": "85.8억",
-    "minInvestmentDisplay": "54.6억",
-    "estimatedPremiumDisplay": "31.2억~46.8억",
+    "minPriceDisplay": "8.6억",
+    "minInvestmentDisplay": "5.5억",
+    "estimatedPremiumDisplay": "3.1억~4.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -6932,7 +6932,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 9,
-    "recentTradePriceDisplay": "90.0억",
+    "recentTradePriceDisplay": "9.0억",
     "avgLandPricePerPyeongManwon": 7500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 7875,
@@ -6940,9 +6940,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2625
     },
     "askCount": 10,
-    "minPriceDisplay": "82.5억",
-    "minInvestmentDisplay": "52.5억",
-    "estimatedPremiumDisplay": "30.0억~45.0억",
+    "minPriceDisplay": "8.3억",
+    "minInvestmentDisplay": "5.3억",
+    "estimatedPremiumDisplay": "3.0억~4.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -7085,7 +7085,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 16,
-    "recentTradePriceDisplay": "114.0억",
+    "recentTradePriceDisplay": "11.4억",
     "avgLandPricePerPyeongManwon": 9500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 9975,
@@ -7093,9 +7093,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3325
     },
     "askCount": 10,
-    "minPriceDisplay": "104.5억",
-    "minInvestmentDisplay": "66.5억",
-    "estimatedPremiumDisplay": "38.0억~57.0억",
+    "minPriceDisplay": "10.4억",
+    "minInvestmentDisplay": "6.7억",
+    "estimatedPremiumDisplay": "3.8억~5.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -7223,7 +7223,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "86.4억",
+    "recentTradePriceDisplay": "8.6억",
     "avgLandPricePerPyeongManwon": 7200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 7560,
@@ -7231,9 +7231,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2520
     },
     "askCount": 10,
-    "minPriceDisplay": "79.2억",
-    "minInvestmentDisplay": "50.4억",
-    "estimatedPremiumDisplay": "28.8억~43.2억",
+    "minPriceDisplay": "7.9억",
+    "minInvestmentDisplay": "5.0억",
+    "estimatedPremiumDisplay": "2.9억~4.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -7369,7 +7369,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "84.0억",
+    "recentTradePriceDisplay": "8.4억",
     "avgLandPricePerPyeongManwon": 7000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 7350,
@@ -7377,9 +7377,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2450
     },
     "askCount": 10,
-    "minPriceDisplay": "77.0억",
-    "minInvestmentDisplay": "49.0억",
-    "estimatedPremiumDisplay": "28.0억~42.0억",
+    "minPriceDisplay": "7.7억",
+    "minInvestmentDisplay": "4.9억",
+    "estimatedPremiumDisplay": "2.8억~4.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -7513,7 +7513,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 5,
-    "recentTradePriceDisplay": "69.6억",
+    "recentTradePriceDisplay": "7.0억",
     "avgLandPricePerPyeongManwon": 5800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 6090,
@@ -7521,9 +7521,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2030
     },
     "askCount": 10,
-    "minPriceDisplay": "63.8억",
-    "minInvestmentDisplay": "40.6억",
-    "estimatedPremiumDisplay": "23.2억~34.8억",
+    "minPriceDisplay": "6.4억",
+    "minInvestmentDisplay": "4.1억",
+    "estimatedPremiumDisplay": "2.3억~3.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -7648,7 +7648,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "81.6억",
+    "recentTradePriceDisplay": "8.2억",
     "avgLandPricePerPyeongManwon": 6800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 7140,
@@ -7656,9 +7656,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2380
     },
     "askCount": 10,
-    "minPriceDisplay": "74.8억",
-    "minInvestmentDisplay": "47.6억",
-    "estimatedPremiumDisplay": "27.2억~40.8억",
+    "minPriceDisplay": "7.5억",
+    "minInvestmentDisplay": "4.8억",
+    "estimatedPremiumDisplay": "2.7억~4.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -7792,7 +7792,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 6,
-    "recentTradePriceDisplay": "66.0억",
+    "recentTradePriceDisplay": "6.6억",
     "avgLandPricePerPyeongManwon": 5500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 5775,
@@ -7800,9 +7800,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1925
     },
     "askCount": 10,
-    "minPriceDisplay": "60.5억",
-    "minInvestmentDisplay": "38.5억",
-    "estimatedPremiumDisplay": "22.0억~33.0억",
+    "minPriceDisplay": "6.0억",
+    "minInvestmentDisplay": "3.9억",
+    "estimatedPremiumDisplay": "2.2억~3.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -7934,7 +7934,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 5,
-    "recentTradePriceDisplay": "78.0억",
+    "recentTradePriceDisplay": "7.8억",
     "avgLandPricePerPyeongManwon": 6500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 6825,
@@ -7942,9 +7942,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2275
     },
     "askCount": 10,
-    "minPriceDisplay": "71.5억",
-    "minInvestmentDisplay": "45.5억",
-    "estimatedPremiumDisplay": "26.0억~39.0억",
+    "minPriceDisplay": "7.2억",
+    "minInvestmentDisplay": "4.5억",
+    "estimatedPremiumDisplay": "2.6억~3.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -8077,7 +8077,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "84.0억",
+    "recentTradePriceDisplay": "8.4억",
     "avgLandPricePerPyeongManwon": 7000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 7350,
@@ -8085,9 +8085,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2450
     },
     "askCount": 10,
-    "minPriceDisplay": "77.0억",
-    "minInvestmentDisplay": "49.0억",
-    "estimatedPremiumDisplay": "28.0억~42.0억",
+    "minPriceDisplay": "7.7억",
+    "minInvestmentDisplay": "4.9억",
+    "estimatedPremiumDisplay": "2.8억~4.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -8217,7 +8217,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 6,
-    "recentTradePriceDisplay": "81.6억",
+    "recentTradePriceDisplay": "8.2억",
     "avgLandPricePerPyeongManwon": 6800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 7140,
@@ -8225,9 +8225,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2380
     },
     "askCount": 10,
-    "minPriceDisplay": "74.8억",
-    "minInvestmentDisplay": "47.6억",
-    "estimatedPremiumDisplay": "27.2억~40.8억",
+    "minPriceDisplay": "7.5억",
+    "minInvestmentDisplay": "4.8억",
+    "estimatedPremiumDisplay": "2.7억~4.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -8352,7 +8352,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "138.0억",
+    "recentTradePriceDisplay": "13.8억",
     "avgLandPricePerPyeongManwon": 11500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 12075,
@@ -8360,9 +8360,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 4025
     },
     "askCount": 10,
-    "minPriceDisplay": "126.5억",
-    "minInvestmentDisplay": "80.5억",
-    "estimatedPremiumDisplay": "46.0억~69.0억",
+    "minPriceDisplay": "12.7억",
+    "minInvestmentDisplay": "8.1억",
+    "estimatedPremiumDisplay": "4.6억~6.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -8491,7 +8491,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 19,
-    "recentTradePriceDisplay": "174.0억",
+    "recentTradePriceDisplay": "17.4억",
     "avgLandPricePerPyeongManwon": 14500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 15225,
@@ -8499,9 +8499,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 5075
     },
     "askCount": 10,
-    "minPriceDisplay": "159.5억",
-    "minInvestmentDisplay": "101.5억",
-    "estimatedPremiumDisplay": "58.0억~87.0억",
+    "minPriceDisplay": "15.9억",
+    "minInvestmentDisplay": "10.2억",
+    "estimatedPremiumDisplay": "5.8억~8.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -8637,7 +8637,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 21,
-    "recentTradePriceDisplay": "201.6억",
+    "recentTradePriceDisplay": "20.2억",
     "avgLandPricePerPyeongManwon": 16800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 17640,
@@ -8645,9 +8645,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 5880
     },
     "askCount": 10,
-    "minPriceDisplay": "184.8억",
-    "minInvestmentDisplay": "117.6억",
-    "estimatedPremiumDisplay": "67.2억~100.8억",
+    "minPriceDisplay": "18.5억",
+    "minInvestmentDisplay": "11.8억",
+    "estimatedPremiumDisplay": "6.7억~10.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -8775,7 +8775,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "138.0억",
+    "recentTradePriceDisplay": "13.8억",
     "avgLandPricePerPyeongManwon": 11500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 12075,
@@ -8783,9 +8783,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 4025
     },
     "askCount": 10,
-    "minPriceDisplay": "126.5억",
-    "minInvestmentDisplay": "80.5억",
-    "estimatedPremiumDisplay": "46.0억~69.0억",
+    "minPriceDisplay": "12.7억",
+    "minInvestmentDisplay": "8.1억",
+    "estimatedPremiumDisplay": "4.6억~6.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -8915,7 +8915,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 80,
-    "recentTradePriceDisplay": "153.6억",
+    "recentTradePriceDisplay": "15.4억",
     "avgLandPricePerPyeongManwon": 12800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 13440,
@@ -8923,9 +8923,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 4480
     },
     "askCount": 10,
-    "minPriceDisplay": "140.8억",
-    "minInvestmentDisplay": "89.6억",
-    "estimatedPremiumDisplay": "51.2억~76.8억",
+    "minPriceDisplay": "14.1억",
+    "minInvestmentDisplay": "9.0억",
+    "estimatedPremiumDisplay": "5.1억~7.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -9045,7 +9045,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 16,
-    "recentTradePriceDisplay": "162.0억",
+    "recentTradePriceDisplay": "16.2억",
     "avgLandPricePerPyeongManwon": 13500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 14175,
@@ -9053,9 +9053,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 4725
     },
     "askCount": 10,
-    "minPriceDisplay": "148.5억",
-    "minInvestmentDisplay": "94.5억",
-    "estimatedPremiumDisplay": "54.0억~81.0억",
+    "minPriceDisplay": "14.8억",
+    "minInvestmentDisplay": "9.4억",
+    "estimatedPremiumDisplay": "5.4억~8.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -9184,7 +9184,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "153.6억",
+    "recentTradePriceDisplay": "15.4억",
     "avgLandPricePerPyeongManwon": 12800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 13440,
@@ -9192,9 +9192,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 4480
     },
     "askCount": 10,
-    "minPriceDisplay": "140.8억",
-    "minInvestmentDisplay": "89.6억",
-    "estimatedPremiumDisplay": "51.2억~76.8억",
+    "minPriceDisplay": "14.1억",
+    "minInvestmentDisplay": "9.0억",
+    "estimatedPremiumDisplay": "5.1억~7.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -9322,7 +9322,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 12,
-    "recentTradePriceDisplay": "420.0억",
+    "recentTradePriceDisplay": "42.0억",
     "avgLandPricePerPyeongManwon": 35000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 36750,
@@ -9330,9 +9330,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 12250
     },
     "askCount": 10,
-    "minPriceDisplay": "385.0억",
-    "minInvestmentDisplay": "245.0억",
-    "estimatedPremiumDisplay": "140.0억~210.0억",
+    "minPriceDisplay": "38.5억",
+    "minInvestmentDisplay": "24.5억",
+    "estimatedPremiumDisplay": "14.0억~21.0억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -9469,7 +9469,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 12,
-    "recentTradePriceDisplay": "504.0억",
+    "recentTradePriceDisplay": "50.4억",
     "avgLandPricePerPyeongManwon": 42000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 44100,
@@ -9477,9 +9477,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 14700
     },
     "askCount": 10,
-    "minPriceDisplay": "462.0억",
-    "minInvestmentDisplay": "294.0억",
-    "estimatedPremiumDisplay": "168.0억~252.0억",
+    "minPriceDisplay": "46.2억",
+    "minInvestmentDisplay": "29.4억",
+    "estimatedPremiumDisplay": "16.8억~25.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -9615,7 +9615,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 57,
-    "recentTradePriceDisplay": "780.0억",
+    "recentTradePriceDisplay": "78.0억",
     "avgLandPricePerPyeongManwon": 65000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 68250,
@@ -9623,9 +9623,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 22750
     },
     "askCount": 10,
-    "minPriceDisplay": "715.0억",
-    "minInvestmentDisplay": "455.0억",
-    "estimatedPremiumDisplay": "260.0억~390.0억",
+    "minPriceDisplay": "71.5억",
+    "minInvestmentDisplay": "45.5억",
+    "estimatedPremiumDisplay": "26.0억~39.0억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -9757,7 +9757,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 19,
-    "recentTradePriceDisplay": "660.0억",
+    "recentTradePriceDisplay": "66.0억",
     "avgLandPricePerPyeongManwon": 55000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 57750,
@@ -9765,9 +9765,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 19250
     },
     "askCount": 10,
-    "minPriceDisplay": "605.0억",
-    "minInvestmentDisplay": "385.0억",
-    "estimatedPremiumDisplay": "220.0억~330.0억",
+    "minPriceDisplay": "60.5억",
+    "minInvestmentDisplay": "38.5억",
+    "estimatedPremiumDisplay": "22.0억~33.0억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -9910,7 +9910,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "456.0억",
+    "recentTradePriceDisplay": "45.6억",
     "avgLandPricePerPyeongManwon": 38000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 39900,
@@ -9918,9 +9918,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 13300
     },
     "askCount": 10,
-    "minPriceDisplay": "418.0억",
-    "minInvestmentDisplay": "266.0억",
-    "estimatedPremiumDisplay": "152.0억~228.0억",
+    "minPriceDisplay": "41.8억",
+    "minInvestmentDisplay": "26.6억",
+    "estimatedPremiumDisplay": "15.2억~22.8억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -10052,7 +10052,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "234.0억",
+    "recentTradePriceDisplay": "23.4억",
     "avgLandPricePerPyeongManwon": 19500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 20475,
@@ -10060,9 +10060,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 6825
     },
     "askCount": 10,
-    "minPriceDisplay": "214.5억",
-    "minInvestmentDisplay": "136.5억",
-    "estimatedPremiumDisplay": "78.0억~117.0억",
+    "minPriceDisplay": "21.4억",
+    "minInvestmentDisplay": "13.7억",
+    "estimatedPremiumDisplay": "7.8억~11.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -10190,7 +10190,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "45.6억",
+    "recentTradePriceDisplay": "4.6억",
     "avgLandPricePerPyeongManwon": 3800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3990,
@@ -10198,9 +10198,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1330
     },
     "askCount": 10,
-    "minPriceDisplay": "41.8억",
-    "minInvestmentDisplay": "26.6억",
-    "estimatedPremiumDisplay": "15.2억~22.8억",
+    "minPriceDisplay": "4.2억",
+    "minInvestmentDisplay": "2.7억",
+    "estimatedPremiumDisplay": "1.5억~2.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -10340,7 +10340,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "42.0억",
+    "recentTradePriceDisplay": "4.2억",
     "avgLandPricePerPyeongManwon": 3500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3675,
@@ -10348,9 +10348,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1225
     },
     "askCount": 10,
-    "minPriceDisplay": "38.5억",
-    "minInvestmentDisplay": "24.5억",
-    "estimatedPremiumDisplay": "14.0억~21.0억",
+    "minPriceDisplay": "3.9억",
+    "minInvestmentDisplay": "2.5억",
+    "estimatedPremiumDisplay": "1.4억~2.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -10482,7 +10482,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 6,
-    "recentTradePriceDisplay": "43.2억",
+    "recentTradePriceDisplay": "4.3억",
     "avgLandPricePerPyeongManwon": 3600,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3780,
@@ -10490,9 +10490,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1260
     },
     "askCount": 10,
-    "minPriceDisplay": "39.6억",
-    "minInvestmentDisplay": "25.2억",
-    "estimatedPremiumDisplay": "14.4억~21.6억",
+    "minPriceDisplay": "4.0억",
+    "minInvestmentDisplay": "2.5억",
+    "estimatedPremiumDisplay": "1.4억~2.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -10630,7 +10630,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "66.0억",
+    "recentTradePriceDisplay": "6.6억",
     "avgLandPricePerPyeongManwon": 5500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 5775,
@@ -10638,9 +10638,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1925
     },
     "askCount": 10,
-    "minPriceDisplay": "60.5억",
-    "minInvestmentDisplay": "38.5억",
-    "estimatedPremiumDisplay": "22.0억~33.0억",
+    "minPriceDisplay": "6.0억",
+    "minInvestmentDisplay": "3.9억",
+    "estimatedPremiumDisplay": "2.2억~3.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -10776,7 +10776,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 14,
-    "recentTradePriceDisplay": "57.6억",
+    "recentTradePriceDisplay": "5.8억",
     "avgLandPricePerPyeongManwon": 4800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 5040,
@@ -10784,9 +10784,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1680
     },
     "askCount": 10,
-    "minPriceDisplay": "52.8억",
-    "minInvestmentDisplay": "33.6억",
-    "estimatedPremiumDisplay": "19.2억~28.8억",
+    "minPriceDisplay": "5.3억",
+    "minInvestmentDisplay": "3.4억",
+    "estimatedPremiumDisplay": "1.9억~2.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -10915,7 +10915,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "54.0억",
+    "recentTradePriceDisplay": "5.4억",
     "avgLandPricePerPyeongManwon": 4500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4725,
@@ -10923,9 +10923,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1575
     },
     "askCount": 10,
-    "minPriceDisplay": "49.5억",
-    "minInvestmentDisplay": "31.5억",
-    "estimatedPremiumDisplay": "18.0억~27.0억",
+    "minPriceDisplay": "5.0억",
+    "minInvestmentDisplay": "3.1억",
+    "estimatedPremiumDisplay": "1.8억~2.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -11053,7 +11053,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "50.4억",
+    "recentTradePriceDisplay": "5.0억",
     "avgLandPricePerPyeongManwon": 4200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4410,
@@ -11061,9 +11061,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1470
     },
     "askCount": 10,
-    "minPriceDisplay": "46.2억",
-    "minInvestmentDisplay": "29.4억",
-    "estimatedPremiumDisplay": "16.8억~25.2억",
+    "minPriceDisplay": "4.6억",
+    "minInvestmentDisplay": "2.9억",
+    "estimatedPremiumDisplay": "1.7억~2.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -11197,7 +11197,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "48.0억",
+    "recentTradePriceDisplay": "4.8억",
     "avgLandPricePerPyeongManwon": 4000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4200,
@@ -11205,9 +11205,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1400
     },
     "askCount": 10,
-    "minPriceDisplay": "44.0억",
-    "minInvestmentDisplay": "28.0억",
-    "estimatedPremiumDisplay": "16.0억~24.0억",
+    "minPriceDisplay": "4.4억",
+    "minInvestmentDisplay": "2.8억",
+    "estimatedPremiumDisplay": "1.6억~2.4억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -11344,7 +11344,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "50.4억",
+    "recentTradePriceDisplay": "5.0억",
     "avgLandPricePerPyeongManwon": 4200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4410,
@@ -11352,9 +11352,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1470
     },
     "askCount": 10,
-    "minPriceDisplay": "46.2억",
-    "minInvestmentDisplay": "29.4억",
-    "estimatedPremiumDisplay": "16.8억~25.2억",
+    "minPriceDisplay": "4.6억",
+    "minInvestmentDisplay": "2.9억",
+    "estimatedPremiumDisplay": "1.7억~2.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -11487,7 +11487,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "57.6억",
+    "recentTradePriceDisplay": "5.8억",
     "avgLandPricePerPyeongManwon": 4800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 5040,
@@ -11495,9 +11495,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1680
     },
     "askCount": 10,
-    "minPriceDisplay": "52.8억",
-    "minInvestmentDisplay": "33.6억",
-    "estimatedPremiumDisplay": "19.2억~28.8억",
+    "minPriceDisplay": "5.3억",
+    "minInvestmentDisplay": "3.4억",
+    "estimatedPremiumDisplay": "1.9억~2.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -11633,7 +11633,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "54.0억",
+    "recentTradePriceDisplay": "5.4억",
     "avgLandPricePerPyeongManwon": 4500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4725,
@@ -11641,9 +11641,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1575
     },
     "askCount": 10,
-    "minPriceDisplay": "49.5억",
-    "minInvestmentDisplay": "31.5억",
-    "estimatedPremiumDisplay": "18.0억~27.0억",
+    "minPriceDisplay": "5.0억",
+    "minInvestmentDisplay": "3.1억",
+    "estimatedPremiumDisplay": "1.8억~2.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -11773,7 +11773,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 12,
-    "recentTradePriceDisplay": "54.0억",
+    "recentTradePriceDisplay": "5.4억",
     "avgLandPricePerPyeongManwon": 4500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4725,
@@ -11781,9 +11781,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1575
     },
     "askCount": 10,
-    "minPriceDisplay": "49.5억",
-    "minInvestmentDisplay": "31.5억",
-    "estimatedPremiumDisplay": "18.0억~27.0억",
+    "minPriceDisplay": "5.0억",
+    "minInvestmentDisplay": "3.1억",
+    "estimatedPremiumDisplay": "1.8억~2.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -11924,7 +11924,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "50.4억",
+    "recentTradePriceDisplay": "5.0억",
     "avgLandPricePerPyeongManwon": 4200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4410,
@@ -11932,9 +11932,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1470
     },
     "askCount": 10,
-    "minPriceDisplay": "46.2억",
-    "minInvestmentDisplay": "29.4억",
-    "estimatedPremiumDisplay": "16.8억~25.2억",
+    "minPriceDisplay": "4.6억",
+    "minInvestmentDisplay": "2.9억",
+    "estimatedPremiumDisplay": "1.7억~2.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -12066,7 +12066,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "48.0억",
+    "recentTradePriceDisplay": "4.8억",
     "avgLandPricePerPyeongManwon": 4000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4200,
@@ -12074,9 +12074,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1400
     },
     "askCount": 10,
-    "minPriceDisplay": "44.0억",
-    "minInvestmentDisplay": "28.0억",
-    "estimatedPremiumDisplay": "16.0억~24.0억",
+    "minPriceDisplay": "4.4억",
+    "minInvestmentDisplay": "2.8억",
+    "estimatedPremiumDisplay": "1.6억~2.4억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -12210,7 +12210,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 6,
-    "recentTradePriceDisplay": "62.4억",
+    "recentTradePriceDisplay": "6.2억",
     "avgLandPricePerPyeongManwon": 5200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 5460,
@@ -12218,9 +12218,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1820
     },
     "askCount": 10,
-    "minPriceDisplay": "57.2억",
-    "minInvestmentDisplay": "36.4억",
-    "estimatedPremiumDisplay": "20.8억~31.2억",
+    "minPriceDisplay": "5.7억",
+    "minInvestmentDisplay": "3.6억",
+    "estimatedPremiumDisplay": "2.1억~3.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -12349,7 +12349,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "38.4억",
+    "recentTradePriceDisplay": "3.8억",
     "avgLandPricePerPyeongManwon": 3200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3360,
@@ -12357,9 +12357,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1120
     },
     "askCount": 10,
-    "minPriceDisplay": "35.2억",
-    "minInvestmentDisplay": "22.4억",
-    "estimatedPremiumDisplay": "12.8억~19.2억",
+    "minPriceDisplay": "3.5억",
+    "minInvestmentDisplay": "2.2억",
+    "estimatedPremiumDisplay": "1.3억~1.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -12495,7 +12495,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "36.0억",
+    "recentTradePriceDisplay": "3.6억",
     "avgLandPricePerPyeongManwon": 3000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3150,
@@ -12503,9 +12503,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1050
     },
     "askCount": 10,
-    "minPriceDisplay": "33.0억",
-    "minInvestmentDisplay": "21.0억",
-    "estimatedPremiumDisplay": "12.0억~18.0억",
+    "minPriceDisplay": "3.3억",
+    "minInvestmentDisplay": "2.1억",
+    "estimatedPremiumDisplay": "1.2억~1.8억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -12646,7 +12646,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 14,
-    "recentTradePriceDisplay": "114.0억",
+    "recentTradePriceDisplay": "11.4억",
     "avgLandPricePerPyeongManwon": 9500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 9975,
@@ -12654,9 +12654,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 3325
     },
     "askCount": 10,
-    "minPriceDisplay": "104.5억",
-    "minInvestmentDisplay": "66.5억",
-    "estimatedPremiumDisplay": "38.0억~57.0억",
+    "minPriceDisplay": "10.4억",
+    "minInvestmentDisplay": "6.7억",
+    "estimatedPremiumDisplay": "3.8억~5.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -12791,7 +12791,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "54.0억",
+    "recentTradePriceDisplay": "5.4억",
     "avgLandPricePerPyeongManwon": 4500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4725,
@@ -12799,9 +12799,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1575
     },
     "askCount": 10,
-    "minPriceDisplay": "49.5억",
-    "minInvestmentDisplay": "31.5억",
-    "estimatedPremiumDisplay": "18.0억~27.0억",
+    "minPriceDisplay": "5.0억",
+    "minInvestmentDisplay": "3.1억",
+    "estimatedPremiumDisplay": "1.8억~2.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -12942,7 +12942,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "50.4억",
+    "recentTradePriceDisplay": "5.0억",
     "avgLandPricePerPyeongManwon": 4200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4410,
@@ -12950,9 +12950,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1470
     },
     "askCount": 10,
-    "minPriceDisplay": "46.2억",
-    "minInvestmentDisplay": "29.4억",
-    "estimatedPremiumDisplay": "16.8억~25.2억",
+    "minPriceDisplay": "4.6억",
+    "minInvestmentDisplay": "2.9억",
+    "estimatedPremiumDisplay": "1.7억~2.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -13084,7 +13084,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 12,
-    "recentTradePriceDisplay": "45.6억",
+    "recentTradePriceDisplay": "4.6억",
     "avgLandPricePerPyeongManwon": 3800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3990,
@@ -13092,9 +13092,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1330
     },
     "askCount": 10,
-    "minPriceDisplay": "41.8억",
-    "minInvestmentDisplay": "26.6억",
-    "estimatedPremiumDisplay": "15.2억~22.8억",
+    "minPriceDisplay": "4.2억",
+    "minInvestmentDisplay": "2.7억",
+    "estimatedPremiumDisplay": "1.5억~2.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -13223,7 +13223,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "54.0억",
+    "recentTradePriceDisplay": "5.4억",
     "avgLandPricePerPyeongManwon": 4500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4725,
@@ -13231,9 +13231,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1575
     },
     "askCount": 10,
-    "minPriceDisplay": "49.5억",
-    "minInvestmentDisplay": "31.5억",
-    "estimatedPremiumDisplay": "18.0억~27.0억",
+    "minPriceDisplay": "5.0억",
+    "minInvestmentDisplay": "3.1억",
+    "estimatedPremiumDisplay": "1.8억~2.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -13366,7 +13366,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "50.4억",
+    "recentTradePriceDisplay": "5.0억",
     "avgLandPricePerPyeongManwon": 4200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4410,
@@ -13374,9 +13374,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1470
     },
     "askCount": 10,
-    "minPriceDisplay": "46.2억",
-    "minInvestmentDisplay": "29.4억",
-    "estimatedPremiumDisplay": "16.8억~25.2억",
+    "minPriceDisplay": "4.6억",
+    "minInvestmentDisplay": "2.9억",
+    "estimatedPremiumDisplay": "1.7억~2.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -13516,7 +13516,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "42.0억",
+    "recentTradePriceDisplay": "4.2억",
     "avgLandPricePerPyeongManwon": 3500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3675,
@@ -13524,9 +13524,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1225
     },
     "askCount": 10,
-    "minPriceDisplay": "38.5억",
-    "minInvestmentDisplay": "24.5억",
-    "estimatedPremiumDisplay": "14.0억~21.0억",
+    "minPriceDisplay": "3.9억",
+    "minInvestmentDisplay": "2.5억",
+    "estimatedPremiumDisplay": "1.4억~2.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -13654,7 +13654,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "38.4억",
+    "recentTradePriceDisplay": "3.8억",
     "avgLandPricePerPyeongManwon": 3200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3360,
@@ -13662,9 +13662,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1120
     },
     "askCount": 10,
-    "minPriceDisplay": "35.2억",
-    "minInvestmentDisplay": "22.4억",
-    "estimatedPremiumDisplay": "12.8억~19.2억",
+    "minPriceDisplay": "3.5억",
+    "minInvestmentDisplay": "2.2억",
+    "estimatedPremiumDisplay": "1.3억~1.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -13798,7 +13798,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 14,
-    "recentTradePriceDisplay": "45.6억",
+    "recentTradePriceDisplay": "4.6억",
     "avgLandPricePerPyeongManwon": 3800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3990,
@@ -13806,9 +13806,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1330
     },
     "askCount": 10,
-    "minPriceDisplay": "41.8억",
-    "minInvestmentDisplay": "26.6억",
-    "estimatedPremiumDisplay": "15.2억~22.8억",
+    "minPriceDisplay": "4.2억",
+    "minInvestmentDisplay": "2.7억",
+    "estimatedPremiumDisplay": "1.5억~2.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -13941,7 +13941,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "43.2억",
+    "recentTradePriceDisplay": "4.3억",
     "avgLandPricePerPyeongManwon": 3600,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3780,
@@ -13949,9 +13949,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1260
     },
     "askCount": 10,
-    "minPriceDisplay": "39.6억",
-    "minInvestmentDisplay": "25.2억",
-    "estimatedPremiumDisplay": "14.4억~21.6억",
+    "minPriceDisplay": "4.0억",
+    "minInvestmentDisplay": "2.5억",
+    "estimatedPremiumDisplay": "1.4억~2.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -14083,7 +14083,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 13,
-    "recentTradePriceDisplay": "40.8억",
+    "recentTradePriceDisplay": "4.1억",
     "avgLandPricePerPyeongManwon": 3400,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3570,
@@ -14091,9 +14091,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1190
     },
     "askCount": 10,
-    "minPriceDisplay": "37.4억",
-    "minInvestmentDisplay": "23.8억",
-    "estimatedPremiumDisplay": "13.6억~20.4억",
+    "minPriceDisplay": "3.7억",
+    "minInvestmentDisplay": "2.4억",
+    "estimatedPremiumDisplay": "1.4억~2.0억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -14232,7 +14232,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "38.4억",
+    "recentTradePriceDisplay": "3.8억",
     "avgLandPricePerPyeongManwon": 3200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3360,
@@ -14240,9 +14240,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1120
     },
     "askCount": 10,
-    "minPriceDisplay": "35.2억",
-    "minInvestmentDisplay": "22.4억",
-    "estimatedPremiumDisplay": "12.8억~19.2억",
+    "minPriceDisplay": "3.5억",
+    "minInvestmentDisplay": "2.2억",
+    "estimatedPremiumDisplay": "1.3억~1.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -14374,7 +14374,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "33.6억",
+    "recentTradePriceDisplay": "3.4억",
     "avgLandPricePerPyeongManwon": 2800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2940,
@@ -14382,9 +14382,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 980
     },
     "askCount": 10,
-    "minPriceDisplay": "30.8억",
-    "minInvestmentDisplay": "19.6억",
-    "estimatedPremiumDisplay": "11.2억~16.8억",
+    "minPriceDisplay": "3.1억",
+    "minInvestmentDisplay": "2.0억",
+    "estimatedPremiumDisplay": "1.1억~1.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -14514,7 +14514,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "38.4억",
+    "recentTradePriceDisplay": "3.8억",
     "avgLandPricePerPyeongManwon": 3200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3360,
@@ -14522,9 +14522,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1120
     },
     "askCount": 10,
-    "minPriceDisplay": "35.2억",
-    "minInvestmentDisplay": "22.4억",
-    "estimatedPremiumDisplay": "12.8억~19.2억",
+    "minPriceDisplay": "3.5억",
+    "minInvestmentDisplay": "2.2억",
+    "estimatedPremiumDisplay": "1.3억~1.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -14656,7 +14656,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 12,
-    "recentTradePriceDisplay": "36.0억",
+    "recentTradePriceDisplay": "3.6억",
     "avgLandPricePerPyeongManwon": 3000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3150,
@@ -14664,9 +14664,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1050
     },
     "askCount": 10,
-    "minPriceDisplay": "33.0억",
-    "minInvestmentDisplay": "21.0억",
-    "estimatedPremiumDisplay": "12.0억~18.0억",
+    "minPriceDisplay": "3.3억",
+    "minInvestmentDisplay": "2.1억",
+    "estimatedPremiumDisplay": "1.2억~1.8억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -14807,7 +14807,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "42.0억",
+    "recentTradePriceDisplay": "4.2억",
     "avgLandPricePerPyeongManwon": 3500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3675,
@@ -14815,9 +14815,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1225
     },
     "askCount": 10,
-    "minPriceDisplay": "38.5억",
-    "minInvestmentDisplay": "24.5억",
-    "estimatedPremiumDisplay": "14.0억~21.0억",
+    "minPriceDisplay": "3.9억",
+    "minInvestmentDisplay": "2.5억",
+    "estimatedPremiumDisplay": "1.4억~2.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -14953,7 +14953,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "45.6억",
+    "recentTradePriceDisplay": "4.6억",
     "avgLandPricePerPyeongManwon": 3800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3990,
@@ -14961,9 +14961,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1330
     },
     "askCount": 10,
-    "minPriceDisplay": "41.8억",
-    "minInvestmentDisplay": "26.6억",
-    "estimatedPremiumDisplay": "15.2억~22.8억",
+    "minPriceDisplay": "4.2억",
+    "minInvestmentDisplay": "2.7억",
+    "estimatedPremiumDisplay": "1.5억~2.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -15104,7 +15104,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "43.2억",
+    "recentTradePriceDisplay": "4.3억",
     "avgLandPricePerPyeongManwon": 3600,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3780,
@@ -15112,9 +15112,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1260
     },
     "askCount": 10,
-    "minPriceDisplay": "39.6억",
-    "minInvestmentDisplay": "25.2억",
-    "estimatedPremiumDisplay": "14.4억~21.6억",
+    "minPriceDisplay": "4.0억",
+    "minInvestmentDisplay": "2.5억",
+    "estimatedPremiumDisplay": "1.4억~2.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -15250,7 +15250,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 13,
-    "recentTradePriceDisplay": "46.8억",
+    "recentTradePriceDisplay": "4.7억",
     "avgLandPricePerPyeongManwon": 3900,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4095,
@@ -15258,9 +15258,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1365
     },
     "askCount": 10,
-    "minPriceDisplay": "42.9억",
-    "minInvestmentDisplay": "27.3억",
-    "estimatedPremiumDisplay": "15.6억~23.4억",
+    "minPriceDisplay": "4.3억",
+    "minInvestmentDisplay": "2.7억",
+    "estimatedPremiumDisplay": "1.6억~2.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -15403,7 +15403,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "44.4억",
+    "recentTradePriceDisplay": "4.4억",
     "avgLandPricePerPyeongManwon": 3700,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3885,
@@ -15411,9 +15411,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1295
     },
     "askCount": 10,
-    "minPriceDisplay": "40.7억",
-    "minInvestmentDisplay": "25.9억",
-    "estimatedPremiumDisplay": "14.8억~22.2억",
+    "minPriceDisplay": "4.1억",
+    "minInvestmentDisplay": "2.6억",
+    "estimatedPremiumDisplay": "1.5억~2.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -15549,7 +15549,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 14,
-    "recentTradePriceDisplay": "50.4억",
+    "recentTradePriceDisplay": "5.0억",
     "avgLandPricePerPyeongManwon": 4200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4410,
@@ -15557,9 +15557,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1470
     },
     "askCount": 10,
-    "minPriceDisplay": "46.2억",
-    "minInvestmentDisplay": "29.4억",
-    "estimatedPremiumDisplay": "16.8억~25.2억",
+    "minPriceDisplay": "4.6억",
+    "minInvestmentDisplay": "2.9억",
+    "estimatedPremiumDisplay": "1.7억~2.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -15700,7 +15700,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "45.6억",
+    "recentTradePriceDisplay": "4.6억",
     "avgLandPricePerPyeongManwon": 3800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3990,
@@ -15708,9 +15708,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1330
     },
     "askCount": 10,
-    "minPriceDisplay": "41.8억",
-    "minInvestmentDisplay": "26.6억",
-    "estimatedPremiumDisplay": "15.2억~22.8억",
+    "minPriceDisplay": "4.2억",
+    "minInvestmentDisplay": "2.7억",
+    "estimatedPremiumDisplay": "1.5억~2.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -15838,7 +15838,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "42.0억",
+    "recentTradePriceDisplay": "4.2억",
     "avgLandPricePerPyeongManwon": 3500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3675,
@@ -15846,9 +15846,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1225
     },
     "askCount": 10,
-    "minPriceDisplay": "38.5억",
-    "minInvestmentDisplay": "24.5억",
-    "estimatedPremiumDisplay": "14.0억~21.0억",
+    "minPriceDisplay": "3.9억",
+    "minInvestmentDisplay": "2.5억",
+    "estimatedPremiumDisplay": "1.4억~2.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -15991,7 +15991,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "38.4억",
+    "recentTradePriceDisplay": "3.8억",
     "avgLandPricePerPyeongManwon": 3200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3360,
@@ -15999,9 +15999,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1120
     },
     "askCount": 10,
-    "minPriceDisplay": "35.2억",
-    "minInvestmentDisplay": "22.4억",
-    "estimatedPremiumDisplay": "12.8억~19.2억",
+    "minPriceDisplay": "3.5억",
+    "minInvestmentDisplay": "2.2억",
+    "estimatedPremiumDisplay": "1.3억~1.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -16133,7 +16133,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "39.6억",
+    "recentTradePriceDisplay": "4.0억",
     "avgLandPricePerPyeongManwon": 3300,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3465,
@@ -16141,9 +16141,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1155
     },
     "askCount": 10,
-    "minPriceDisplay": "36.3억",
-    "minInvestmentDisplay": "23.1억",
-    "estimatedPremiumDisplay": "13.2억~19.8억",
+    "minPriceDisplay": "3.6억",
+    "minInvestmentDisplay": "2.3억",
+    "estimatedPremiumDisplay": "1.3억~2.0억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -16272,7 +16272,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "45.6억",
+    "recentTradePriceDisplay": "4.6억",
     "avgLandPricePerPyeongManwon": 3800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3990,
@@ -16280,9 +16280,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1330
     },
     "askCount": 10,
-    "minPriceDisplay": "41.8억",
-    "minInvestmentDisplay": "26.6억",
-    "estimatedPremiumDisplay": "15.2억~22.8억",
+    "minPriceDisplay": "4.2억",
+    "minInvestmentDisplay": "2.7억",
+    "estimatedPremiumDisplay": "1.5억~2.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -16422,7 +16422,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "46.8억",
+    "recentTradePriceDisplay": "4.7억",
     "avgLandPricePerPyeongManwon": 3900,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4095,
@@ -16430,9 +16430,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1365
     },
     "askCount": 10,
-    "minPriceDisplay": "42.9억",
-    "minInvestmentDisplay": "27.3억",
-    "estimatedPremiumDisplay": "15.6억~23.4억",
+    "minPriceDisplay": "4.3억",
+    "minInvestmentDisplay": "2.7억",
+    "estimatedPremiumDisplay": "1.6억~2.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -16564,7 +16564,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "45.6억",
+    "recentTradePriceDisplay": "4.6억",
     "avgLandPricePerPyeongManwon": 3800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3990,
@@ -16572,9 +16572,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1330
     },
     "askCount": 10,
-    "minPriceDisplay": "41.8억",
-    "minInvestmentDisplay": "26.6억",
-    "estimatedPremiumDisplay": "15.2억~22.8억",
+    "minPriceDisplay": "4.2억",
+    "minInvestmentDisplay": "2.7억",
+    "estimatedPremiumDisplay": "1.5억~2.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -16707,7 +16707,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 13,
-    "recentTradePriceDisplay": "50.4억",
+    "recentTradePriceDisplay": "5.0억",
     "avgLandPricePerPyeongManwon": 4200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4410,
@@ -16715,9 +16715,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1470
     },
     "askCount": 10,
-    "minPriceDisplay": "46.2억",
-    "minInvestmentDisplay": "29.4억",
-    "estimatedPremiumDisplay": "16.8억~25.2억",
+    "minPriceDisplay": "4.6억",
+    "minInvestmentDisplay": "2.9억",
+    "estimatedPremiumDisplay": "1.7억~2.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -16853,7 +16853,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "48.0억",
+    "recentTradePriceDisplay": "4.8억",
     "avgLandPricePerPyeongManwon": 4000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4200,
@@ -16861,9 +16861,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1400
     },
     "askCount": 10,
-    "minPriceDisplay": "44.0억",
-    "minInvestmentDisplay": "28.0억",
-    "estimatedPremiumDisplay": "16.0억~24.0억",
+    "minPriceDisplay": "4.4억",
+    "minInvestmentDisplay": "2.8억",
+    "estimatedPremiumDisplay": "1.6억~2.4억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -17001,7 +17001,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "43.2억",
+    "recentTradePriceDisplay": "4.3억",
     "avgLandPricePerPyeongManwon": 3600,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3780,
@@ -17009,9 +17009,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1260
     },
     "askCount": 10,
-    "minPriceDisplay": "39.6억",
-    "minInvestmentDisplay": "25.2억",
-    "estimatedPremiumDisplay": "14.4억~21.6억",
+    "minPriceDisplay": "4.0억",
+    "minInvestmentDisplay": "2.5억",
+    "estimatedPremiumDisplay": "1.4억~2.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -17148,7 +17148,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "40.8억",
+    "recentTradePriceDisplay": "4.1억",
     "avgLandPricePerPyeongManwon": 3400,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3570,
@@ -17156,9 +17156,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1190
     },
     "askCount": 10,
-    "minPriceDisplay": "37.4억",
-    "minInvestmentDisplay": "23.8억",
-    "estimatedPremiumDisplay": "13.6억~20.4억",
+    "minPriceDisplay": "3.7억",
+    "minInvestmentDisplay": "2.4억",
+    "estimatedPremiumDisplay": "1.4억~2.0억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -17290,7 +17290,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "38.4억",
+    "recentTradePriceDisplay": "3.8억",
     "avgLandPricePerPyeongManwon": 3200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3360,
@@ -17298,9 +17298,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1120
     },
     "askCount": 10,
-    "minPriceDisplay": "35.2억",
-    "minInvestmentDisplay": "22.4억",
-    "estimatedPremiumDisplay": "12.8억~19.2억",
+    "minPriceDisplay": "3.5억",
+    "minInvestmentDisplay": "2.2억",
+    "estimatedPremiumDisplay": "1.3억~1.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -17440,7 +17440,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 13,
-    "recentTradePriceDisplay": "42.0억",
+    "recentTradePriceDisplay": "4.2억",
     "avgLandPricePerPyeongManwon": 3500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3675,
@@ -17448,9 +17448,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1225
     },
     "askCount": 10,
-    "minPriceDisplay": "38.5억",
-    "minInvestmentDisplay": "24.5억",
-    "estimatedPremiumDisplay": "14.0억~21.0억",
+    "minPriceDisplay": "3.9억",
+    "minInvestmentDisplay": "2.5억",
+    "estimatedPremiumDisplay": "1.4억~2.1억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -17589,7 +17589,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "39.6억",
+    "recentTradePriceDisplay": "4.0억",
     "avgLandPricePerPyeongManwon": 3300,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3465,
@@ -17597,9 +17597,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1155
     },
     "askCount": 10,
-    "minPriceDisplay": "36.3억",
-    "minInvestmentDisplay": "23.1억",
-    "estimatedPremiumDisplay": "13.2억~19.8억",
+    "minPriceDisplay": "3.6억",
+    "minInvestmentDisplay": "2.3억",
+    "estimatedPremiumDisplay": "1.3억~2.0억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -17727,7 +17727,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "33.6억",
+    "recentTradePriceDisplay": "3.4억",
     "avgLandPricePerPyeongManwon": 2800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2940,
@@ -17735,9 +17735,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 980
     },
     "askCount": 10,
-    "minPriceDisplay": "30.8억",
-    "minInvestmentDisplay": "19.6억",
-    "estimatedPremiumDisplay": "11.2억~16.8억",
+    "minPriceDisplay": "3.1억",
+    "minInvestmentDisplay": "2.0억",
+    "estimatedPremiumDisplay": "1.1억~1.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -17869,7 +17869,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "31.2억",
+    "recentTradePriceDisplay": "3.1억",
     "avgLandPricePerPyeongManwon": 2600,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2730,
@@ -17877,9 +17877,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 910
     },
     "askCount": 10,
-    "minPriceDisplay": "28.6억",
-    "minInvestmentDisplay": "18.2억",
-    "estimatedPremiumDisplay": "10.4억~15.6억",
+    "minPriceDisplay": "2.9억",
+    "minInvestmentDisplay": "1.8억",
+    "estimatedPremiumDisplay": "1.0억~1.6억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -18008,7 +18008,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "32.4억",
+    "recentTradePriceDisplay": "3.2억",
     "avgLandPricePerPyeongManwon": 2700,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2835,
@@ -18016,9 +18016,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 945
     },
     "askCount": 10,
-    "minPriceDisplay": "29.7억",
-    "minInvestmentDisplay": "18.9억",
-    "estimatedPremiumDisplay": "10.8억~16.2억",
+    "minPriceDisplay": "3.0억",
+    "minInvestmentDisplay": "1.9억",
+    "estimatedPremiumDisplay": "1.1억~1.6억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -18154,7 +18154,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "36.0억",
+    "recentTradePriceDisplay": "3.6억",
     "avgLandPricePerPyeongManwon": 3000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3150,
@@ -18162,9 +18162,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1050
     },
     "askCount": 10,
-    "minPriceDisplay": "33.0억",
-    "minInvestmentDisplay": "21.0억",
-    "estimatedPremiumDisplay": "12.0억~18.0억",
+    "minPriceDisplay": "3.3억",
+    "minInvestmentDisplay": "2.1억",
+    "estimatedPremiumDisplay": "1.2억~1.8억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -18293,7 +18293,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "30.0억",
+    "recentTradePriceDisplay": "3.0억",
     "avgLandPricePerPyeongManwon": 2500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2625,
@@ -18301,9 +18301,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 875
     },
     "askCount": 10,
-    "minPriceDisplay": "27.5억",
-    "minInvestmentDisplay": "17.5억",
-    "estimatedPremiumDisplay": "10.0억~15.0억",
+    "minPriceDisplay": "2.8억",
+    "minInvestmentDisplay": "1.8억",
+    "estimatedPremiumDisplay": "1.0억~1.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -18436,7 +18436,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 13,
-    "recentTradePriceDisplay": "33.6억",
+    "recentTradePriceDisplay": "3.4억",
     "avgLandPricePerPyeongManwon": 2800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2940,
@@ -18444,9 +18444,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 980
     },
     "askCount": 10,
-    "minPriceDisplay": "30.8억",
-    "minInvestmentDisplay": "19.6억",
-    "estimatedPremiumDisplay": "11.2억~16.8억",
+    "minPriceDisplay": "3.1억",
+    "minInvestmentDisplay": "2.0억",
+    "estimatedPremiumDisplay": "1.1억~1.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -18582,7 +18582,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "31.2억",
+    "recentTradePriceDisplay": "3.1억",
     "avgLandPricePerPyeongManwon": 2600,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2730,
@@ -18590,9 +18590,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 910
     },
     "askCount": 10,
-    "minPriceDisplay": "28.6억",
-    "minInvestmentDisplay": "18.2억",
-    "estimatedPremiumDisplay": "10.4억~15.6억",
+    "minPriceDisplay": "2.9억",
+    "minInvestmentDisplay": "1.8억",
+    "estimatedPremiumDisplay": "1.0억~1.6억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -18730,7 +18730,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "38.4억",
+    "recentTradePriceDisplay": "3.8억",
     "avgLandPricePerPyeongManwon": 3200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3360,
@@ -18738,9 +18738,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1120
     },
     "askCount": 10,
-    "minPriceDisplay": "35.2억",
-    "minInvestmentDisplay": "22.4억",
-    "estimatedPremiumDisplay": "12.8억~19.2억",
+    "minPriceDisplay": "3.5억",
+    "minInvestmentDisplay": "2.2억",
+    "estimatedPremiumDisplay": "1.3억~1.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -18873,7 +18873,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 6,
-    "recentTradePriceDisplay": "26.4억",
+    "recentTradePriceDisplay": "2.6억",
     "avgLandPricePerPyeongManwon": 2200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2310,
@@ -18881,9 +18881,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 770
     },
     "askCount": 10,
-    "minPriceDisplay": "24.2억",
-    "minInvestmentDisplay": "15.4억",
-    "estimatedPremiumDisplay": "8.8억~13.2억",
+    "minPriceDisplay": "2.4억",
+    "minInvestmentDisplay": "1.5억",
+    "estimatedPremiumDisplay": "0.9억~1.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -19007,7 +19007,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "38.4억",
+    "recentTradePriceDisplay": "3.8억",
     "avgLandPricePerPyeongManwon": 3200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3360,
@@ -19015,9 +19015,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1120
     },
     "askCount": 10,
-    "minPriceDisplay": "35.2억",
-    "minInvestmentDisplay": "22.4억",
-    "estimatedPremiumDisplay": "12.8억~19.2억",
+    "minPriceDisplay": "3.5억",
+    "minInvestmentDisplay": "2.2억",
+    "estimatedPremiumDisplay": "1.3억~1.9억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -19153,7 +19153,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "50.4억",
+    "recentTradePriceDisplay": "5.0억",
     "avgLandPricePerPyeongManwon": 4200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 4410,
@@ -19161,9 +19161,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1470
     },
     "askCount": 10,
-    "minPriceDisplay": "46.2억",
-    "minInvestmentDisplay": "29.4억",
-    "estimatedPremiumDisplay": "16.8억~25.2억",
+    "minPriceDisplay": "4.6억",
+    "minInvestmentDisplay": "2.9억",
+    "estimatedPremiumDisplay": "1.7억~2.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -19288,7 +19288,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 5,
-    "recentTradePriceDisplay": "33.6억",
+    "recentTradePriceDisplay": "3.4억",
     "avgLandPricePerPyeongManwon": 2800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2940,
@@ -19296,9 +19296,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 980
     },
     "askCount": 10,
-    "minPriceDisplay": "30.8억",
-    "minInvestmentDisplay": "19.6억",
-    "estimatedPremiumDisplay": "11.2억~16.8억",
+    "minPriceDisplay": "3.1억",
+    "minInvestmentDisplay": "2.0억",
+    "estimatedPremiumDisplay": "1.1억~1.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -19432,7 +19432,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "36.0억",
+    "recentTradePriceDisplay": "3.6억",
     "avgLandPricePerPyeongManwon": 3000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3150,
@@ -19440,9 +19440,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1050
     },
     "askCount": 10,
-    "minPriceDisplay": "33.0억",
-    "minInvestmentDisplay": "21.0억",
-    "estimatedPremiumDisplay": "12.0억~18.0억",
+    "minPriceDisplay": "3.3억",
+    "minInvestmentDisplay": "2.1억",
+    "estimatedPremiumDisplay": "1.2억~1.8억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -19578,7 +19578,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "30.0억",
+    "recentTradePriceDisplay": "3.0억",
     "avgLandPricePerPyeongManwon": 2500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2625,
@@ -19586,9 +19586,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 875
     },
     "askCount": 10,
-    "minPriceDisplay": "27.5억",
-    "minInvestmentDisplay": "17.5억",
-    "estimatedPremiumDisplay": "10.0억~15.0억",
+    "minPriceDisplay": "2.8억",
+    "minInvestmentDisplay": "1.8억",
+    "estimatedPremiumDisplay": "1.0억~1.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -19718,7 +19718,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "33.6억",
+    "recentTradePriceDisplay": "3.4억",
     "avgLandPricePerPyeongManwon": 2800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2940,
@@ -19726,9 +19726,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 980
     },
     "askCount": 10,
-    "minPriceDisplay": "30.8억",
-    "minInvestmentDisplay": "19.6억",
-    "estimatedPremiumDisplay": "11.2억~16.8억",
+    "minPriceDisplay": "3.1억",
+    "minInvestmentDisplay": "2.0억",
+    "estimatedPremiumDisplay": "1.1억~1.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -19868,7 +19868,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 11,
-    "recentTradePriceDisplay": "31.2억",
+    "recentTradePriceDisplay": "3.1억",
     "avgLandPricePerPyeongManwon": 2600,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2730,
@@ -19876,9 +19876,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 910
     },
     "askCount": 10,
-    "minPriceDisplay": "28.6억",
-    "minInvestmentDisplay": "18.2억",
-    "estimatedPremiumDisplay": "10.4억~15.6억",
+    "minPriceDisplay": "2.9억",
+    "minInvestmentDisplay": "1.8억",
+    "estimatedPremiumDisplay": "1.0억~1.6억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -20007,7 +20007,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "33.6억",
+    "recentTradePriceDisplay": "3.4억",
     "avgLandPricePerPyeongManwon": 2800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2940,
@@ -20015,9 +20015,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 980
     },
     "askCount": 10,
-    "minPriceDisplay": "30.8억",
-    "minInvestmentDisplay": "19.6억",
-    "estimatedPremiumDisplay": "11.2억~16.8억",
+    "minPriceDisplay": "3.1억",
+    "minInvestmentDisplay": "2.0억",
+    "estimatedPremiumDisplay": "1.1억~1.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -20145,7 +20145,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "36.0억",
+    "recentTradePriceDisplay": "3.6억",
     "avgLandPricePerPyeongManwon": 3000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 3150,
@@ -20153,9 +20153,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 1050
     },
     "askCount": 10,
-    "minPriceDisplay": "33.0억",
-    "minInvestmentDisplay": "21.0억",
-    "estimatedPremiumDisplay": "12.0억~18.0억",
+    "minPriceDisplay": "3.3억",
+    "minInvestmentDisplay": "2.1억",
+    "estimatedPremiumDisplay": "1.2억~1.8억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -20287,7 +20287,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "33.6억",
+    "recentTradePriceDisplay": "3.4억",
     "avgLandPricePerPyeongManwon": 2800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2940,
@@ -20295,9 +20295,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 980
     },
     "askCount": 10,
-    "minPriceDisplay": "30.8억",
-    "minInvestmentDisplay": "19.6억",
-    "estimatedPremiumDisplay": "11.2억~16.8억",
+    "minPriceDisplay": "3.1억",
+    "minInvestmentDisplay": "2.0억",
+    "estimatedPremiumDisplay": "1.1억~1.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -20435,7 +20435,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "26.4억",
+    "recentTradePriceDisplay": "2.6억",
     "avgLandPricePerPyeongManwon": 2200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2310,
@@ -20443,9 +20443,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 770
     },
     "askCount": 10,
-    "minPriceDisplay": "24.2억",
-    "minInvestmentDisplay": "15.4억",
-    "estimatedPremiumDisplay": "8.8억~13.2억",
+    "minPriceDisplay": "2.4억",
+    "minInvestmentDisplay": "1.5억",
+    "estimatedPremiumDisplay": "0.9억~1.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -20581,7 +20581,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 6,
-    "recentTradePriceDisplay": "30.0억",
+    "recentTradePriceDisplay": "3.0억",
     "avgLandPricePerPyeongManwon": 2500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2625,
@@ -20589,9 +20589,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 875
     },
     "askCount": 10,
-    "minPriceDisplay": "27.5억",
-    "minInvestmentDisplay": "17.5억",
-    "estimatedPremiumDisplay": "10.0억~15.0억",
+    "minPriceDisplay": "2.8억",
+    "minInvestmentDisplay": "1.8억",
+    "estimatedPremiumDisplay": "1.0억~1.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -20728,7 +20728,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "24.0억",
+    "recentTradePriceDisplay": "2.4억",
     "avgLandPricePerPyeongManwon": 2000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2100,
@@ -20736,9 +20736,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 700
     },
     "askCount": 10,
-    "minPriceDisplay": "22.0억",
-    "minInvestmentDisplay": "14.0억",
-    "estimatedPremiumDisplay": "8.0억~12.0억",
+    "minPriceDisplay": "2.2억",
+    "minInvestmentDisplay": "1.4억",
+    "estimatedPremiumDisplay": "0.8억~1.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -20876,7 +20876,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "26.4억",
+    "recentTradePriceDisplay": "2.6억",
     "avgLandPricePerPyeongManwon": 2200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2310,
@@ -20884,9 +20884,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 770
     },
     "askCount": 10,
-    "minPriceDisplay": "24.2억",
-    "minInvestmentDisplay": "15.4억",
-    "estimatedPremiumDisplay": "8.8억~13.2억",
+    "minPriceDisplay": "2.4억",
+    "minInvestmentDisplay": "1.5억",
+    "estimatedPremiumDisplay": "0.9억~1.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -21018,7 +21018,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "33.6억",
+    "recentTradePriceDisplay": "3.4억",
     "avgLandPricePerPyeongManwon": 2800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2940,
@@ -21026,9 +21026,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 980
     },
     "askCount": 10,
-    "minPriceDisplay": "30.8억",
-    "minInvestmentDisplay": "19.6억",
-    "estimatedPremiumDisplay": "11.2억~16.8억",
+    "minPriceDisplay": "3.1억",
+    "minInvestmentDisplay": "2.0억",
+    "estimatedPremiumDisplay": "1.1억~1.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -21164,7 +21164,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 7,
-    "recentTradePriceDisplay": "28.8억",
+    "recentTradePriceDisplay": "2.9억",
     "avgLandPricePerPyeongManwon": 2400,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2520,
@@ -21172,9 +21172,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 840
     },
     "askCount": 10,
-    "minPriceDisplay": "26.4억",
-    "minInvestmentDisplay": "16.8억",
-    "estimatedPremiumDisplay": "9.6억~14.4억",
+    "minPriceDisplay": "2.6억",
+    "minInvestmentDisplay": "1.7억",
+    "estimatedPremiumDisplay": "1.0억~1.4억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -21300,7 +21300,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 5,
-    "recentTradePriceDisplay": "24.0억",
+    "recentTradePriceDisplay": "2.4억",
     "avgLandPricePerPyeongManwon": 2000,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2100,
@@ -21308,9 +21308,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 700
     },
     "askCount": 10,
-    "minPriceDisplay": "22.0억",
-    "minInvestmentDisplay": "14.0억",
-    "estimatedPremiumDisplay": "8.0억~12.0억",
+    "minPriceDisplay": "2.2억",
+    "minInvestmentDisplay": "1.4억",
+    "estimatedPremiumDisplay": "0.8억~1.2억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -21439,7 +21439,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 6,
-    "recentTradePriceDisplay": "26.4억",
+    "recentTradePriceDisplay": "2.6억",
     "avgLandPricePerPyeongManwon": 2200,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2310,
@@ -21447,9 +21447,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 770
     },
     "askCount": 10,
-    "minPriceDisplay": "24.2억",
-    "minInvestmentDisplay": "15.4억",
-    "estimatedPremiumDisplay": "8.8억~13.2억",
+    "minPriceDisplay": "2.4억",
+    "minInvestmentDisplay": "1.5억",
+    "estimatedPremiumDisplay": "0.9억~1.3억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -21579,7 +21579,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 8,
-    "recentTradePriceDisplay": "30.0억",
+    "recentTradePriceDisplay": "3.0억",
     "avgLandPricePerPyeongManwon": 2500,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2625,
@@ -21587,9 +21587,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 875
     },
     "askCount": 10,
-    "minPriceDisplay": "27.5억",
-    "minInvestmentDisplay": "17.5억",
-    "estimatedPremiumDisplay": "10.0억~15.0억",
+    "minPriceDisplay": "2.8억",
+    "minInvestmentDisplay": "1.8억",
+    "estimatedPremiumDisplay": "1.0억~1.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -21717,7 +21717,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "33.6억",
+    "recentTradePriceDisplay": "3.4억",
     "avgLandPricePerPyeongManwon": 2800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 2940,
@@ -21725,9 +21725,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 980
     },
     "askCount": 10,
-    "minPriceDisplay": "30.8억",
-    "minInvestmentDisplay": "19.6억",
-    "estimatedPremiumDisplay": "11.2억~16.8억",
+    "minPriceDisplay": "3.1억",
+    "minInvestmentDisplay": "2.0억",
+    "estimatedPremiumDisplay": "1.1억~1.7억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,
@@ -21863,7 +21863,7 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
     "bcr": 20,
     "maxFloor": 35,
     "totalBuildings": 10,
-    "recentTradePriceDisplay": "69.6억",
+    "recentTradePriceDisplay": "7.0억",
     "avgLandPricePerPyeongManwon": 5800,
     "pricePerPyeongByAge": {
       "villa11To30Year": 6090,
@@ -21871,9 +21871,9 @@ export const NATIONWIDE_EXTRA_DATA: RedevelopmentZone[] = [
       "singleHouse": 2030
     },
     "askCount": 10,
-    "minPriceDisplay": "63.8억",
-    "minInvestmentDisplay": "40.6억",
-    "estimatedPremiumDisplay": "23.2억~34.8억",
+    "minPriceDisplay": "6.4억",
+    "minInvestmentDisplay": "4.1억",
+    "estimatedPremiumDisplay": "2.3억~3.5억",
     "calcMetrics": {
       "estimatedProportionRate": 105,
       "avgOfficialPriceRatio": 130,

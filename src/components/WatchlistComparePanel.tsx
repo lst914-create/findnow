@@ -234,7 +234,12 @@ export default function WatchlistComparePanel() {
       }
       const mean = (prices: number[]) => Math.round(prices.reduce((sum, price) => sum + price, 0) / prices.length);
       const priorMonth = [...monthly.keys()].filter(month => month < months[0]).sort().pop();
-      let lastPrice = priorMonth ? mean(monthly.get(priorMonth)!) : undefined;
+      const firstInRangeMonth = [...monthly.keys()].filter(month => month >= months[0]).sort()[0];
+      let lastPrice = priorMonth
+        ? mean(monthly.get(priorMonth)!)
+        : firstInRangeMonth
+          ? mean(monthly.get(firstInRangeMonth)!)
+          : undefined;
       for (const [month, row] of monthRows) {
         const prices = monthly.get(month);
         if (prices) lastPrice = mean(prices);
@@ -415,7 +420,7 @@ export default function WatchlistComparePanel() {
                       <section className="mb-4 rounded-2xl border border-slate-100 bg-white p-3">
                         <div className="mb-2 flex items-center justify-between">
                           <h3 className="text-xs font-extrabold text-slate-700">최근 60개월 매매 실거래 추이</h3>
-                          <span className="text-[10px] text-slate-400">대표 평형 월평균 · 거래 없는 달은 직전 가격</span>
+                          <span className="text-[10px] text-slate-400">대표 평형 월평균 · 미거래 월은 인접 실거래가 연결</span>
                         </div>
                         {compareLoading && !compareApts.some((apt) => compareResources[apt.id]) ? (
                           <div className="flex h-40 items-center justify-center text-xs text-slate-400">실거래 이력을 불러오는 중입니다.</div>

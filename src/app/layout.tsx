@@ -13,8 +13,10 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://findnow.co.kr";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://findnow-five.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "찾아줘 — 전국 아파트 실거래가·재개발 지도·청약 캘린더",
     template: "%s | 찾아줘",
@@ -38,7 +40,7 @@ export const metadata: Metadata = {
     title: "찾아줘 — 전국 아파트 실거래가·재개발 지도·청약 캘린더",
     description:
       "전국 22,000+ 아파트 실거래가 비교 및 전월세 시세, 전국 재개발 구역 단계별 분석, 청약홈 분양 캘린더를 한 곳에서 확인하세요.",
-    url: "https://findnow-five.vercel.app",
+    url: SITE_URL,
     siteName: "찾아줘",
     locale: "ko_KR",
     type: "website",

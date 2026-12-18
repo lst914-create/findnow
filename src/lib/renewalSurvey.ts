@@ -7,11 +7,13 @@ type Point = {lng:number;lat:number;code:string};
 export type SurveyJob = {expires:number;digest:string;addresses:string[]};
 const digest=(data:unknown)=>createHash("sha256").update(JSON.stringify(data)).digest("hex");
 
+const VWORLD_DOMAIN = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://findnow.co.kr").hostname;
+
 async function tile(layer:string,x=124,y=32,size=9):Promise<Feature[]> {
   if(size<0.01) throw Error("WFS subdivision limit");
   const params=new URLSearchParams({SERVICE:"WFS",REQUEST:"GetFeature",TYPENAME:layer,
     VERSION:"1.1.0",OUTPUT:"application/json",SRSNAME:"EPSG:4326",MAXFEATURES:"1000",
-    BBOX:[y,x,y+size,x+size].join(","),KEY:process.env.VWORLD_API_KEY!,DOMAIN:"findnow-five.vercel.app"});
+    BBOX:[y,x,y+size,x+size].join(","),KEY:process.env.VWORLD_API_KEY!,DOMAIN:VWORLD_DOMAIN});
   const res=await fetch("https://api.vworld.kr/req/wfs?"+params,{cache:"no-store",signal:AbortSignal.timeout(20000)});
   if(!res.ok) throw Error("WFS "+res.status);
   const data=await res.json();
@@ -63,7 +65,7 @@ export async function survey(addresses:string[]){
       if(p?.address?.b_code&&p.address.main_address_no){
         Object.assign(points,{[query]:{exactQuery:query,lng:+p.x,lat:+p.y,code:p.address.b_code,bjd:p.address.b_code,address:p.address.address_name}});
       }else if(process.env.VWORLD_API_KEY){
-        const params=new URLSearchParams({service:'address',request:'getcoord',type:'parcel',address:query,key:process.env.VWORLD_API_KEY,domain:'findnow-five.vercel.app'});
+        const params=new URLSearchParams({service:'address',request:'getcoord',type:'parcel',address:query,key:process.env.VWORLD_API_KEY,domain:VWORLD_DOMAIN});
         const res=await fetch('https://api.vworld.kr/req/address?'+params,{signal:AbortSignal.timeout(4000)});
         if(!res.ok){errors.push('address');break}
         const {response:v}=await res.json();

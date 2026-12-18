@@ -110,15 +110,24 @@ function SubscriptionsContent() {
     }
   }, [idParam, notices]);
 
-  // 각 시도별 공고 개수 집계 (발표완료 제외한 살아있는 공고 기준)
-  const cityCountMap = useMemo(() => {
+  // 각 시도별 공고 개수 및 전체 개수 집계 (현재 선택된 상태 필터·유형·검색어 기준과 일치)
+  const { cityCountMap, cityTotalCount } = useMemo(() => {
     const map: Record<string, number> = {};
+    let total = 0;
     for (const n of notices) {
-      if (n.status === "발표완료") continue;
+      if (selectedStatus === "active" && n.status === "발표완료") continue;
+      if (selectedStatus === "ongoing" && n.status !== "청약접수중") continue;
+      if (selectedStatus === "upcoming" && n.status !== "접수예정") continue;
+      if (selectedStatus === "remndr" && (n.type !== "무순위" || n.status === "발표완료")) continue;
+      if (selectedStatus === "waiting" && n.status !== "마감/발표대기") continue;
+      if (selectedStatus === "closed" && n.status !== "발표완료") continue;
+      if (typeFilter !== "all" && n.type !== typeFilter) continue;
+
+      total++;
       map[n.region] = (map[n.region] || 0) + 1;
     }
-    return map;
-  }, [notices]);
+    return { cityCountMap: map, cityTotalCount: total };
+  }, [notices, selectedStatus, typeFilter]);
 
   // 대시보드 숫자: 발표완료 제외, 항상 전체 notices 기준으로 실시간 계산
   const liveSummary = useMemo(() => {
@@ -415,7 +424,7 @@ function SubscriptionsContent() {
               <div className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-none text-[11px] font-medium text-slate-500 pt-1 border-t border-slate-100">
                 <span className="text-slate-400 shrink-0 font-bold mr-1">시·도별:</span>
                 {DETAILED_CITIES.map((city) => {
-                  const count = city === "전체" ? notices.length : cityCountMap[city] || 0;
+                  const count = city === "전체" ? cityTotalCount : cityCountMap[city] || 0;
                   const isSelected = selectedRegion === city;
                   return (
                     <button

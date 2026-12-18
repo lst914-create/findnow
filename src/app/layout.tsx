@@ -59,6 +59,11 @@ export const metadata: Metadata = {
   formatDetection: {
     telephone: false,
   },
+  verification: {
+    other: {
+      "naver-site-verification": "d5133e83e302f14baf7a807c94e14339cf421c1d",
+    },
+  },
 };
 
 import MobileBottomNav from "@/components/MobileBottomNav";

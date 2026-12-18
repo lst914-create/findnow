@@ -17,10 +17,10 @@ interface ApartmentListingCardProps {
 
 function amountLabel(trade: R2MarkerTrade | null | undefined, priceResolved: boolean, loading: boolean, error: boolean) {
   if (trade?.amount) return formatPriceToUk(trade.amount);
+  if (priceResolved) return "실거래가 없음";
   if (loading) return "확인 중…";
   if (error) return "불러오지 못함";
-  if (!priceResolved) return "확인 중…";
-  return "실거래가 없음";
+  return "확인 중…";
 }
 
 function areaLabel(apt: Apartment) {
@@ -39,10 +39,10 @@ function monthlyRentLabel(trade: R2MarkerTrade | null | undefined, priceResolved
   if (trade?.amount && trade.monthlyRent > 0) {
     return `보증금 ${formatPriceToUk(trade.amount)} / 월 ${trade.monthlyRent.toLocaleString()}만`;
   }
+  if (priceResolved) return "실거래가 없음";
   if (loading) return "확인 중…";
   if (error) return "불러오지 못함";
-  if (!priceResolved) return "확인 중…";
-  return "실거래가 없음";
+  return "확인 중…";
 }
 
 export default function ApartmentListingCard({ apt, price, loadingPrices, priceError }: ApartmentListingCardProps) {

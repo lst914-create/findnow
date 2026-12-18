@@ -43,6 +43,30 @@ export function getCachedApartmentMarkerPrice(id: string): CachedMarkerPrice | n
   }
 }
 
+export function getCachedApartmentMarkerPricesMap(ids: string[]): Record<string, CachedMarkerPrice | null> {
+  const result: Record<string, CachedMarkerPrice | null> = {};
+  if (!ids.length) return result;
+  const now = Date.now();
+  const maxAge = 7 * 24 * 60 * 60 * 1000;
+  for (const key of [MARKER_PRICE_CACHE_KEY, "findnow:r2-marker-prices:v9"]) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const entries = JSON.parse(raw) as Record<string, { price?: CachedMarkerPrice | null; savedAt?: number }>;
+      for (const id of ids) {
+        if (result[id] !== undefined) continue;
+        const entry = entries[id];
+        if (entry?.savedAt && now - entry.savedAt <= maxAge) {
+          result[id] = entry.price ?? null;
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+  }
+  return result;
+}
+
 export function rememberApartmentMarkerPrices(prices: Record<string, CachedMarkerPrice | null>) {
   try {
     const raw = localStorage.getItem(MARKER_PRICE_CACHE_KEY);

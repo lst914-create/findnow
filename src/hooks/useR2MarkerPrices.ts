@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Apartment } from "@/lib/apartments";
-import { rememberApartmentMarkerPrices } from "@/lib/apartmentTransactionsClient";
+import {
+  getCachedApartmentMarkerPricesMap,
+  rememberApartmentMarkerPrices,
+} from "@/lib/apartmentTransactionsClient";
 
 export interface R2MarkerTrade {
   amount: number;
@@ -31,6 +34,7 @@ export function useR2MarkerPrices(apartments: Apartment[]) {
     [apartments],
   );
   const [prices, setPrices] = useState<Record<string, R2MarkerPrices | null>>({});
+  const pricesRef = useRef<Record<string, R2MarkerPrices | null>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
 
@@ -43,11 +47,27 @@ export function useR2MarkerPrices(apartments: Apartment[]) {
       return () => { active = false; };
     }
 
+    // 1. 지도/이전 조회에서 저장된 localStorage 캐시를 즉시 반영 (0초 표출)
+    const cached = getCachedApartmentMarkerPricesMap(targets.map((apt) => apt.id));
+    if (Object.keys(cached).length > 0) {
+      const merged = { ...pricesRef.current, ...cached };
+      pricesRef.current = merged;
+      setPrices(merged);
+    }
+
+    // 2. 아직 캐시/메모리에 없는 단지 ID만 서버에 증분 요청
+    const missing = targets.filter((apt) => pricesRef.current[apt.id] === undefined);
+    if (missing.length === 0) {
+      setLoading(false);
+      setError(false);
+      return () => { active = false; };
+    }
+
     setLoading(true);
     setError(false);
     const batches: Apartment[][] = [];
-    for (let offset = 0; offset < targets.length; offset += 180) {
-      batches.push(targets.slice(offset, offset + 180));
+    for (let offset = 0; offset < missing.length; offset += 180) {
+      batches.push(missing.slice(offset, offset + 180));
     }
 
     void Promise.all(batches.map(async (batch) => {
@@ -71,7 +91,9 @@ export function useR2MarkerPrices(apartments: Apartment[]) {
         }
       }
       rememberApartmentMarkerPrices(next);
-      setPrices((current) => ({ ...current, ...next }));
+      const merged = { ...pricesRef.current, ...next };
+      pricesRef.current = merged;
+      setPrices(merged);
       setError(false);
     }).catch((cause) => {
       if (!active) return;

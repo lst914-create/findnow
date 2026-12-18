@@ -192,11 +192,22 @@ const RAW_COMBINED_APARTMENTS: Apartment[] = [
   .map(normalizeApartment);
 
 function normalizeDuplicateComplexName(name: string): string {
-  return (name || "")
+  let s = (name || "").trim();
+  s = s.replace(/\s*\(\s*(?:\d+(?:-\d+)?|\d+동|[A-Za-z]동|[가-하]동)\s*\)\s*$/g, "");
+  s = s.replace(/[\s\-_]*(?:\d{1,3}(?:,\d{1,3})*(?:-\d{1,3})?동|[A-Za-z](?:,[A-Za-z])*동|[가-하](?:,[가-하])*동)\s*$/g, "");
+  s = s.replace(/(아파트|빌라|타운|맨션|그린|부영|우림|노엘|하이빌|동흥|APT|apt)\s*\d{3}\s*$/g, "$1");
+  s = s.replace(/\s+[A-Za-z]\s*$/g, "");
+  s = s.replace(/([가-힣])[A-Za-z]$/g, "$1");
+  return s
     .replace(/\s+/g, "")
     .replace(/(아파트관리사무소|관리사무소|아파트|주상복합|APT|apt)$/gi, "")
-    .replace(/\d+동$/g, "")
     .toLowerCase();
+}
+
+function extractPhaseKey(name: string): string {
+  const m1 = (name || "").match(/(\d+)\s*차/);
+  const m2 = (name || "").match(/(\d+)\s*단지/);
+  return `${m1 ? m1[1] + "차" : ""}|${m2 ? m2[1] + "단지" : ""}`;
 }
 
 function approxDistanceMeters(a: Apartment, b: Apartment): number {
@@ -212,43 +223,76 @@ function approxDistanceMeters(a: Apartment, b: Apartment): number {
   return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
 }
 
-// 동일 지번 + 100m 이내 + 동일 단지명(kapt/kakao 중복 등)을 대표 단지 1개로 통합
-const duplicateBuckets = new Map<string, Apartment[]>();
-for (const apt of RAW_COMBINED_APARTMENTS) {
-  if (!apt.jibun || !apt.lat || !apt.lng) continue;
-  const normName = normalizeDuplicateComplexName(apt.name);
-  if (normName.length < 2) continue;
-  const key = `${apt.region}|${apt.district}|${apt.jibun}|${normName}`;
-  const list = duplicateBuckets.get(key) || [];
-  list.push(apt);
-  duplicateBuckets.set(key, list);
+// 1. 지번만 표기된 무명 항목(예: "(640-25)")은 마커에서 제외
+const NAMED_COMBINED_APARTMENTS = RAW_COMBINED_APARTMENTS.filter(
+  (apt) => !/^\(\d+(-\d+)?\)$/.test((apt.name || "").trim())
+);
+
+// 2. 같은 동(읍면동) + 반경 200m 이내의 동별 분리·약칭 중복 단지를 대표 1개로 통합
+//    (단, 차수/단지가 다르거나 지번이 다른 두 kapt-* 정식 단지는 분리 유지)
+const dongBuckets = new Map<string, Array<{ apt: Apartment; norm: string; phase: string }>>();
+for (const apt of NAMED_COMBINED_APARTMENTS) {
+  if (!apt.lat || !apt.lng) continue;
+  const norm = normalizeDuplicateComplexName(apt.name);
+  if (norm.length < 2) continue;
+  const key = `${apt.region}|${apt.district}`;
+  const list = dongBuckets.get(key) || [];
+  list.push({ apt, norm, phase: extractPhaseKey(apt.name) });
+  dongBuckets.set(key, list);
 }
 
 const runtimeDuplicateIds = new Set<string>();
-for (const list of duplicateBuckets.values()) {
+const complexScore = (x: Apartment) =>
+  (x.id.startsWith("kapt-") ? 100000 : 0) +
+  (x.household_count || 0) +
+  (x.price_min > 0 ? 1000 : 0);
+
+for (const list of dongBuckets.values()) {
   if (list.length < 2) continue;
-  const sorted = [...list].sort((a, b) => {
-    const score = (x: Apartment) =>
-      (x.id.startsWith("kapt-") ? 100000 : 0) +
-      (x.household_count || 0) +
-      (x.price_min > 0 ? 1000 : 0);
-    return score(b) - score(a);
-  });
-  const canonical = sorted[0];
-  for (let i = 1; i < sorted.length; i++) {
-    if (approxDistanceMeters(canonical, sorted[i]) <= 100) {
-      const dupId = sorted[i].id;
-      runtimeDuplicateIds.add(dupId);
-      APARTMENT_ID_ALIASES[dupId] = canonical.id;
-      (APARTMENT_IDS_BY_CANONICAL_ID[canonical.id] ||= []).push(dupId);
+  list.sort((a, b) => complexScore(b.apt) - complexScore(a.apt));
+  for (let i = 0; i < list.length; i++) {
+    const owner = list[i];
+    if (runtimeDuplicateIds.has(owner.apt.id)) continue;
+    for (let j = i + 1; j < list.length; j++) {
+      const cand = list[j];
+      if (runtimeDuplicateIds.has(cand.apt.id)) continue;
+      if (owner.phase !== cand.phase) continue;
+      // 서로 다른 지번의 정식 kapt-* 단지는 합치지 않음
+      if (
+        owner.apt.id.startsWith("kapt-") &&
+        cand.apt.id.startsWith("kapt-") &&
+        owner.apt.jibun !== cand.apt.jibun
+      ) {
+        continue;
+      }
+      const d = approxDistanceMeters(owner.apt, cand.apt);
+      if (d > 200) continue;
+      const same = owner.norm === cand.norm;
+      const prefix =
+        d <= 120 &&
+        (owner.norm.startsWith(cand.norm) || cand.norm.startsWith(owner.norm));
+      const sameAffix =
+        d <= 80 &&
+        owner.norm.length >= 4 &&
+        cand.norm.length >= 4 &&
+        Math.abs(owner.norm.length - cand.norm.length) <= 1 &&
+        owner.norm.slice(0, 2) === cand.norm.slice(0, 2) &&
+        owner.norm.slice(-2) === cand.norm.slice(-2);
+
+      if (same || prefix || sameAffix) {
+        const dupId = cand.apt.id;
+        runtimeDuplicateIds.add(dupId);
+        APARTMENT_ID_ALIASES[dupId] = owner.apt.id;
+        (APARTMENT_IDS_BY_CANONICAL_ID[owner.apt.id] ||= []).push(dupId);
+      }
     }
   }
 }
 
 export const APARTMENTS_DATA: Apartment[] =
   runtimeDuplicateIds.size > 0
-    ? RAW_COMBINED_APARTMENTS.filter((apt) => !runtimeDuplicateIds.has(apt.id))
-    : RAW_COMBINED_APARTMENTS;
+    ? NAMED_COMBINED_APARTMENTS.filter((apt) => !runtimeDuplicateIds.has(apt.id))
+    : NAMED_COMBINED_APARTMENTS;
 
 // 단지별 가장 밀접한 핵심 특징 1가지 추출 헬퍼 (카드 양식 통일용)
 export interface AptHighlightFeature {

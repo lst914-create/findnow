@@ -24,14 +24,93 @@ for (const id of Object.keys(siteAliases)) {
   siteAliases[id] = owner;
 }
 type Site = Omit<(typeof sources)[number], 'lat'|'lng'> & {lat:number|null;lng:number|null};
-export const transactionSites = sources.flatMap<Site>(t => {
+const rawTransactionSites: Site[] = sources.flatMap<Site>(t => {
   const fixed = coordinates[t.id];
   if (fixed && !siteAliases[t.id]) return [{...t,lat:fixed[0],lng:fixed[1]}];
   const point = points[t.id];
   if (point) return [{...t,id:siteId(t.id),name:labels[t.id] || t.name,lat:point[0],lng:point[1]}];
   return siteAliases[t.id] ? [] : [t];
 });
-transactionSites.push(...(repairs.newSites as unknown as Site[]));
+rawTransactionSites.push(...(repairs.newSites as unknown as Site[]));
+
+// 같은 동(읍면동) + 250m 이내에서 동 호수만 다르게 쪼개진 소규모 단지들을 대표 마커 1개로 통합
+function extractDongGroupKey(name: string): { key: string; display: string } {
+  let s = (name || '').trim();
+  s = s.replace(/\s*\(\s*(?:\d+동|[A-Za-z]동|[가-하]동|\d{3})\s*\)\s*$/g, '');
+  s = s.replace(/[\s\-_]*(?:\d{1,3}동|[A-Za-z]동|[가-하]동)\s*$/g, '');
+  s = s.replace(/(아파트|빌라|타운|맨션|그린|부영|우림|노엘|하이빌|동흥)\s*\d{3}\s*$/g, '$1');
+  s = s.replace(/\s+[A-Za-z]\s*$/g, '');
+  s = s.replace(/([가-힣])[A-Za-z]$/g, '$1');
+  const display = s.trim() || name;
+  const key = display.replace(/\s+/g, '').replace(/(아파트|APT|apt)$/i, '').toLowerCase();
+  return { key, display };
+}
+
+function siteDistanceMeters(a: Site, b: Site): number {
+  if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) return Infinity;
+  const R = 6371000;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const x =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((a.lat * Math.PI) / 180) *
+      Math.cos((b.lat * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+
+const dongBuckets = new Map<string, Array<{ site: Site; display: string }>>();
+for (const site of rawTransactionSites) {
+  if (site.lat == null || site.lng == null) continue;
+  const { key, display } = extractDongGroupKey(site.name);
+  if (key.length < 2) continue;
+  const bucketKey = `${site.sgg_cd}|${site.district}|${key}`;
+  const list = dongBuckets.get(bucketKey) || [];
+  list.push({ site, display });
+  dongBuckets.set(bucketKey, list);
+}
+
+const droppedSiteIds = new Set<string>();
+const mergedNameById = new Map<string, string>();
+for (const items of dongBuckets.values()) {
+  if (items.length < 2) continue;
+  const visited = new Array(items.length).fill(false);
+  for (let i = 0; i < items.length; i++) {
+    if (visited[i]) continue;
+    const group = [items[i]];
+    visited[i] = true;
+    for (let j = i + 1; j < items.length; j++) {
+      if (!visited[j] && siteDistanceMeters(items[i].site, items[j].site) <= 250) {
+        visited[j] = true;
+        group.push(items[j]);
+      }
+    }
+    if (group.length >= 2) {
+      const canonical = group[0];
+      mergedNameById.set(canonical.site.id, canonical.display);
+      for (let k = 1; k < group.length; k++) {
+        const dupId = group[k].site.id;
+        droppedSiteIds.add(dupId);
+        siteAliases[dupId] = canonical.site.id;
+      }
+    }
+  }
+}
+
+if (droppedSiteIds.size > 0) {
+  for (const [aliasId, ownerId] of Object.entries(siteAliases)) {
+    if (droppedSiteIds.has(ownerId)) {
+      siteAliases[aliasId] = siteAliases[ownerId];
+    }
+  }
+}
+
+export const transactionSites: Site[] = rawTransactionSites
+  .filter((site) => !droppedSiteIds.has(site.id))
+  .map((site) => {
+    const cleanName = mergedNameById.get(site.id);
+    return cleanName ? { ...site, name: cleanName } : site;
+  });
 const siteOwners = new Set(Object.keys(matches).map(id=>siteAliases[id]));
 export function hasSiteLinks(id:string) {
   return !!repairImports[id] || !!coordinates[id] || siteOwners.has(id) || id.startsWith('site-');

@@ -20,6 +20,8 @@ export type TransactionRow = Record<string, any> & {
 
 export type MarkerTrade = {
   rightsOnly?: boolean;
+  /** 연립다세대로 신고된 거래(공동주택 목록에는 있지만 아파트로 신고되지 않은 단지). */
+  houseType?: string;
   amount: number;
   tradeCount?: number;
   monthlyRent: number;
@@ -146,6 +148,7 @@ export function selectLatestTrade(
   return {
     amount: average.amount,
     ...(rightsOnly ? {rightsOnly:true} : {}),
+    ...(latest.house_type ? { houseType: String(latest.house_type) } : {}),
     tradeCount: average.count,
     monthlyRent: Number(latest.monthly_rent || 0),
     areaSqm,

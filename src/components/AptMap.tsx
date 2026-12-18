@@ -78,6 +78,7 @@ export interface AptMarker {
 
 interface ArchivedMarkerTrade {
   rightsOnly?: boolean;
+  houseType?: string;
   amount: number;
   tradeCount?: number;
   monthlyRent: number;
@@ -600,6 +601,8 @@ export default function AptMap({
       priceLabel = resolvedAmount > 0 ? formatPrice(resolvedAmount) : "가격없음";
       pyeongLabel = (activeTrade?.pyeong || apt.pyeong) > 0 ? `${activeTrade?.pyeong || apt.pyeong}평` : "";
     }
+    // 아파트가 아니라 연립다세대로 신고된 거래로 만든 시세임을 표시한다.
+    if (activeTrade?.houseType && resolvedAmount > 0) pyeongLabel = `${activeTrade.houseType} · ${pyeongLabel}`;
     const viewers = apt.liveViewers || Math.floor(Math.random() * 80 + 20);
 
     const isNoPrice = priceLabel === "가격없음";

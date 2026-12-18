@@ -36,10 +36,16 @@ const RATE_LIMIT_BACKOFF_MS = 5_000;
 const TRADE_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade";
 const RENT_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataSvcAptRent";
 const RIGHTS_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade";
+// 공동주택 목록(K-apt)에는 있지만 실거래는 연립다세대로 신고되는 단지(예: 구리 교문동 대명빌리지)용.
+// 연립다세대 거래는 대부분 일반 빌라라서, 사이트 단지와 지번·이름이 맞는 거래만 저장한다.
+const ROWHOUSE_TRADE_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade";
+const ROWHOUSE_RENT_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcRHRent/getRTMSDataSvcRHRent";
 // Stop with 2 GB of headroom below R2's 10 GB-month free storage allowance.
 const ARCHIVE_STOP_BYTES = 8_000_000_000;
 
-type SourceType = "매매" | "전월세" | "입주권";
+type SourceType = "매매" | "전월세" | "입주권" | "연립다세대매매" | "연립다세대전월세";
+const isRowhouseType = (type: SourceType) => type === "연립다세대매매" || type === "연립다세대전월세";
+const isRentType = (type: SourceType) => type === "전월세" || type === "연립다세대전월세";
 type MasterApartment = {
   id: string;
   name: string;
@@ -198,6 +204,27 @@ function findUniqueApartmentNameDongMatch(transaction: any, candidates: MasterAp
   return { apartmentId: ids.length === 1 ? ids[0] : null, candidateIds: ids };
 }
 
+/** A row-house (연립다세대) trade belongs to a catalog complex only with the same legal
+ * dong, the same parcel held by exactly one catalog complex, and a contained name
+ * ("대명" ⊂ "대명빌리지"). Anything else is an ordinary villa and is not stored.
+ */
+function findCatalogRowhouseMatch(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>) {
+  const sourceName = transaction._match?.aptName || transaction.apt_name_raw;
+  const txName = canonicalName(sourceName);
+  const txJibun = normalizeJibun(transaction._match?.jibun ?? transaction.jibun_raw);
+  const txDong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
+  if (txName.length < 2 || !txJibun || !txDong) return null;
+  const parcel = candidatesInLegalDong(candidates, txDong).filter((apt) =>
+    validAptIds.has(apt.id) && normalizeJibun(apt.jibun || "") === txJibun
+  );
+  if (new Set(parcel.map((apt) => apt.id)).size !== 1) return null;
+  const apt = parcel[0];
+  const aptName = canonicalName(apt.name);
+  const named = matchesApartmentTransactionName(sourceName, apt)
+    || (aptName.length >= 2 && (aptName.includes(txName) || txName.includes(aptName)));
+  return named ? apt.id : null;
+}
+
 function findReviewCandidates(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>): string[] {
   const name = transaction._match?.aptName || transaction.apt_name_raw;
   const dong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
@@ -300,9 +327,9 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
   const areaSqm = Number(itemValue(item, "excluUseAr"));
   const floor = Number(itemValue(item, "floor")) || null;
   const buildYear = Number(itemValue(item, "buildYear")) || null;
-  const amountText = itemValue(item, type === "전월세" ? "deposit" : "dealAmount").replace(/,/g, "");
+  const amountText = itemValue(item, isRentType(type) ? "deposit" : "dealAmount").replace(/,/g, "");
   const price = Number(amountText);
-  const monthlyRent = type === "전월세" ? Number(itemValue(item, "monthlyRent").replace(/,/g, "")) || 0 : 0;
+  const monthlyRent = isRentType(type) ? Number(itemValue(item, "monthlyRent").replace(/,/g, "")) || 0 : 0;
   const cancelType = itemValue(item, "cdealType");
   const cancelDateRaw = itemValue(item, "cdealDay");
   const isCanceled = cancelType === "O" || Boolean(cancelDateRaw);
@@ -318,9 +345,10 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
   const bjdCode = `${sggCode}${umdCode}`;
   const aptSeq = itemValue(item, "aptSeq");
   const contractTerm = itemValue(item, "contractTerm") || itemValue(item, "contractType");
-  const tradeType = type === "입주권" ? "입주권" : type === "매매" ? "매매" : monthlyRent > 0 ? "월세" : "전세";
+  const tradeType = type === "입주권" ? "입주권" : !isRentType(type) ? "매매" : monthlyRent > 0 ? "월세" : "전세";
+  const houseType = isRowhouseType(type) ? itemValue(item, "houseType") || "연립다세대" : null;
 
-  const hasValidPrice = type !== "전월세" ? price > 0 : price >= 0 && monthlyRent >= 0 && (price > 0 || monthlyRent > 0);
+  const hasValidPrice = !isRentType(type) ? price > 0 : price >= 0 && monthlyRent >= 0 && (price > 0 || monthlyRent > 0);
   if (!aptName || !umdName || !dealYear || !dealMonth || !dealDay || !(areaSqm > 0) || !hasValidPrice) return null;
 
   // 거래 취소 여부는 동일 계약 레코드의 갱신값이므로 식별 키에는 넣지 않습니다.
@@ -337,6 +365,7 @@ function parseSourceItem(item: string, type: SourceType, lawdCode: string) {
     umd_name: umdName,
     trade_type: tradeType,
     ...(type === "입주권" ? { ownership_gbn: itemValue(item, "ownershipGbn") } : {}),
+    ...(houseType ? { house_type: houseType } : {}),
     deal_date: dealDate,
     deal_year: dealYear,
     deal_month: dealMonth,
@@ -456,7 +485,9 @@ async function fetchEndpointMonth(
     }
     if (totalCount === null) totalCount = count;
     else if (totalCount !== count) throw new Error(`${lawdCode}/${dealMonth} 페이지 간 totalCount가 달라졌습니다 (${totalCount}/${count})`);
-    const parsedItems = pageItems.map((item) => parseSourceItem(item, type, lawdCode));
+    const parsedAll = pageItems.map((item) => parseSourceItem(item, type, lawdCode));
+    // 연립다세대는 단지명 없는 다세대가 흔하다. 어차피 사이트 단지와 연결할 수 없으니 건너뛴다.
+    const parsedItems = isRowhouseType(type) ? parsedAll.filter((record) => record !== null) : parsedAll;
     if (parsedItems.some((record) => record === null)) {
       throw new Error(`${lawdCode}/${dealMonth} ${type}에 필수 항목이 누락된 원본 거래가 있습니다 (page ${pageNo})`);
     }
@@ -660,6 +691,9 @@ async function main() {
   const rematchOnly = args.includes("--rematch-only");
   const skipHistoryScan = args.includes("--skip-history-scan");
   const rightsOnly = args.includes("--rights-only");
+  const rowhouseOnly = args.includes("--rowhouse-only");
+  // 연립다세대 전월세 API는 data.go.kr 활용신청이 따로 필요해 명시적으로 켤 때만 부른다.
+  const rowhouseRent = args.includes("--rowhouse-rent");
   if (codes.length === 0) throw new Error("실행 범위를 지정하세요: --all 또는 5자리 시군구 코드");
 
   const apiKeyRaw = process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY;
@@ -682,8 +716,14 @@ async function main() {
     { type: "매매", url: TRADE_ENDPOINT },
     { type: "전월세", url: RENT_ENDPOINT },
     { type: "입주권", url: RIGHTS_ENDPOINT },
+    { type: "연립다세대매매", url: ROWHOUSE_TRADE_ENDPOINT },
+    ...(rowhouseRent ? [{ type: "연립다세대전월세" as const, url: ROWHOUSE_RENT_ENDPOINT }] : []),
   ];
-  const endpoints = rightsOnly ? allEndpoints.filter((endpoint) => endpoint.type === "입주권") : allEndpoints;
+  const endpoints = rightsOnly
+    ? allEndpoints.filter((endpoint) => endpoint.type === "입주권")
+    : rowhouseOnly
+      ? allEndpoints.filter((endpoint) => isRowhouseType(endpoint.type))
+      : allEndpoints;
   const matchedObjectKeys = rematchOnly && !skipHistoryScan
     ? await listR2TransactionObjectKeys("transactions/apartments/")
     : [];
@@ -718,6 +758,8 @@ async function main() {
     return storageCheckPromise;
   };
 
+  // 연립다세대 API 한도 초과·오류가 아파트 수집을 막지 않도록, 실패하면 이번 실행에서만 연립을 끈다.
+  let rowhouseDisabled = "";
   const concurrencyArg = args.find((arg) => arg.startsWith("--concurrency"));
   const concurrency = Math.min(4, Math.max(1, Number(concurrencyArg?.split("=")[1] || 1) || 1));
 
@@ -750,7 +792,39 @@ async function main() {
       for (const endpoint of endpoints) {
         if (storageLimitHit) return;
         if (completed.has(`${dealMonth}:${endpoint.type}`)) continue;
-        const result = await fetchEndpointMonth(endpoint.url, apiKey, lawdCode, dealMonth, endpoint.type);
+        if (isRowhouseType(endpoint.type) && rowhouseDisabled) continue;
+        let result: Awaited<ReturnType<typeof fetchEndpointMonth>>;
+        try {
+          result = await fetchEndpointMonth(endpoint.url, apiKey, lawdCode, dealMonth, endpoint.type);
+        } catch (error: any) {
+          if (!isRowhouseType(endpoint.type)) throw error;
+          rowhouseDisabled = error?.message || String(error);
+          console.warn(`  연립다세대 수집 중단(이번 실행): ${rowhouseDisabled}`);
+          continue;
+        }
+        if (isRowhouseType(endpoint.type)) {
+          const linkedRows = result.records.flatMap((row) => {
+            const apartmentId = findCatalogRowhouseMatch(row, candidates, validAptIds);
+            return apartmentId ? [{
+              ...row,
+              apartment_id: apartmentId,
+              apartment_match_method: "rowhouse_name_dong_parcel",
+              apartment_match_confidence: "high",
+              apartment_match_at: new Date().toISOString(),
+            }] : [];
+          });
+          const storedRowhouse = linkedRows.length ? await upsertTransactionsToR2(linkedRows) : 0;
+          // 원본 대비 저장 건수가 다른 것이 정상이므로(일반 빌라 제외) 별도 거래유형 키로 기록한다.
+          await markTransactionMonthInR2(lawdCode, dealMonth, endpoint.type, {
+            total_count: result.totalCount,
+            stored_count: storedRowhouse,
+            page_count: result.pageCount,
+            completed_at: new Date().toISOString(),
+          });
+          totalUpserted += storedRowhouse;
+          console.log(`  ${dealMonth} ${endpoint.type}: 원본 ${result.totalCount}, 사이트 단지 연결 ${storedRowhouse}, 페이지 ${result.pageCount}`);
+          continue;
+        }
         let unmatched = 0;
         const registryBefore = JSON.stringify(identityRegistry.entries);
         for (const row of result.records) {

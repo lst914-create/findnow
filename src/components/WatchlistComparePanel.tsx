@@ -284,7 +284,7 @@ export default function WatchlistComparePanel() {
             onClick={() => setPanelOpen(false)}
           />
 
-          <div className="fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl max-h-[80vh] flex flex-col">
+          <div className="fixed bottom-0 left-0 right-0 md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-4xl z-50 bg-white rounded-t-3xl shadow-2xl max-h-[82vh] flex flex-col">
             {/* 핸들 */}
             <div className="flex justify-center pt-3 pb-1">
               <div className="w-10 h-1 rounded-full bg-slate-200" />
@@ -420,16 +420,26 @@ export default function WatchlistComparePanel() {
                         {compareLoading && !compareApts.some((apt) => compareResources[apt.id]) ? (
                           <div className="flex h-40 items-center justify-center text-xs text-slate-400">실거래 이력을 불러오는 중입니다.</div>
                         ) : compareApts.some((apt) => (compareResources[apt.id]?.trades.length || 0) > 0) ? (
-                          <div className="h-44 w-full">
+                          <div className="h-48 sm:h-64 w-full">
                             <ResponsiveContainer width="100%" height="100%">
-                              <LineChart data={compareChart} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                              <LineChart data={compareChart} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                                <XAxis dataKey="month" tick={{ fontSize: 9, fill: "#94a3b8" }} tickLine={false} axisLine={false} minTickGap={24} />
-                                <YAxis tickFormatter={(value: number) => (value / 10000).toFixed(0)} tick={{ fontSize: 9, fill: "#94a3b8" }} tickLine={false} axisLine={false} width={30} />
+                                <XAxis dataKey="month" tick={{ fontSize: 10, fill: "#94a3b8" }} tickLine={false} axisLine={false} minTickGap={28} />
+                                <YAxis
+                                  domain={[
+                                    (dataMin: number) => Math.max(0, Math.floor((dataMin * 0.92) / 5000) * 5000),
+                                    (dataMax: number) => Math.ceil((dataMax * 1.05) / 5000) * 5000,
+                                  ]}
+                                  tickFormatter={(value: number) => `${(value / 10000).toFixed(1)}억`}
+                                  tick={{ fontSize: 10, fill: "#64748b" }}
+                                  tickLine={false}
+                                  axisLine={false}
+                                  width={44}
+                                />
                                 <Tooltip formatter={(value) => value == null ? "-" : `${formatPrice(Number(value))}`} labelFormatter={(label) => `${label}`} />
-                                <Legend wrapperStyle={{ fontSize: 10 }} />
+                                <Legend wrapperStyle={{ fontSize: 11 }} />
                                 {compareApts.map((apt, index) => (
-                                  <Line key={apt.id} type="stepAfter" dataKey={apt.id} name={apt.name} stroke={COMPARE_COLORS[index % COMPARE_COLORS.length]} strokeWidth={2} dot={false} />
+                                  <Line key={apt.id} type="stepAfter" dataKey={apt.id} name={apt.name} stroke={COMPARE_COLORS[index % COMPARE_COLORS.length]} strokeWidth={2.5} dot={false} />
                                 ))}
                               </LineChart>
                             </ResponsiveContainer>

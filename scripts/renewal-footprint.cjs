@@ -38,6 +38,26 @@ function footprint({projects,registry,features,plans,evidence,known,markers}){
        continue;
      }
      const code=t.point.code||'';
+     // A notice number alone is not unique across issuing authorities.
+     const legacy=t.province?.startsWith('인천')&&((a.sigg_name==='동구'&&t.district==='제물포구')||(a.sigg_name==='남구'&&t.district==='미추홀구'));
+     const same=t.district===a.sigg_name&&(code.startsWith(a.std_sggcd)||a.std_sggcd.endsWith('0')&&code.startsWith(a.std_sggcd.slice(0,4)));
+     if((legacy||same)&&t.point.parcel&&['재개발','재건축','주거환경개선'].includes(type)&&(!a.uname.includes('재개발')||type==='재개발')){
+       const title=String(t.name).replace(/\([^)]*\)/g,'').replace(/\s|재건축|재개발|구역/g,'');
+       const alias=String(a.alias||'').replace(/\s/g,'');
+       const docs=record.b.docs.map(id=>evidence.docs[id].title.replace(/\s/g,''));
+       const nameOK=s=>title.length>=3&&s.includes(title)&&!/\d/.test(s.split(title)[1]?.[0]||'')&&(!/재건축|재개발/.test(s)||s.includes(type));
+       const size=area(shape.geometry),areas=[...new Set((t.reports||[]).map(r=>Number(r.area)).filter(x=>x>0))];
+       const close=areas.length===1&&Math.abs(size/areas[0]-1)<=.01;
+       const restored=docs.some(s=>nameOK(s)&&/해제(?:처분)?취소/.test(s))&&close;
+       const named=nameOK(alias)&&/정비구역|구역$/.test(alias)&&!inactive.test(alias);
+       const notice=docs.some(s=>nameOK(s)&&s.includes(type)&&/정비구역/.test(s))&&!alias;
+       const lot=String(t.point.parcel).match(/([가-힣0-9]+동)\s+(\d+)-\d+$/);
+       const block=legacy&&lot&&alias.includes(lot[1]+lot[2]+'번지일원')&&alias.includes(type);
+       if((restored||named||notice||block)&&!docs.some(s=>inactive.test(s.replace(/해제(?:처분)?취소/g,''))&&nameOK(s))&&(!areas.length||close)){
+         choices.push({t,k,method:restored?'reinstated-area':block?'former-district-block':'parcel-official-title',reported:areas[0],measured:Math.round(size),verifiedDocs:record.b.docs.filter((id,i)=>nameOK(docs[i])||block&&docs[i]===alias)});
+         continue;
+       }
+     }
      if(!t.point.parcel||!code||a.sigg_name!==t.district||!(code.startsWith(a.std_sggcd)||a.std_sggcd.endsWith('0')&&code.startsWith(a.std_sggcd.slice(0,4))))continue;
      if(!['재건축','재개발','주거환경개선'].includes(type)||a.uname==='재개발구역'&&type!=='재개발')continue;
      const reported=[...new Set((t.reports||[]).filter(r=>r.area>0&&!inactive.test(r.stage)).map(r=>Number(r.area)))];
@@ -58,7 +78,7 @@ function footprint({projects,registry,features,plans,evidence,known,markers}){
      const {id,b,f}=index.get(k);
      Object.assign(f,{status:'linked',project:t.id,method:row.method});
      registry[k]={uid:t.id,site:t.site,name:t.name,type:renewalType(t.type),stage:t.stage,boundaryId:id};
-     for(const doc of b.docs)if(!evidence.links[doc].ids.includes(t.id))evidence.links[doc].ids.push(t.id);
+     for(const doc of row.verifiedDocs??b.docs)if(!evidence.links[doc].ids.includes(t.id))evidence.links[doc].ids.push(t.id);
    }else{
      const ids=registry[k].relatedIds??=[];
      if(!ids.includes(t.id))ids.push(t.id);

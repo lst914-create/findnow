@@ -1,3 +1,4 @@
+import {onbid,openBids} from '@/lib/onbid';
 import RenewalMarket from "@/components/RenewalMarket";
 import Link from "next/link";
 import {renewalType,renewalTypes} from "@/lib/renewalTypes";
@@ -31,6 +32,17 @@ export default async function Updates({searchParams}:{searchParams:Promise<Recor
   const db=await ledger().catch(()=>null);
   if(!db)return <p className="p-8">전국 자료를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.</p>;
   const q=String(params.q||"").slice(0,80),term=normalize(q);
+  if(params.tab==='onbid'){
+    const data=await onbid();
+    const list=Object.values(db.projects).map(t=>({t,n:new Set(openBids(data,t.id)?.map(x=>x.no)).size})).filter(x=>x.n).sort((a,b)=>b.n-a.n);
+    return <main className="max-w-3xl mx-auto px-4 pt-6 pb-32">
+      <Link className="text-blue-700" href="/redevelopment">← 정비사업 지도</Link>
+      <h1 className="my-4 font-bold text-xl">정비구역 내 온비드 공매</h1>
+      <p className="text-sm text-slate-600">{openBids(data,'')===null?'최신 자료 조회 불가':list.length+'개 사업 · 대표 지번이 구역 안에 있는 입찰 진행·예정 물건'}</p>
+      {list.map(({t,n})=><div key={t.id} className="mt-5"><Link className="font-bold text-blue-700" href={'?tab=projects&q='+encodeURIComponent(t.id)}>{t.province} {t.district} · {t.name} ({n}건) ↗</Link>
+      <RenewalMarket id={t.id}/></div>)}
+    </main>;
+  }
   const projects=params.tab==="projects";
   const page=Math.max(1,Math.floor(Number(params.page)||1));
   const kind=renewalTypes.find(t=>t===params.kind)||"전체";
@@ -45,6 +57,7 @@ export default async function Updates({searchParams}:{searchParams:Promise<Recor
   return <main className="max-w-3xl mx-auto px-4 pt-6 pb-32 text-slate-900">
     <Link className="text-sm text-blue-700" href="/redevelopment">← 정비사업 지도</Link>
     <h1 className="my-5 text-2xl font-bold">전국 정비사업 · 고시공고</h1>
+    <Link className="block text-sm text-blue-700 mb-3" href="?tab=onbid">전국 정비구역 공매 보기 ↗</Link>
     <nav className="flex gap-2">{[false,true].map(t=><Link prefetch={false} key={String(t)} href={link(t)} className={"rounded-full px-4 py-2 text-sm font-semibold "+(t===projects?"bg-blue-700 text-white":"bg-slate-100")}>{t?"사업별 이력":"최근 고시·공고"}</Link>)}</nav>
     <form className="my-4 flex gap-2">
       <input type="hidden" name="tab" value={projects?"projects":"news"}/>

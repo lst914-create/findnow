@@ -610,7 +610,7 @@ export default function RedevelopmentMap({
         mainPriceLine = "등록 매물 "+(zone.approvedListingCount==null?"조회 대기":zone.approvedListingCount+"건");
         subLine = `P ${zone.estimatedPremiumDisplay}`;
       } else if (markerMode === "auctions") {
-        mainPriceLine = "경매·공매 사이트";
+        mainPriceLine = zone.auctionCount==null?"공매 조회 대기":"온비드 공매 "+zone.auctionCount+"건";
         subLine = "구역 선택 후 조회";
       }
       mainPriceLine = formatBillionPriceText(mainPriceLine);
@@ -886,6 +886,7 @@ export default function RedevelopmentMap({
         >
           경공매
         </button>
+        {markerMode==="auctions"&&<a className="rounded-lg bg-white p-2 text-xs font-bold text-blue-700" href="/redevelopment/updates?tab=onbid">전국 공매 ↗</a>}
 
         {/* '단지' 버튼: 재개발닷컴처럼 파란색 배경 강조 토글 */}
         <button

@@ -38,6 +38,7 @@ async function save(path,data){
    function csv(prefix,header,rows){
      fs.writeFileSync('.tools/renewal-latest/'+prefix+'-'+date+'.csv','\uFEFF'+header+'\n'+rows.map(row=>row.map(quote).join(',')).join('\n'));
    }
+   csv('id-redirects','기존 사업ID,대표 사업ID,대표 사업명,기존 명칭',Object.entries(db.redirects).map(([id,uid])=>[id,uid,db.projects[uid]?.name,db.projects[uid]?.sourceRecords?.find(t=>t.id===id)?.name]));
    csv('footprint','사업ID,사업명,경계ID,구분,공시면적㎡,도형면적㎡',footprints.map(x=>[x.id,db.projects[x.id].name,x.shape,x.owner?'기존 경계 공유':'추가 구획',x.reported,x.measured]));
    csv('consensus','사업ID,사업명,근거사업ID,근거사업명,경계ID,연결근거',consensus.map(x=>[x.id,db.projects[x.id].name,x.owner,db.projects[x.owner].name,x.shape,x.method]));
    csv('no-boundary','사업ID,시도,시군구,사업명,유형,단계,위치상태,위도,경도',Object.values(db.projects).filter(t=>!t.boundaries.length).map(t=>[t.id,t.province,t.district,t.name,t.type,t.stage,t.point?'좌표만 확보':'위치 미확보',t.point?.lat,t.point?.lng]));

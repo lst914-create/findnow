@@ -76,7 +76,8 @@ async function main(){
  const checks=load('daily-checks',{});
  const direct=['cleanup','gwanak','seocho','dongnae','busanjin','yeonje'].flatMap(s=>checks[s]?.ok?load('daily-'+s,[]):[]);
  const prior=await get(dir+'current.json.gz',null);
- const old=prior?await required(prior.key):{identities:{},projects:{},notices:{},events:[]};
+ const published=prior?await required(prior.key):{identities:{},projects:{},notices:{},events:[]};
+ const old=published.sourceKey?await required(published.sourceKey):published;
  const archive={...old.archive},redirects={...old.redirects};
  if(!old.archive&&old.previous&&publish){
    const earlier=await required(old.previous);
@@ -272,7 +273,7 @@ async function main(){
      t.stage=prev.stage;t.stageDate=prev.stageDate;
    }
  }
- const previousEvidence=old.evidenceKey?await required(old.evidenceKey):{};
+ const previousEvidence=published.evidenceKey?await required(published.evidenceKey):{};
  const evidence=require('./renewal-evidence.cjs').enrich({
    prior:previousEvidence,incoming:require('./renewal-evidence.cjs').mergeBatch(load('notice-evidence',{}),staged),
    legacy:load('zone-eum-ledger',{boundaries:base.boundaries}).boundaries,
@@ -287,7 +288,7 @@ async function main(){
    const t=projects[c.matches[0]];
    c.status=t.boundaries.length?'boundary':t.point?'point':'unlocated';
  }
- const evidenceKey=dir+'evidence/'+hash(evidence)+'.json.gz';
+ let evidenceKey=dir+'evidence/'+hash(evidence)+'.json.gz';
  console.log('evidence',Object.keys(evidence.docs).length,Object.keys(evidence.candidates).length);
  write('renewal-spatial-links',geo);
  for(const t of Object.values(projects)){
@@ -322,6 +323,12 @@ async function main(){
  await require('./renewal-geometry.cjs').materialize({view,features,plans,edition:plan.edition,verified,publish,projects,municipal:Object.values(municipal).filter(r=>!r.withdrawn&&projects[r.id])});
  summary.boundaries=Object.keys(view.registry).length;
  const data={municipal,geometryKey:view.geometryKey,evidenceKey,busanSites,identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
+ // Retain source rows for deterministic re-import and rollback, separate from the public ID index.
+ const raw=structuredClone(data);
+ delete raw.evidenceKey;
+ data.sourceKey=dir+'sources/'+hash(raw)+'.json.gz';
+ require('./renewal-canonical.cjs').canonicalize(data,view,evidence,published.redirects);
+ data.evidenceKey=evidenceKey=dir+'evidence/'+hash(evidence)+'.json.gz';
  const key=dir+hash(data)+'.json.gz',viewKey=dir+'views/'+hash(view)+'.json.gz';
  console.log(summary,'markers',view.markers.length);
  write('renewal-view',view);
@@ -329,7 +336,7 @@ async function main(){
  assert(summary.boundaries>active.stats.map*.9&&Object.keys(sites).length===REDEVELOPMENT_DATA.length);
  if(publish){
    if(next){await verified(plan.key,plans);await verified(spatial+'plans/current.json.gz',plan)}
-   await verified(evidenceKey,evidence);await verified(key,data);await verified(viewKey,view);
+   await verified(data.sourceKey,raw);await verified(evidenceKey,evidence);await verified(key,data);await verified(viewKey,view);
    assert.equal((await get(dir+'current.json.gz',null))?.key,prior?.key);
    await verified(dir+'current.json.gz',{key,viewKey,summary,updatedAt:now});
    if(!snapshot.checkedAt||Date.parse(now)-Date.parse(snapshot.checkedAt)>36*3600000||eum.through<day)

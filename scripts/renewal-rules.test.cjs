@@ -201,3 +201,24 @@ test('spatial database indexes across cells and validates municipal outlines',as
  await assert.rejects(materialize(options(38)),/outside/);
  assert.throws(()=>buildGeometry([{key:'bad',geometry:{type:'Polygon',coordinates:[[[1,1],[1,2],[2,2],[1,1]]]}}]));
 });
+
+test('canonical IDs survive source order and retain phase, parcel and notice identity',()=>{
+ const {canonicalize}=require('./renewal-canonical.cjs');
+ function run(reverse,prior){
+   const t=(id,name,lot)=>({id,name,address:'장위동 '+lot,type:'재개발',district:'성북구',province:'서울특별시',sources:[id],aliases:[name],stage:'착공',notices:[id],boundaries:['k']});
+   const rows=[t('a','장위10구역','68-37'),t('b','장위10재정비촉진','68-37'),t('c','장위4구역','68-37'),t('d','장위10구역','68-38')];
+   const d={projects:Object.fromEntries((reverse?rows.reverse():rows).map(x=>[x.id,x])),redirects:{legacy:'b'},identities:{b:'b'},anchors:{},addressIds:{},events:[{id:'b'}],notices:{},summary:{}};
+   const v={registry:{k:{uid:'a',relatedIds:['b','c','d']}},markers:[]};
+   const e={links:{doc:{ids:['a','b']}},candidates:{},pendingProjects:{},consensus:[],footprints:[],boundaryIndex:{}};
+   assert.equal(canonicalize(d,v,e,prior),1);
+   assert.deepEqual(e.links.doc.ids,['a']);
+   assert.equal(d.redirects.legacy,'a');
+   assert.equal(d.events[0].id,'a');
+   assert.equal(d.identities.b,'a');
+   assert.deepEqual(v.registry.k.relatedIds,['c','d']);
+   assert.deepEqual(d.projects.a.notices,['a','b']);
+   return d.redirects;
+ }
+ const first=run(false,{});
+ assert.deepEqual(run(true,first),first);
+});

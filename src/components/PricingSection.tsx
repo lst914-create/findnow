@@ -102,7 +102,7 @@ export default function PricingSection({
                   : "bg-[#12141a] border border-slate-800/80 hover:border-slate-700"
               }`}
             >
-              {/* 상단 하이라이트 배너 */}
+              {/* 상단 하이라이트 배너 (모든 카드 높이 통일) */}
               {isSelected && plan.id === "realtor" ? (
                 <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 text-white text-xs font-black text-center py-2.5 rounded-t-[22px] tracking-wide shadow-md flex items-center justify-center gap-1.5 animate-pulse">
                   <span>🏢</span>
@@ -112,9 +112,13 @@ export default function PricingSection({
                 <div className="bg-gradient-to-r from-rose-500 via-rose-600 to-amber-500 text-white text-xs font-black text-center py-2 rounded-t-[22px] tracking-wide shadow-sm">
                   🔥 PRO 심층 분석 플랜
                 </div>
-              ) : null}
+              ) : (
+                <div className="hidden md:block py-2 text-xs select-none" aria-hidden="true">
+                  &nbsp;
+                </div>
+              )}
 
-              <div className={`p-5 sm:p-6 flex-1 flex flex-col justify-between ${!isPro && !(isSelected && plan.id === "realtor") ? "pt-6" : ""}`}>
+              <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                 {/* 카드 상단 정보 */}
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
@@ -129,7 +133,7 @@ export default function PricingSection({
                   <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
                     {plan.name}
                   </h3>
-                  <p className="text-xs text-slate-400 mt-1.5 min-h-[32px] leading-relaxed">
+                  <p className="text-xs text-slate-400 mt-1.5 min-h-[36px] md:min-h-[54px] leading-relaxed">
                     {plan.subtitle}
                   </p>
 

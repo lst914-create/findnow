@@ -242,7 +242,7 @@ export default function RegionalInfoPage() {
                 <span>📍 지역 인프라 & 라이프스타일 탐색</span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-                지역별 관광지 · 문화시설 · 특수시설 · 맛집
+                우리동네 관광ㆍ문화ㆍ특수시설ㆍ맛집
               </h1>
               <p className="text-sm sm:text-base text-slate-300 mt-2 max-w-2xl leading-relaxed">
                 거주지 주변의 주요 명소부터 박물관·미술관, 대형 복합쇼핑몰(스타필드·아울렛) 및 종합병원, 지역 대표 맛집까지 한눈에 확인하세요.

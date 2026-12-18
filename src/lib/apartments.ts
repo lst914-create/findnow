@@ -80,7 +80,11 @@ import masterApartments from "./apartments-master.json";
 import apartmentOverrides from "./apartment-overrides.json";
 import {siteAliases as apartmentIdAliases, transactionSites as molitSourceApartments} from "./transactionSites";
 
-export const APARTMENT_ID_ALIASES: Record<string, string> = apartmentIdAliases;
+export const APARTMENT_ID_ALIASES: Record<string, string> = {
+  ...apartmentIdAliases,
+  // 단지명 변경 등으로 동일 지번에 구버전·신버전 K-apt 코드가 중복 등록된 사례 통합
+  "kapt-A47186114": "kapt-A47174320", // 구리 인창동 703: 인창동원베네스트 → 인창포레리움아파트
+};
 
 const APARTMENT_IDS_BY_CANONICAL_ID: Record<string, string[]> = {};
 for (const [aliasId, canonicalId] of Object.entries(APARTMENT_ID_ALIASES)) {
@@ -179,15 +183,72 @@ function normalizeApartment(raw: Record<string, unknown>): Apartment {
 }
 
 // 전국 17개 시·도(서울, 경기, 인천, 부산, 대구, 대전, 광주, 울산, 세종 등) 국토교통부 K-apt 기반 공식 마스터 아파트 데이터셋
-export const APARTMENTS_DATA: Apartment[] = [
+const RAW_COMBINED_APARTMENTS: Apartment[] = [
   ...(masterApartments as unknown as Record<string, unknown>[]),
   ...(apartmentOverrides as unknown as Record<string, unknown>[]),
   ...(molitSourceApartments as unknown as Record<string, unknown>[]),
 ]
-  // Kakao map-only duplicate IDs remain in the source archive, but the K-apt
-  // identity is the single public catalog entry for verified same-parcel pairs.
   .filter((apartment) => !APARTMENT_ID_ALIASES[String(apartment.id || "")])
   .map(normalizeApartment);
+
+function normalizeDuplicateComplexName(name: string): string {
+  return (name || "")
+    .replace(/\s+/g, "")
+    .replace(/(아파트관리사무소|관리사무소|아파트|주상복합|APT|apt)$/gi, "")
+    .replace(/\d+동$/g, "")
+    .toLowerCase();
+}
+
+function approxDistanceMeters(a: Apartment, b: Apartment): number {
+  if (!a.lat || !a.lng || !b.lat || !b.lng) return Infinity;
+  const R = 6371000;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const x =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((a.lat * Math.PI) / 180) *
+      Math.cos((b.lat * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+
+// 동일 지번 + 100m 이내 + 동일 단지명(kapt/kakao 중복 등)을 대표 단지 1개로 통합
+const duplicateBuckets = new Map<string, Apartment[]>();
+for (const apt of RAW_COMBINED_APARTMENTS) {
+  if (!apt.jibun || !apt.lat || !apt.lng) continue;
+  const normName = normalizeDuplicateComplexName(apt.name);
+  if (normName.length < 2) continue;
+  const key = `${apt.region}|${apt.district}|${apt.jibun}|${normName}`;
+  const list = duplicateBuckets.get(key) || [];
+  list.push(apt);
+  duplicateBuckets.set(key, list);
+}
+
+const runtimeDuplicateIds = new Set<string>();
+for (const list of duplicateBuckets.values()) {
+  if (list.length < 2) continue;
+  const sorted = [...list].sort((a, b) => {
+    const score = (x: Apartment) =>
+      (x.id.startsWith("kapt-") ? 100000 : 0) +
+      (x.household_count || 0) +
+      (x.price_min > 0 ? 1000 : 0);
+    return score(b) - score(a);
+  });
+  const canonical = sorted[0];
+  for (let i = 1; i < sorted.length; i++) {
+    if (approxDistanceMeters(canonical, sorted[i]) <= 100) {
+      const dupId = sorted[i].id;
+      runtimeDuplicateIds.add(dupId);
+      APARTMENT_ID_ALIASES[dupId] = canonical.id;
+      (APARTMENT_IDS_BY_CANONICAL_ID[canonical.id] ||= []).push(dupId);
+    }
+  }
+}
+
+export const APARTMENTS_DATA: Apartment[] =
+  runtimeDuplicateIds.size > 0
+    ? RAW_COMBINED_APARTMENTS.filter((apt) => !runtimeDuplicateIds.has(apt.id))
+    : RAW_COMBINED_APARTMENTS;
 
 // 단지별 가장 밀접한 핵심 특징 1가지 추출 헬퍼 (카드 양식 통일용)
 export interface AptHighlightFeature {

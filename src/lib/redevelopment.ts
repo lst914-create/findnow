@@ -1750,15 +1750,26 @@ const BASE_REDEVELOPMENT_DATA: RedevelopmentZone[] = [
 
 // masterZonesRaw(redevelopment-master.json)와의 완전 병합 (재개발 지도와 아파트 상세의 100% 동기화)
 // 준공/입주가 이미 완료된 구역은 진행 중인 정비사업 목록에서 완전 배제
+const COMPLETED_ZONE_IDS = new Set<string>([
+  "gangdong-dunchon", // 둔촌주공 (올림픽파크포레온 입주 완료)
+  "seongdong-wangsimni", // 왕십리 뉴타운 (텐즈힐·센트라스 입주 완료)
+]);
+
+const isCompletedZone = (z: { id?: string; status?: string }) =>
+  !z?.id ||
+  COMPLETED_ZONE_IDS.has(z.id) ||
+  z.status === "준공" ||
+  z.status === "입주";
+
 const zoneMap = new Map<string, RedevelopmentZone>();
 for (const z of BASE_REDEVELOPMENT_DATA) {
-  if (z && z.id && (z.status as string) !== "준공" && (z.status as string) !== "입주") {
+  if (z && !isCompletedZone(z)) {
     zoneMap.set(z.id, z);
   }
 }
 
 for (const mz of (masterZonesRaw as any[])) {
-  if (mz && mz.id && (mz.status as string) !== "준공" && (mz.status as string) !== "입주") {
+  if (mz && !isCompletedZone(mz)) {
     const validPolygon = (mz.polygon && Array.isArray(mz.polygon) && mz.polygon.length > 4)
       ? mz.polygon
       : [];

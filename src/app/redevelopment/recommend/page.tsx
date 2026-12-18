@@ -47,77 +47,106 @@ export default function RedevelopmentRecommendPage() {
     };
   }, []);
 
-  // 추천 구역 알고리즘 매칭
-  const recommendedZones = useMemo(() => {
-    // 1. 예산별 필터링
-    let targetZones = [...REDEVELOPMENT_DATA];
+  // 추천 구역 알고리즘 매칭 (완료/일반분양 제외, 예산 엄격 매칭, 보유기간·실거주·투자비중 통합 점수)
+  const { recommendedZones, budgetRange } = useMemo(() => {
+    const parseInv = (z: RedevelopmentZone): number => {
+      const m = String(z.minInvestmentDisplay || "").match(/[\d.]+/);
+      return m ? parseFloat(m[0]) : 0;
+    };
 
-    // 투자금 매칭
-    if (budget === "3억 미만") {
-      targetZones = targetZones.filter((z) => {
-        const minInv = parseFloat(z.minInvestmentDisplay || "99");
-        return minInv <= 3.5 || z.type === "모아타운" || z.type === "신속통합기획";
-      });
-    } else if (budget === "3~5억") {
-      targetZones = targetZones.filter((z) => {
-        const minInv = parseFloat(z.minInvestmentDisplay || "0");
-        return (minInv >= 2.5 && minInv <= 6.0) || z.region.includes("서울") || z.district.includes("성북") || z.district.includes("강북");
-      });
-    } else if (budget === "5~7억") {
-      targetZones = targetZones.filter((z) => {
-        const minInv = parseFloat(z.minInvestmentDisplay || "0");
-        return (minInv >= 4.5 && minInv <= 8.5) || z.district.includes("서대문") || z.district.includes("동대문");
-      });
-    } else if (budget === "7~10억") {
-      targetZones = targetZones.filter((z) => {
-        const minInv = parseFloat(z.minInvestmentDisplay || "0");
-        return minInv >= 6.5 || z.district.includes("마포") || z.district.includes("용산");
-      });
-    } else {
-      // 10억 이상 (상급지)
-      targetZones = targetZones.filter((z) => {
-        const minInv = parseFloat(z.minInvestmentDisplay || "0");
-        return minInv >= 9.0 || z.district.includes("강남") || z.district.includes("서초") || z.district.includes("용산") || z.district.includes("성동");
-      });
-    }
+    const rangeByBudget: Record<BudgetOption, { min: number; max: number; target: number }> = {
+      "3억 미만": { min: 0, max: 3.3, target: 2.5 },
+      "3~5억": { min: 2.5, max: 5.5, target: 4.0 },
+      "5~7억": { min: 4.5, max: 7.5, target: 6.0 },
+      "7~10억": { min: 6.5, max: 10.5, target: 8.5 },
+      "10억 이상": { min: 9.5, max: 99, target: 13.0 },
+    };
+    const range = rangeByBudget[budget];
 
-    // 2. 소요 기간별 가중치 (단계 필터)
-    if (period === "3년 안쪽") {
-      // 빠른 착공/관리처분/이주 중심
-      targetZones.sort((a, b) => {
-        const fastStages = ["착공", "이주철거", "관리처분인가"];
-        const aScore = fastStages.includes(a.status) ? 10 : 0;
-        const bScore = fastStages.includes(b.status) ? 10 : 0;
-        return bScore - aScore;
-      });
-    } else if (period === "8년 이상") {
-      // 초기 단계 (추진위, 구역지정, 조합설립) - 시세차익 극대화
-      targetZones.sort((a, b) => {
-        const earlyStages = ["정비구역지정", "조합설립인가", "건축심의"];
-        const aScore = earlyStages.includes(a.status) ? 10 : 0;
-        const bScore = earlyStages.includes(b.status) ? 10 : 0;
-        return bScore - aScore;
-      });
-    }
-
-    // 3. 투자 vs 실거주 비율 가중치
-    // 투자 비중이 높을수록(>50) 일반분양비율/프리미엄 상승여력 우선, 실거주가 높을수록 대단지/교통(역세권) 우선
-    targetZones.sort((a, b) => {
-      const aInvestScore = (a.generalRatio || 25) * 1.5;
-      const bInvestScore = (b.generalRatio || 25) * 1.5;
-      const aLiveScore = (a.totalUnits || 1000) / 100 + (10 - Math.min(a.walkMinutes || 10, 10));
-      const bLiveScore = (b.totalUnits || 1000) / 100 + (10 - Math.min(b.walkMinutes || 10, 10));
-
-      const aTotal = (aInvestScore * investRatio) + (aLiveScore * (100 - investRatio));
-      const bTotal = (bInvestScore * investRatio) + (bLiveScore * (100 - investRatio));
-      return bTotal - aTotal;
+    // 0. 이미 준공·입주·일반분양이 끝난 구역은 재개발·재건축 추천 대상에서 제외
+    const activePool = REDEVELOPMENT_DATA.filter((z) => {
+      const st = String(z.status || "");
+      return st !== "준공" && st !== "입주" && st !== "일반분양";
     });
 
-    // 최소 3개 확보 (부족할 경우 마스터 데이터에서 채움)
+    // 1. 예산 엄격 필터링 (유효한 초기 투자금이 있는 구역 우선)
+    const strictMatched = activePool.filter((z) => {
+      const inv = parseInv(z);
+      return inv > 0 && inv >= range.min && inv <= range.max;
+    });
+
+    const getPeriodScore = (status: string): number => {
+      if (period === "3년 안쪽") {
+        if (["관리처분인가", "이주철거", "이주/철거", "착공"].includes(status)) return 35;
+        if (status === "사업시행인가") return 15;
+        return 0;
+      }
+      if (period === "4~7년") {
+        if (["사업시행인가", "건축심의", "관리처분인가"].includes(status)) return 35;
+        if (status === "조합설립인가") return 20;
+        return 5;
+      }
+      // 8년 이상
+      if (["정비구역지정", "추진위원회승인", "조합설립인가", "신속통합기획", "모아타운"].includes(status)) return 35;
+      if (status === "건축심의") return 15;
+      return 0;
+    };
+
+    const getResidencyScore = (status: string): number => {
+      const preDemo = !["이주철거", "이주/철거", "착공"].includes(status);
+      if (residency === "실거주 가능") {
+        return preDemo ? 20 : -15;
+      }
+      if (residency === "실거주 협의 가능") {
+        return preDemo ? 10 : 0;
+      }
+      // 실거주 어려움 (갭투자/전세 승계 선호)
+      return preDemo ? 10 : 5;
+    };
+
+    const scoreZone = (z: RedevelopmentZone): number => {
+      const inv = parseInv(z);
+      // 예산 적합도 (범위 중앙값에 가까울수록 고득점, 범위 밖이면 거리만큼 큰 감점)
+      const inRange = inv > 0 && inv >= range.min && inv <= range.max;
+      const budgetScore = inRange
+        ? 40 - Math.min(20, Math.abs(inv - range.target) * 6)
+        : -Math.abs(inv - range.target) * 12;
+
+      const periodScore = getPeriodScore(z.status);
+      const residencyScore = getResidencyScore(z.status);
+
+      const investWeight = investRatio / 100;
+      const liveWeight = 1 - investWeight;
+
+      // 투자 점수: 일반분양 비율 + 초기 단계 잠재력
+      const investScore = Math.min(40, (z.generalRatio || 25) * 1.1);
+      // 실거주 점수: 대단지(최대 3,500세대 상한으로 특정 초거대 단지 독식 방지) + 역세권 도보시간
+      const unitScore = Math.min(22, (z.totalUnits || 800) / 150);
+      const walkScore = Math.max(0, 18 - Math.min(z.walkMinutes || 10, 15) * 1.2);
+      const liveScore = unitScore + walkScore;
+
+      // 다주택자 규제가 상대적으로 덜한 초기·수도권 구역 소폭 가산
+      const houseAdj =
+        houseCount === "2주택 이상" && ["관리처분인가", "이주철거", "이주/철거", "착공"].includes(z.status)
+          ? -10
+          : 0;
+
+      return (
+        budgetScore +
+        periodScore +
+        residencyScore +
+        houseAdj +
+        investScore * investWeight +
+        liveScore * liveWeight
+      );
+    };
+
+    const candidatePool = strictMatched.length >= 5 ? strictMatched : activePool;
+    const sorted = [...candidatePool].sort((a, b) => scoreZone(b) - scoreZone(a));
+
     const results: RedevelopmentZone[] = [];
     const usedIds = new Set<string>();
-
-    for (const z of targetZones) {
+    for (const z of sorted) {
       if (!usedIds.has(z.id)) {
         usedIds.add(z.id);
         results.push(z);
@@ -125,17 +154,7 @@ export default function RedevelopmentRecommendPage() {
       }
     }
 
-    if (results.length < 5) {
-      for (const z of REDEVELOPMENT_DATA) {
-        if (!usedIds.has(z.id)) {
-          usedIds.add(z.id);
-          results.push(z);
-          if (results.length >= 5) break;
-        }
-      }
-    }
-
-    return results;
+    return { recommendedZones: results, budgetRange: range };
   }, [budget, residency, period, houseCount, investRatio]);
 
   // 상위 1순위 공개 구역
@@ -601,16 +620,47 @@ export default function RedevelopmentRecommendPage() {
                         </div>
                         <ul className="text-xs text-slate-600 space-y-1 font-medium list-disc list-inside">
                           <li>
-                            입력하신 예산(<strong className="text-slate-900">{budget}</strong>) 내에서 소액 갭투자가
-                            가능한 매물이 실거래되고 있습니다.
+                            {(() => {
+                              const inv = parseFloat(String(topZone.minInvestmentDisplay || "").match(/[\d.]+/)?.[0] || "0");
+                              const fits = inv > 0 && inv >= budgetRange.min && inv <= budgetRange.max;
+                              if (fits) {
+                                return investRatio <= 30 ? (
+                                  <>
+                                    입력하신 예산(<strong className="text-slate-900">{budget}</strong>) 범위 내 초기 자금(
+                                    <strong className="text-slate-900">{formatBillionPriceText(topZone.minInvestmentDisplay)}</strong>)으로
+                                    실거주 겸 조합원 입주권 확보가 가능한 구역입니다.
+                                  </>
+                                ) : (
+                                  <>
+                                    입력하신 예산(<strong className="text-slate-900">{budget}</strong>)에 부합하는 초기 투자금(
+                                    <strong className="text-slate-900">{formatBillionPriceText(topZone.minInvestmentDisplay)}</strong>) 수준입니다.
+                                  </>
+                                );
+                              }
+                              return (
+                                <>
+                                  입력하신 예산(<strong className="text-slate-900">{budget}</strong>)과 가장 근접한 대안 구역(초기{" "}
+                                  <strong className="text-slate-900">{formatBillionPriceText(topZone.minInvestmentDisplay)}</strong>)입니다.
+                                </>
+                              );
+                            })()}
                           </li>
                           <li>
-                            현재 단계(<strong className="text-slate-900">{topZone.status}</strong>) 기준, 예상 보유
-                            기간(<strong className="text-slate-900">{period}</strong>)과 시기적으로 가장 이상적입니다.
+                            현재 진행 단계(<strong className="text-slate-900">{topZone.status}</strong>) 기준, 예상 보유
+                            기간(<strong className="text-slate-900">{period}</strong>)과 {residency} 조건에 적합합니다.
                           </li>
                           <li>
-                            선택하신 투자·실거주 비중({investRatioLabel})에 따라 높은 사업성과 우수한 학군/교통 인프라를
-                            동시에 갖추고 있습니다.
+                            {investRatio <= 30 ? (
+                              <>
+                                <strong className="text-slate-900">{topZone.totalUnits.toLocaleString()}세대</strong> 규모와{" "}
+                                <strong className="text-slate-900">{topZone.nearestStation || "역세권 인프라"}</strong>를 갖춘 실거주 우선 추천 구역입니다.
+                              </>
+                            ) : (
+                              <>
+                                일반분양 비율 <strong className="text-slate-900">{topZone.generalRatio || 25}%</strong>와{" "}
+                                {houseCount} 조건을 반영해 사업성·추진 속도를 균형 있게 선정했습니다.
+                              </>
+                            )}
                           </li>
                         </ul>
                       </div>

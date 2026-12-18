@@ -33,10 +33,10 @@ const rawTransactionSites: Site[] = sources.flatMap<Site>(t => {
 });
 rawTransactionSites.push(...(repairs.newSites as unknown as Site[]));
 
-// 같은 동(읍면동) + 250m 이내에서 동 호수만 다르게 쪼개진 소규모 단지들을 대표 마커 1개로 통합
+// 같은 동(읍면동) + 250m 이내에서 동 호수·지번 표기만 다르게 쪼개진 소규모 단지들을 대표 마커 1개로 통합
 function extractDongGroupKey(name: string): { key: string; display: string } {
   let s = (name || '').trim();
-  s = s.replace(/\s*\(\s*(?:\d+동|[A-Za-z]동|[가-하]동|\d{3})\s*\)\s*$/g, '');
+  s = s.replace(/\s*\(\s*(?:\d+(?:-\d+)?|\d+동|[A-Za-z]동|[가-하]동)\s*\)\s*$/g, '');
   s = s.replace(/[\s\-_]*(?:\d{1,3}동|[A-Za-z]동|[가-하]동)\s*$/g, '');
   s = s.replace(/(아파트|빌라|타운|맨션|그린|부영|우림|노엘|하이빌|동흥)\s*\d{3}\s*$/g, '$1');
   s = s.replace(/\s+[A-Za-z]\s*$/g, '');

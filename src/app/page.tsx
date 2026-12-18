@@ -1152,15 +1152,11 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold mb-2">
-                <span className="w-2 h-2 rounded-full bg-amber-500" />
-                <span>커뮤니티 화면 예시</span>
-              </div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                 커뮤니티 미리보기 💬
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                아래 글과 회원 이름은 실제 게시물이 아닌 화면 예시입니다.
+                지역별 임장 후기, 재개발 소식, 청약·학군 이야기를 함께 나눠보세요.
               </p>
             </div>
             <Link

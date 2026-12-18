@@ -9,6 +9,7 @@ import AuthModal from "@/components/AuthModal";
 import RedevelopmentFooter from "@/components/RedevelopmentFooter";
 import RedevelopmentCommunitySection from "@/components/RedevelopmentCommunitySection";
 import { formatBillionPriceText } from "@/lib/representativePrice";
+import RenewalCompareTable from "@/components/RenewalCompareTable";
 
 interface RedevelopmentDetailViewProps {
   zone: RedevelopmentZone;
@@ -1035,10 +1036,13 @@ export default function RedevelopmentDetailView({
             </div>
           )}
 
-          {/* 인근 구역 비교 */}
+          {/* 인근 구역·아파트 비교표 (모든 구역: 비슷한 정비사업 + 가장 가까운 아파트) */}
+          <RenewalCompareTable zone={zone} />
+
+          {/* 인근 구역 평당가 비교 (직접 정리한 인근 구역 자료가 있을 때) */}
           {zone.nearbyZones && zone.nearbyZones.length > 0 && (
             <div className="bg-white p-5 rounded-2xl border border-slate-200">
-              <h3 className="text-lg font-bold text-slate-900 mb-4">인근 구역</h3>
+              <h3 className="text-sm font-black text-slate-900 mb-4">인근 구역 대지지분 평당가</h3>
 
               {/* 🌟 [1] 재개발닷컴 스타일: 평당가 비교 바 차트 (현재 구역 기준선 관통) */}
               <div className="relative space-y-2.5">
@@ -1112,135 +1116,6 @@ export default function RedevelopmentDetailView({
                 })}
               </div>
 
-              {/* 🌟 [2] 재개발닷컴 스타일: 상세 비교 테이블 */}
-              <div className="mt-6 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs sm:text-sm text-center border-collapse min-w-[540px]">
-                    <thead>
-                      <tr className="border-b border-slate-100">
-                        <th className="py-3 px-3 w-28 bg-white border-r border-slate-100" />
-                        <th className="py-3 px-4 font-extrabold text-[#4850e0] bg-[#f5f7ff] border-r border-[#e8ecfc] whitespace-nowrap min-w-[100px]">
-                          {zone.name}
-                        </th>
-                        {zone.nearbyZones.map((nz, i) => (
-                          <th
-                            key={i}
-                            className="py-3 px-4 font-bold text-slate-800 bg-white border-r border-slate-100 whitespace-nowrap min-w-[100px] last:border-r-0"
-                          >
-                            {nz.name}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {/* 행 1: 사업 면적 */}
-                      <tr className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3 px-3 font-medium text-slate-600 bg-white border-r border-slate-100 whitespace-nowrap">
-                          사업 면적
-                        </td>
-                        <td className="py-3 px-4 font-bold text-slate-900 bg-[#f5f7ff] border-r border-[#e8ecfc] whitespace-nowrap">
-                          {Math.round((zone.zoneAreaM2 / 10000) * 10) / 10}만㎡
-                        </td>
-                        {zone.nearbyZones.map((nz, i) => (
-                          <td key={i} className="py-3 px-4 text-slate-700 font-medium border-r border-slate-100 whitespace-nowrap last:border-r-0">
-                            {nz.areaManM2 || "-"}
-                          </td>
-                        ))}
-                      </tr>
-
-                      {/* 행 2: 사업종류 */}
-                      <tr className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3 px-3 font-medium text-slate-600 bg-white border-r border-slate-100 whitespace-nowrap">
-                          사업종류
-                        </td>
-                        <td className="py-3 px-4 font-bold text-slate-900 bg-[#f5f7ff] border-r border-[#e8ecfc] whitespace-nowrap">
-                          {zone.type}
-                        </td>
-                        {zone.nearbyZones.map((nz, i) => (
-                          <td key={i} className="py-3 px-4 text-slate-700 font-medium border-r border-slate-100 whitespace-nowrap last:border-r-0">
-                            {nz.type || "재개발"}
-                          </td>
-                        ))}
-                      </tr>
-
-                      {/* 행 3: 진행단계 */}
-                      <tr className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3 px-3 font-medium text-slate-600 bg-white border-r border-slate-100 whitespace-nowrap">
-                          진행단계
-                        </td>
-                        <td className="py-3 px-4 font-bold text-slate-900 bg-[#f5f7ff] border-r border-[#e8ecfc] whitespace-nowrap">
-                          {zone.status}
-                        </td>
-                        {zone.nearbyZones.map((nz, i) => (
-                          <td key={i} className="py-3 px-4 text-slate-700 font-medium border-r border-slate-100 whitespace-nowrap last:border-r-0">
-                            {nz.status}
-                          </td>
-                        ))}
-                      </tr>
-
-                      {/* 행 4: 공급세대 */}
-                      <tr className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3 px-3 font-medium text-slate-600 bg-white border-r border-slate-100 whitespace-nowrap">
-                          공급세대
-                        </td>
-                        <td className="py-3 px-4 font-bold text-slate-900 bg-[#f5f7ff] border-r border-[#e8ecfc] whitespace-nowrap">
-                          {zone.totalUnits ? `${zone.totalUnits.toLocaleString()}세대` : "-"}
-                        </td>
-                        {zone.nearbyZones.map((nz, i) => (
-                          <td key={i} className="py-3 px-4 text-slate-700 font-medium border-r border-slate-100 whitespace-nowrap last:border-r-0">
-                            {nz.totalUnits ? `${nz.totalUnits.toLocaleString()}세대` : "-"}
-                          </td>
-                        ))}
-                      </tr>
-
-                      {/* 행 5: 일반분양 */}
-                      <tr className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3 px-3 font-medium text-slate-600 bg-white border-r border-slate-100 whitespace-nowrap">
-                          일반분양
-                        </td>
-                        <td className="py-3 px-4 font-bold text-slate-900 bg-[#f5f7ff] border-r border-[#e8ecfc] whitespace-nowrap">
-                          {zone.generalUnits ? `${zone.generalUnits.toLocaleString()}세대` : "-"}
-                        </td>
-                        {zone.nearbyZones.map((nz, i) => (
-                          <td key={i} className="py-3 px-4 text-slate-700 font-medium border-r border-slate-100 whitespace-nowrap last:border-r-0">
-                            {nz.generalUnits ? `${nz.generalUnits.toLocaleString()}세대` : "-"}
-                          </td>
-                        ))}
-                      </tr>
-
-                      {/* 행 6: 노후도 */}
-                      <tr className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3 px-3 font-medium text-slate-600 bg-white border-r border-slate-100 whitespace-nowrap">
-                          노후도 <span className="text-[10px] text-slate-400 font-normal">(30년)</span>
-                        </td>
-                        <td className="py-3 px-4 font-bold text-slate-900 bg-[#f5f7ff] border-r border-[#e8ecfc] whitespace-nowrap">
-                          {zone.zoneStatus?.deteriorationRate ? `${zone.zoneStatus.deteriorationRate}%` : "72%"}
-                        </td>
-                        {zone.nearbyZones.map((nz, i) => (
-                          <td key={i} className="py-3 px-4 text-slate-700 font-medium border-r border-slate-100 whitespace-nowrap last:border-r-0">
-                            {nz.deteriorationRate ? `${nz.deteriorationRate}%` : "-"}
-                          </td>
-                        ))}
-                      </tr>
-
-                      {/* 행 7: 매물 수 */}
-                      <tr className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3 px-3 font-medium text-slate-600 bg-white border-r border-slate-100 whitespace-nowrap">
-                          매물 수
-                        </td>
-                        <td className="py-3 px-4 font-bold text-slate-900 bg-[#f5f7ff] border-r border-[#e8ecfc] whitespace-nowrap">
-                          {zone.approvedListingCount==null?"—":zone.approvedListingCount+"건"}
-                        </td>
-                        {zone.nearbyZones.map((nz, i) => (
-                          <td key={i} className="py-3 px-4 text-slate-700 font-medium border-r border-slate-100 whitespace-nowrap last:border-r-0">
-                            —
-                          </td>
-                        ))}
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
             </div>
           )}
 
@@ -1458,8 +1333,47 @@ export default function RedevelopmentDetailView({
           </h3>
 
           <div className="space-y-3">
-            {zone.faq && zone.faq.length > 0 ? (
-              zone.faq.map((item, idx) => {
+            {(() => {
+              const isReconstruction = zone.type === "재건축";
+              const fallbackFaqs = isReconstruction
+                ? [
+                    {
+                      question: `${zone.name} 재건축 초과이익환수제(재초환)와 추가분담금은 어떻게 계산되나요?`,
+                      answer: "종후자산(조합원 분양가)에서 권리가액(감정평가액 × 비례율)을 뺀 금액이 추가분담금이며, 초과이익 발생 시 재초환 부담금이 별도 부과될 수 있습니다.",
+                      detail: "재건축은 기존 아파트의 대지지분과 용적률(일반분양 비율), 최근 공사비 변동에 따라 비례율과 분담금이 달라집니다. 관리처분인가 시점에 확정 분담금과 부담금 부과 여부가 구체화됩니다.",
+                    },
+                    {
+                      question: "조합원 지위 양도 제한과 입주권 승계 조건은 어떻게 되나요?",
+                      answer: "규제지역(투기과열지구) 지정 여부와 조합설립인가 이후 보유 기간에 따라 지위 양도 가능 여부가 달라집니다.",
+                      detail: "투기과열지구 내 재건축은 조합설립인가 이후 매수 시 원칙적으로 조합원 지위 양도가 제한되지만, 10년 이상 소유·5년 이상 거주 등 예외 요건을 충족하거나 비규제지역인 경우 입주권 승계가 가능합니다.",
+                    },
+                    {
+                      question: `현재 '${zone.status}' 단계에서 입주까지 예상 소요 기간은 얼마나 걸리나요?`,
+                      answer: "정비구역 지정부터 입주까지는 통상 8~12년 정도 소요되며, 사업시행인가 이후에도 관리처분·이주·착공 절차가 이어집니다.",
+                      detail: "시공사 선정 및 공사비 협상, 지자체 인허가 일정에 따라 단지별로 1~3년 이상 차이가 발생할 수 있으므로 조합 공고와 고시문을 함께 확인하시기 바랍니다.",
+                    },
+                  ]
+                : [
+                    {
+                      question: `${zone.name} 매수 전 '권리산정기준일'은 왜 반드시 확인해야 하나요?`,
+                      answer: "권리산정기준일 이후 신축(지분 쪼개기) 또는 필지 분할된 매물은 조합원 입주권이 나오지 않고 현금청산 대상이 될 수 있습니다.",
+                      detail: "재개발·가로주택정비·모아타운 구역은 지자체가 고시한 권리산정기준일 기준으로 분양 자격을 판단합니다. 계약 전 건축물대장 사용승인일과 토지분할 이력을 꼭 대조하세요.",
+                    },
+                    {
+                      question: "초기 투자금 외에 감정평가액·비례율·추가분담금은 어떻게 산정되나요?",
+                      answer: "실제 총 투자금은 '매매가 + 예상 추가분담금(조합원 분양가 - 감정평가액 × 비례율)' 기준으로 계산해야 안전합니다.",
+                      detail: "다세대·단독주택 등 보유 물건의 대지지분과 노후도에 따라 감정평가액이 결정되며, 일반분양 세대수 비율이 높을수록 비례율이 높아져 분담금 부담이 줄어듭니다.",
+                    },
+                    {
+                      question: `현재 '${zone.status}' 단계에서 실거주 또는 전세 승계(갭투자) 시 주의할 점은 무엇인가요?`,
+                      answer: "이주·철거가 가까워질수록 전세 만기를 맞추기 어렵고, 철거 후에는 이주비 대출 외 주택담보대출 조건이 달라질 수 있습니다.",
+                      detail: "관리처분인가 이후에는 구역 내 거주 기간과 상관없이 이주 일정에 맞춰 퇴거해야 하므로, 임차인의 계약갱신청구권·명도 특약과 보유 자금 계획을 사전에 점검하는 것이 좋습니다.",
+                    },
+                  ];
+
+              const faqItems = zone.faq && zone.faq.length > 0 ? zone.faq : fallbackFaqs;
+
+              return faqItems.map((item, idx) => {
                 const isExpanded = expandedFaqIndex === idx;
                 return (
                   <div
@@ -1468,7 +1382,7 @@ export default function RedevelopmentDetailView({
                   >
                     <button
                       onClick={() => setExpandedFaqIndex(isExpanded ? null : idx)}
-                      className="w-full p-4 text-left flex items-center justify-between hover:bg-slate-50 transition-colors"
+                      className="w-full p-4 text-left flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
                         <span className="text-blue-600 font-black text-sm">Q.</span>
@@ -1476,7 +1390,7 @@ export default function RedevelopmentDetailView({
                           {item.question}
                         </span>
                       </div>
-                      <span className="text-slate-400 text-xs">
+                      <span className="text-slate-400 text-xs shrink-0 ml-2">
                         {isExpanded ? "▲" : "▼"}
                       </span>
                     </button>
@@ -1494,12 +1408,8 @@ export default function RedevelopmentDetailView({
                     )}
                   </div>
                 );
-              })
-            ) : (
-              <div className="py-8 text-center text-slate-400 text-xs">
-                등록된 FAQ 항목이 없습니다.
-              </div>
-            )}
+              });
+            })()}
           </div>
         </section>
 

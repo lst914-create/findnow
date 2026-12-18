@@ -971,6 +971,10 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <UnifiedSearchResultsView
               results={unifiedResults}
+              onSearch={(nextQuery) => {
+                setSearchQuery(nextQuery);
+                void fetchApartments(nextQuery, selectedTag);
+              }}
               onResetSearch={() => {
                 setUnifiedResults(null);
                 setSearchQuery("");

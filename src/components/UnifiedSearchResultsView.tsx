@@ -10,22 +10,28 @@ import { RedevelopmentZone } from "@/lib/redevelopment";
 import { SubscriptionNotice } from "@/lib/applyhome";
 import { RegionalPlace } from "@/lib/regionalApi";
 import { formatBillionPriceText } from "@/lib/representativePrice";
+import SearchInsightPanel from "@/components/SearchInsightPanel";
+import { formatManwon } from "@/lib/unifiedSearch";
 
 interface UnifiedSearchResultsViewProps {
   results: UnifiedSearchOutput;
   onSelectApartment?: (apt: Apartment) => void;
   onResetSearch?: () => void;
+  /** 설명 카드의 '다시 찾아보기' 제안을 눌렀을 때 새 검색어로 검색 */
+  onSearch?: (query: string) => void;
 }
 
 export default function UnifiedSearchResultsView({
   results,
   onResetSearch,
+  onSearch,
 }: UnifiedSearchResultsViewProps) {
-  const { intent, summaryTitle, summaryBadge, apartments, redevZones, subscriptions, regionalPlaces, counts } = results;
+  const { intent, explanation, summaryTitle, summaryBadge, apartments, redevZones, subscriptions, regionalPlaces, counts } = results;
 
   // 의도(primaryDomain)에 따라 초기 활성 탭 설정
   const [activeTab, setActiveTab] = useState<SearchDomain>("all");
   const visibleApartments = apartments.slice(0, activeTab === "all" ? 6 : 24);
+  const alternativeIds = new Set(explanation.alternativeIds);
   const { prices: cardPrices, loading: cardPricesLoading, error: cardPricesError } = useR2MarkerPrices(visibleApartments);
 
   useEffect(() => {
@@ -92,7 +98,7 @@ export default function UnifiedSearchResultsView({
               {summaryTitle}
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-              아파트 실거래, 재개발 정비사업 구역, 청약홈 분양 공고, 지역 명소 데이터를 모두 통합 분석하여 제시합니다.
+              {explanation.focus.filter((f) => f.key !== "type").map((f) => `${f.label} ${f.value}`).join(" · ") || "아파트 실거래, 재개발 정비사업 구역, 청약홈 분양 공고, 지역 명소 데이터를 통합해 찾았어요."}
             </p>
           </div>
 
@@ -188,6 +194,9 @@ export default function UnifiedSearchResultsView({
           </button>
         </div>
       </div>
+
+      {/* 검색 해석·결과 사유 */}
+      <SearchInsightPanel explanation={explanation} onSearch={onSearch} />
 
       {/* 2. 재개발·정비사업 섹션 (redev 탭이거나 all 탭에서 결과가 있을 때) */}
       {(activeTab === "all" || activeTab === "redev") && redevZones.length > 0 && (
@@ -419,7 +428,7 @@ export default function UnifiedSearchResultsView({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xl shrink-0">🏢</span>
               <h3 className="text-base sm:text-lg font-black text-slate-900 break-keep">
-                아파트 실거래 추천 단지 <span className="text-indigo-600">({apartments.length}단지)</span>
+                아파트 실거래 추천 단지 <span className="text-indigo-600">({apartments.length - alternativeIds.size > 0 ? `${apartments.length - alternativeIds.size}단지` : "일치 0"}{alternativeIds.size ? ` · 대안 ${alternativeIds.size}` : ""})</span>
               </h3>
               {intent.stationName && (
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800 shrink-0 whitespace-nowrap">
@@ -437,15 +446,34 @@ export default function UnifiedSearchResultsView({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {visibleApartments.map((apt) => (
-              <ApartmentListingCard
-                key={apt.id}
-                apt={apt}
-                price={cardPrices[apt.id]}
-                loadingPrices={cardPricesLoading}
-                priceError={cardPricesError}
-              />
-            ))}
+            {visibleApartments.map((apt, index) => {
+              const alternative = alternativeIds.has(apt.id);
+              const firstAlternative = alternative && !alternativeIds.has(visibleApartments[index - 1]?.id);
+              return (
+                <React.Fragment key={apt.id}>
+                  {firstAlternative && index > 0 && (
+                    <div className="col-span-full flex items-center gap-3 pt-2">
+                      <span className="h-px flex-1 bg-amber-200" />
+                      <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-black text-amber-700 ring-1 ring-amber-200">조건 밖 · 가격이 가장 가까운 대안</span>
+                      <span className="h-px flex-1 bg-amber-200" />
+                    </div>
+                  )}
+                  <div className="relative">
+                    {alternative && (
+                      <span className="absolute right-3 top-3 z-10 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-slate-900 shadow">
+                        대안{explanation.priceById[apt.id] ? ` · ${intent.dealType} ${formatManwon(Math.round(explanation.priceById[apt.id] / 100) * 100)}` : ""}
+                      </span>
+                    )}
+                    <ApartmentListingCard
+                      apt={apt}
+                      price={cardPrices[apt.id]}
+                      loadingPrices={cardPricesLoading}
+                      priceError={cardPricesError}
+                    />
+                  </div>
+                </React.Fragment>
+              );
+            })}
           </div>
         </section>
       )}

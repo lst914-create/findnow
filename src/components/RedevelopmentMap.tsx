@@ -23,6 +23,52 @@ type MarkerDataMode = "trades" | "asks" | "auctions" | "apartments";
 // 우측 마커 상단 표시 기준
 type MarkerBadgeCriteria = "진행단계" | "세대수" | "평당가";
 
+// 상세 자료와 연결되지 않은 공식 경계 사업(project:…)도 원장 페이지 대신 같은 상세 시트로 연다.
+// 원장에서 사업 정보를 받고, 좌표·경계는 지도가 이미 가진 폴리곤으로, 법정동은 카카오 역지오코딩으로 채운다.
+let registryRequest: AbortController | null = null;
+async function openRegistryProject(
+  uid: string,
+  select: (zone: RedevelopmentZone) => void,
+  ring?: number[][],
+  point?: { lat: number; lng: number },
+) {
+  registryRequest?.abort();
+  const controller = new AbortController();
+  registryRequest = controller;
+  const fallback = () => window.open("/redevelopment/updates?tab=projects&q=" + encodeURIComponent(uid), "_blank", "noopener,noreferrer");
+  try {
+    const res = await fetch("/api/redevelopment/project?id=" + encodeURIComponent(uid), { signal: controller.signal });
+    const data = res.ok ? await res.json() : null;
+    if (controller.signal.aborted) return;
+    if (!data?.success || !data.zone) return fallback();
+    const zone: RedevelopmentZone = data.zone;
+    const vertices = (ring || []).filter((c) => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]));
+    if (vertices.length) {
+      zone.polygon = vertices.map(([lng, lat]) => ({ lat, lng }));
+      zone.lat = vertices.reduce((sum, c) => sum + c[1], 0) / vertices.length;
+      zone.lng = vertices.reduce((sum, c) => sum + c[0], 0) / vertices.length;
+    } else if (point && !zone.lat) {
+      zone.lat = point.lat;
+      zone.lng = point.lng;
+    }
+    // 원장 주소가 비었거나 법정동이 없으면 실거래 조회가 안 되므로 좌표로 법정동을 찾아 붙인다.
+    const rest = zone.address.split(/\s+/).slice(2).join(" ");
+    const geocoder = window.kakao?.maps?.services?.Geocoder;
+    if (zone.lat && geocoder && !/[가-힣\d](동\d*가?|읍|면|리|가)(\s|\d|$)/.test(rest)) {
+      const region = await new Promise<string>((resolve) => {
+        new geocoder().coord2RegionCode(zone.lng, zone.lat, (result: { region_type: string; address_name: string }[], status: string) => {
+          resolve(status === window.kakao.maps.services.Status.OK ? result.find((r) => r.region_type === "B")?.address_name || "" : "");
+        });
+      });
+      if (controller.signal.aborted) return;
+      if (region) zone.address = [region, rest].filter(Boolean).join(" ");
+    }
+    select(zone);
+  } catch {
+    if (!controller.signal.aborted) fallback();
+  }
+}
+
 export default function RedevelopmentMap({
   typeFilter="전체",
   zones,
@@ -337,8 +383,10 @@ export default function RedevelopmentMap({
           keep.add(markerKey);
           if(layers.has(markerKey))continue;
           link.href="/redevelopment/updates?tab=projects&q="+encodeURIComponent(marker.id);
-          link.target="_blank";
-          link.rel="noopener noreferrer";
+          link.addEventListener("click",(event)=>{
+            event.preventDefault();
+            openRegistryProject(marker.id,(zone)=>selection.current(zone),undefined,marker.point);
+          });
           link.title=marker.latest?.title||marker.name;
           link.textContent=marker.name+" · "+(marker.stage||marker.type);
 
@@ -447,7 +495,7 @@ export default function RedevelopmentMap({
             // 클릭 시 해당 구역과 이름이 매칭되는 존 선택
             kakaoMaps.event.addListener(polygon, "click", () => {
               if((!matchedZoneId||!zones.some(z=>z.id===matchedZoneId))&&/^project:[a-f0-9]{32}$/.test(project?.uid||"")){
-                window.open("/redevelopment/updates?tab=projects&q="+encodeURIComponent(project.uid),"_blank","noopener,noreferrer");
+                openRegistryProject(project.uid,(zone)=>selection.current(zone),polygonCoords[0]);
                 return;
               }
               const matchedZone = matchedZoneId
@@ -750,7 +798,8 @@ export default function RedevelopmentMap({
 
   // 선택된 구역 변경 시 중심 이동
   useEffect(() => {
-    if (!selectedZone || !kakaoMapInstanceRef.current || !window.kakao) return;
+    // 원장 구역은 좌표가 없을 수 있다(0,0) — 그때는 지도를 옮기지 않는다.
+    if (!selectedZone || !selectedZone.lat || !selectedZone.lng || !kakaoMapInstanceRef.current || !window.kakao) return;
     const kakaoMaps = window.kakao.maps;
     const map = kakaoMapInstanceRef.current;
     

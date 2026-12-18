@@ -25,8 +25,9 @@ export async function GET(request: NextRequest) {
   const months = parseInt(searchParams.get("months") || "12", 10);
   const dongParam = searchParams.get("dong");
 
-  let zoneName = "";
-  let address = "";
+  // 상세 자료가 없는 원장 구역은 zoneId 대신 주소(시도 시군구 법정동 지번)로 조회한다.
+  let zoneName = searchParams.get("zoneName") || "";
+  let address = searchParams.get("address") || "";
 
   if (zoneId) {
     const zone = REDEVELOPMENT_DATA.find((z) => z.id === zoneId);
@@ -43,6 +44,11 @@ export async function GET(request: NextRequest) {
   const targetDong = dongParam || extractDongFromAddress(address, zoneName);
   const targetJibun = extractJibunFromAddress(address);
 
+  if (!lawdCd && address) lawdCd = getLawdCodeFromAddress(address);
+  // 주소로 시군구를 못 찾으면 엉뚱한 지역(예전 기본값 성북구) 거래를 보여주지 않는다.
+  if (!lawdCd && searchParams.get("address")) {
+    return NextResponse.json({ success: true, zoneId, zoneName, dong: "", isFilteredByDong: false, lawdCode: null, totalCount: 0, trades: [] });
+  }
   // 기본값: 서울 성북구(11290)
   const targetLawdCd = lawdCd || "11290";
 

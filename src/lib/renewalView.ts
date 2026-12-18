@@ -1,6 +1,7 @@
 import {getR2JsonObject,isR2TransactionArchiveConfigured} from "./r2TransactionArchive";
 import type {RedevelopmentZone, RedevelopmentNotice} from "./redevelopment";
 import {STAGE_PROGRESSION_ORDER as order} from "./redevelopmentStageValidator";
+import {normalizeRenewalStage} from "./renewalStage";
 type News={id:string;issuer:string;date:string;title:string;url:string};
 type Details={stage:string;date?:string;latest:News[]};
 type View={
@@ -31,13 +32,14 @@ export async function mergeRenewalView(zones:RedevelopmentZone[]){
     if(!row)return [z];
     const newer=row.date&&row.date>=String(z.statusDate||"").replaceAll(".","-");
     if(newer&&row.stage==="해제")return [];
-    const stage=row.stage as RedevelopmentZone["status"];
-    const update=newer&&order[stage]>order[z.status];
+    // 원장 단계 표기("관리처분계획인가", "이주 및 철거" 등)를 표준 단계로 맞춘 뒤 비교한다.
+    const stage=normalizeRenewalStage(row.stage).status;
+    const update=Boolean(newer&&stage&&order[stage]>order[z.status]);
     const notices:RedevelopmentNotice[]=row.latest.map(n=>({
       id:n.id,title:n.title,org:n.issuer,date:n.date,type:"고시",link:n.url
     }));
     const unique=new Map([...z.notices,...notices].map(n=>[n.title,n]));
-    return [{...z,...(update?{status:stage,statusDate:row.date!.replaceAll("-",".")}:{}),
+    return [{...z,...(update&&stage?{status:stage,statusDate:row.date!.replaceAll("-",".")}:{}),
       notices:[...unique.values()].sort((a,b)=>b.date.localeCompare(a.date))}];
   });
 }

@@ -2,23 +2,10 @@ import {onbid,openBids} from '@/lib/onbid';
 import RenewalMarket from "@/components/RenewalMarket";
 import Link from "next/link";
 import {renewalType,renewalTypes} from "@/lib/renewalTypes";
-import {getR2JsonObject as read} from "@/lib/r2TransactionArchive";
+import {ledger,reportLabels,type LedgerNotice} from "@/lib/renewalLedger";
 
-type Notice={id:string;date:string;issuer:string;title:string;url:string;number?:string;parcel?:string;attachments?:string[]};
-const labels:Record<string,string>={seoulPlan:"서울플랜+",seoulStats:"서울시 정비사업 통계",seoulCleanup:"정비사업 정보몽땅",busanSite:"부산시 사업지",ggStreet:"경기도 가로주택",ggDistrict:"경기도청",icSmall:"인천 소규모주택","busan-maintenance-api":"부산시 정비사업","incheon-maintenance-monthly":"인천시 정비사업",national:"국토교통부",site:"찾아줘",seoul:"서울시 공간정보"};
-type Project={id:string;name:string;aliases:string[];province:string;district:string;address?:string;stageDate?:string;stage:string;type:string;notices:string[];boundaries:string[];point?:{lat:number;lng:number};
-  nameHistory?:{source:string;day:string;name:string}[];reports?:{source:string;name:string;stage:string;date?:string;link:string}[]};
-type Ledger={archive?:Record<string,Project>;redirects?:Record<string,string>;projects:Record<string,Project>;notices:Record<string,Notice>;events:{day:string;id:string;name:string;to:string;boundaries:string[]}[]};
-const prefix="redevelopment/integrated/v1/";
-let cache:{key:string;value:Ledger}|undefined;
-async function ledger(){
-  const meta=await read<{key:string}|null>(prefix+"current.json.gz",null);
-  if(!meta?.key.startsWith(prefix))return null;
-  if(cache?.key===meta.key)return cache.value;
-  const value=await read<Ledger|null>(meta.key,null);
-  if(value)cache={key:meta.key,value};
-  return value;
-}
+type Notice=LedgerNotice;
+const labels=reportLabels;
 function News({item:n}:{item:Notice}){
   return <article className="py-4">
     <p className="text-xs text-slate-500">{n.date} · {n.issuer} {n.number} {n.parcel}</p>

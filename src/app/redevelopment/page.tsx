@@ -70,7 +70,15 @@ export default function RedevelopmentPage() {
         setStageFilter(stageParam);
       }
 
-      if (zoneId) {
+      if (zoneId && /^project:[0-9a-f]{32}$/.test(zoneId)) {
+        // 상세 자료가 없는 공식 경계 사업도 ?zone=project:… 링크로 상세 시트를 연다.
+        fetch("/api/redevelopment/project?id=" + encodeURIComponent(zoneId))
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (isMounted && data?.success && data.zone) setSelectedZone(data.zone);
+          })
+          .catch(() => {});
+      } else if (zoneId) {
         const found =
           zones.find((z) => z.id === zoneId) ||
           REDEVELOPMENT_DATA.find((z) => z.id === zoneId);

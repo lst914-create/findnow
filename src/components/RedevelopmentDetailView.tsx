@@ -32,6 +32,12 @@ export default function RedevelopmentDetailView({
   onClose,
 }: RedevelopmentDetailViewProps) {
   const [activeSection, setActiveSection] = useState<string>("section-trades");
+  // 통합 원장에서 만든 구역: 세대수·시공사·분담금 같은 사업성 지표가 없다.
+  const registry = zone.registry;
+  const sections = useMemo(
+    () => (registry ? SECTIONS.filter((sec) => sec.id !== "section-supply" && sec.id !== "section-calculator") : SECTIONS),
+    [registry]
+  );
   const [jibunFilter, setJibunFilter] = useState("");
   const [selectedDong, setSelectedDong] = useState("장위동");
   const [txViewMode, setTxViewMode] = useState<"table" | "card">("table"); // 재개발닷컴 스타일의 표 기본
@@ -58,12 +64,12 @@ export default function RedevelopmentDetailView({
       const containerRect = container.getBoundingClientRect();
       const checkY = containerRect.top + 80; // 스티키 탭바 바로 아래 기준선
 
-      for (let i = SECTIONS.length - 1; i >= 0; i--) {
-        const sec = container.querySelector<HTMLElement>(`#${SECTIONS[i].id}`);
+      for (let i = sections.length - 1; i >= 0; i--) {
+        const sec = container.querySelector<HTMLElement>(`#${sections[i].id}`);
         if (sec) {
           const secRect = sec.getBoundingClientRect();
           if (secRect.top <= checkY) {
-            setActiveSection(SECTIONS[i].id);
+            setActiveSection(sections[i].id);
             break;
           }
         }
@@ -72,7 +78,7 @@ export default function RedevelopmentDetailView({
 
     container.addEventListener("scroll", handleScroll, { passive: true });
     return () => container.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [sections]);
 
   // 탭 클릭 시 해당 섹션으로 부드러운 스크롤 이동
   const scrollToSection = (sectionId: string) => {
@@ -128,9 +134,15 @@ export default function RedevelopmentDetailView({
   useEffect(() => {
     let ignore = false;
     async function loadLiveTrades() {
+      setLiveTrades([]);
+      setLiveDong("");
+      setLiveApiActive(false);
       setIsLiveLoading(true);
       try {
-        const res = await fetch(`/api/redevelopment/real-trade?zoneId=${zone.id}&months=12`);
+        const query = registry
+          ? `address=${encodeURIComponent(zone.address)}&zoneName=${encodeURIComponent(zone.name)}`
+          : `zoneId=${encodeURIComponent(zone.id)}`;
+        const res = await fetch(`/api/redevelopment/real-trade?${query}&months=12`);
         if (res.ok) {
           const data = await res.json();
           if (!ignore && data.trades && data.trades.length > 0) {
@@ -147,7 +159,7 @@ export default function RedevelopmentDetailView({
     }
     loadLiveTrades();
     return () => { ignore = true; };
-  }, [zone.id]);
+  }, [zone.id, zone.address, registry]);
 
   // 실시간 국토교통부 데이터가 있으면 100% 국토교통부 실거래 데이터만 사용하여 완벽한 신뢰성 확보
   const allMergedTransactions = useMemo(() => {
@@ -235,7 +247,7 @@ export default function RedevelopmentDetailView({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none whitespace-nowrap mb-1">
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 shrink-0 whitespace-nowrap">
-                {zone.type}
+                {registry?.typeLabel || zone.type}
               </span>
               <span className="px-2 py-0.5 rounded-full text-xs text-slate-600 bg-slate-100 font-medium shrink-0 whitespace-nowrap">
                 {zone.region} {zone.district}
@@ -302,16 +314,33 @@ export default function RedevelopmentDetailView({
           {/* 핵심 메타 라인: 단계, 세대수, 시공사 */}
           <div className="flex flex-wrap items-center gap-2 text-xs py-2 px-3 bg-slate-50 rounded-xl text-slate-700 font-semibold border border-slate-100 whitespace-nowrap">
             <span className="text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-md font-bold shrink-0">
-              {zone.status} ({zone.statusDate})
+              {registry?.closed ? registry.stageLabel : zone.status} ({zone.statusDate})
             </span>
-            <span className="text-slate-300">│</span>
-            <span className="shrink-0">{zone.totalUnits.toLocaleString()}세대</span>
-            <span className="text-slate-300">│</span>
-            <span className="text-slate-600 truncate">시공: {zone.builder}</span>
+            {registry ? (
+              registry.stageLabel !== zone.status && !registry.closed && (
+                <>
+                  <span className="text-slate-300">│</span>
+                  <span className="text-slate-500 truncate">공식 표기: {registry.stageLabel}</span>
+                </>
+              )
+            ) : (
+              <>
+                <span className="text-slate-300">│</span>
+                <span className="shrink-0">{zone.totalUnits.toLocaleString()}세대</span>
+                <span className="text-slate-300">│</span>
+                <span className="text-slate-600 truncate">시공: {zone.builder}</span>
+              </>
+            )}
           </div>
 
+          {registry && (
+            <p className="text-[11px] leading-relaxed text-slate-500 px-1">
+              공식 정비구역 경계·단계·고시 자료로 만든 요약입니다. 세대수·시공사·분담금은 아직 정리되지 않았고, 실거래는 같은 법정동 기준입니다.
+            </p>
+          )}
+
           {/* 공급 통계 바 (소유자, 일반분양, 임대) */}
-          <div className="flex items-center justify-between text-xs px-3 py-2 bg-blue-50/50 rounded-xl text-slate-700 font-medium border border-blue-100/60 whitespace-nowrap">
+          {!registry && <div className="flex items-center justify-between text-xs px-3 py-2 bg-blue-50/50 rounded-xl text-slate-700 font-medium border border-blue-100/60 whitespace-nowrap">
             <div>
               <span className="text-slate-500">소유자 </span>
               <strong className="text-slate-900">{zone.ownersCount.toLocaleString()}명</strong>
@@ -328,7 +357,7 @@ export default function RedevelopmentDetailView({
               <span className="text-slate-500">임대 </span>
               <strong className="text-slate-900">{zone.rentalUnits.toLocaleString()}세대</strong>
             </div>
-          </div>
+          </div>}
 
           {/* 퀵 지표 뱃지 */}
           <div className="flex items-center gap-2 overflow-x-auto text-xs scrollbar-none pb-0.5 whitespace-nowrap">
@@ -336,6 +365,7 @@ export default function RedevelopmentDetailView({
               <span>매물</span>
               <span className="text-blue-600 font-bold">{zone.approvedListingCount==null?"—":zone.approvedListingCount+"건"}</span>
             </div>
+            {!registry && <>
             <div className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold flex items-center gap-1 shrink-0">
               <span>초기투자</span>
               <span className="text-slate-900 font-bold">{formatBillionPriceText(zone.minInvestmentDisplay)}~</span>
@@ -344,6 +374,7 @@ export default function RedevelopmentDetailView({
               <span>프리미엄(P)</span>
               <span className="text-purple-600 font-bold">{formatBillionPriceText(zone.estimatedPremiumDisplay)}</span>
             </div>
+            </>}
             {zone.zoneStatus && (
               <div className="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 font-semibold flex items-center gap-1 shrink-0 border border-red-100">
                 <span>노후도</span>
@@ -356,7 +387,7 @@ export default function RedevelopmentDetailView({
         <div className="px-4"><RenewalMarket key={zone.id} id={zone.id}/></div>
         {/* 스티키 탭 네비게이션: 요약 카드를 지나면 최상단에 고정되어 섹션 탐색을 돕습니다 */}
         <div className="flex border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-20 px-3 overflow-x-auto scrollbar-none text-xs sm:text-sm font-bold shadow-2xs shrink-0 whitespace-nowrap">
-          {SECTIONS.map((sec) => (
+          {sections.map((sec) => (
             <button
               key={sec.id}
               onClick={() => scrollToSection(sec.id)}
@@ -367,7 +398,7 @@ export default function RedevelopmentDetailView({
               }`}
             >
               {sec.label}
-              {sec.id === "section-trades" && ` (${zone.transactions.length})`}
+              {sec.id === "section-trades" && ` (${allMergedTransactions.length})`}
               {sec.id === "section-notices" && ` (${zone.notices.length})`}
             </button>
           ))}
@@ -673,6 +704,12 @@ export default function RedevelopmentDetailView({
             </div>
           </div>
 
+          {registry?.closed && (
+            <div className="text-xs bg-rose-50 text-rose-700 p-3 rounded-xl border border-rose-200 font-semibold">
+              공식 자료상 &lsquo;{registry.stageLabel}&rsquo; 상태인 사업입니다. 투자 판단 전 구청에 현재 추진 여부를 확인하세요.
+            </div>
+          )}
+
           {/* 타임라인 단계 리스트 */}
           <div className="space-y-0">
             {zone.stages.map((stage, idx) => {
@@ -790,7 +827,7 @@ export default function RedevelopmentDetailView({
         {/* -------------------------------------------------------- */}
         {/* [섹션 3] 공급계획 & 구역현황 (노후도 / 토지면적) */}
         {/* -------------------------------------------------------- */}
-        <section id="section-supply" className="space-y-4 pt-4 border-t border-slate-200">
+        {!registry && <section id="section-supply" className="space-y-4 pt-4 border-t border-slate-200">
           <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
             <span>🏢</span> 공급 계획 & 구역 현황 (노후도)
           </h3>
@@ -941,7 +978,7 @@ export default function RedevelopmentDetailView({
               </div>
             </div>
           )}
-        </section>
+        </section>}
 
         {/* -------------------------------------------------------- */}
         {/* [섹션 4] 입지 & 인근 비교 */}
@@ -1311,14 +1348,14 @@ export default function RedevelopmentDetailView({
         {/* -------------------------------------------------------- */}
         {/* [섹션 5] 분담금 & 수익률 계산기 */}
         {/* -------------------------------------------------------- */}
-        <section id="section-calculator" className="space-y-4 pt-4 border-t border-slate-200">
+        {!registry && <section id="section-calculator" className="space-y-4 pt-4 border-t border-slate-200">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
               <span>🧮</span> 분담금 및 투자수익률 계산기
             </h3>
           </div>
           <RedevelopmentInvestmentCalculator zone={zone} />
-        </section>
+        </section>}
 
         {/* -------------------------------------------------------- */}
         {/* [섹션 6] 고시·공고 & 보도자료 */}

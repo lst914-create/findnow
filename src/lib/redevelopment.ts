@@ -266,6 +266,15 @@ export interface RedevelopmentZone {
   // 추진주체
   unionOfficeAddress?: string;
   unionPhone?: string;
+
+  // 직접 정리한 상세 자료가 없고 통합 원장(공식 경계 사업)에서 만든 구역일 때만 존재.
+  // 상세 시트는 이 값이 있으면 세대수·분담금처럼 원장에 없는 지표를 숨긴다.
+  registry?: {
+    uid: string;
+    typeLabel: string;      // 원장 사업 유형 (가로주택정비, 소규모재건축 등 세분 유형)
+    stageLabel: string;     // 원장 원문 단계 (정규화 전)
+    closed: boolean;        // 해제·취소·중단 등으로 멈춘 사업
+  };
 }
 
 export const REDEVELOPMENT_STAGES_ORDER = [

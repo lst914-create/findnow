@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { INSIGHT_ARTICLES } from "@/data/insightArticles";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://findnow.co.kr";
@@ -41,6 +42,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
       priority: 0.7,
     },
+    {
+      url: `${baseUrl}/insights`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.85,
+    },
+    ...INSIGHT_ARTICLES.map((article) => ({
+      url: `${baseUrl}/insights/${article.slug}`,
+      lastModified: new Date(article.updatedAt),
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
     {
       url: `${baseUrl}/community`,
       lastModified: now,

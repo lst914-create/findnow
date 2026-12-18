@@ -49,6 +49,7 @@ const NAV_ITEMS = [
   { label: "재개발", href: "/redevelopment", icon: "🔨" },
   { label: "분양·청약", href: "/subscriptions", icon: "📅" },
   { label: "지역정보", href: "/regional", icon: "📍" },
+  { label: "부동산 가이드", href: "/insights", icon: "📘" },
   { label: "커뮤니티", href: "/community", icon: "💬" },
   { label: "요금제 안내", href: "/pricing", icon: "💎" },
 ];

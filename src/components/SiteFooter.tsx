@@ -33,6 +33,7 @@ export default function SiteFooter() {
         <nav aria-label="정책 및 데이터 안내">
           <h2 className="text-xs font-extrabold text-slate-900">안내</h2>
           <ul className="mt-3 space-y-2 text-xs">
+            <li><Link className="hover:text-blue-700" href="/insights">부동산 가이드·인사이트</Link></li>
             <li><Link className="hover:text-blue-700" href="/data">데이터 출처·갱신 기준</Link></li>
             <li><Link className="hover:text-blue-700" href="/terms">이용 안내</Link></li>
             <li>

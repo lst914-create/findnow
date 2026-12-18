@@ -439,7 +439,7 @@ export default function WatchlistComparePanel() {
                                 <Tooltip formatter={(value) => value == null ? "-" : `${formatPrice(Number(value))}`} labelFormatter={(label) => `${label}`} />
                                 <Legend wrapperStyle={{ fontSize: 11 }} />
                                 {compareApts.map((apt, index) => (
-                                  <Line key={apt.id} type="stepAfter" dataKey={apt.id} name={apt.name} stroke={COMPARE_COLORS[index % COMPARE_COLORS.length]} strokeWidth={2.5} dot={false} />
+                                  <Line key={apt.id} type="monotone" connectNulls dataKey={apt.id} name={apt.name} stroke={COMPARE_COLORS[index % COMPARE_COLORS.length]} strokeWidth={2.5} dot={false} />
                                 ))}
                               </LineChart>
                             </ResponsiveContainer>

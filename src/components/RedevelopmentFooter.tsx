@@ -7,24 +7,68 @@ interface RedevelopmentFooterProps {
   className?: string;
 }
 
+const CONTACT_EMAIL = "lst914@gmail.com";
+
+type InquiryModalState = {
+  title: string;
+  description: string;
+  subject?: string;
+  body?: string;
+  isContact?: boolean;
+};
+
 export default function RedevelopmentFooter({ className = "" }: RedevelopmentFooterProps) {
   const [showApiModal, setShowApiModal] = useState(false);
-  const [modalContent, setModalContent] = useState<string | null>(null);
+  const [modalInfo, setModalInfo] = useState<InquiryModalState | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const handleAction = (type: "cs" | "feedback" | "ad" | "zones") => {
+    setCopied(false);
     switch (type) {
       case "cs":
-        setModalContent("고객센터 연락처와 문의 접수 기능을 준비하고 있습니다.");
+        setModalInfo({
+          title: "고객센터 문의",
+          description: "서비스 이용 중 궁금한 점이나 계정·데이터 관련 문의는 아래 이메일로 보내주시면 빠르게 확인 후 답변드리겠습니다.",
+          subject: "[찾아줘 고객센터] 서비스 이용 문의",
+          body: "안녕하세요, 찾아줘(findnow.co.kr) 고객센터 문의드립니다.\n\n- 문의 내용:\n- 회신 연락처(선택):",
+          isContact: true,
+        });
         break;
       case "feedback":
-        setModalContent("현재 의견·오류 제보 접수 기능을 준비 중입니다. 데이터 기준과 원천 기관은 데이터 안내 페이지에서 확인해 주세요.");
+        setModalInfo({
+          title: "의견 및 오류 제보",
+          description: "구역 정보·실거래 데이터 오류 제보나 기능 개선 아이디어는 아래 이메일로 보내주시면 검수 후 반영하겠습니다.",
+          subject: "[찾아줘 의견·오류 제보] 데이터 수정 및 개선 제안",
+          body: "안녕하세요, 찾아줘(findnow.co.kr) 의견/오류 제보드립니다.\n\n- 관련 구역 또는 페이지:\n- 제보 내용:",
+          isContact: true,
+        });
         break;
       case "ad":
-        setModalContent("광고·제휴 접수 기능은 아직 준비 중입니다.");
+        setModalInfo({
+          title: "광고 및 제휴 문의",
+          description: "배너 광고, 지역 파트너 입점, 데이터 제휴 관련 문의는 아래 담당자 이메일로 제안서를 보내주시면 검토 후 연락드리겠습니다.",
+          subject: "[찾아줘 광고·제휴 문의] 광고 및 파트너십 제안",
+          body: "안녕하세요, 찾아줘(findnow.co.kr) 광고/제휴 문의드립니다.\n\n- 업체명 / 담당자명:\n- 연락처:\n- 문의 내용:",
+          isContact: true,
+        });
         break;
       case "zones":
-        setModalContent("구역 목록: 좌측 구역 목록 패널 또는 지도 상의 마커를 클릭하여 서울, 경기, 인천, 부산 등 전국 주요 정비사업 구역의 실거래가와 추진 현황을 확인하실 수 있습니다.");
+        setModalInfo({
+          title: "구역 목록 안내",
+          description: "좌측 구역 목록 패널 또는 지도 상의 마커를 클릭하여 서울, 경기, 인천, 부산 등 전국 주요 정비사업 구역의 실거래가와 추진 현황을 확인하실 수 있습니다.",
+          isContact: false,
+        });
         break;
+    }
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback ignored
     }
   };
 
@@ -116,24 +160,81 @@ export default function RedevelopmentFooter({ className = "" }: RedevelopmentFoo
         정확한 내용은 관할 기관에서 확인하시기 바랍니다. 투자 판단과 그 결과에 대한 책임은 이용자 본인에게 있습니다.
       </p>
 
-      {/* 액션 안내 모달 */}
-      {modalContent && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-5 max-w-md w-full shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <h4 className="font-bold text-slate-900 text-sm mb-2 flex items-center gap-2">
-              <span>ℹ️</span> 안내
-            </h4>
-            <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line mb-4">
-              {modalContent}
-            </p>
-            <div className="text-right">
+      {/* 액션 안내 및 이메일 문의 모달 */}
+      {modalInfo && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={() => setModalInfo(null)}
+        >
+          <div
+            className="bg-white rounded-2xl p-5 sm:p-6 max-w-md w-full shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <h4 className="font-black text-slate-900 text-base flex items-center gap-2">
+                <span>{modalInfo.isContact ? "✉️" : "ℹ️"}</span>
+                <span>{modalInfo.title}</span>
+              </h4>
               <button
-                onClick={() => setModalContent(null)}
-                className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 cursor-pointer"
+                type="button"
+                onClick={() => setModalInfo(null)}
+                className="text-slate-400 hover:text-slate-700 text-sm font-bold px-1.5 py-0.5 cursor-pointer"
+                aria-label="닫기"
               >
-                닫기
+                ✕
               </button>
             </div>
+            <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line mb-4">
+              {modalInfo.description}
+            </p>
+
+            {modalInfo.isContact ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                  <span className="text-xs sm:text-sm font-extrabold text-slate-900 select-all">
+                    {CONTACT_EMAIL}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                      copied
+                        ? "bg-emerald-600 text-white"
+                        : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    {copied ? "복사됨 ✓" : "이메일 복사"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <a
+                    href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(modalInfo.subject || "")}&body=${encodeURIComponent(modalInfo.body || "")}`}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-3 text-xs font-bold transition-colors text-center"
+                  >
+                    <span>메일 앱으로 보내기</span>
+                  </a>
+                  <a
+                    href={`https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(CONTACT_EMAIL)}&su=${encodeURIComponent(modalInfo.subject || "")}&body=${encodeURIComponent(modalInfo.body || "")}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white py-2.5 px-3 text-xs font-bold transition-colors text-center"
+                  >
+                    <span>Gmail로 바로 작성 ↗</span>
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div className="text-right">
+                <button
+                  type="button"
+                  onClick={() => setModalInfo(null)}
+                  className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 cursor-pointer"
+                >
+                  닫기
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -458,33 +458,33 @@ export default function RedevelopmentDetailView({
               </span>
               <span className="text-[11px] text-slate-400">단위: 만원/평</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-              <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
-                <div className="text-[11px] font-semibold text-emerald-700">다세대 ~10년</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center">
+              <div className="bg-white px-1.5 py-2.5 rounded-xl border border-slate-200 shadow-2xs">
+                <div className="text-[10.5px] sm:text-[11px] font-semibold text-emerald-700 whitespace-nowrap tracking-tight">다세대 ~10년</div>
                 <div className="text-sm font-black text-slate-800 mt-1">
                   {livePriceByAge?.villaUnder10Year
                     ? `${livePriceByAge.villaUnder10Year.toLocaleString()}`
                     : "-"}
                 </div>
               </div>
-              <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
-                <div className="text-[11px] font-semibold text-teal-700">다세대 11~30년</div>
+              <div className="bg-white px-1.5 py-2.5 rounded-xl border border-slate-200 shadow-2xs">
+                <div className="text-[10.5px] sm:text-[11px] font-semibold text-teal-700 whitespace-nowrap tracking-tight">다세대 11~30년</div>
                 <div className="text-sm font-black text-blue-600 mt-1">
                   {livePriceByAge?.villa11To30Year
                     ? `${livePriceByAge.villa11To30Year.toLocaleString()}`
                     : "-"}
                 </div>
               </div>
-              <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
-                <div className="text-[11px] font-semibold text-indigo-700">다세대 31년~</div>
+              <div className="bg-white px-1.5 py-2.5 rounded-xl border border-slate-200 shadow-2xs">
+                <div className="text-[10.5px] sm:text-[11px] font-semibold text-indigo-700 whitespace-nowrap tracking-tight">다세대 31년~</div>
                 <div className="text-sm font-black text-indigo-900 mt-1">
                   {livePriceByAge?.villaOver30Year
                     ? `${livePriceByAge.villaOver30Year.toLocaleString()}`
                     : "-"}
                 </div>
               </div>
-              <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
-                <div className="text-[11px] font-semibold text-amber-700">단독·다가구</div>
+              <div className="bg-white px-1.5 py-2.5 rounded-xl border border-slate-200 shadow-2xs">
+                <div className="text-[10.5px] sm:text-[11px] font-semibold text-amber-700 whitespace-nowrap tracking-tight">단독·다가구</div>
                 <div className="text-sm font-black text-amber-900 mt-1">
                   {livePriceByAge?.singleHouse
                     ? `${livePriceByAge.singleHouse.toLocaleString()}`

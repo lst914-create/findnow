@@ -53,6 +53,7 @@ export default function RedevelopmentPage() {
         const json = await res.json();
         if (isMounted && json.success && Array.isArray(json.zones) && json.zones.length > 0) {
           setZones(json.zones);
+          setSelectedZone(current=>json.zones.find((z:RedevelopmentZone)=>z.id===current?.id)||current);
         }
       } catch (err) {
         // 로드 실패 시 정적 마스터 데이터 유지
@@ -586,7 +587,7 @@ export default function RedevelopmentPage() {
                           초기투자: <strong className="text-slate-800 font-bold">{formatBillionPriceText(zone.minInvestmentDisplay)}~</strong>
                         </span>
                         <span className="shrink-0">
-                          매물 <strong className="text-blue-600 font-bold">{zone.askCount}건</strong>
+                          매물 <strong className="text-blue-600 font-bold">{zone.approvedListingCount==null?"—":zone.approvedListingCount+"건"}</strong>
                         </span>
                       </div>
                     </div>

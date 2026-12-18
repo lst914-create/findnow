@@ -212,6 +212,7 @@ async function main(){
  }
  const {inventory,coverage,addressIds}=integrate({old,projects,add,ids,day,incoming:load('renewal-regions',{})});
  for(const [source,s] of Object.entries(coverage))if(s.retained||s.missing)console.log('::warning::regional source not refreshed',source);
+ require('./renewal-gap.cjs').stages(projects);
  const notices={...old.notices};
  for(const [id,n] of Object.entries(eum.items))notices['eum:'+id]={...n,id:'eum:'+id};
  for(const n of direct)notices[n.id]=notices[n.id]?.title===n.title?{...notices[n.id],...n}:n;
@@ -280,6 +281,8 @@ async function main(){
    projects,features,registry,notices,ref:await required(dir+'reference.json.gz'),day,
    partner:load('licensed-renewal',[])
  });
+ require('./renewal-gap.cjs').linkNotices(projects,notices,evidence);
+ const revisions=require('./renewal-gap.cjs').revisions(projects,features,registry,evidence,notices);
  const geo=connect({projects,registry,features,plans,known,locations,markers});
  require('./renewal-reverse.cjs').reverse({projects,features,registry,known,markers,evidence});
  const consensus=require('./renewal-consensus.cjs').reconcile({projects,features,plans,registry,markers,evidence});
@@ -299,13 +302,13 @@ async function main(){
    if(t.site)sites[t.site]={stage:t.stage,date:t.stageDate,latest};
    for(const k of t.boundaries){
      if(registry[k]?.uid!==t.id)continue;
-     if(['해제','준공'].includes(t.stage)&&t.stageDate){hidden.push(k);delete registry[k];continue}
+     if(['해제','준공','청산','해산','이전고시'].includes(t.stage)&&(t.stageDate||t.reportedStage)){hidden.push(k);delete registry[k];continue}
      Object.assign(registry[k],{stage:t.spatialEvidence==='planned-parcel-area'?'예정구역':t.stage||registry[k].stage,latest:latest[0]});
    }
  }
  const summary={day,coverage,footprintLinks:footprints.length,consensusLinks:consensus.length,spatialLinks:geo.linked,added:geo.added,located:geo.located,projects:Object.keys(projects).length,notices:Object.keys(notices).length,boundaries:Object.keys(registry).length,
    unlinked:features.filter(f=>!registry[f.key]&&!hidden.includes(f.key)).length,conflicts:conflicts.length,survey:snapshot.checkedAt,eum:eum.through,checks};
- const view={sites,registry,hidden,markers:markers.filter(t=>!['해제','준공'].includes(t.stage)).map(t=>({id:t.id,name:t.name,type:t.type,stage:t.stage,point:t.point,latest:notices[t.notices[0]]}))};
+ const view={sites,registry,hidden,markers:markers.filter(t=>!['해제','준공','청산','해산','이전고시'].includes(t.stage)).map(t=>({id:t.id,name:t.name,type:t.type,stage:t.stage,point:t.point,latest:notices[t.notices[0]]}))};
  for(const t of Object.values(old.projects))if(!projects[t.id]&&!redirects[t.id])archive[t.id]=t;
  for(const id of Object.keys(projects))delete archive[id];
  const municipal={...old.municipal};
@@ -320,7 +323,7 @@ async function main(){
      municipal[row.id]=row;
    }
  }
- await require('./renewal-geometry.cjs').materialize({view,features,plans,edition:plan.edition,verified,publish,projects,municipal:Object.values(municipal).filter(r=>!r.withdrawn&&projects[r.id])});
+ await require('./renewal-geometry.cjs').materialize({view,features,revisions,plans,edition:plan.edition,verified,publish,projects,municipal:Object.values(municipal).filter(r=>!r.withdrawn&&projects[r.id])});
  summary.boundaries=Object.keys(view.registry).length;
  const data={municipal,geometryKey:view.geometryKey,evidenceKey,busanSites,identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
  // Retain source rows for deterministic re-import and rollback, separate from the public ID index.
@@ -328,6 +331,8 @@ async function main(){
  delete raw.evidenceKey;
  data.sourceKey=dir+'sources/'+hash(raw)+'.json.gz';
  require('./renewal-canonical.cjs').canonicalize(data,view,evidence,published.redirects);
+ view.catalog=Object.values(projects).map(t=>({id:t.id,site:t.site,name:t.name,region:[t.province,t.district].join(' '),type:t.type,stage:t.stage}));
+ view.redirects=redirects;
  data.evidenceKey=evidenceKey=dir+'evidence/'+hash(evidence)+'.json.gz';
  const key=dir+hash(data)+'.json.gz',viewKey=dir+'views/'+hash(view)+'.json.gz';
  console.log(summary,'markers',view.markers.length);

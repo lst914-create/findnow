@@ -1,3 +1,4 @@
+import { renewalView } from "@/lib/renewalView";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getPartnerProfile, getPartnerPost, hashPartnerSecret, partnerStoreConfigured, savePartnerPost } from "@/lib/partnerStore";
@@ -14,7 +15,10 @@ export async function POST(request: NextRequest) {
     const profile = await getPartnerProfile(partnerId);
     if (!profile || profile.manager_secret_hash !== hashPartnerSecret(secret)) return NextResponse.json({ error: "파트너 관리 인증을 확인해 주세요." }, { status: 401 });
     if (profile.status !== "approved" || profile.membership_status !== "active") return NextResponse.json({ error: "프로필 승인과 유료 이용 활성화 후 콘텐츠를 등록할 수 있습니다." }, { status: 403 });
-    if (profile.role === "realtor" && (body.kind !== "listing" || typeof body.apartmentId !== "string" || !body.apartmentId.trim())) return NextResponse.json({ error: "중개사 매물은 대상 아파트를 지정해 주세요." }, { status: 400 });
+    const renewalId=typeof body.renewalId==='string'?body.renewalId.trim():'';
+    const apartmentId=typeof body.apartmentId==='string'?body.apartmentId.trim():'';
+    if(profile.role==='realtor'&&(body.kind!=='listing'||Boolean(renewalId)===Boolean(apartmentId)))return NextResponse.json({error:'아파트 또는 정비사업 한 곳을 선택해 주세요.'},{status:400});
+    if(renewalId&&(profile.role!=='realtor'||!(await renewalView())?.catalog?.some(t=>t.id===renewalId&&!/해제|청산|폐지|준공|해산/.test(t.stage))))return NextResponse.json({error:'현재 등록 가능한 정비사업을 선택해 주세요.'},{status:400});
     if (profile.role === "business" && body.kind === "listing") return NextResponse.json({ error: "로컬 파트너는 쿠폰 또는 이벤트만 등록할 수 있습니다." }, { status: 400 });
     let contactUrl: string | null = null;
     if (typeof body.contactUrl === "string" && body.contactUrl.trim()) {
@@ -27,6 +31,7 @@ export async function POST(request: NextRequest) {
     const now = new Date().toISOString();
     const post = {
       id: randomUUID(), partner_id: partnerId, kind: body.kind as "listing" | "coupon" | "event", title: body.title.trim().slice(0, 120), body: body.body.trim().slice(0, 2000), region: body.region.trim().slice(0, 120),
+      renewal_id: renewalId||null,
       apartment_id: typeof body.apartmentId === "string" ? body.apartmentId.trim().slice(0, 120) : null,
       price_text: typeof body.priceText === "string" ? body.priceText.slice(0, 100) : null, contact_url: contactUrl,
       status: "pending" as const, created_at: now, updated_at: now,

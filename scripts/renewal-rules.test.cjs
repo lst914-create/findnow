@@ -222,3 +222,24 @@ test('canonical IDs survive source order and retain phase, parcel and notice ide
  const first=run(false,{});
  assert.deepEqual(run(true,first),first);
 });
+
+test('scope district spellings, preserve competing phases, and keep public aliases outside the source identity map',()=>{
+ const {reconcileCatalog}=require('./renewal-gap.cjs');
+ const projects={a:{id:'a',name:'능곡2구역',district:'고양덕양구',province:'경기도',aliases:[],sources:[],boundaries:['k']}};
+ const c={name:'능곡2',province:'경기',district:'고양시 덕양구',matches:[]};
+ const e={candidates:{ref:c,other:{...c,name:'능곡3',matches:[]}}};
+ reconcileCatalog({projects},e,{registry:{k:{uid:'a'}}});
+ assert.deepEqual(c.matches,['a']);
+ assert.equal(c.status,'boundary');
+ assert.deepEqual(e.candidates.other.matches,[]);
+ assert.deepEqual(projects.a.sources,[]);
+});
+test('planning is a companion designation only for the same district, name and parcel',()=>{
+ const {pairs,stages}=require('./renewal-gap.cjs');
+ const a={name:'목동1단지',district:'양천구',province:'서울',type:'재건축',id:'a',address:'신정동 1',reports:[{stage:'착공'}]};
+ const b={...a,id:'b',type:'신속통합기획',address:'신정동 2'};
+ assert.equal(pairs({a,b},x=>x.address).length,0);
+ b.address=a.address;
+ assert.equal(pairs({a,b},x=>x.address).length,1);
+ stages({a});assert.equal(a.stage,'착공');
+});

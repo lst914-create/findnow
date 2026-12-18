@@ -1,5 +1,6 @@
 "use client";
 
+import RenewalMarket from "./RenewalMarket";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { RedevelopmentZone, RedevelopmentTransaction } from "@/lib/redevelopment";
 import RedevelopmentInvestmentCalculator from "@/components/RedevelopmentInvestmentCalculator";
@@ -333,7 +334,7 @@ export default function RedevelopmentDetailView({
           <div className="flex items-center gap-2 overflow-x-auto text-xs scrollbar-none pb-0.5 whitespace-nowrap">
             <div className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold flex items-center gap-1 shrink-0">
               <span>매물</span>
-              <span className="text-blue-600 font-bold">{zone.askCount}건</span>
+              <span className="text-blue-600 font-bold">{zone.approvedListingCount==null?"—":zone.approvedListingCount+"건"}</span>
             </div>
             <div className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold flex items-center gap-1 shrink-0">
               <span>초기투자</span>
@@ -352,6 +353,7 @@ export default function RedevelopmentDetailView({
           </div>
         </div>
 
+        <div className="px-4"><RenewalMarket key={zone.id} id={zone.id}/></div>
         {/* 스티키 탭 네비게이션: 요약 카드를 지나면 최상단에 고정되어 섹션 탐색을 돕습니다 */}
         <div className="flex border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-20 px-3 overflow-x-auto scrollbar-none text-xs sm:text-sm font-bold shadow-2xs shrink-0 whitespace-nowrap">
           {SECTIONS.map((sec) => (
@@ -1190,11 +1192,11 @@ export default function RedevelopmentDetailView({
                           매물 수
                         </td>
                         <td className="py-3 px-4 font-bold text-slate-900 bg-[#f5f7ff] border-r border-[#e8ecfc] whitespace-nowrap">
-                          {zone.askCount ? `${zone.askCount}건` : "25건"}
+                          {zone.approvedListingCount==null?"—":zone.approvedListingCount+"건"}
                         </td>
                         {zone.nearbyZones.map((nz, i) => (
                           <td key={i} className="py-3 px-4 text-slate-700 font-medium border-r border-slate-100 whitespace-nowrap last:border-r-0">
-                            {nz.askCount ? `${nz.askCount}건` : "-"}
+                            —
                           </td>
                         ))}
                       </tr>

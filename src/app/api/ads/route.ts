@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     const ads: RealtorAd[] = [];
     for (const post of posts) {
       const profile = profileById.get(post.partner_id);
-      if (!profile || post.status !== "approved" || post.kind !== "listing" || (aptId && post.apartment_id !== aptId)) continue;
+      if (post.renewal_id || !profile || post.status !== "approved" || post.kind !== "listing" || (aptId && post.apartment_id !== aptId)) continue;
       const startDate = post.created_at;
       const endDate = new Date(Date.parse(startDate) + 365 * 86400000).toISOString();
       ads.push({ id: post.id, realtorId: profile.id, agencyName: profile.display_name, realtorName: profile.owner_name, phone: profile.phone,

@@ -362,7 +362,7 @@ export default function RedevelopmentMap({
           const matchedZone = matchedZoneId ? zones.find((zone) => zone.id === matchedZoneId) || null : null;
           // 이름/위치가 확인되지 않은 VWorld 경계와 일반 도시계획 폴리곤은
           // 정비사업 구역처럼 보일 수 있어 사업 데이터와 연결된 경계만 표시한다.
-          const project = (!matchedZoneId || (!matchedZone && typeFilter!=="전체")) ? props.__project : null;
+          const project = !matchedZone ? props.__project : null;
           const officialPlan = project?.url === "https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do";
           const category=renewalType(matchedZone?.type||project?.type);
           if (!renewalTypes.slice(0,8).some(t=>t===category)||(typeFilter!=="전체"&&category!==typeFilter)) return;
@@ -446,7 +446,7 @@ export default function RedevelopmentMap({
 
             // 클릭 시 해당 구역과 이름이 매칭되는 존 선택
             kakaoMaps.event.addListener(polygon, "click", () => {
-              if(!matchedZoneId&&/^project:[a-f0-9]{32}$/.test(project?.uid||"")){
+              if((!matchedZoneId||!zones.some(z=>z.id===matchedZoneId))&&/^project:[a-f0-9]{32}$/.test(project?.uid||"")){
                 window.open("/redevelopment/updates?tab=projects&q="+encodeURIComponent(project.uid),"_blank","noopener,noreferrer");
                 return;
               }
@@ -607,11 +607,11 @@ export default function RedevelopmentMap({
       let subLine = `${zone.totalUnits.toLocaleString()}세대 · ${zone.generalRatio}% 분양`;
 
       if (markerMode === "asks") {
-        mainPriceLine = `매물 ${zone.askCount}건 · 초기 ${zone.minInvestmentDisplay}~`;
+        mainPriceLine = "등록 매물 "+(zone.approvedListingCount==null?"조회 대기":zone.approvedListingCount+"건");
         subLine = `P ${zone.estimatedPremiumDisplay}`;
       } else if (markerMode === "auctions") {
-        mainPriceLine = `진행 경매 ${zone.auctionCount || 0}건`;
-        subLine = `커뮤니티 ${zone.communityCount || 0}개 의견`;
+        mainPriceLine = "경매·공매 사이트";
+        subLine = "구역 선택 후 조회";
       }
       mainPriceLine = formatBillionPriceText(mainPriceLine);
       topBadgeText = formatBillionPriceText(topBadgeText);
@@ -870,7 +870,7 @@ export default function RedevelopmentMap({
               ? "bg-slate-900 text-white shadow-sm"
               : "text-slate-600 hover:bg-slate-100"
           }`}
-          title="매물수 및 초기투자금 표시"
+          title="승인된 구역 매물 수 표시"
         >
           매물
         </button>
@@ -882,9 +882,9 @@ export default function RedevelopmentMap({
               ? "bg-slate-900 text-white shadow-sm"
               : "text-slate-600 hover:bg-slate-100"
           }`}
-          title="경매 정보 표시"
+          title="법원경매 및 온비드 조회 안내"
         >
-          경매
+          경공매
         </button>
 
         {/* '단지' 버튼: 재개발닷컴처럼 파란색 배경 강조 토글 */}

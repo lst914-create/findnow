@@ -1,3 +1,4 @@
+import RenewalMarket from "@/components/RenewalMarket";
 import Link from "next/link";
 import {renewalType,renewalTypes} from "@/lib/renewalTypes";
 import {getR2JsonObject as read} from "@/lib/r2TransactionArchive";
@@ -65,6 +66,7 @@ export default async function Updates({searchParams}:{searchParams:Promise<Recor
         <summary className="cursor-pointer font-bold">{history?"이전 자료 · ":""}{t.name} <span className="text-blue-700 text-sm">{!official||t.stage==="해제"||t.stage==="준공"||(t.stageDate&&official.date&&t.stageDate>official.date)?t.stage:official.stage+" · "+labels[official.source]}</span>
           <p className="text-xs font-normal text-slate-500 mt-2">{t.province} {t.district} · {t.type?.replace(/^\d+\)/,"")} · 공고 {t.notices.length}건</p>
         </summary>
+        {projectId===t.id&&!history&&<RenewalMarket id={t.id}/>}
         <p className="mt-3 text-sm">{t.address} {point?.lat&&point?.lng?<a className="text-blue-700" target="_blank" rel="noopener noreferrer" href={"https://map.kakao.com/link/map/"+encodeURIComponent(t.name)+","+point.lat+","+point.lng}>위치 보기 ↗</a>:null}</p>
         <Link prefetch={false} className="text-blue-700 text-xs" href={"?tab=projects&q="+encodeURIComponent(t.id)}>사업 고유 링크 ↗</Link>
         {t.reports?.map((r,i)=><a key={i} href={r.link} target="_blank" rel="noopener noreferrer" className="block mt-2 text-xs text-blue-800">{labels[r.source]||"공식 자료"} · {r.stage} {r.date} ↗</a>)}

@@ -10,6 +10,7 @@ export type PartnerProfile = {
 };
 export type PartnerPost = {
   id: string; partner_id: string; kind: "listing" | "coupon" | "event"; title: string; body: string; region: string;
+  renewal_id?: string | null;
   apartment_id: string | null; price_text: string | null; contact_url: string | null; status: "pending" | "approved" | "rejected" | "archived";
   created_at: string; updated_at: string;
 };

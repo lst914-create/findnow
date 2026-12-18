@@ -1,8 +1,8 @@
 const {buildGeometry,prefix}=require('../src/lib/renewalGeometry.ts');
 const {hash}=require('./zone-spatial.cjs');
 const assert=require('node:assert/strict');
-async function materialize({view,features,plans,edition,verified,publish,projects,municipal=[]}){
- const rows=features.map(({key,geometry,attributes,featureId})=>({key,geometry,attributes,featureId,source:'VWorld',edition:attributes.dyear}));
+async function materialize({view,features,plans,edition,verified,publish,projects,municipal=[],revisions=new Map()}){
+ const rows=features.map(({key,geometry,attributes,featureId})=>({key,geometry,attributes,featureId,source:'VWorld',edition:attributes.dyear,...revisions.get(key)}));
  for(const {id,geometry,early} of plans)rows.push({key:id,geometry,early,source:'서울플랜+',edition,url:'https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do'});
  for(const {id,geometry,url,date} of municipal){
    const p=projects[id];

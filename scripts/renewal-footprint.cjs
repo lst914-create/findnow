@@ -11,7 +11,7 @@ function area(g){
  },0),0);
 }
 function token(s,t){
- let n=canon(s).replace(/\([^()0-9]*\)$/,'');
+ let n=canon(s).replace(/맨숀/g,'맨션').replace(/아파트지구특별계획구역(?=\d+$)/,'').replace(/\((\d+차)\)/,'$1').replace(/\([^()0-9]*\)$/,'');
  for(const prefix of [t.province,t.province?.slice(0,2),t.district,t.district?.replace(/시$/,'')])
    if(prefix&&n.startsWith(prefix))n=n.slice(prefix.length);
  return n.replace(/(?:구역|지구|일원)$/,'').replace(/(?:아파트|A)$/,'');
@@ -30,8 +30,10 @@ function footprint({projects,registry,features,plans,evidence,known,markers}){
      if(!inside(t.point))continue;
      const type=renewalType(t.type),n=token(t.name,t);
      if(entry){
-       if(type!==renewalType(entry.type)||n.length<2||!/[가-힣]/.test(n)||/^(현대|주공|삼성|한신|한양|신동아)$/.test(n)||token(entry.name,t)!==n)continue;
-       if(t.district!==owner.district||t.province?.slice(0,2)!==owner.province?.slice(0,2))continue;
+       const paired=[type,renewalType(entry.type)].sort().join('|');
+       const planning=['신속통합기획|재건축','신속통합기획|재개발'].includes(paired)&&n.length>=3;
+       if((!planning&&type!==renewalType(entry.type))||n.length<2||!/[가-힣]/.test(n)||/^(현대|주공|삼성|한신|한양|신동아)$/.test(n)||token(entry.name,t)!==n)continue;
+       if(require('./renewal-gap.cjs').district(t)!==require('./renewal-gap.cjs').district(owner)||t.province?.slice(0,2)!==owner.province?.slice(0,2))continue;
        choices.push({t,k,owner:entry.uid,method:'contained-normalized-title'});
        continue;
      }

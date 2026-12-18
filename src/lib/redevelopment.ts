@@ -203,6 +203,7 @@ export interface RedevelopmentZone {
 
   // 매물 및 투자 지표
   askCount: number;
+  approvedListingCount?: number;
   auctionCount?: number;
   communityCount?: number;
   minPriceDisplay: string;

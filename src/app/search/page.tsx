@@ -1,13 +1,30 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useMemo, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
 import ApartmentListingCard from "@/components/ApartmentListingCard";
-import { useR2MarkerPrices } from "@/hooks/useR2MarkerPrices";
+import { useR2MarkerPrices, type R2MarkerPrices } from "@/hooks/useR2MarkerPrices";
 import { searchApartmentsWithNlp } from "@/lib/nlpSearch";
+import { isRentalOnlyApt } from "@/lib/representativePrice";
+
+function getApartmentPriceTier(apt: Apartment, live?: R2MarkerPrices | null): number {
+  if (isRentalOnlyApt(apt)) return 2;
+  if (live) {
+    if ((live.sale?.amount || 0) > 0) return 0;
+    if ((live.jeonse?.amount || 0) > 0 || (live.wolse?.amount || 0) > 0) return 1;
+    return 2;
+  }
+  if ((apt.price_min || 0) > 0) return 0;
+  if ((apt.rent_min || 0) > 0) return 1;
+  return 2;
+}
+
+const DEFAULT_SORTED_APARTMENTS = [...APARTMENTS_DATA].sort(
+  (a, b) => getApartmentPriceTier(a) - getApartmentPriceTier(b)
+);
 
 // 전국 17개 시·도 및 시·군·구 매핑
 const NATIONWIDE_REGIONS: Record<string, { fullName: string; sigungus: string[] }> = {
@@ -200,12 +217,24 @@ function ApartmentSearchContent() {
   const [trafficOption, setTrafficOption] = useState("전체");
 
   // 검색 결과 State
-  const [results, setResults] = useState<Apartment[]>(APARTMENTS_DATA);
+  const [results, setResults] = useState<Apartment[]>(DEFAULT_SORTED_APARTMENTS);
   const [isSearched, setIsSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [visibleCount, setVisibleCount] = useState(24);
-  const visibleCardApartments = results.slice(0, visibleCount);
-  const { prices: cardPrices, loading: cardPricesLoading, error: cardPricesError } = useR2MarkerPrices(visibleCardApartments);
+  const rawVisibleCardApartments = useMemo(
+    () => results.slice(0, visibleCount),
+    [results, visibleCount]
+  );
+  const { prices: cardPrices, loading: cardPricesLoading, error: cardPricesError } = useR2MarkerPrices(rawVisibleCardApartments);
+  const visibleCardApartments = useMemo(
+    () =>
+      [...rawVisibleCardApartments].sort(
+        (a, b) =>
+          getApartmentPriceTier(a, cardPrices[a.id]) -
+          getApartmentPriceTier(b, cardPrices[b.id])
+      ),
+    [rawVisibleCardApartments, cardPrices]
+  );
   // 지도 중심 좌표 State
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | undefined>(undefined);
 
@@ -339,6 +368,7 @@ function ApartmentSearchContent() {
         }
       }
 
+      filtered.sort((a, b) => getApartmentPriceTier(a) - getApartmentPriceTier(b));
       setResults(filtered);
       setIsSearched(true);
       setLoading(false);

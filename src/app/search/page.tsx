@@ -466,28 +466,26 @@ function ApartmentSearchContent() {
         </div>
 
         {/* 🌟 2가지 검색 방식 선택 탭 바 (스마트 조합 검색 VS 상세 조건 설정) */}
-        <div className="flex items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 bg-slate-200/70 rounded-2xl max-w-md mx-auto sm:mx-0 shadow-inner w-full">
+        <div className="flex items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 bg-slate-200/70 rounded-2xl max-w-xl mx-auto sm:mx-0 shadow-inner w-full sm:w-fit">
           <button
             type="button"
             onClick={() => setSearchMode("nlp")}
-            className={`flex-1 py-2 sm:py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1 sm:gap-2 cursor-pointer min-w-0 ${searchMode === "nlp"
+            className={`flex-1 sm:flex-initial py-2 sm:py-2.5 px-3 sm:px-5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center cursor-pointer min-w-0 ${searchMode === "nlp"
                 ? "bg-white text-indigo-700 shadow-md shadow-slate-300 scale-[1.01]"
                 : "text-slate-600 hover:text-slate-900"
               }`}
           >
-            <span>💬</span>
             <span className="sm:hidden whitespace-nowrap">스마트 검색</span>
             <span className="hidden sm:inline whitespace-nowrap">검색어 직접 입력 (스마트 조합)</span>
           </button>
           <button
             type="button"
             onClick={() => setSearchMode("filter")}
-            className={`flex-1 py-2 sm:py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1 sm:gap-2 cursor-pointer min-w-0 ${searchMode === "filter"
+            className={`flex-1 sm:flex-initial py-2 sm:py-2.5 px-3 sm:px-5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center cursor-pointer min-w-0 ${searchMode === "filter"
                 ? "bg-white text-indigo-700 shadow-md shadow-slate-300 scale-[1.01]"
                 : "text-slate-600 hover:text-slate-900"
               }`}
           >
-            <span>⚙️</span>
             <span className="sm:hidden whitespace-nowrap">조건 필터 검색</span>
             <span className="hidden sm:inline whitespace-nowrap">상세 조건 설정 (필터 검색)</span>
           </button>

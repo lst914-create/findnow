@@ -24,6 +24,7 @@ import NearbyRedevelopmentSection from "@/components/apt-detail/NearbyRedevelopm
 import SupplyVolumeSection from "@/components/apt-detail/SupplyVolumeSection";
 import CommercialDistrictSection from "@/components/apt-detail/CommercialDistrictSection";
 import RealtorAdSection from "@/components/apt-detail/RealtorAdSection";
+import LocalPartnerStrip from "@/components/apt-detail/LocalPartnerStrip";
 import ProReportPreviewSection from "@/components/apt-detail/ProReportPreviewSection";
 import NearbyLocationSummaryCard from "@/components/apt-detail/NearbyLocationSummaryCard";
 import { getCachedApartmentMarkerPrice, loadApartmentTransactions, type CachedMarkerPrice } from "@/lib/apartmentTransactionsClient";
@@ -2885,6 +2886,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
         {/* P2: 상권 업종 분포 및 점포 현황 */}
         <CommercialDistrictSection aptId={apt.id} aptName={apt.name} />
+
+        {/* 로컬 파트너: 오픈 이벤트 배너 + 우리동네 대표 학원·맛집 */}
+        <LocalPartnerStrip aptId={apt.id} aptName={apt.name} lat={Number(apt.lat) || undefined} lng={Number(apt.lng) || undefined} dong={String(apt.umd_nm || apt.district || "").split(" ").pop()} />
 
         {/* P3: 중개업소 파트너 광고 */}
         <RealtorAdSection aptId={apt.id} aptName={apt.name} />

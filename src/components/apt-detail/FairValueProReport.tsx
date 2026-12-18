@@ -1,5 +1,7 @@
 "use client";
 
+import ReportPrintButton from "@/components/apt-detail/ReportPrintButton";
+
 import React, { useState, useMemo } from "react";
 import { calcFairValue, fmtWon, FairValueResult } from "@/lib/fairValueCalc";
 
@@ -56,7 +58,7 @@ export function FairValueProReportModal({ apt, onClose, isInline = false }: Prop
   const currentScenario = result.interestScenarios[selectedScenarioIndex];
 
   const content = (
-    <div className="bg-slate-950 text-white rounded-3xl border border-slate-800 shadow-2xl overflow-hidden max-w-4xl w-full mx-auto relative font-sans break-keep">
+    <div data-pro-report-print-root="true" className="bg-slate-950 text-white rounded-3xl border border-slate-800 shadow-2xl overflow-hidden max-w-4xl w-full mx-auto relative font-sans break-keep">
       {/* 배경 장식 발광체 */}
       <div className="absolute -top-40 -right-40 w-96 h-96 bg-blue-600/15 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl pointer-events-none" />
@@ -80,6 +82,8 @@ export function FairValueProReportModal({ apt, onClose, isInline = false }: Prop
           </p>
         </div>
 
+        <div className="flex items-center gap-2">
+        <ReportPrintButton />
         {onClose && !isInline && (
           <button
             onClick={onClose}
@@ -89,6 +93,7 @@ export function FairValueProReportModal({ apt, onClose, isInline = false }: Prop
             ✕
           </button>
         )}
+        </div>
       </div>
 
       <div className="p-6 sm:p-8 space-y-7 relative z-10">

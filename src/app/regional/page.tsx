@@ -247,6 +247,9 @@ export default function RegionalInfoPage() {
               <p className="text-sm sm:text-base text-slate-300 mt-2 max-w-2xl leading-relaxed">
                 거주지 주변의 주요 명소부터 박물관·미술관, 대형 복합쇼핑몰(스타필드·아울렛) 및 종합병원, 지역 대표 맛집까지 한눈에 확인하세요.
               </p>
+              <Link href="/local-partners" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-black text-white hover:bg-emerald-400">
+                📍 우리 동네 인증 파트너 · 학원·맛집 혜택과 주민 Q&A →
+              </Link>
             </div>
 
             {/* 통계 요약 칩 */}

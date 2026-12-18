@@ -6,7 +6,7 @@ import { RedevelopmentZone, NearbyApartment } from "@/lib/redevelopment";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import { formatBillionPriceText } from "@/lib/representativePrice";
 import { getStoredUser } from "@/lib/authStore";
-import { hasProAccess } from "@/lib/planAccess";
+import { canUse } from "@/lib/planAccess";
 import ProPaywallModal from "@/components/ProPaywallModal";
 
 interface RedevelopmentMapProps {
@@ -1008,7 +1008,7 @@ export default function RedevelopmentMap({
           {/* 참고 경계 (정확한 법적 경계가 아닌 기존 참고용 도형) */}
           <button
             onClick={() => {
-              if (!hasProAccess(getStoredUser())) { setProPrompt("가상 정비구역 레이어"); return; }
+              if (!canUse("map_layers", getStoredUser())) { setProPrompt("가상 정비구역 레이어"); return; }
               setShowVirtualZone((prev) => !prev);
             }}
             className={`px-2.5 py-2 rounded-xl flex flex-col items-center justify-center transition-all ${
@@ -1050,7 +1050,7 @@ export default function RedevelopmentMap({
           {/* 노후도 */}
           <button
             onClick={() => {
-              if (!hasProAccess(getStoredUser())) { setProPrompt("정비구역 노후도 레이어"); return; }
+              if (!canUse("map_layers", getStoredUser())) { setProPrompt("정비구역 노후도 레이어"); return; }
               setShowDeterioration((prev) => !prev);
             }}
             className={`px-2.5 py-2 rounded-xl flex flex-col items-center justify-center transition-all ${
@@ -1079,7 +1079,7 @@ export default function RedevelopmentMap({
           {/* 경사도 (지형도) */}
           <button
             onClick={() => {
-              if (!hasProAccess(getStoredUser())) { setProPrompt("지형·경사도 분석 레이어"); return; }
+              if (!canUse("map_layers", getStoredUser())) { setProPrompt("지형·경사도 분석 레이어"); return; }
               setShowTerrain((prev) => !prev);
             }}
             className={`px-2.5 py-2 rounded-xl flex flex-col items-center justify-center transition-all ${

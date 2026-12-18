@@ -69,6 +69,7 @@ export const metadata: Metadata = {
 import MobileBottomNav from "@/components/MobileBottomNav";
 import WatchlistComparePanelWrapper from "@/components/WatchlistComparePanelWrapper";
 import SiteFooter from "@/components/SiteFooter";
+import MembershipBootstrap from "@/components/MembershipBootstrap";
 import Script from "next/script";
 
 export default function RootLayout({
@@ -86,6 +87,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col font-sans pb-16 md:pb-0">
+        <MembershipBootstrap />
         <main className="flex-1 flex flex-col">{children}</main>
         <SiteFooter />
         <MobileBottomNav />

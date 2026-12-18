@@ -6,7 +6,8 @@ import { REDEVELOPMENT_DATA, RedevelopmentZone } from "@/lib/redevelopment";
 import { formatBillionPriceText } from "@/lib/representativePrice";
 import type { UserProfile } from "@/types/auth";
 import { getStoredUser } from "@/lib/authStore";
-import { claimOneTimeProTrial, hasProAccess, hasProTrialAvailable } from "@/lib/planAccess";
+import { claimOneTimeProTrial, canUse, hasProTrialAvailable } from "@/lib/planAccess";
+import { useMembership } from "@/lib/membershipClient";
 import ProPaywallModal from "@/components/ProPaywallModal";
 
 // 설문 선택지 타입
@@ -34,7 +35,8 @@ export default function RedevelopmentRecommendPage() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [trialUnlock, setTrialUnlock] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
-  const isUnlocked = hasProAccess(user) || trialUnlock;
+  useMembership(); // 멤버십 확인이 끝나면 다시 그린다
+  const isUnlocked = canUse("renewal_ranking", user) || trialUnlock;
 
   useEffect(() => {
     const syncUser = () => setUser(getStoredUser());
@@ -731,6 +733,18 @@ export default function RedevelopmentRecommendPage() {
             </div>
 
             {/* 하단 결제/액션 바 (이미지 3 하단 동일) */}
+            {recommendedZones.length > 0 && (
+              <div className="bg-indigo-50 rounded-3xl border border-indigo-200 p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                  <h4 className="text-base font-black text-indigo-950">추천 구역 임장 브리핑 <span className="ml-1 rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] text-white align-middle">PRO</span></h4>
+                  <p className="text-xs text-indigo-900/70 font-medium mt-0.5">상위 추천 구역을 가까운 순서로 잇는 동선, 구역 비교표, 현장 체크리스트를 한 장으로 만듭니다.</p>
+                </div>
+                <Link href={`/redevelopment/briefing?ids=${recommendedZones.slice(0, 5).map((z) => z.id).join(",")}`} className="w-full sm:w-auto px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-2xl shrink-0 text-center">
+                  임장 브리핑 만들기 →
+                </Link>
+              </div>
+            )}
+
             {!isUnlocked ? (
               <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
                 <div>

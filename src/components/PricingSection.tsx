@@ -3,6 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { PRICING_PLANS, UserRole } from "@/types/auth";
+import MembershipApplyModal from "@/components/MembershipApplyModal";
+import type { PaidPlan } from "@/lib/entitlements";
+import { STATUS_LABEL, useMembership } from "@/lib/membershipClient";
 
 interface PricingSectionProps {
   onSelectPlan: (role: UserRole, billingCycle: "monthly" | "yearly") => void;
@@ -19,6 +22,8 @@ export default function PricingSection({
 }: PricingSectionProps) {
   // 결제 주기: 연간 선결제 또는 월간 결제
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("yearly");
+  const [applyPlan, setApplyPlan] = useState<PaidPlan | null>(null);
+  const { member } = useMembership();
 
   return (
     <div className="bg-[#0c0e12] text-white rounded-3xl p-5 sm:p-8 lg:p-10 border border-slate-800 shadow-2xl relative overflow-hidden font-sans">
@@ -44,7 +49,11 @@ export default function PricingSection({
         <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-3xl mx-auto sm:whitespace-nowrap">
           전국 실거래 흐름, 단지 비교, 입지·정비사업 분석을 하나의 PRO 멤버십으로 이용할 수 있습니다.
         </p>
-        <p className="mt-3 text-xs font-bold text-amber-300">현재 결제 연동 전이므로 구독 신청과 자동결제는 아직 진행되지 않습니다.</p>
+        <p className="mt-3 text-xs font-bold text-amber-300">신청 후 결제가 확인되면 바로 이용 기간이 시작됩니다. 카드 자동결제는 준비 중이며, 만료 전에 연장 안내를 드립니다.</p>
+        {member && (
+          <p className="mt-2 text-xs text-slate-300">내 멤버십: <b>{PRICING_PLANS.find((p) => p.id === member.plan)?.name}</b> · {STATUS_LABEL[member.status]}
+            {member.period_end ? ` · ${member.period_end.slice(0, 10)}까지` : ""}</p>
+        )}
 
         {/* 결제 주기 스위처 */}
         <div className="mt-6 inline-flex p-1.5 rounded-2xl bg-slate-900 border border-slate-800 shadow-inner">
@@ -164,10 +173,8 @@ export default function PricingSection({
                   <div className="mt-5">
                     <button
                       type="button"
-                      onClick={() => onSelectPlan(plan.id, billingCycle)}
-                      disabled={plan.id !== "general"}
-                      title={plan.id === "general" ? "데모 프로필을 엽니다" : "유료 기능은 결제 연동 후 제공됩니다"}
-                      className={`w-full py-3.5 px-4 rounded-2xl font-black text-xs sm:text-sm transition-all duration-150 flex items-center justify-center gap-1.5 ${plan.id !== "general" ? "cursor-not-allowed opacity-50" : "cursor-pointer active:scale-[0.98]"} ${
+                      onClick={() => (plan.id === "general" ? onSelectPlan(plan.id, billingCycle) : setApplyPlan(plan.id as PaidPlan))}
+                      className={`w-full py-3.5 px-4 rounded-2xl font-black text-xs sm:text-sm transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] ${
                         isPro
                           ? "bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-slate-950 shadow-lg shadow-amber-400/20 font-black"
                           : plan.id === "general"
@@ -177,8 +184,8 @@ export default function PricingSection({
                           : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20"
                       }`}
                     >
-                      <span>{plan.id === "general" ? "무료 데모 열기" : "구독 신청 준비 중"}</span>
-                      {plan.id === "general" && <span>→</span>}
+                      <span>{plan.id === "general" ? "무료로 시작하기" : member?.plan === plan.id && member.status !== "expired" && member.status !== "canceled" ? "기간 연장 신청" : "구독 신청"}</span>
+                      <span>→</span>
                     </button>
                   </div>
 
@@ -234,7 +241,9 @@ export default function PricingSection({
                       <div
                         key={idx}
                         className={`flex items-start gap-2.5 text-xs leading-snug ${
-                          feat.included
+                          feat.planned
+                            ? "text-slate-500"
+                            : feat.included
                             ? feat.highlight
                               ? "text-amber-200 font-bold"
                               : "text-slate-300"
@@ -243,16 +252,18 @@ export default function PricingSection({
                       >
                         <span
                           className={`shrink-0 text-xs ${
-                            feat.included
+                            feat.planned
+                              ? "text-slate-600"
+                              : feat.included
                               ? feat.highlight
                                 ? "text-amber-400"
                                 : "text-emerald-400"
                               : "text-slate-600"
                           }`}
                         >
-                          {feat.included ? "✓" : "✕"}
+                          {feat.planned ? "·" : feat.included ? "✓" : "✕"}
                         </span>
-                        <span>{feat.text}</span>
+                        <span>{feat.text}{feat.planned && <span className="ml-1.5 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-400">준비 중</span>}</span>
                       </div>
                     ))}
                   </div>
@@ -260,8 +271,8 @@ export default function PricingSection({
 
                 {/* 하단 보증 뱃지 */}
                 <div className="pt-6 mt-6 border-t border-slate-800/80 text-[11px] text-slate-500 text-center">
-                  {plan.id === "general" && "실제 인증 없는 브라우저 데모"}
-                  {plan.id !== "general" && "출시 전 · 실제 결제 및 권한 미제공"}
+                  {plan.id === "general" && "가입 없이 바로 이용"}
+                  {plan.id !== "general" && (plan.features.some((f) => f.planned) ? "결제 확인 후 즉시 시작 · '준비 중' 기능은 요금에 포함되지 않습니다" : "결제 확인 후 즉시 시작 · 표시된 기능 모두 바로 이용")}
                 </div>
               </div>
             </div>
@@ -273,7 +284,7 @@ export default function PricingSection({
       <div className="mt-12 pt-8 border-t border-slate-800/80 max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
         <div className="flex items-center gap-2">
           <span>ℹ️</span>
-          <span>현재 실제 결제와 자동 갱신은 제공하지 않습니다.</span>
+          <span>해지·환불은 이용약관의 결제·청약철회 조항에 따릅니다. 해지해도 남은 기간까지 이용할 수 있습니다.</span>
         </div>
         <div className="flex items-center gap-4">
           <Link href="/terms" className="hover:text-slate-200">이용 안내</Link>
@@ -283,6 +294,9 @@ export default function PricingSection({
           <Link href="/data" className="hover:text-slate-200">데이터 기준</Link>
         </div>
       </div>
+      {applyPlan && (
+        <MembershipApplyModal key={applyPlan} plan={applyPlan} cycle={billingCycle} open onClose={() => setApplyPlan(null)} />
+      )}
     </div>
   );
 }

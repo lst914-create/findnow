@@ -5,7 +5,7 @@ import { useWatchlist } from "@/lib/watchlistStore";
 import type { Apartment } from "@/lib/apartments";
 import { MAX_COMPARE_COUNT } from "@/types/watchlist";
 import { getStoredUser } from "@/lib/authStore";
-import { hasProAccess } from "@/lib/planAccess";
+import { canUse } from "@/lib/planAccess";
 import ProPaywallModal from "@/components/ProPaywallModal";
 
 interface Props {
@@ -38,7 +38,7 @@ export function AptCardActionButtons({ apt, className = "" }: Props) {
     if (inCompare) {
       removeFromCompare(apt.id);
     } else {
-      if (compareState.selectedIds.length >= 2 && !hasProAccess(getStoredUser())) {
+      if (compareState.selectedIds.length >= 2 && !canUse("compare_3", getStoredUser())) {
         setPaywallOpen(true);
         return;
       }

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { UserProfile, UserRole } from "@/types/auth";
 import { saveStoredUser } from "@/lib/authStore";
+import MembershipStatusCard from "@/components/MembershipStatusCard";
 
 type BusinessCategory = NonNullable<UserProfile["businessInfo"]>["category"];
 
@@ -24,6 +26,7 @@ export default function MyProfileModal({
 }: MyProfileModalProps) {
   // 모드: "overview" (내 정보 요약), "upgrade" (등급 변경)
   const [tab, setTab] = useState<"overview" | "upgrade">("overview");
+  const router = useRouter();
 
   // 전환 폼 상태
   const [targetRole, setTargetRole] = useState<UserRole>("premium");
@@ -49,7 +52,8 @@ export default function MyProfileModal({
   // 등급 변경 실행 함수
   const handleUpgradeRole = (newRole: UserRole) => {
     if (newRole !== "general" && newRole !== currentUser.role) {
-      setToastMsg("요금 결제와 파트너 인증이 연결된 뒤 등급을 변경할 수 있습니다.");
+      // 유료 요금제는 결제 확인을 거쳐야 하므로 요금제 페이지의 신청 절차로 보낸다.
+      router.push(`/pricing?role=${newRole}`);
       return;
     }
     setLoading(true);
@@ -200,7 +204,7 @@ export default function MyProfileModal({
                 {currentUser.role === "premium" && (
                   <>
                     <span className="break-keep">데모 회원 유형: PRO</span>
-                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">실제 구독·결제 없음</span>
+                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">데모 표시 · 실제 권한은 아래 멤버십 기준</span>
                   </>
                 )}
                 {currentUser.role === "realtor" && (
@@ -222,79 +226,15 @@ export default function MyProfileModal({
                       onClick={() => setTab("upgrade")}
                       className="text-amber-300 hover:underline font-extrabold"
                     >
-                      유료 기능 출시 준비 중 →
+                      유료 요금제 보기 →
                     </button>
                   </>
                 )}
               </div>
             </div>
 
-            {/* 현재 이용 가능한 권한 리스트 */}
-            <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs space-y-2">
-              <div className="font-extrabold text-slate-700 dark:text-slate-200 mb-1">
-                현재 등급 적용 혜택:
-              </div>
-              {currentUser.role === "general" && (
-                <>
-                  <div className="text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                    <span className="text-emerald-500 font-bold">✓</span>
-                    <span>전국 아파트 실거래가 및 시세 기본 조회</span>
-                  </div>
-                  <div className="text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                    <span className="text-emerald-500 font-bold">✓</span>
-                    <span>한국부동산원 청약 캘린더 및 공고 열람</span>
-                  </div>
-                  <div className="text-slate-400 dark:text-slate-500 flex items-center gap-1.5 line-through">
-                    <span>✕</span>
-                    <span>과거 20개년 전체 거래 내역 정밀 분석 (PRO 전용)</span>
-                  </div>
-                  <div className="text-slate-400 dark:text-slate-500 flex items-center gap-1.5 line-through">
-                    <span>✕</span>
-                    <span>재개발 예상 분담금 AI 시뮬레이터 (PRO 전용)</span>
-                  </div>
-                </>
-              )}
-              {currentUser.role === "premium" && (
-                <>
-                  <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
-                    <span className="text-amber-500">⭐</span>
-                    <span>저장된 기간의 전체 실거래 이력 및 신고가 분석</span>
-                  </div>
-                  <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
-                    <span className="text-amber-500">⭐</span>
-                    <span>재개발·재건축 단지별 예상 분담금 시뮬레이션</span>
-                  </div>
-                  <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
-                    <span className="text-amber-500">⭐</span>
-                    <span>관심 단지 브라우저 가격 변동 알림 (앱 방문 시 확인)</span>
-                  </div>
-                </>
-              )}
-              {currentUser.role === "realtor" && (
-                <>
-                  <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
-                    <span className="text-blue-500">🏢</span>
-                    <span>단지 상세페이지 내 대표 공인중개사 우선 노출 및 1:1 상담</span>
-                  </div>
-                  <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
-                    <span className="text-blue-500">🏢</span>
-                    <span>실매물 무제한 등록 & 허위매물 제로 공식 안심 마크</span>
-                  </div>
-                </>
-              )}
-              {currentUser.role === "business" && (
-                <>
-                  <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5 break-keep">
-                    <span className="text-emerald-500">🏫</span>
-                    <span>단지 상세페이지 내 &apos;우리동네 대표 학원·맛집&apos; 우선 노출</span>
-                  </div>
-                  <div className="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
-                    <span className="text-emerald-500">🏫</span>
-                    <span>지도 핀 원장 약력/메뉴판 등록 및 입주민 쿠폰 발행</span>
-                  </div>
-                </>
-              )}
-            </div>
+            {/* 결제가 확인된 멤버십 (서버 원장 기준) */}
+            <MembershipStatusCard onApply={() => setTab("upgrade")} />
 
             {(currentUser.role === "realtor" || currentUser.role === "business") && (
               <Link
@@ -517,7 +457,7 @@ export default function MyProfileModal({
               <button
                 type="button"
                 onClick={() => handleUpgradeRole(targetRole)}
-                disabled={loading || targetRole === currentUser.role || (targetRole !== "general" && targetRole !== currentUser.role)}
+                disabled={loading || targetRole === currentUser.role}
                 className={`w-full py-3.5 rounded-2xl font-black text-sm transition-all cursor-pointer shadow-md ${
                   targetRole === currentUser.role
                     ? "bg-slate-200 text-slate-400 cursor-not-allowed"
@@ -530,7 +470,7 @@ export default function MyProfileModal({
                   ? "현재 이미 이용 중인 등급입니다"
                   : targetRole === "general"
                   ? "일반 데모 등급으로 변경"
-                  : "결제·인증 연동 후 신청 가능"}
+                  : "요금제 페이지에서 구독 신청 →"}
               </button>
             </div>
           </div>

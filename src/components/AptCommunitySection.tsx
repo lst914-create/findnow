@@ -1,5 +1,6 @@
 "use client";
 
+import { partnerAuthFor } from "@/lib/partnerCredentials";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { convertImageToWebP } from "@/lib/imageUtils";
@@ -242,8 +243,7 @@ export default function AptCommunitySection({
       localStorage.setItem(storageKey, JSON.stringify(nextComments));
       await fetch("/api/community", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        ...partnerAuthFor({
           action: "createPost",
           targetType: "apt",
           targetId: String(aptId),

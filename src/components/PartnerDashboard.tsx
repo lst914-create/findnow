@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { PRICING_PLANS, UserProfile } from "@/types/auth";
+import PartnerTools from "@/components/PartnerTools";
 
 type PartnerRole = "realtor" | "business";
 const AUTH_STORAGE_KEY = "chajwo_auth_user_v1";
@@ -41,7 +42,8 @@ const panels: Record<PartnerRole, {
     highlights: [
       { icon: "🪪", title: "검수 프로필", description: "사무소·등록번호를 운영자가 확인한 뒤 공개 프로필을 제공합니다.", state: "운영자 검수" },
       { icon: "🏘️", title: "단지별 매물 소개", description: "단지를 지정한 매물 소개를 승인·결제 활성화 후 상세 페이지에 노출합니다.", state: "승인 후 공개" },
-      { icon: "📞", title: "전화·웹 문의 연결", description: "공개 프로필에서 사무소 연락처나 등록한 문의 링크로 연결합니다.", state: "제공 중" },
+      { icon: "💬", title: "1:1 안심 채팅·고객 DB", description: "매물 카드의 채팅 문의가 상담함과 고객 DB에 자동으로 쌓이고, 단계·메모·다음 연락일을 관리합니다.", state: "제공 중" },
+      { icon: "📰", title: "지역 실거래 주간 리포트", description: "활동 지역의 최근 30일·7일 거래량, 평당가 변화, 신고가, 거래 많은 단지를 매주 정리합니다.", state: "제공 중" },
       { icon: "📊", title: "노출·문의 클릭 통계", description: "최근 30일 프로필 노출과 연락 버튼 클릭 수를 확인합니다.", state: "제공 중" },
     ],
   },
@@ -53,23 +55,24 @@ const panels: Record<PartnerRole, {
     profileHeading: "브랜드·사업장 정보",
     highlights: [
       { icon: "📌", title: "사업장 소개", description: "업종·지역·소개·연락처를 승인된 로컬 파트너 디렉터리에 노출합니다.", state: "승인 후 공개" },
-      { icon: "🏷️", title: "쿠폰·이벤트", description: "입주민 대상 혜택을 등록하고 운영자 검수 후 공개합니다.", state: "승인 후 공개" },
+      { icon: "🏷️", title: "쿠폰·이벤트·오픈 배너", description: "입주민 혜택과 신규 입주 단지 상세페이지 배너를 등록하고 운영자 검수 후 공개합니다.", state: "승인 후 공개" },
+      { icon: "🗺️", title: "지도 브랜드 핀·주민 Q&A", description: "로컬 파트너 지도와 인근 단지 상세에 핀·약력·메뉴판을 보여 주고, 주민 질문에 답합니다.", state: "제공 중" },
       { icon: "📈", title: "조회·전화 문의 통계", description: "최근 30일 페이지 조회와 연락 버튼 클릭을 확인합니다.", state: "제공 중" },
       { icon: "🏅", title: "정보 확인 배지", description: "사업자 정보를 운영자가 확인한 경우에만 배지를 표시합니다.", state: "운영자 검수" },
     ],
   },
 };
 
-function getPartnerName(user: UserProfile, role: PartnerRole): string {
+function getPartnerName(user: UserProfile | null, role: PartnerRole): string {
   return role === "realtor"
-    ? user.realtorInfo?.agencyName || "사무소명 미등록"
-    : user.businessInfo?.businessName || "사업장명 미등록";
+    ? user?.realtorInfo?.agencyName || "사무소명 미등록"
+    : user?.businessInfo?.businessName || "사업장명 미등록";
 }
 
-function getPartnerAddress(user: UserProfile, role: PartnerRole): string {
+function getPartnerAddress(user: UserProfile | null, role: PartnerRole): string {
   return role === "realtor"
-    ? user.realtorInfo?.targetRegion || "활동 지역 미등록"
-    : user.businessInfo?.location || "사업장 주소 미등록";
+    ? user?.realtorInfo?.targetRegion || "활동 지역 미등록"
+    : user?.businessInfo?.location || "사업장 주소 미등록";
 }
 
 export default function PartnerDashboard({ role }: { role: PartnerRole }) {
@@ -85,7 +88,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
   const plan = PRICING_PLANS.find((item) => item.id === role)!;
   const credentialKey = `chajwo_partner_manager_${role}`;
   const [credentials, setCredentials] = useState<{ id: string; secret: string } | null>(null);
-  const [partnerData, setPartnerData] = useState<{ profile: Record<string, unknown>; posts: Record<string, unknown>[]; stats: { views: number; clicks: number; leads: number } } | null>(null);
+  const [partnerData, setPartnerData] = useState<{ profile: Record<string, unknown>; posts: Record<string, unknown>[]; stats: { views: number; clicks: number; leads: number }; live?: boolean } | null>(null);
   const [message, setMessage] = useState("");
   const [issuedSecret, setIssuedSecret] = useState<{ id: string; secret: string } | null>(null);
   const [recovery, setRecovery] = useState({ id: "", secret: "" });
@@ -103,7 +106,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
       .catch(()=>{if(!abort.signal.aborted)setMessage("사업 검색에 실패했습니다.")});},300);
     return ()=>{clearTimeout(timer);abort.abort()};
   },[searchZone,target]);
-  const [postForm, setPostForm] = useState({ kind: role === "realtor" ? "listing" : "coupon", title: "", body: "", region: "", apartmentId: "", renewalId:"", priceText: "", contactUrl: "" });
+  const [postForm, setPostForm] = useState({ kind: role === "realtor" ? "listing" : "coupon", title: "", body: "", region: "", apartmentId: "", renewalId:"", priceText: "", contactUrl: "", endsAt: "" });
 
   useEffect(() => {
     try {
@@ -125,23 +128,14 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
 
   useEffect(() => {
     if (partnerData?.profile.status === "pending") setMessage("파트너 신청이 검수 대기 중입니다. 승인 전에는 프로필과 게시물이 공개되지 않습니다.");
-    else if (partnerData?.profile.status === "approved" && partnerData.profile.membership_status !== "active") setMessage("프로필은 승인되었습니다. 운영자가 실제 결제를 확인하고 이용을 활성화하면 게시물을 등록할 수 있습니다.");
+    else if (partnerData?.profile.status === "approved" && partnerData.profile.membership_status !== "active") setMessage(partnerData.profile.membership_expires_at
+      ? `유료 이용 기간이 ${String(partnerData.profile.membership_expires_at).slice(0, 10)}에 끝났습니다. 요금제 페이지에서 연장 결제를 신청하면 노출이 다시 열립니다.`
+      : "프로필은 승인되었습니다. 요금제 페이지에서 이 파트너 ID와 관리 키로 결제를 신청하고, 운영자가 결제를 확인하면 게시와 노출이 열립니다.");
   }, [partnerData]);
 
-  if (user?.role !== role) return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12">
-      <section className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <div className="text-5xl">{config.icon}</div>
-        <p className="mt-5 text-sm font-bold text-blue-600">파트너 전용 메뉴</p>
-        <h1 className="mt-2 text-2xl font-black text-slate-900">{config.title}</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-500">이 화면은 해당 파트너 유형으로 로그인한 계정에 연결됩니다. 데모 계정 선택은 홈 화면에서 할 수 있습니다.</p>
-        <Link href="/" className="mt-6 inline-flex rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white">홈으로 이동</Link>
-      </section>
-    </main>
-  );
 
   const verified = Boolean(partnerData?.profile.verified);
-  const businessCategory = String(partnerData?.profile.category || user.businessInfo?.category || "업종 미등록");
+  const businessCategory = String(partnerData?.profile.category || user?.businessInfo?.category || "업종 미등록");
 
   async function submitApplication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setMessage("");
@@ -162,7 +156,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
     try {
       const response = await fetch("/api/partner-posts", { method: "POST", headers: { "Content-Type": "application/json", "x-partner-secret": credentials.secret }, body: JSON.stringify({ ...postForm, partnerId: credentials.id }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "콘텐츠를 저장하지 못했습니다.");
-      setMessage(data.message); setPostForm((old) => ({ ...old, title: "", body: "", apartmentId: "", renewalId:"", priceText: "", contactUrl: "" }));
+      setMessage(data.message); setPostForm((old) => ({ ...old, title: "", body: "", apartmentId: "", renewalId:"", priceText: "", contactUrl: "", endsAt: "" }));
       const refreshed = await fetch(`/api/partners?id=${encodeURIComponent(credentials.id)}`, { headers: { "x-partner-secret": credentials.secret }, cache: "no-store" });
       if (refreshed.ok) setPartnerData(await refreshed.json());
     } catch (error) { setMessage(error instanceof Error ? error.message : "콘텐츠를 저장하지 못했습니다."); }
@@ -198,7 +192,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
           <Link href="/pricing" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700">요금제 안내</Link>
         </header>
 
-        <div className="rounded-2xl border border-blue-200 bg-blue-50 px-5 py-4 text-sm leading-6 text-blue-950"><strong>파트너 운영 안내</strong> · 프로필과 매물·쿠폰은 관리자 확인 후 공개됩니다. 결제 및 자격·사업자 자동 확인은 아직 연결되지 않아, 승인과 인증 배지는 운영자 검수로 처리합니다.</div>
+        <div className="rounded-2xl border border-blue-200 bg-blue-50 px-5 py-4 text-sm leading-6 text-blue-950"><strong>파트너 운영 안내</strong> · 프로필과 매물·쿠폰은 관리자 확인 후 공개됩니다. 자격·사업자 확인은 운영자가 직접 검수합니다. 승인 후 요금제 페이지에서 이 파트너 ID와 관리 키로 구독을 신청하고, 결제가 확인되면 이용 기간 동안 게시·노출이 열립니다.</div>
 
         <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-6 text-white shadow-lg sm:p-9">
           <div className="flex flex-wrap items-start justify-between gap-6">
@@ -206,12 +200,12 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
               <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold">{role === "realtor" ? "공인중개사 파트너" : `상권 파트너 · ${businessCategory || "업종 미등록"}`}</span>
               <h2 className="mt-4 text-2xl font-black sm:text-4xl">{String(partnerData?.profile.display_name || getPartnerName(user, role))}</h2>
               <p className="mt-2 text-sm text-slate-300">{String(partnerData?.profile.region || getPartnerAddress(user, role))}</p>
-              <p className="mt-5 text-sm text-slate-300">반갑습니다, {user.name}님. 파트너 운영 현황을 확인하세요.</p>
+              <p className="mt-5 text-sm text-slate-300">반갑습니다, {String(partnerData?.profile.owner_name || user?.name || "파트너")}님. 파트너 운영 현황을 확인하세요.</p>
             </div>
             <div className="min-w-56 rounded-2xl border border-white/15 bg-white/10 p-5">
-              <p className="text-xs font-semibold text-slate-300">예정 요금 · 실제 청구 없음</p>
+              <p className="text-xs font-semibold text-slate-300">요금 · 결제 확인 후 이용 기간 시작</p>
               <p className="mt-2 text-2xl font-black">월 ₩{plan.monthlyPrice.toLocaleString()}</p>
-              <p className="mt-1 text-sm text-slate-300">연간 결제 예정 월 ₩{plan.yearlyPricePerMonth.toLocaleString()}</p>
+              <p className="mt-1 text-sm text-slate-300">연간 결제 시 월 ₩{plan.yearlyPricePerMonth.toLocaleString()}</p>
               <span className="mt-4 inline-flex rounded-full bg-amber-300/15 px-3 py-1 text-xs font-bold text-amber-200">{verified ? "운영자 확인" : String(partnerData?.profile.status || "파트너 신청 전")}</span>
             </div>
           </div>
@@ -248,7 +242,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
         {partnerData?.profile.status === "approved" && <section className="grid gap-6 lg:grid-cols-2">
           <form onSubmit={submitPost} className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
             <h2 className="text-xl font-black">{role === "realtor" ? "매물 등록 요청" : "쿠폰·이벤트 등록"}</h2>
-            <select value={postForm.kind} onChange={(e) => setPostForm({ ...postForm, kind: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3">{role === "realtor" ? <option value="listing">매물</option> : <><option value="coupon">쿠폰</option><option value="event">이벤트</option></>}</select>
+            <select value={postForm.kind} onChange={(e) => setPostForm({ ...postForm, kind: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3">{role === "realtor" ? <option value="listing">매물</option> : <><option value="coupon">쿠폰</option><option value="event">이벤트</option><option value="banner">신규 입주 단지 오픈 이벤트 배너</option></>}</select>
             <input required placeholder="제목" value={postForm.title} onChange={(e) => setPostForm({ ...postForm, title: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
             <textarea required placeholder="상세 설명" value={postForm.body} onChange={(e) => setPostForm({ ...postForm, body: e.target.value })} className="min-h-24 w-full rounded-xl border border-slate-200 px-4 py-3" />
             <input required placeholder="노출 지역" value={postForm.region} onChange={(e) => setPostForm({ ...postForm, region: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
@@ -261,11 +255,17 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
             <select required aria-label="정비사업 선택" value={postForm.renewalId} onChange={e=>setPostForm({...postForm,renewalId:e.target.value})} className="w-full rounded-xl border border-slate-200 p-3">
              <option value="">정비사업 선택</option>{zoneOptions.map(t=><option key={t.id} value={t.id}>{t.region} · {t.name} ({t.type})</option>)}
             </select></>:<input required placeholder="대상 아파트 ID (아파트 상세 URL에서 확인)" value={postForm.apartmentId} onChange={(e) => setPostForm({ ...postForm, apartmentId: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />}<input placeholder="가격 표시" value={postForm.priceText} onChange={(e) => setPostForm({ ...postForm, priceText: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" /></>}
+            {role === "business" && postForm.kind === "banner" && <>
+            <p className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">최근 3년 안에 입주했거나 입주 예정인 단지의 상세페이지 상단에 배너가 걸립니다. 단지 상세 주소창의 ID(예: kapt-A1234)를 입력하고, 종료일은 60일 이내로 정해 주세요.</p>
+            <input required placeholder="대상 신규 단지 ID" value={postForm.apartmentId} onChange={(e) => setPostForm({ ...postForm, apartmentId: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
+            <label className="block text-xs text-slate-500">배너 종료일<input required type="date" value={postForm.endsAt} onChange={(e) => setPostForm({ ...postForm, endsAt: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900" /></label></>}
             <input placeholder="문의 링크 또는 전화 링크 (선택)" value={postForm.contactUrl} onChange={(e) => setPostForm({ ...postForm, contactUrl: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
             <button disabled={saving} className="rounded-xl bg-blue-600 px-5 py-3 font-bold text-white disabled:opacity-50">검수 요청</button>
           </form>
           <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"><h2 className="text-xl font-black">게시물·검수 현황</h2><div className="mt-4 space-y-3">{partnerData.posts.length ? partnerData.posts.map((post) => <article key={String(post.id)} className="rounded-xl border border-slate-200 p-4"><div className="flex justify-between gap-3"><strong>{String(post.title)}</strong><span className="text-xs font-bold text-slate-500">{String(post.status)}</span></div><p className="mt-1 text-sm text-slate-500">{String(post.kind)} · {String(post.region)}</p>{post.status === "approved" && <button type="button" disabled={saving} onClick={() => void archivePost(String(post.id))} className="mt-3 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-700">노출 중지</button>}</article>) : <p className="text-sm text-slate-500">등록된 게시물이 없습니다.</p>}</div></section>
         </section>}
+
+        {credentials && partnerData?.profile.status === "approved" && <PartnerTools role={role} credentials={credentials} profile={partnerData.profile} live={Boolean(partnerData.live)} />}
 
         <section className="grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">
           <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
@@ -282,11 +282,11 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
             <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
               <h2 className="text-lg font-black">{config.profileHeading}</h2>
               <dl className="mt-4 space-y-3 text-sm">
-                <ProfileRow label="대표자" value={String(partnerData?.profile.owner_name || user.name)} />
+                <ProfileRow label="대표자" value={String(partnerData?.profile.owner_name || user?.name || "미등록")} />
                 <ProfileRow label={role === "realtor" ? "중개사무소" : "사업장"} value={String(partnerData?.profile.display_name || getPartnerName(user, role))} />
                 <ProfileRow label={role === "realtor" ? "영업 지역" : "사업장 주소"} value={String(partnerData?.profile.region || getPartnerAddress(user, role))} />
                 <ProfileRow label="인증 상태" value={verified ? "확인됨" : "확인 전"} />
-                {role === "realtor" && <ProfileRow label="중개등록번호" value={user.realtorInfo?.licenseNumber || "미등록"} />}
+                {role === "realtor" && <ProfileRow label="중개등록번호" value={String(partnerData?.profile.license_number || user?.realtorInfo?.licenseNumber || "미등록")} />}
                 {role === "business" && <ProfileRow label="업종" value={businessCategory || "미등록"} />}
               </dl>
               <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">운영자 확인 배지는 외부 기관 인증 API가 아니라 제출 서류를 확인한 수동 검수 결과입니다.</p>

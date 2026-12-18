@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { getPartnerProfile, getPartnerPost, partnerStoreConfigured, savePartnerEvent } from "@/lib/partnerStore";
+import { getPartnerProfile, getPartnerPost, partnerStoreConfigured, savePartnerEvent, partnerMembershipLive } from "@/lib/partnerStore";
 
 const VISITOR_COOKIE = "findnow_partner_visitor";
 export async function POST(request: NextRequest) {
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
   if (!body.partnerId || !(["view", "click", "lead"] as string[]).includes(body.eventType || "")) return NextResponse.json({ error: "이벤트 정보가 올바르지 않습니다." }, { status: 400 });
   try {
     const profile = await getPartnerProfile(body.partnerId);
-    if (!profile || profile.status !== "approved" || profile.membership_status !== "active" || !profile.public_contact) return NextResponse.json({ error: "공개 중인 파트너가 아닙니다." }, { status: 404 });
+    if (!profile || profile.status !== "approved" || !partnerMembershipLive(profile) || !profile.public_contact) return NextResponse.json({ error: "공개 중인 파트너가 아닙니다." }, { status: 404 });
     if (body.postId) {
       const post = await getPartnerPost(body.postId);
       if (!post || post.partner_id !== profile.id || post.status !== "approved") return NextResponse.json({ error: "공개 게시물이 아닙니다." }, { status: 404 });

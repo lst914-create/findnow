@@ -1,5 +1,6 @@
 "use client";
 
+import { partnerAuthFor } from "@/lib/partnerCredentials";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 
@@ -212,8 +213,7 @@ export default function RedevelopmentCommunitySection({
       localStorage.setItem(storageKey, JSON.stringify(nextComments));
       await fetch("/api/community", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        ...partnerAuthFor({
           action: "createPost",
           targetType: "redev",
           targetId: String(zoneId),

@@ -126,6 +126,7 @@ export default function AdminDashboardPage() {
             <Link href="/admin/insights" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800">가이드 글쓰기</Link>
             <Link href="/admin/floor-plans" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">평면도 관리</Link>
             <Link href="/admin/partners" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">파트너 검수</Link>
+            <Link href="/admin/members" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-800">유료 회원·결제</Link>
             <button onClick={() => void loadDashboard()} disabled={loading} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold disabled:opacity-50">{loading ? "새로고침 중…" : "현황 새로고침"}</button>
             <button onClick={signOut} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">로그아웃</button>
           </div>

@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { getPartnerProfile, hashPartnerSecret, listPartnerEventsSince, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, safePartnerOwnerProfile, safePartnerProfile, savePartnerProfile, type PartnerProfile } from "@/lib/partnerStore";
+import { fetchKakaoCoordinate } from "@/lib/kakaoLocalApi";
+import { authenticatePartner, getPartnerProfile, hashPartnerSecret, listPartnerEventsSince, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, safePartnerOwnerProfile, safePartnerProfile, savePartnerProfile, type PartnerProfile, partnerMembershipLive } from "@/lib/partnerStore";
 
 export async function GET(request: NextRequest) {
   if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
@@ -14,16 +15,17 @@ export async function GET(request: NextRequest) {
       const threshold = Date.now() - 30 * 86400000;
       const recent = events.filter((event) => event.partner_id === id && Date.parse(event.occurred_at) >= threshold);
       return NextResponse.json({
-        profile: safePartnerOwnerProfile(profile), posts: posts.filter((post) => post.partner_id === id).sort((a, b) => b.created_at.localeCompare(a.created_at)),
+        profile: safePartnerOwnerProfile(profile), live: profile.status === "approved" && partnerMembershipLive(profile), posts: posts.filter((post) => post.partner_id === id).sort((a, b) => b.created_at.localeCompare(a.created_at)),
         stats: { views: recent.filter((e) => e.event_type === "view").length, clicks: recent.filter((e) => e.event_type === "click").length, leads: recent.filter((e) => e.event_type === "lead").length },
       });
     }
     const role = request.nextUrl.searchParams.get("role");
     if (role !== "realtor" && role !== "business") return NextResponse.json({ error: "role must be realtor or business" }, { status: 400 });
     const region = request.nextUrl.searchParams.get("region")?.trim().toLocaleLowerCase();
-    const profiles = (await listPartnerProfiles()).filter((profile) => profile.role === role && profile.status === "approved" && profile.membership_status === "active" && profile.public_contact && (!region || profile.region.toLocaleLowerCase().includes(region)));
+    const profiles = (await listPartnerProfiles()).filter((profile) => profile.role === role && profile.status === "approved" && partnerMembershipLive(profile) && profile.public_contact && (!region || profile.region.toLocaleLowerCase().includes(region)));
     const ids = new Set(profiles.map((profile) => profile.id));
-    const posts = (await listPartnerPosts()).filter((post) => ids.has(post.partner_id) && post.status === "approved");
+    const now = Date.now();
+    const posts = (await listPartnerPosts()).filter((post) => ids.has(post.partner_id) && post.status === "approved" && (!post.ends_at || Date.parse(post.ends_at) > now));
     return NextResponse.json({ partners: profiles.map((profile) => ({ ...safePartnerProfile(profile), phone: profile.phone })), posts });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "파트너 자료를 불러오지 못했습니다." }, { status: 503 });
@@ -62,4 +64,33 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "신청을 저장하지 못했습니다." }, { status: 503 });
   }
+}
+
+// 파트너 본인 정보 수정: 지도 브랜드 핀(주소 → 좌표, 약력·커리큘럼·메뉴판), 소개 문구, 공개 연락처.
+export async function PATCH(request: NextRequest) {
+  let body: Record<string, unknown>;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
+  const profile = await authenticatePartner(body.partnerId, request.headers.get("x-partner-secret"));
+  if (!profile) return NextResponse.json({ error: "파트너 관리 인증을 확인해 주세요." }, { status: 401 });
+  const t = (key: string, max: number) => (typeof body[key] === "string" ? (body[key] as string).trim().slice(0, max) : undefined);
+  const address = t("address", 200);
+  if (address !== undefined && address !== profile.address) {
+    profile.address = address || null;
+    profile.lat = null; profile.lng = null;
+    if (address) {
+      const coord = await fetchKakaoCoordinate(address, profile.region).catch(() => null);
+      if (!coord) return NextResponse.json({ error: "주소로 지도 위치를 찾지 못했습니다. 도로명 주소로 다시 입력해 주세요." }, { status: 400 });
+      profile.lat = coord.lat; profile.lng = coord.lng;
+    }
+  }
+  if (profile.role === "business") {
+    const pinTitle = t("pinTitle", 60), pinDetails = t("pinDetails", 3000);
+    if (pinTitle !== undefined) profile.pin_title = pinTitle || null;
+    if (pinDetails !== undefined) profile.pin_details = pinDetails || null;
+  }
+  const tagline = t("tagline", 500);
+  if (tagline) profile.tagline = tagline;
+  profile.updated_at = new Date().toISOString();
+  await savePartnerProfile(profile);
+  return NextResponse.json({ profile: safePartnerOwnerProfile(profile) });
 }

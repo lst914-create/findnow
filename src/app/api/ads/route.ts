@@ -2,7 +2,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import type { RealtorAd, AdImpression, AdSlotPosition } from "@/types/report";
-import { getPartnerPost, getPartnerProfile, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, savePartnerEvent } from "@/lib/partnerStore";
+import { getPartnerPost, getPartnerProfile, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, savePartnerEvent, partnerMembershipLive } from "@/lib/partnerStore";
 
 const VISITOR_COOKIE = "findnow_partner_visitor";
 export async function GET(req: NextRequest) {
@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const aptId = req.nextUrl.searchParams.get("aptId");
   try {
     const [profiles, posts] = await Promise.all([listPartnerProfiles(), listPartnerPosts()]);
-    const profileById = new Map(profiles.filter((profile) => profile.role === "realtor" && profile.status === "approved" && profile.membership_status === "active" && profile.public_contact).map((profile) => [profile.id, profile]));
+    const profileById = new Map(profiles.filter((profile) => profile.role === "realtor" && profile.status === "approved" && partnerMembershipLive(profile) && profile.public_contact).map((profile) => [profile.id, profile]));
     const ads: RealtorAd[] = [];
     for (const post of posts) {
       const profile = profileById.get(post.partner_id);
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
       const foundPost = await getPartnerPost(body.adId!);
       return [foundPost, foundPost ? await getPartnerProfile(foundPost.partner_id) : null] as const;
     })();
-    if (!post || post.status !== "approved" || !profile || profile.status !== "approved" || profile.membership_status !== "active") return NextResponse.json({ error: "공개 매물을 찾을 수 없습니다." }, { status: 404 });
+    if (!post || post.status !== "approved" || !profile || profile.status !== "approved" || !partnerMembershipLive(profile)) return NextResponse.json({ error: "공개 매물을 찾을 수 없습니다." }, { status: 404 });
     const now = new Date(); const visitor = req.cookies.get(VISITOR_COOKIE)?.value || randomUUID();
     const action = body.action === "contact" ? "lead" : body.action;
     const scope = `${profile.id}:${post.id}:${action}:${now.toISOString().slice(0, 10)}:${visitor}`;

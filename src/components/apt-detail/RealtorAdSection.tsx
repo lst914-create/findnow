@@ -3,6 +3,12 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import type { RealtorAd } from "@/types/report";
+import PartnerInquiryModal from "@/components/PartnerInquiryModal";
+
+// 노출·클릭·문의 기록 → 파트너 대시보드 통계
+function track(adId: string, action: "view" | "click" | "contact") {
+  void fetch("/api/ads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adId, action }), keepalive: true }).catch(() => undefined);
+}
 
 interface Props {
   aptId: string;
@@ -13,6 +19,9 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
   const router = useRouter();
   const [ads, setAds] = useState<RealtorAd[]>([]);
   const [loading, setLoading] = useState(true);
+  const [chatOpen, setChatOpen] = useState(false);
+  const firstAdId = ads[0]?.id;
+  useEffect(() => { if (firstAdId) track(firstAdId, "view"); }, [firstAdId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,24 +80,24 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
           <div className="flex items-center gap-2">
             <a
               href={`tel:${ad.phone}`}
+              onClick={() => track(ad.id, "contact")}
               className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold text-sm text-white transition-colors flex items-center gap-1.5"
             >
               <span>📞</span> 전화 문의
             </a>
-            {ad.ctaType === "chat" ? (
+            <button
+              type="button"
+              onClick={() => { track(ad.id, "contact"); setChatOpen(true); }}
+              className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 font-bold text-sm text-slate-950 transition-colors flex items-center gap-1.5"
+            >
+              <span>💬</span> 1:1 안심 채팅
+            </button>
+            {ad.ctaType === "url" && ad.ctaTarget ? (
               <a
                 href={ad.ctaTarget}
                 target="_blank"
                 rel="noreferrer"
-                className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 font-bold text-sm text-slate-950 transition-colors flex items-center gap-1.5"
-              >
-                <span>💬</span> 1:1 상담
-              </a>
-            ) : ad.ctaTarget ? (
-              <a
-                href={ad.ctaTarget}
-                target="_blank"
-                rel="noreferrer"
+                onClick={() => track(ad.id, "click")}
                 className="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-sm text-white transition-colors flex items-center gap-1.5"
               >
                 <span>🌐</span> 매물 보기
@@ -96,6 +105,8 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
             ) : null}
           </div>
         </div>
+        <PartnerInquiryModal open={chatOpen} onClose={() => setChatOpen(false)} kind="chat" partnerId={ad.realtorId} partnerName={ad.agencyName}
+          context={{ apartmentId: aptId, postId: ad.id, label: `${aptName} · ${ad.tagline || "매물 상담"}` }} />
       </div>
     );
   }

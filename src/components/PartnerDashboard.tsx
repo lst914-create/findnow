@@ -6,6 +6,7 @@ import { PRICING_PLANS, UserProfile } from "@/types/auth";
 import PartnerTools from "@/components/PartnerTools";
 import MembershipApplyModal from "@/components/MembershipApplyModal";
 import { useMembership } from "@/lib/membershipClient";
+import { ApartmentPicker, RegionSelect } from "@/components/PartnerFormPickers";
 
 type PartnerRole = "realtor" | "business";
 const AUTH_STORAGE_KEY = "chajwo_auth_user_v1";
@@ -110,6 +111,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
       .catch(()=>{if(!abort.signal.aborted)setMessage("사업 검색에 실패했습니다.")});},300);
     return ()=>{clearTimeout(timer);abort.abort()};
   },[searchZone,target]);
+  const [pickedApt, setPickedApt] = useState<{ id: string; name: string; region: string; district: string } | null>(null);
   const [postForm, setPostForm] = useState({ kind: role === "realtor" ? "listing" : "coupon", title: "", body: "", region: "", apartmentId: "", renewalId:"", priceText: "", contactUrl: "", endsAt: "" });
 
   const { member } = useMembership();
@@ -194,11 +196,15 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
 
 
   async function submitPost(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!credentials) return; setSaving(true); setMessage("");
+    event.preventDefault(); if (!credentials) return;
+    const needsApartment = (role === "realtor" && target === "apartment") || (role === "business" && postForm.kind === "banner");
+    if (!postForm.region) { setMessage("노출 지역(시·도)을 골라 주세요."); return; }
+    if (needsApartment && !postForm.apartmentId) { setMessage("대상 아파트 단지를 검색해서 골라 주세요."); return; }
+    setSaving(true); setMessage("");
     try {
       const response = await fetch("/api/partner-posts", { method: "POST", headers: { "Content-Type": "application/json", "x-partner-secret": credentials.secret }, body: JSON.stringify({ ...postForm, partnerId: credentials.id }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "콘텐츠를 저장하지 못했습니다.");
-      setMessage(data.message); setPostForm((old) => ({ ...old, title: "", body: "", apartmentId: "", renewalId:"", priceText: "", contactUrl: "", endsAt: "" }));
+      setMessage(data.message); setPickedApt(null); setPostForm((old) => ({ ...old, title: "", body: "", apartmentId: "", renewalId:"", priceText: "", contactUrl: "", endsAt: "" }));
       const refreshed = await fetch(`/api/partners?id=${encodeURIComponent(credentials.id)}`, { headers: { "x-partner-secret": credentials.secret }, cache: "no-store" });
       if (refreshed.ok) setPartnerData(await refreshed.json());
     } catch (error) { setMessage(error instanceof Error ? error.message : "콘텐츠를 저장하지 못했습니다."); }
@@ -347,7 +353,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
             <select value={postForm.kind} onChange={(e) => setPostForm({ ...postForm, kind: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3">{role === "realtor" ? <option value="listing">매물</option> : <><option value="coupon">쿠폰</option><option value="event">이벤트</option><option value="banner">신규 입주 단지 오픈 이벤트 배너</option></>}</select>
             <input required placeholder="제목" value={postForm.title} onChange={(e) => setPostForm({ ...postForm, title: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
             <textarea required placeholder="상세 설명" value={postForm.body} onChange={(e) => setPostForm({ ...postForm, body: e.target.value })} className="min-h-24 w-full rounded-xl border border-slate-200 px-4 py-3" />
-            <input required placeholder="노출 지역" value={postForm.region} onChange={(e) => setPostForm({ ...postForm, region: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
+            <RegionSelect value={postForm.region} onChange={(region) => { setPostForm({ ...postForm, region }); if (pickedApt && !pickedApt.region.replace(/\s+/g, "").startsWith(region.replace(/\s+/g, ""))) { setPickedApt(null); setPostForm({ ...postForm, region, apartmentId: "" }); } }} />
             {role === "realtor" && <>
             <select aria-label="매물 대상" value={target} onChange={e=>{setTarget(e.target.value);setPostForm({...postForm,renewalId:"",apartmentId:""})}} className="w-full rounded-xl border border-slate-200 p-3">
              <option value="apartment">아파트 매물</option><option value="renewal">정비구역 매물</option>
@@ -356,10 +362,10 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
             <input placeholder="사업명 또는 지역 검색 (두 글자 이상)" value={searchZone} onChange={e=>{setSearchZone(e.target.value);setZoneOptions([]);setPostForm({...postForm,renewalId:""})}} className="w-full rounded-xl border border-slate-200 p-3"/>
             <select required aria-label="정비사업 선택" value={postForm.renewalId} onChange={e=>setPostForm({...postForm,renewalId:e.target.value})} className="w-full rounded-xl border border-slate-200 p-3">
              <option value="">정비사업 선택</option>{zoneOptions.map(t=><option key={t.id} value={t.id}>{t.region} · {t.name} ({t.type})</option>)}
-            </select></>:<input required placeholder="대상 아파트 ID (아파트 상세 URL에서 확인)" value={postForm.apartmentId} onChange={(e) => setPostForm({ ...postForm, apartmentId: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />}<input placeholder="가격 표시" value={postForm.priceText} onChange={(e) => setPostForm({ ...postForm, priceText: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" /></>}
+            </select></>:<ApartmentPicker region={postForm.region} value={pickedApt} onPick={(apt) => { setPickedApt(apt); setPostForm({ ...postForm, apartmentId: apt?.id || "", region: postForm.region || (apt ? apt.region : "") }); }} />}<input placeholder="가격 표시" value={postForm.priceText} onChange={(e) => setPostForm({ ...postForm, priceText: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" /></>}
             {role === "business" && postForm.kind === "banner" && <>
-            <p className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">최근 3년 안에 입주했거나 입주 예정인 단지의 상세페이지 상단에 배너가 걸립니다. 단지 상세 주소창의 ID(예: kapt-A1234)를 입력하고, 종료일은 60일 이내로 정해 주세요.</p>
-            <input required placeholder="대상 신규 단지 ID" value={postForm.apartmentId} onChange={(e) => setPostForm({ ...postForm, apartmentId: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
+            <p className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">최근 3년 안에 입주했거나 입주 예정인 단지의 상세페이지 상단에 배너가 걸립니다. 아래에서 단지 이름으로 검색해 고르고, 종료일은 60일 이내로 정해 주세요.</p>
+            <ApartmentPicker region={postForm.region} value={pickedApt} placeholder="신규 입주 단지 이름 검색" onPick={(apt) => { setPickedApt(apt); setPostForm({ ...postForm, apartmentId: apt?.id || "", region: postForm.region || (apt ? apt.region : "") }); }} />
             <label className="block text-xs text-slate-500">배너 종료일<input required type="date" value={postForm.endsAt} onChange={(e) => setPostForm({ ...postForm, endsAt: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900" /></label></>}
             <input placeholder="문의 링크 또는 전화 링크 (선택)" value={postForm.contactUrl} onChange={(e) => setPostForm({ ...postForm, contactUrl: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
             <button disabled={saving} className="rounded-xl bg-blue-600 px-5 py-3 font-bold text-white disabled:opacity-50">검수 요청</button>

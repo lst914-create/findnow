@@ -59,6 +59,28 @@ export function safePartnerOwnerProfile(profile: PartnerProfile) {
   const { manager_secret_hash: _secret, ...safe } = profile;
   return safe;
 }
+/**
+ * 같은 파트너가 두 번 신청했는지 가르는 기준.
+ * 1) 같은 유형 + 같은 등록번호(중개사)·사업자번호(학원·식당) — 숫자만 비교
+ * 2) 같은 유형 + 같은 이메일 + 같은 상호 — 번호를 잘못 적은 재신청까지 잡는다
+ * 반려된 신청은 다시 신청할 수 있도록 비교에서 뺀다.
+ */
+type DuplicateCandidate = Pick<PartnerProfile, "role" | "email" | "display_name" | "license_number" | "business_number">;
+const digits = (value: string | null | undefined) => (value || "").replace(/\D/g, "");
+const plain = (value: string | null | undefined) => (value || "").toLocaleLowerCase().replace(/\s+/g, "");
+export function isDuplicatePartner(a: DuplicateCandidate, b: DuplicateCandidate) {
+  if (a.role !== b.role) return false;
+  const numberA = digits(a.role === "realtor" ? a.license_number : a.business_number);
+  const numberB = digits(b.role === "realtor" ? b.license_number : b.business_number);
+  if (numberA.length >= 5 && numberA === numberB) return true;
+  return Boolean(plain(a.email)) && plain(a.email) === plain(b.email) && plain(a.display_name) === plain(b.display_name);
+}
+export function findDuplicatePartner(profiles: PartnerProfile[], candidate: DuplicateCandidate) {
+  return profiles
+    .filter((profile) => profile.status !== "rejected" && isDuplicatePartner(profile, candidate))
+    .sort((x, y) => x.created_at.localeCompare(y.created_at))[0] ?? null;
+}
+
 export function safePartnerAdminProfile(profile: PartnerProfile) {
   const { manager_secret_hash: _secret, ...safe } = profile;
   return safe;

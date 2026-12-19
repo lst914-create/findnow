@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/adminAuth";
-import { getPartnerPost, getPartnerProfile, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, safePartnerAdminProfile, savePartnerPost, savePartnerProfile } from "@/lib/partnerStore";
+import { getPartnerPost, getPartnerProfile, isDuplicatePartner, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, safePartnerAdminProfile, savePartnerPost, savePartnerProfile } from "@/lib/partnerStore";
 
 export async function GET(request: NextRequest) {
   if (!await isAdminRequest(request)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
   try {
     const [partners, posts] = await Promise.all([listPartnerProfiles(), listPartnerPosts()]);
-    return NextResponse.json({ partners: partners.sort((a, b) => b.created_at.localeCompare(a.created_at)).map(safePartnerAdminProfile), posts: posts.sort((a, b) => b.created_at.localeCompare(a.created_at)) });
+    // 같은 파트너의 중복 신청을 표시한다 — 가장 먼저 들어온 신청이 원본
+    const withDuplicates = partners.map((profile) => {
+      const group = partners.filter((other) => other.status !== "rejected" && isDuplicatePartner(profile, other)).sort((a, b) => a.created_at.localeCompare(b.created_at));
+      return { ...safePartnerAdminProfile(profile), duplicate_count: profile.status === "rejected" ? 0 : group.length, duplicate_original_id: group.length > 1 && group[0].id !== profile.id ? group[0].id : null };
+    });
+    return NextResponse.json({ partners: withDuplicates.sort((a, b) => b.created_at.localeCompare(a.created_at)), posts: posts.sort((a, b) => b.created_at.localeCompare(a.created_at)) });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "파트너 검수 목록을 불러오지 못했습니다." }, { status: 503 });
   }

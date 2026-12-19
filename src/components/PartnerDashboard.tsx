@@ -157,6 +157,11 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
     try {
       const response = await fetch("/api/partners", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, role, publicContact }) });
       const data = await response.json();
+      if (response.status === 409 && data.duplicate) {
+        setMessage(data.error);
+        document.getElementById("partner-reconnect")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
       if (!response.ok) throw new Error(data.error || "신청을 저장하지 못했습니다.");
       const saved = { id: data.id as string, secret: data.managementSecret as string };
       setIssuedSecret(saved);
@@ -246,7 +251,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
         {message && <p role="status" className="rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm text-blue-900">{message}</p>}
         {issuedSecret && <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"><strong>파트너 관리용 복구 정보</strong><p className="mt-1">브라우저를 바꾸거나 저장 정보를 지우면 필요합니다. 안전한 곳에 보관하세요.</p><p className="mt-2 break-all font-mono">신청 ID: {issuedSecret.id}</p><p className="break-all font-mono">관리 비밀번호: {issuedSecret.secret}</p><button type="button" onClick={() => void navigator.clipboard?.writeText(`신청 ID: ${issuedSecret.id}\n관리 비밀번호: ${issuedSecret.secret}`)} className="mt-2 rounded-lg bg-amber-200 px-3 py-1.5 text-xs font-bold">복구 정보 복사</button></div>}
 
-        {!credentials && <form onSubmit={reconnect} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="font-bold">기존 파트너 신청 불러오기</p><p className="mt-1 text-xs text-slate-500">파트너 신청 때 받은 신청 ID와 관리 비밀번호를 넣으세요. 요금제 구독 신청 때 받은 회원 ID·이용 키와는 다릅니다.</p><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input required placeholder="파트너 신청 ID" value={recovery.id} onChange={(e) => setRecovery({ ...recovery, id: e.target.value })} className="rounded-xl border px-3 py-2" /><input required type="password" placeholder="관리 비밀번호" value={recovery.secret} onChange={(e) => setRecovery({ ...recovery, secret: e.target.value })} className="rounded-xl border px-3 py-2" /><button className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">불러오기</button></div></form>}
+        {!credentials && <form id="partner-reconnect" onSubmit={reconnect} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="font-bold">기존 파트너 신청 불러오기</p><p className="mt-1 text-xs text-slate-500">파트너 신청 때 받은 신청 ID와 관리 비밀번호를 넣으세요. 요금제 구독 신청 때 받은 회원 ID·이용 키와는 다릅니다.</p><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input required placeholder="파트너 신청 ID" value={recovery.id} onChange={(e) => setRecovery({ ...recovery, id: e.target.value })} className="rounded-xl border px-3 py-2" /><input required type="password" placeholder="관리 비밀번호" value={recovery.secret} onChange={(e) => setRecovery({ ...recovery, secret: e.target.value })} className="rounded-xl border px-3 py-2" /><button className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">불러오기</button></div></form>}
 
         {!partnerData && !credentials && <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
           <h2 className="text-xl font-black">파트너 프로필 신청</h2><p className="mt-1 text-sm text-slate-500">필수 정보를 제출하면 운영자가 확인합니다. 승인 후 공개 프로필과 게시 기능을 사용할 수 있습니다.</p>

@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { fetchKakaoCoordinate } from "@/lib/kakaoLocalApi";
-import { authenticatePartner, getPartnerProfile, hashPartnerSecret, listPartnerEventsSince, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, safePartnerOwnerProfile, safePartnerProfile, savePartnerProfile, type PartnerProfile, partnerMembershipLive } from "@/lib/partnerStore";
+import { authenticatePartner, findDuplicatePartner, getPartnerProfile, hashPartnerSecret, listPartnerEventsSince, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, safePartnerOwnerProfile, safePartnerProfile, savePartnerProfile, type PartnerProfile, partnerMembershipLive } from "@/lib/partnerStore";
 
 export async function GET(request: NextRequest) {
   if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
@@ -59,6 +59,15 @@ export async function POST(request: NextRequest) {
     status: "pending" as const, membership_status: "inactive" as const, verified: false, reviewed_at: null, created_at: timestamp, updated_at: timestamp,
   };
   try {
+    const existing = findDuplicatePartner(await listPartnerProfiles(), profile);
+    if (existing) {
+      const shortId = `${existing.id.slice(0, 8)}…${existing.id.slice(-4)}`;
+      const state = existing.status === "pending" ? "검수 대기 중" : existing.status === "approved" ? "승인된" : "이용 정지된";
+      return NextResponse.json({
+        error: `같은 ${role === "realtor" ? "중개사무소 등록번호" : "사업자등록번호"} 또는 같은 이메일·상호로 ${state} 신청이 이미 있습니다 (신청 ID ${shortId}). 새로 신청하지 말고 위의 '기존 파트너 신청 불러오기'에 그때 받은 신청 ID와 관리 비밀번호를 넣어 주세요. 관리 비밀번호를 잃어버렸다면 고객센터로 재발급을 요청해 주세요.`,
+        duplicate: true,
+      }, { status: 409 });
+    }
     await savePartnerProfile(profile);
     return NextResponse.json({ id, status: profile.status, managementSecret: secret, message: "신청이 접수됐습니다. 관리용 복구 정보를 보관해 주세요. 관리자 검수 전에는 공개되지 않습니다." }, { status: 201 });
   } catch (error) {

@@ -3,24 +3,13 @@ import { isAdminRequest } from "@/lib/adminAuth";
 import { randomUUID } from "node:crypto";
 import { getAccount, listAccounts } from "@/lib/accountStore";
 import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
-import { applyComplimentary, applyPayment, applyRefund, endMembershipNow, expectedAmount, getMember, getMemberForAccount, hashAccessKey, linkMemberToAccount, listMembers, memberStatus, memberStoreConfigured, newAccessKey, publicMember, saveMember, type MemberRecord } from "@/lib/memberStore";
-import { getPartnerProfile, listPartnerProfiles, savePartnerProfile } from "@/lib/partnerStore";
+import { applyComplimentary, applyPayment, applyRefund, endMembershipNow, expectedAmount, getMember, getMemberForAccount, hashAccessKey, linkMemberToAccount, listMembers, memberStatus, memberStoreConfigured, newAccessKey, publicMember, saveMember } from "@/lib/memberStore";
+import { getPartnerProfile, listPartnerProfiles } from "@/lib/partnerStore";
+import { syncPartnerFromMember } from "@/lib/memberSession";
 
 const GRANT_MONTHS = [1, 3, 6, 12, 24, 120];
 
-/** 파트너 노출은 결제 기간을 따라간다: 이용 중이면 active, 아니면 expired. */
-async function syncPartner(record: MemberRecord) {
-  if (!record.partner_id) return;
-  const profile = await getPartnerProfile(record.partner_id);
-  if (!profile) return;
-  const status = memberStatus(record);
-  const membership = status === "active" || status === "grace" ? "active" : record.period_end ? "expired" : "inactive";
-  if (profile.membership_status === membership && profile.membership_expires_at === record.period_end) return;
-  profile.membership_status = membership;
-  profile.membership_expires_at = record.period_end;
-  profile.updated_at = new Date().toISOString();
-  await savePartnerProfile(profile);
-}
+const syncPartner = syncPartnerFromMember;
 
 export async function GET(request: NextRequest) {
   if (!await isAdminRequest(request)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });

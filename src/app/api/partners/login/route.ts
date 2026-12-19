@@ -31,8 +31,9 @@ export async function POST(request: NextRequest) {
     const legacy = candidates.length > 0 && candidates.every((p) => !p.login_password_hash);
     return NextResponse.json({
       error: legacy
-        ? "이 신청은 비밀번호를 정하기 전에 접수돼 로그인할 수 없습니다. 고객센터로 문의해 주시면 비밀번호를 정할 수 있게 도와드립니다."
+        ? "이 신청은 비밀번호를 정하기 전에 접수돼 로그인할 수 없습니다. 아래에서 같은 이메일로 다시 신청하면 예전 신청을 대신해 새로 접수되고, 그때 정한 비밀번호로 로그인할 수 있어요."
         : "이메일 또는 비밀번호가 맞지 않습니다. 반려된 신청이면 새로 신청해 주세요.",
+      legacy,
     }, { status: 401 });
   }
   const secret = newPartnerSecret();

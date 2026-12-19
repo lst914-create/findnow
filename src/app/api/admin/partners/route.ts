@@ -39,6 +39,12 @@ export async function PATCH(request: NextRequest) {
       if (body.membershipStatus) profile.membership_status = body.membershipStatus as typeof profile.membership_status;
       if (typeof body.verified === "boolean") profile.verified = body.verified;
       profile.updated_at = now; await savePartnerProfile(profile);
+      // 새 신청을 승인하면, 그 신청이 대신하기로 한 예전(비밀번호 없는) 승인 신청은 노출을 끝낸다
+      if (body.status === "approved") {
+        for (const old of (await listPartnerProfiles()).filter((p) => p.replaced_by === profile.id && p.status !== "rejected")) {
+          await savePartnerProfile({ ...old, status: "rejected", reviewed_at: now, updated_at: now });
+        }
+      }
       return NextResponse.json({ ok: true, record: { id: profile.id, status: profile.status, membership_status: profile.membership_status, verified: profile.verified } });
     }
     const post = await getPartnerPost(body.id);

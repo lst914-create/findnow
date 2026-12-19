@@ -17,3 +17,18 @@ export async function memberForRequest(request: NextRequest): Promise<MemberReco
   if (live(fromCookie)) return fromCookie;
   return fromCookie || fromAccount;
 }
+
+/** 파트너 노출은 멤버십 기간을 따라간다: 이용 중이면 active, 아니면 expired. */
+export async function syncPartnerFromMember(record: MemberRecord) {
+  if (!record.partner_id) return;
+  const { getPartnerProfile, savePartnerProfile } = await import("@/lib/partnerStore");
+  const profile = await getPartnerProfile(record.partner_id);
+  if (!profile) return;
+  const status = memberStatus(record);
+  const membership = status === "active" || status === "grace" ? "active" : record.period_end ? "expired" : "inactive";
+  if (profile.membership_status === membership && profile.membership_expires_at === record.period_end) return;
+  profile.membership_status = membership;
+  profile.membership_expires_at = record.period_end;
+  profile.updated_at = new Date().toISOString();
+  await savePartnerProfile(profile);
+}

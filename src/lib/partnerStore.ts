@@ -14,6 +14,8 @@ export type PartnerProfile = {
   membership_status: "inactive" | "active" | "expired"; membership_expires_at?: string | null; verified: boolean;
   /** 지도 브랜드 핀: 주소를 좌표로 바꿔 저장하고, 약력·커리큘럼·메뉴판 같은 소개를 함께 보여 준다. */
   lat?: number | null; lng?: number | null; pin_title?: string | null; pin_details?: string | null; reviewed_at: string | null; created_at: string; updated_at: string;
+  /** 비밀번호 없이 접수된 예전 신청을 새 신청이 대신했을 때, 새 신청의 ID */
+  replaced_by?: string | null;
 };
 export type PartnerPost = {
   id: string; partner_id: string; kind: "listing" | "coupon" | "event" | "banner"; title: string; body: string; region: string;
@@ -146,9 +148,13 @@ export function isDuplicatePartner(a: DuplicateCandidate, b: DuplicateCandidate)
   if (numberA.length >= 5 && numberA === numberB) return true;
   return Boolean(plain(a.email)) && plain(a.email) === plain(b.email);
 }
+/** 비밀번호를 정하기 전에 접수돼 아무도 로그인할 수 없는 예전 신청 */
+export const isLegacyPartner = (profile: Pick<PartnerProfile, "login_password_hash">) => !profile.login_password_hash;
+
 export function findDuplicatePartner(profiles: PartnerProfile[], candidate: DuplicateCandidate) {
+  // 로그인할 수 없는 예전 신청은 막지 않는다 — 다시 신청하면 새 신청이 그 자리를 대신한다(replaceLegacyPartners)
   return profiles
-    .filter((profile) => profile.status !== "rejected" && isDuplicatePartner(profile, candidate))
+    .filter((profile) => profile.status !== "rejected" && !isLegacyPartner(profile) && isDuplicatePartner(profile, candidate))
     .sort((x, y) => x.created_at.localeCompare(y.created_at))[0] ?? null;
 }
 
@@ -162,7 +168,8 @@ export async function autoRejectDuplicatePartners(profiles: PartnerProfile[]) {
   const changed: PartnerProfile[] = [];
   for (const profile of ordered) {
     // 운영자가 직접 "다시 검수 대기로" 돌린 신청(reviewed_at 있음)은 건드리지 않는다
-    const original = profile.status === "pending" && !profile.reviewed_at ? kept.find((other) => other.status !== "rejected" && isDuplicatePartner(other, profile)) : undefined;
+    // 새 신청이 대신하기로 한 예전 신청(replaced_by)은 원본으로 보지 않는다
+    const original = profile.status === "pending" && !profile.reviewed_at ? kept.find((other) => other.status !== "rejected" && other.replaced_by !== profile.id && isDuplicatePartner(other, profile)) : undefined;
     if (original) {
       const now = new Date().toISOString();
       const rejected = { ...profile, status: "rejected" as const, reviewed_at: now, updated_at: now };
@@ -227,4 +234,34 @@ export async function authenticatePartner(partnerId: unknown, secret: string | n
   if (typeof partnerId !== "string" || !secret) return null;
   const profile = await getPartnerProfile(partnerId).catch(() => null);
   return profile && partnerSecretMatches(profile, secret) ? profile : null;
+}
+
+/**
+ * 새 신청을 저장한 뒤 호출: 같은 사무소·이메일의 '비밀번호 없는 예전 신청'을 새 신청으로 대신한다.
+ * - 검수 대기 중인 예전 신청은 반려 처리하고 replaced_by로 새 신청을 가리킨다.
+ * - 이미 승인된 예전 신청은 노출 중일 수 있어 그대로 두고, 운영자가 새 신청을 검수할 때 정리한다.
+ * - 예전 신청에 연결된 멤버십(결제·무료 부여)은 새 신청으로 옮긴다.
+ */
+export async function replaceLegacyPartners(next: PartnerProfile) {
+  const now = new Date().toISOString();
+  const all = await listPartnerProfiles();
+  const legacy = all.filter((p) => p.id !== next.id && p.status === "pending" && isLegacyPartner(p) && isDuplicatePartner(p, next));
+  for (const old of legacy) {
+    await savePartnerProfile({ ...old, status: "rejected", replaced_by: next.id, reviewed_at: now, updated_at: now });
+  }
+  // 승인된 예전 신청은 노출을 끊지 않고 표시만 해 둔다 — 운영자가 새 신청을 승인하면 그때 정리된다
+  for (const old of all.filter((p) => p.id !== next.id && p.status === "approved" && isLegacyPartner(p) && isDuplicatePartner(p, next))) {
+    await savePartnerProfile({ ...old, replaced_by: next.id, updated_at: now });
+  }
+  if (!legacy.length) return [];
+  const ids = new Set(legacy.map((p) => p.id));
+  const { listMembers, saveMember } = await import("@/lib/memberStore");
+  for (const member of await listMembers().catch(() => [])) {
+    if (member.partner_id && ids.has(member.partner_id)) {
+      member.partner_id = next.id;
+      member.memo = [member.memo, `${now.slice(0, 10)} 예전 파트너 신청을 새 신청(${next.display_name})으로 교체`].filter(Boolean).join("\n").slice(-2000);
+      await saveMember(member);
+    }
+  }
+  return legacy.map((p) => p.id);
 }

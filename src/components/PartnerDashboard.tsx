@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from "r
 import { PRICING_PLANS, UserProfile } from "@/types/auth";
 import PartnerTools from "@/components/PartnerTools";
 import MembershipApplyModal from "@/components/MembershipApplyModal";
+import { useMembership } from "@/lib/membershipClient";
 
 type PartnerRole = "realtor" | "business";
 const AUTH_STORAGE_KEY = "chajwo_auth_user_v1";
@@ -93,6 +94,8 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
   const [message, setMessage] = useState("");
   const [login, setLogin] = useState({ email: "", password: "" });
   const [loggingIn, setLoggingIn] = useState(false);
+  // 비밀번호 없이 접수된 예전 신청이면 고객센터 대신 바로 다시 신청하게 안내한다
+  const [legacyEmail, setLegacyEmail] = useState("");
   const [signupOpen, setSignupOpen] = useState(false);
   const [newPassword, setNewPassword] = useState({ value: "", confirm: "" });
   const [saving, setSaving] = useState(false);
@@ -109,12 +112,55 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
   },[searchZone,target]);
   const [postForm, setPostForm] = useState({ kind: role === "realtor" ? "listing" : "coupon", title: "", body: "", region: "", apartmentId: "", renewalId:"", priceText: "", contactUrl: "", endsAt: "" });
 
+  const { member } = useMembership();
+  // 로그인한 계정의 중개사·로컬 멤버십(관리자 무료 부여 포함)으로 파트너 센터에 바로 들어온다
+  const [accountPlan, setAccountPlan] = useState<{ period_end: string | null; name: string; email: string } | null>(null);
+  const [profileForm, setProfileForm] = useState({ displayName: "", ownerName: "", email: "", phone: "", region: "", address: "", category: "", licenseNumber: "", businessNumber: "", tagline: "" });
+  const [registering, setRegistering] = useState(false);
+
   useEffect(() => {
+    let saved: { id: string; secret: string } | null = null;
     try {
-      const saved = localStorage.getItem(credentialKey);
-      if (saved) setCredentials(JSON.parse(saved));
+      const raw = localStorage.getItem(credentialKey);
+      if (raw) saved = JSON.parse(raw);
     } catch { /* Ignore malformed browser state. */ }
-  }, [credentialKey]);
+    let alive = true;
+    const known = saved;
+    Promise.resolve()
+      .then(() => {
+        if (known) { if (alive) setCredentials(known); return null; }
+        return fetch("/api/partners/account", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "connect", role }) }).then((r) => r.json());
+      })
+      .then((data) => {
+        if (!alive || !data) return;
+        if (data.connected && data.id && data.secret) {
+          const next = { id: data.id, secret: data.secret };
+          localStorage.setItem(credentialKey, JSON.stringify(next));
+          setCredentials(next);
+        } else if (data.reason === "needs_profile") {
+          setAccountPlan({ period_end: data.membership?.period_end ?? null, name: data.account?.name || "", email: data.account?.email || "" });
+          setProfileForm((f) => ({ ...f, ownerName: f.ownerName || data.account?.name || "", email: f.email || data.account?.email || "" }));
+        }
+      })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [credentialKey, role]);
+
+  async function registerProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setRegistering(true); setMessage("");
+    try {
+      const response = await fetch("/api/partners/account", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "register", role, partner: profileForm }) });
+      const data = await response.json();
+      if (!response.ok || !data.connected) throw new Error(data.error || "정보를 저장하지 못했습니다.");
+      const next = { id: data.id, secret: data.secret };
+      localStorage.setItem(credentialKey, JSON.stringify(next));
+      setAccountPlan(null);
+      setCredentials(next);
+      setMessage("등록했습니다. 운영자 검수(승인) 뒤 프로필과 매물이 공개됩니다.");
+    } catch (e) { setMessage(e instanceof Error ? e.message : "정보를 저장하지 못했습니다."); }
+    finally { setRegistering(false); }
+  }
 
   useEffect(() => {
     if (!credentials) return;
@@ -176,7 +222,8 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
     try {
       const response = await fetch("/api/partners/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: login.email, password: login.password, role }) });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "로그인하지 못했습니다.");
+      if (!response.ok) { setLegacyEmail(data.legacy ? login.email.trim() : ""); throw new Error(data.error || "로그인하지 못했습니다."); }
+      setLegacyEmail("");
       const saved = { id: data.id as string, secret: data.secret as string };
       localStorage.setItem(credentialKey, JSON.stringify(saved)); setCredentials(saved);
       setLogin({ email: "", password: "" });
@@ -195,9 +242,12 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
     setMessage(`비밀번호를 정했습니다. 이제 다른 기기에서도 ${String(data.profile.email)}과 이 비밀번호로 로그인할 수 있습니다.`);
   }
 
+  const planActive = Boolean(accountPlan) || Boolean(member && member.plan === role && (member.status === "active" || member.status === "grace"));
+  const planEnd = member && member.plan === role ? member.period_end : accountPlan?.period_end;
+  const planFree = Boolean(member && member.plan === role && member.payments.length > 0 && member.payments.every((p) => p.amount === 0));
   const status = String(partnerData?.profile.status || "");
   const membershipActive = partnerData?.profile.membership_status === "active";
-  const statusLabel = ({ pending: "검수 대기", approved: "승인 완료", rejected: "반려", suspended: "이용 정지" } as Record<string, string>)[status] || "신청 전";
+  const statusLabel = ({ pending: "검수 대기", approved: "승인 완료", rejected: "반려", suspended: "이용 정지" } as Record<string, string>)[status] || (accountPlan ? "정보 등록 전" : "신청 전");
 
   return (
     <main className="press-scope min-h-screen bg-[#f4f7fb] px-4 py-6 text-slate-900 sm:px-8 sm:py-10">
@@ -221,9 +271,15 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
               <p className="mt-5 text-sm text-slate-300">반갑습니다, {String(partnerData?.profile.owner_name || user?.name || "파트너")}님. 파트너 운영 현황을 확인하세요.</p>
             </div>
             <div className="min-w-56 rounded-2xl border border-white/15 bg-white/10 p-5">
+              {planActive ? <>
+                <p className="text-xs font-semibold text-slate-300">{role === "realtor" ? "공인중개사" : "학원·식당"} 회원 이용 중</p>
+                <p className="mt-2 text-2xl font-black">~ {String(planEnd || "").slice(0, 10).replaceAll("-", ".")}</p>
+                <p className="mt-1 text-sm text-slate-300">{planFree ? "관리자 무료 제공 기간" : "결제 확인된 이용 기간"}</p>
+              </> : <>
               <p className="text-xs font-semibold text-slate-300">요금 · 결제 확인 후 이용 기간 시작</p>
               <p className="mt-2 text-2xl font-black">월 ₩{plan.monthlyPrice.toLocaleString()}</p>
               <p className="mt-1 text-sm text-slate-300">연간 결제 시 월 ₩{plan.yearlyPricePerMonth.toLocaleString()}</p>
+              </>}
               <span className="mt-4 inline-flex rounded-full bg-amber-300/15 px-3 py-1 text-xs font-bold text-amber-200">{statusLabel}{verified ? " · 인증 배지" : ""}</span>
             </div>
           </div>
@@ -241,11 +297,38 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
         {partnerData && <StatusPanel status={status} membershipActive={membershipActive} verified={verified} expiresAt={partnerData.profile.membership_expires_at ? String(partnerData.profile.membership_expires_at) : null} reviewedAt={partnerData.profile.reviewed_at ? String(partnerData.profile.reviewed_at) : null} />}
 
         {partnerData && partnerData.profile.has_login_password === false && <form onSubmit={savePassword} className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"><p className="font-bold">로그인 비밀번호를 정해 주세요</p><p className="mt-1">이 신청은 비밀번호 없이 접수됐습니다. 지금 정해 두면 다른 기기에서도 <strong>{String(partnerData.profile.email)}</strong>과 비밀번호로 로그인할 수 있어요. (8자 이상, 영문·숫자 포함)</p><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input required type="password" autoComplete="new-password" minLength={8} placeholder="새 비밀번호" value={newPassword.value} onChange={(e) => setNewPassword({ ...newPassword, value: e.target.value })} className="rounded-xl border border-amber-300 bg-white px-3 py-2" /><input required type="password" autoComplete="new-password" placeholder="비밀번호 확인" value={newPassword.confirm} onChange={(e) => setNewPassword({ ...newPassword, confirm: e.target.value })} className="rounded-xl border border-amber-300 bg-white px-3 py-2" /><button className="rounded-xl bg-amber-500 px-4 py-2 font-bold text-white">저장</button></div></form>}
-        {message && <p role="status" className="rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm text-blue-900">{message}</p>}
+        {message && !legacyEmail && <p role="status" className="rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm text-blue-900">{message}</p>}
+        {legacyEmail && !credentials && <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p className="font-black">예전 방식으로 접수된 신청이에요</p>
+          <p className="mt-1 leading-6">{legacyEmail} 신청은 비밀번호를 정하기 전에 접수돼 로그인할 수 없습니다. 같은 이메일로 <strong>다시 신청</strong>하면 예전 신청을 대신해 새로 접수되고, 이번에 정한 비밀번호로 로그인할 수 있어요. 이미 결제했거나 무료로 받은 이용 기간은 새 신청으로 그대로 옮겨집니다.</p>
+          <button type="button" onClick={() => { setLegacyEmail(""); setSignupOpen(true); }} className="mt-3 rounded-xl bg-amber-500 px-4 py-2.5 font-black text-white transition active:scale-95">같은 이메일로 다시 신청하기</button>
+        </div>}
 
-        {!credentials && <form id="partner-login" onSubmit={signIn} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="font-bold">이미 신청했다면 · 파트너 로그인</p><p className="mt-1 text-xs text-slate-500">파트너 신청 때 입력한 <strong>업무 이메일</strong>과 <strong>직접 정한 비밀번호</strong>로 로그인하면 검수 결과와 이용 상태를 볼 수 있어요.</p><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input required type="email" autoComplete="username" placeholder="업무 이메일" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} className="rounded-xl border px-3 py-2" /><input required type="password" autoComplete="current-password" placeholder="비밀번호" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} className="rounded-xl border px-3 py-2" /><button disabled={loggingIn} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{loggingIn ? "확인 중…" : "로그인"}</button></div></form>}
+        {accountPlan && !credentials && <form onSubmit={registerProfile} className="rounded-3xl border-2 border-violet-200 bg-white p-5 shadow-sm sm:p-7">
+          <p className="inline-flex rounded-full bg-violet-100 px-3 py-1 text-xs font-black text-violet-800">✅ {role === "realtor" ? "공인중개사" : "학원·식당"} 회원 이용 중{accountPlan.period_end ? ` · ~${accountPlan.period_end.slice(0, 10).replaceAll("-", ".")}` : ""}</p>
+          <h2 className="mt-3 text-xl font-black">{role === "realtor" ? "중개사무소" : "사업장"} 정보만 등록하면 바로 시작해요</h2>
+          <p className="mt-1 text-sm leading-6 text-slate-500">요금제는 이미 열려 있어 결제·비밀번호 없이 지금 로그인한 계정으로 파트너 센터를 씁니다. 운영자가 {role === "realtor" ? "등록번호" : "사업자 정보"}를 확인(승인)하면 프로필과 {role === "realtor" ? "매물" : "쿠폰·이벤트"}이 공개됩니다.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {([
+              ["displayName", role === "realtor" ? "중개사무소명" : "사업장명", true],
+              ["ownerName", "담당자명", true],
+              ["email", "업무 이메일", true],
+              ["phone", "연락처", true],
+              ["region", "활동 지역 (예: 서울 송파구 잠실동)", true],
+              ["address", "사무소·사업장 주소 (선택)", false],
+              ...(role === "realtor" ? [["licenseNumber", "중개사무소 등록번호", true]] : [["businessNumber", "사업자등록번호", true], ["category", "업종 (예: 한식, 수학학원)", false]]),
+            ] as [keyof typeof profileForm, string, boolean][]).map(([key, label, required]) => (
+              <input key={key} required={required} type={key === "email" ? "email" : "text"} placeholder={label} aria-label={label} value={profileForm[key]} onChange={(e) => setProfileForm({ ...profileForm, [key]: e.target.value })} className="rounded-xl border border-slate-200 px-4 py-3" />
+            ))}
+          </div>
+          <textarea required placeholder="소개 (예: 잠실 엘스·리센츠 전문, 20년 경력)" aria-label="소개" value={profileForm.tagline} onChange={(e) => setProfileForm({ ...profileForm, tagline: e.target.value })} className="mt-3 min-h-20 w-full rounded-xl border border-slate-200 px-4 py-3" />
+          <p className="mt-2 text-xs text-slate-500">등록하면 검수 후 연락처·사업장 정보가 공개되는 데 동의하는 것으로 봅니다.</p>
+          <button disabled={registering} className="mt-4 w-full rounded-xl bg-violet-600 px-5 py-3.5 font-black text-white transition active:scale-[0.99] disabled:opacity-50">{registering ? "저장 중…" : "정보 등록하고 파트너 센터 시작"}</button>
+        </form>}
 
-        {!partnerData && !credentials && <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        {!credentials && !accountPlan && <form id="partner-login" onSubmit={signIn} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="font-bold">이미 신청했다면 · 파트너 로그인</p><p className="mt-1 text-xs text-slate-500">파트너 신청 때 입력한 <strong>업무 이메일</strong>과 <strong>직접 정한 비밀번호</strong>로 로그인하면 검수 결과와 이용 상태를 볼 수 있어요.</p><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input required type="email" autoComplete="username" placeholder="업무 이메일" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} className="rounded-xl border px-3 py-2" /><input required type="password" autoComplete="current-password" placeholder="비밀번호" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} className="rounded-xl border px-3 py-2" /><button disabled={loggingIn} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{loggingIn ? "확인 중…" : "로그인"}</button></div></form>}
+
+        {!partnerData && !credentials && !accountPlan && <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
           <h2 className="text-xl font-black">처음이라면 · 파트너 가입</h2>
           <p className="mt-1 text-sm leading-6 text-slate-500">요금제 결제 신청과 {role === "realtor" ? "중개사무소" : "사업장"} 자격 검수를 한 번에 접수해요. 업무 이메일과 직접 정한 비밀번호가 이 파트너 센터의 로그인 정보가 됩니다.</p>
           <ol className="mt-4 grid gap-2 text-sm sm:grid-cols-4">

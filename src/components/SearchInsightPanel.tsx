@@ -102,7 +102,7 @@ export default function SearchInsightPanel({ explanation, onSearch }: { explanat
                 ))}
               </div>
             ) : <span />}
-            {priceSource && <p className="text-[11px] text-slate-400">가격 기준: {priceSource === "실거래" ? "국토교통부 실거래 최근 5년 대표가 (지도 마커와 같은 값)" : "단지 정보의 가격 (실거래 조회 실패)"}</p>}
+            {priceSource && <p className="text-[11px] text-slate-400">가격 기준: {priceSource === "실거래" ? "국토교통부 실거래 최근 5년 대표가" : "단지 정보의 가격 (실거래 조회 실패)"}</p>}
           </div>
         )}
       </div>

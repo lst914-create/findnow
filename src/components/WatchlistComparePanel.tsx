@@ -242,8 +242,13 @@ export default function WatchlistComparePanel() {
       }
       const mean = (prices: number[]) => Math.round(prices.reduce((sum, price) => sum + price, 0) / prices.length);
       const priorMonth = [...monthly.keys()].filter(month => month < months[0]).sort().pop();
-      // 60개월 이전 거래가 있으면 그 값에서 이어 그리고, 없으면 첫 거래 달부터 그린다 (그 전 구간은 비워 둔다)
-      let lastPrice = priorMonth ? mean(monthly.get(priorMonth)!) : undefined;
+      // 거래가 없는 달은 가까운 실거래가로 채운다. 60개월 안에 첫 거래가 늦게 있으면 그 값을 처음 달까지 앞으로 펼친다.
+      const firstInRangeMonth = [...monthly.keys()].filter(month => month >= months[0]).sort()[0];
+      let lastPrice = priorMonth
+        ? mean(monthly.get(priorMonth)!)
+        : firstInRangeMonth
+          ? mean(monthly.get(firstInRangeMonth)!)
+          : undefined;
       for (const [month, row] of monthRows) {
         const prices = monthly.get(month);
         if (prices) lastPrice = mean(prices);

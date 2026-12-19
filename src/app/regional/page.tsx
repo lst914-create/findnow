@@ -1,8 +1,21 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import { RegionalPlace, RegionalCategory, getCategoryLabel } from "@/lib/regionalApi";
+import { distanceMeters, formatDistance, openStateNow, walkMinutes, type LatLng } from "@/lib/regionalNearby";
+import { loadKakaoMap } from "@/lib/kakaoMapLoader";
+import RegionalPlacesMap, { type MapPartner } from "@/components/RegionalPlacesMap";
+
+type Station = { name: string; distance: number } | null;
+type FoundItem = { id: string; name: string; category: string; foundDate: string; place: string; image?: string };
+type PartnerEvent = MapPartner & { region: string; tagline?: string; posts: { id: string; kind: string; title: string; ends_at?: string | null }[] };
+
+const STATION_CACHE = "findnow_regional_station_v1";
+function readStationCache(): Record<string, Station> {
+  try { return JSON.parse(sessionStorage.getItem(STATION_CACHE) || "{}"); } catch { return {}; }
+}
+const stationKey = (p: { lat: number; lng: number }) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
 
 // 아파트 찾기와 동일한 전국 17개 시·도 및 시·군·구 매핑
 const NATIONWIDE_REGIONS: Record<string, { fullName: string; sigungus: string[] }> = {
@@ -139,8 +152,114 @@ export default function RegionalInfoPage() {
     foodCount: 0,
   });
 
+  // 근처 보기: 기준 위치(아파트·내 위치), 지도/목록, 가까운 역, 습득물, 파트너 이벤트
+  const [view, setView] = useState<"list" | "map">("list");
+  const [origin, setOrigin] = useState<(LatLng & { label: string }) | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [stations, setStations] = useState<Record<string, Station>>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [openOnly, setOpenOnly] = useState(false);
+  const [found, setFound] = useState<{ available: boolean; district?: string; items: FoundItem[] } | null>(null);
+  const [partnerEvents, setPartnerEvents] = useState<PartnerEvent[]>([]);
+
   // 현재 선택된 지역 문자열 (API 호출용)
   const selectedRegion = sigungu === "전체" ? sido : `${sido} ${sigungu}`;
+
+  // 아파트 상세에서 넘어온 경우: ?region=서울 성동구&lat=..&lng=..&from=단지명
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const timer = window.setTimeout(() => {
+      const [qSido, ...qRest] = (q.get("region") || "").trim().split(/\s+/);
+      if (qSido && NATIONWIDE_REGIONS[qSido]) {
+        setSido(qSido);
+        const sg = qRest.join("");
+        setSigungu(NATIONWIDE_REGIONS[qSido].sigungus.find((x) => x.replace(/\s/g, "") === sg) || "전체");
+      }
+      const lat = Number(q.get("lat")), lng = Number(q.get("lng"));
+      if (lat > 0 && lng > 0) setOrigin({ lat, lng, label: q.get("from") || "선택한 아파트" });
+      if (q.get("view") === "map") setView("map");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+
+  const nearRef = useRef<LatLng | null>(null);
+
+  const useMyLocation = () => {
+    if (!navigator.geolocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: "내 위치" }); setLocating(false); },
+      () => setLocating(false),
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+    );
+  };
+
+  // 기준 위치가 있으면 가까운 순, 영업 중만 보기 필터
+  const shownPlaces = useMemo(() => {
+    let list = places.map((p) => ({ ...p, distanceMeters: origin && p.lat > 0 ? distanceMeters(origin, p) : undefined }));
+    if (openOnly) list = list.filter((p) => p.category === "food" && openStateNow(p.openTime, p.restDate).state === "open");
+    if (origin) list = [...list].sort((a, b) => (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity));
+    return list;
+  }, [places, origin, openOnly]);
+  const openNowCount = useMemo(() => places.filter((p) => p.category === "food" && openStateNow(p.openTime, p.restDate).state === "open").length, [places]);
+
+  // 가까운 지하철역: 방문자 브라우저의 카카오 지도 SDK로 찾는다 (사이트 서버를 쓰지 않음). 세션 동안 저장.
+  useEffect(() => {
+    const targets = places.filter((p) => p.lat > 0 && p.lng > 0).slice(0, 48);
+    if (!targets.length) return;
+    let cancelled = false;
+    const cached = readStationCache();
+    const timer = window.setTimeout(() => setStations((old) => ({ ...old, ...cached })), 0);
+    const missing = targets.filter((p) => !(stationKey(p) in cached));
+    if (!missing.length) return () => { cancelled = true; window.clearTimeout(timer); };
+    loadKakaoMap().then(async (kakao) => {
+      if (!kakao.services) return;
+      const ps = new kakao.services.Places();
+      for (const p of missing) {
+        if (cancelled) return;
+        const station = await new Promise<Station>((resolve) => {
+          ps.categorySearch("SW8", (data: { place_name: string; distance: string }[], status: string) => {
+            if (status !== kakao.services.Status.OK || !data.length) return resolve(null);
+            resolve({ name: data[0].place_name.replace(/\s*\(.*\)$/, "").replace(/(수도권|서울|부산|대구|광주|대전)\s*\S*선\s*/, "").trim(), distance: Number(data[0].distance) });
+          }, { location: new kakao.LatLng(p.lat, p.lng), radius: 2000, sort: kakao.services.SortBy.DISTANCE });
+        });
+        cached[stationKey(p)] = station;
+        if (!cancelled) setStations((old) => ({ ...old, [stationKey(p)]: station }));
+      }
+      try { sessionStorage.setItem(STATION_CACHE, JSON.stringify(cached)); } catch { /* 저장 못 해도 다음에 다시 찾는다 */ }
+    }).catch(() => undefined);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [places]);
+
+  // 우리 동네 습득물(경찰청)과 로컬 파트너 이벤트
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => { setFound(null); setPartnerEvents([]); }, 0);
+    fetch(`/api/regional/found-items?region=${encodeURIComponent(selectedRegion)}`)
+      .then((r) => r.json()).then((d) => { if (active) setFound(d); }).catch(() => { if (active) setFound({ available: false, items: [] }); });
+    const regionWord = sigungu === "전체" ? sido : sigungu.replace(/(시|군|구)$/, "");
+    fetch(`/api/partners?role=business&region=${encodeURIComponent(regionWord)}`)
+      .then((r) => r.json())
+      .then((d: { partners?: { id: string; display_name: string; category?: string | null; lat?: number | null; lng?: number | null; region: string; tagline?: string }[]; posts?: { id: string; partner_id: string; kind: string; title: string; ends_at?: string | null }[] }) => {
+        if (!active) return;
+        setPartnerEvents((d.partners || []).map((pt) => {
+          const posts = (d.posts || []).filter((post) => post.partner_id === pt.id && ["coupon", "event", "banner"].includes(post.kind));
+          return { id: pt.id, name: pt.display_name, category: pt.category, lat: Number(pt.lat) || 0, lng: Number(pt.lng) || 0, region: pt.region, tagline: pt.tagline, posts, eventTitle: posts[0]?.title };
+        }));
+      }).catch(() => undefined);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [selectedRegion, sido, sigungu]);
+
+  const mapPartners = useMemo(() => partnerEvents.filter((p) => p.lat > 0 && p.lng > 0), [partnerEvents]);
+  const focusCard = useCallback((id: string) => {
+    setSelectedId(id);
+    const el = document.getElementById(id.startsWith("partner-") ? id : `place-${id}`);
+    if (el) {
+      if (view === "map") window.setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+      else el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [view]);
 
   // 시·도 변경 시 시·군·구 초기화
   const handleSidoChange = (newSido: string) => {
@@ -156,6 +275,8 @@ export default function RegionalInfoPage() {
         region,
         category,
         keyword,
+        perPage: "120",
+        ...(nearRef.current ? { near: `${nearRef.current.lat.toFixed(5)},${nearRef.current.lng.toFixed(5)}` } : {}),
       });
       const res = await fetch(`/api/regional?${params.toString()}`);
       const data = await res.json();
@@ -173,6 +294,14 @@ export default function RegionalInfoPage() {
   useEffect(() => {
     fetchPlaces(selectedRegion, selectedCategory, searchKeyword);
   }, [selectedRegion, selectedCategory]);
+
+  // 기준 위치가 바뀌면 그 위치 근처부터 다시 받는다 (fetchPlaces는 ref로 읽음)
+  useEffect(() => {
+    const changed = (nearRef.current?.lat ?? 0) !== (origin?.lat ?? 0) || (nearRef.current?.lng ?? 0) !== (origin?.lng ?? 0);
+    nearRef.current = origin ? { lat: origin.lat, lng: origin.lng } : null;
+    if (changed) fetchPlaces(selectedRegion, selectedCategory, searchKeyword);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [origin]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -357,10 +486,42 @@ export default function RegionalInfoPage() {
 
       {/* 4. 장소 리스트 메인 */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full">
+        {/* 근처 보기 도구: 기준 위치 · 영업 중만 · 지도/목록 */}
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+          {origin ? (
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-800">
+              📍 {origin.label} 기준 가까운 순
+              <button type="button" onClick={() => setOrigin(null)} className="ml-1 rounded-md px-1 text-blue-500 hover:bg-blue-100" aria-label="기준 위치 해제">✕</button>
+            </span>
+          ) : (
+            <span className="text-xs font-semibold text-slate-500">기준 위치를 정하면 가까운 순으로 보여드려요</span>
+          )}
+          <button type="button" onClick={useMyLocation} disabled={locating} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+            {locating ? "위치 확인 중…" : "🎯 내 위치 기준"}
+          </button>
+          <button type="button" onClick={() => setOpenOnly((v) => !v)} className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${openOnly ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
+            🟢 지금 영업 중인 맛집{openNowCount ? ` ${openNowCount}` : ""}
+          </button>
+          <div className="ml-auto flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+            {(["list", "map"] as const).map((v) => (
+              <button key={v} type="button" onClick={() => setView(v)} className={`rounded-lg px-3 py-1.5 ${view === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>
+                {v === "list" ? "☰ 목록" : "🗺️ 지도"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {view === "map" && !loading && (
+          <div className="mb-6">
+            <RegionalPlacesMap places={shownPlaces} partners={mapPartners} origin={origin} originLabel={origin?.label} selectedId={selectedId} onSelect={focusCard} />
+            <p className="mt-2 text-[11px] text-slate-400">핀을 누르면 아래 목록의 해당 장소로 이동합니다. 🎁 초록 핀은 동네 인증 파트너의 쿠폰·이벤트입니다.</p>
+          </div>
+        )}
+
         <div className="flex items-center justify-between mb-5">
           <div className="text-xs sm:text-sm text-slate-500 font-medium">
             <span className="font-bold text-slate-900">{selectedRegion}</span> 기준{" "}
-            <span className="font-extrabold text-blue-600">{places.length}</span>개의 주요 장소
+            <span className="font-extrabold text-blue-600">{shownPlaces.length}</span>개의 주요 장소
           </div>
           {searchKeyword && (
             <button
@@ -389,9 +550,11 @@ export default function RegionalInfoPage() {
               </div>
             ))}
           </div>
-        ) : places.length > 0 ? (
+        ) : shownPlaces.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {places.map((place) => {
+            {shownPlaces.map((place) => {
+              const station = place.lat > 0 ? stations[stationKey(place)] : undefined;
+              const open = place.category === "food" ? openStateNow(place.openTime, place.restDate) : null;
               const categoryBadge = (() => {
                 switch (place.category) {
                   case "tourist":
@@ -408,7 +571,8 @@ export default function RegionalInfoPage() {
               return (
                 <div
                   key={place.id}
-                  className="bg-white rounded-3xl overflow-hidden border border-slate-200 hover:border-blue-400 hover:shadow-lg transition-all duration-200 flex flex-col justify-between group hover:-translate-y-0.5"
+                  id={`place-${place.id}`}
+                  className={`bg-white rounded-3xl overflow-hidden border hover:border-blue-400 hover:shadow-lg transition-all duration-200 flex flex-col justify-between group hover:-translate-y-0.5 scroll-mt-40 ${selectedId === place.id ? "border-blue-500 ring-2 ring-blue-200" : "border-slate-200"}`}
                 >
                   <div>
                     {/* 대표 썸네일 이미지 */}
@@ -447,6 +611,28 @@ export default function RegionalInfoPage() {
                       <div className="text-xs font-semibold text-slate-500 mb-2 truncate">
                         {place.categoryDetail}
                       </div>
+
+                      {/* 거리 · 가까운 역 · 영업 상태 */}
+                      {(place.distanceMeters != null || station || (open && open.state !== "unknown")) && (
+                        <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                          {place.distanceMeters != null && (
+                            <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-blue-700">
+                              📍 {formatDistance(place.distanceMeters)}{place.distanceMeters < 2500 ? ` · 도보 ${walkMinutes(place.distanceMeters)}분` : ""}
+                            </span>
+                          )}
+                          {station && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-700">🚇 {station.name} · {formatDistance(station.distance)}</span>}
+                          {open && open.state !== "unknown" && (
+                            <span className={`rounded-md px-1.5 py-0.5 ${open.state === "open" ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"}`}>
+                              {open.state === "open" ? "🟢" : "⏸️"} {open.label}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {place.openTime && (
+                        <p className="mb-1.5 line-clamp-2 text-[11px] leading-4 text-slate-500" title={place.openTime}>
+                          🕒 {place.openTime}{place.restDate ? ` · 휴무 ${place.restDate}` : ""}
+                        </p>
+                      )}
 
                       {/* 주소 */}
                       <p className="text-xs text-slate-600 line-clamp-1 mb-1.5 flex items-start gap-1">
@@ -526,6 +712,72 @@ export default function RegionalInfoPage() {
           </div>
         )}
 
+        {/* 동네 이벤트·혜택 (로컬 파트너) */}
+        {partnerEvents.length > 0 && (
+          <section className="mt-12">
+            <div className="mb-3 flex items-end justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-black text-slate-900">🎁 우리 동네 이벤트·혜택</h2>
+                <p className="text-xs text-slate-500">운영자가 확인한 동네 인증 파트너의 쿠폰과 이벤트입니다.</p>
+              </div>
+              <Link href={`/local-partners?region=${encodeURIComponent(sigungu === "전체" ? sido : sigungu)}`} className="shrink-0 text-xs font-bold text-emerald-700 hover:underline">전체 보기 →</Link>
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {partnerEvents.map((pt) => (
+                <div key={pt.id} id={`partner-${pt.id}`} className={`scroll-mt-40 rounded-2xl border bg-white p-4 ${selectedId === `partner-${pt.id}` ? "border-emerald-500 ring-2 ring-emerald-200" : "border-emerald-100"}`}>
+                  <p className="text-[11px] font-bold text-emerald-700">{pt.category || "로컬 파트너"} · {pt.region}</p>
+                  <p className="mt-1 font-black text-slate-900">{pt.name}</p>
+                  {pt.tagline && <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">{pt.tagline}</p>}
+                  {pt.posts.slice(0, 2).map((post) => (
+                    <p key={post.id} className="mt-2 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800">
+                      {post.kind === "coupon" ? "🎟️" : "🎉"} {post.title}{post.ends_at ? <span className="font-normal text-emerald-600"> · ~{post.ends_at.slice(5, 10).replace("-", ".")}</span> : null}
+                    </p>
+                  ))}
+                  {origin && pt.lat > 0 && <p className="mt-2 text-[11px] font-bold text-blue-700">📍 {formatDistance(distanceMeters(origin, pt))}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 우리 동네 습득물 (경찰청) */}
+        <section className="mt-12 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-black text-slate-900">🔎 우리 동네 습득물</h2>
+              <p className="text-xs text-slate-500">경찰청에 신고된 최근 2주 습득물입니다. 내 물건이면 보관 장소에 신분증을 가지고 찾아가세요.</p>
+            </div>
+            <a href="https://www.lost112.go.kr" target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white">LOST112에서 찾기 ↗</a>
+          </div>
+          {!found && <div className="mt-4 h-16 animate-pulse rounded-2xl bg-slate-100" />}
+          {found && !found.available && (
+            <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-xs leading-5 text-slate-600">
+              경찰청 습득물 정보를 곧 이곳에서 보여드릴 예정입니다. 지금은 <a href="https://www.lost112.go.kr" target="_blank" rel="noopener noreferrer" className="font-bold text-blue-700 underline">LOST112</a>에서 지역·물품으로 검색할 수 있어요.
+              동네 이웃에게 묻고 싶다면 단지 커뮤니티에 <b>🔎 분실·발견</b> 말머리로 글을 남겨 보세요.
+            </p>
+          )}
+          {found?.available && found.items.length === 0 && (
+            <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-xs text-slate-600">최근 2주 동안 {found.district} 경찰서·지구대에 신고된 습득물이 없습니다.</p>
+          )}
+          {found?.available && found.items.length > 0 && (
+            <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {found.items.map((it) => (
+                <li key={it.id} className="flex gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3">
+                  {it.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={it.image} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" loading="lazy" />
+                  ) : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white text-xl">📦</span>}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-slate-900">{it.name}</p>
+                    <p className="text-[11px] text-slate-500">{it.category}{it.foundDate ? ` · ${it.foundDate.slice(5).replace("-", ".")} 습득` : ""}</p>
+                    <p className="truncate text-[11px] font-semibold text-slate-600">보관: {it.place}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         {/* 5. 지역 인프라 가이드 안내 */}
         <section className="mt-14 bg-gradient-to-br from-slate-900 to-sky-950 rounded-3xl p-6 sm:p-8 text-white">
           <div className="flex items-center gap-2 mb-3">
@@ -565,7 +817,7 @@ export default function RegionalInfoPage() {
       <footer className="bg-white border-t border-slate-200 py-6 px-4 text-center text-xs text-slate-400 mt-auto">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div>찾아줘 — 카카오 로컬 REST API 및 한국관광공사 TourAPI 연동 지역정보 서비스</div>
-          <div>제공되는 정보는 위치 기준 데이터이며 실제 영업 시간 등은 각 매장 및 카카오맵을 확인하시기 바랍니다.</div>
+          <div>영업 중 표시는 한국관광공사에 등록된 영업시간 글로 추정한 것입니다. 실제 영업 여부는 각 매장 및 카카오맵을 확인하시기 바랍니다.</div>
         </div>
       </footer>
     </div>

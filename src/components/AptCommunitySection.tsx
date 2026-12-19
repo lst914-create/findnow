@@ -9,7 +9,7 @@ interface AptComment {
   id: string;
   author: string;
   badge: "입주민" | "임장러" | "예비매수자" | "공인중개사";
-  category: "실거주후기" | "임장기" | "주차/관리비" | "질문있어요" | "매매/전세";
+  category: "실거주후기" | "임장기" | "주차/관리비" | "질문있어요" | "매매/전세" | "분실·발견";
   content: string;
   createdAt: string;
   likes: number;
@@ -43,7 +43,7 @@ export default function AptCommunitySection({
   const [inputContent, setInputContent] = useState("");
   const [inputAuthor, setInputAuthor] = useState("");
   const [inputBadge, setInputBadge] = useState<"입주민" | "임장러" | "예비매수자" | "공인중개사">("입주민");
-  const [inputCategory, setInputCategory] = useState<"실거주후기" | "임장기" | "주차/관리비" | "질문있어요" | "매매/전세">("실거주후기");
+  const [inputCategory, setInputCategory] = useState<"실거주후기" | "임장기" | "주차/관리비" | "질문있어요" | "매매/전세" | "분실·발견">("실거주후기");
   const [attachedImages, setAttachedImages] = useState<string[]>([]);
   const [isCompressing, setIsCompressing] = useState<boolean>(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -353,7 +353,7 @@ export default function AptCommunitySection({
 
       {/* 3. 소통글 필터 탭 */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-        {["전체", "실거주후기", "임장기", "주차/관리비", "질문있어요", "매매/전세"].map((cat) => (
+        {["전체", "실거주후기", "임장기", "주차/관리비", "질문있어요", "매매/전세", "분실·발견"].map((cat) => (
           <button
             key={cat}
             onClick={() => setFilterCategory(cat)}
@@ -478,6 +478,7 @@ export default function AptCommunitySection({
             <option value="주차/관리비">주차/관리비</option>
             <option value="질문있어요">질문있어요</option>
             <option value="매매/전세">매매/전세</option>
+            <option value="분실·발견">🔎 분실·발견</option>
           </select>
 
           {/* 뱃지 */}
@@ -505,11 +506,18 @@ export default function AptCommunitySection({
         <div className="relative">
           <textarea
             rows={3}
-            placeholder={`${aptName}의 층간소음, 관리비, 통학로, 주차 여건이나 궁금한 점을 남겨주세요...`}
+            placeholder={inputCategory === "분실·발견"
+              ? "언제·어디서 잃어버렸는지(주웠는지), 물건 생김새를 적어 주세요. 예: 12/18 저녁 101동 놀이터 벤치, 검정 카드지갑"
+              : `${aptName}의 층간소음, 관리비, 통학로, 주차 여건이나 궁금한 점을 남겨주세요...`}
             value={inputContent}
             onChange={(e) => setInputContent(e.target.value)}
             className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all resize-none"
           />
+          {inputCategory === "분실·발견" && (
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">
+              🔎 연락처·카드번호·신분증 내용은 적지 마세요. 주운 물건은 가까운 경찰서나 <a href="https://www.lost112.go.kr" target="_blank" rel="noopener noreferrer" className="font-bold underline">LOST112</a>에 맡기면 주인이 찾아갈 수 있습니다.
+            </p>
+          )}
 
           {/* 첨부된 사진 미리보기 및 삭제 */}
           {attachedImages.length > 0 && (

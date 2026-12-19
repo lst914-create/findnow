@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { RegionalCategory } from "@/lib/regionalApi";
 import { getRegionalPlacesWithR2Sync } from "@/lib/regionalR2Sync";
+import { distanceMeters } from "@/lib/regionalNearby";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -9,7 +10,10 @@ export async function GET(request: NextRequest) {
   const keyword = searchParams.get("keyword") || "";
   const forceRefresh = searchParams.get("refresh") === "1";
   const page = parseInt(searchParams.get("page") || "1", 10);
-  const perPage = parseInt(searchParams.get("perPage") || "24", 10);
+  const perPage = Math.min(120, parseInt(searchParams.get("perPage") || "24", 10));
+  // near=위도,경도: 그 위치에서 가까운 순으로 정렬한 뒤 잘라 보낸다
+  const [nearLat, nearLng] = (searchParams.get("near") || "").split(",").map(Number);
+  const near = nearLat > 0 && nearLng > 0 ? { lat: nearLat, lng: nearLng } : null;
 
   const category = (
     ["tourist", "facility", "special", "food"].includes(categoryParam)
@@ -18,7 +22,13 @@ export async function GET(request: NextRequest) {
   ) as RegionalCategory | "all";
 
   try {
-    const places = await getRegionalPlacesWithR2Sync(region, category, keyword, forceRefresh);
+    let places = await getRegionalPlacesWithR2Sync(region, category, keyword, forceRefresh);
+    if (near) {
+      places = places
+        .map((p) => ({ p, d: p.lat > 0 && p.lng > 0 ? distanceMeters(near, p) : Infinity }))
+        .sort((a, b) => a.d - b.d)
+        .map(({ p }) => p);
+    }
 
     // 카테고리별 통계 계산
     const stats = {

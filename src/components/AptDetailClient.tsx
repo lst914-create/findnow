@@ -2876,7 +2876,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
         </div>
 
         {/* 반경 1km·3km 핵심 입지 종합 브리핑 요약 카드 */}
-        <NearbyLocationSummaryCard aptId={apt.id} aptName={apt.name} lat={apt.lat} lng={apt.lng} />
+        <NearbyLocationSummaryCard aptId={apt.id} aptName={apt.name} lat={apt.lat} lng={apt.lng} region={apt.region} />
 
         {/* P1: 주변 정비사업 목록 & 진행 단계 섹션 */}
         <NearbyRedevelopmentSection aptId={apt.id} aptName={apt.name} />

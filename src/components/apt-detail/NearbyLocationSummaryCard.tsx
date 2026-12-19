@@ -8,6 +8,8 @@ interface Props {
   aptName: string;
   lat: number;
   lng: number;
+  /** 시·군·구 (예: 서울 성동구) — 지역정보 "근처 보기" 링크용 */
+  region?: string;
 }
 
 interface SummaryData {
@@ -21,7 +23,7 @@ interface SummaryData {
   topCategoryRatio: number;
 }
 
-export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng }: Props) {
+export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: Props) {
   const [radiusKm, setRadiusKm] = useState<1 | 3>(1);
   const [data, setData] = useState<SummaryData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -218,7 +220,16 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng }: Props) {
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-700/50 flex items-center justify-between text-xs">
-            <span className="text-slate-400">생활 편의 지수</span>
+            {region ? (
+              <Link
+                href={`/regional?${new URLSearchParams({ region, lat: String(lat), lng: String(lng), from: aptName, view: "map" })}`}
+                className="text-sky-300 hover:text-sky-200 font-bold"
+              >
+                주변 맛집·명소 지도 →
+              </Link>
+            ) : (
+              <span className="text-slate-400">생활 편의 지수</span>
+            )}
             <a
               href="#commercial-section"
               className="text-orange-400 hover:text-orange-300 font-bold flex items-center gap-1 group"

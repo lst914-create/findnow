@@ -21,6 +21,9 @@ export interface RegionalPlace {
   description?: string; // 소개/개요
   distanceMeters?: number; // 거리 (미터)
   modifiedTime?: string; // TourAPI 최종 수정일시 (YYYYMMDDHHmmss)
+  openTime?: string; // 음식점 영업시간 (TourAPI 소개정보 opentimefood)
+  restDate?: string; // 음식점 쉬는 날 (TourAPI 소개정보 restdatefood)
+  hoursChecked?: boolean; // 영업시간을 조회해 봤는지 (없으면 다음 동기화 때 조회)
   source: "kakao" | "tourapi";
 }
 

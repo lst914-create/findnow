@@ -1230,6 +1230,7 @@ export default function CommunityPage() {
                     <option value="조합소식">조합소식</option>
                     <option value="학군/교통">학군/교통</option>
                     <option value="자유토론">자유토론</option>
+                    <option value="분실·발견">🔎 분실·발견 (잃어버린 물건·주운 물건)</option>
                   </select>
                 </div>
 

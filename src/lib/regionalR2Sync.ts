@@ -59,6 +59,25 @@ async function fetchTourApiOverview(contentId: string, encodedKey: string): Prom
   }
 }
 
+/** 음식점 소개정보(detailIntro2)에서 영업시간·쉬는 날을 가져온다. */
+async function fetchTourApiFoodHours(contentId: string, encodedKey: string): Promise<{ openTime?: string; restDate?: string } | null> {
+  try {
+    const url = `${TOUR_API_BASE}/detailIntro2?serviceKey=${encodedKey}&contentId=${encodeURIComponent(
+      contentId
+    )}&contentTypeId=39&MobileOS=ETC&MobileApp=Chajwo&_type=json`;
+    const res = await fetch(url, { headers: { Accept: "application/json" } });
+    if (!res.ok) return null;
+    const json = await res.json();
+    const raw = json.response?.body?.items?.item;
+    const item = Array.isArray(raw) ? raw[0] : raw;
+    if (!item) return null;
+    const clean = (v: unknown) => stripHtmlTags(String(v || "").replace(/<br\s*\/?>/gi, " / "))?.trim() || undefined;
+    return { openTime: clean(item.opentimefood), restDate: clean(item.restdatefood) };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * 시군구 단위 TourAPI areaBasedSyncList2 동기화 + Cloudflare R2 영구 캐시
  */
@@ -116,6 +135,7 @@ export async function syncTourApiRegion(
     const allowedTypes = new Set(["12", "14", "15", "28", "38", "39"]);
     const nextPlaces: RegionalPlace[] = [];
     const needDetailIds: { index: number; contentId: string }[] = [];
+    const needHoursIds: { index: number; contentId: string }[] = [];
 
     for (const item of list) {
       if (!item || !item.contentid) continue;
@@ -130,6 +150,16 @@ export async function syncTourApiRegion(
       } else if (place.category !== "food" && needDetailIds.length < 15) {
         needDetailIds.push({ index: nextPlaces.length, contentId: String(item.contentid) });
       }
+      // 음식점 영업시간: 바뀌지 않은 곳은 이전 값을 쓰고, 처음 보는 곳만 한 번에 최대 30곳 조회
+      if (place.category === "food") {
+        if (prev?.hoursChecked && prev.modifiedTime === place.modifiedTime) {
+          place.openTime = prev.openTime;
+          place.restDate = prev.restDate;
+          place.hoursChecked = true;
+        } else if (needHoursIds.length < 30) {
+          needHoursIds.push({ index: nextPlaces.length, contentId: String(item.contentid) });
+        }
+      }
       nextPlaces.push(place);
     }
 
@@ -140,6 +170,15 @@ export async function syncTourApiRegion(
           if (overview && nextPlaces[index]) {
             nextPlaces[index].description = overview;
           }
+        })
+      );
+    }
+
+    if (needHoursIds.length > 0) {
+      await Promise.all(
+        needHoursIds.map(async ({ index, contentId }) => {
+          const hours = await fetchTourApiFoodHours(contentId, encodedKey);
+          if (hours && nextPlaces[index]) Object.assign(nextPlaces[index], hours, { hoursChecked: true });
         })
       );
     }

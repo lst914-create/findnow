@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { PRICING_PLANS, UserProfile } from "@/types/auth";
 import PartnerTools from "@/components/PartnerTools";
+import AddressSearchField, { joinAddress } from "@/components/AddressSearchField";
 
 type PartnerRole = "realtor" | "business";
 const AUTH_STORAGE_KEY = "chajwo_auth_user_v1";
@@ -95,6 +96,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
   const [saving, setSaving] = useState(false);
   const [publicContact, setPublicContact] = useState(false);
   const [form, setForm] = useState({ displayName: "", ownerName: "", email: "", phone: "", region: "", address: "", category: "학원/교육", licenseNumber: "", businessNumber: "", tagline: "" });
+  const [addressParts, setAddressParts] = useState({ roadAddress: "", detail: "" });
   const [target,setTarget]=useState("apartment");
   const [searchZone,setSearchZone]=useState("");
   const [zoneOptions,setZoneOptions]=useState<{id:string;name:string;region:string;type:string}[]>([]);
@@ -253,8 +255,18 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
             <input required maxLength={80} placeholder="담당자명" value={form.ownerName} onChange={(e) => setForm({ ...form, ownerName: e.target.value })} className="rounded-xl border border-slate-200 px-4 py-3" />
             <input required type="email" placeholder="업무 이메일" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="rounded-xl border border-slate-200 px-4 py-3" />
             <input required type="tel" placeholder="연락처" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="rounded-xl border border-slate-200 px-4 py-3" />
-            <input required placeholder="활동 지역 (예: 서울 강남구 대치동)" value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} className="rounded-xl border border-slate-200 px-4 py-3" />
-            <input placeholder="상세 주소" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="rounded-xl border border-slate-200 px-4 py-3" />
+            <div className="space-y-2 sm:col-span-2">
+              <p className="text-xs font-bold text-slate-500">{role === "realtor" ? "사무소 주소" : "사업장 주소"} <span className="font-normal">· 주소 일부를 입력하고 검색하면 목록에서 고를 수 있어요</span></p>
+              <AddressSearchField
+                roadAddress={addressParts.roadAddress}
+                detail={addressParts.detail}
+                onChange={({ roadAddress, detail, picked }) => {
+                  setAddressParts({ roadAddress, detail });
+                  setForm((prev) => ({ ...prev, address: joinAddress(roadAddress, detail), region: prev.region || picked?.area || prev.region }));
+                }}
+              />
+            </div>
+            <input required placeholder="활동 지역 (예: 서울 강남구 대치동)" value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} className="rounded-xl border border-slate-200 px-4 py-3 sm:col-span-2" />
             {role === "realtor" ? <input required placeholder="중개사무소 등록번호" value={form.licenseNumber} onChange={(e) => setForm({ ...form, licenseNumber: e.target.value })} className="rounded-xl border border-slate-200 px-4 py-3" /> : <><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="rounded-xl border border-slate-200 px-4 py-3"><option>학원/교육</option><option>식당/카페</option><option>병원/약국</option><option>생활/편의</option></select><input required placeholder="사업자등록번호" value={form.businessNumber} onChange={(e) => setForm({ ...form, businessNumber: e.target.value })} className="rounded-xl border border-slate-200 px-4 py-3" /></>}
             <textarea required maxLength={500} placeholder="사무소·사업장 소개" value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} className="min-h-24 rounded-xl border border-slate-200 px-4 py-3 sm:col-span-2" />
             <label className="flex items-start gap-2 text-sm leading-5 text-slate-600 sm:col-span-2"><input type="checkbox" required checked={publicContact} onChange={(e) => setPublicContact(e.target.checked)} className="mt-1" />관리자 검수 후 연락처와 사업장 정보가 사이트에 공개되는 것에 동의합니다.</label>

@@ -6,6 +6,7 @@ import {
   SubscriptionModel,
   formatSubscriptionPrice,
 } from "@/lib/applyhome";
+import type { SubscriptionDocument } from "@/lib/subscriptionDocuments";
 
 interface SubscriptionDetailModalProps {
   notice: SubscriptionNotice | null;
@@ -18,6 +19,18 @@ export default function SubscriptionDetailModal({
 }: SubscriptionDetailModalProps) {
   const [loading, setLoading] = useState(false);
   const [models, setModels] = useState<SubscriptionModel[]>([]);
+  const [docs, setDocs] = useState<SubscriptionDocument[] | null>(null);
+
+  // 평면도가 수록된 공식 자료(팸플릿·모집공고문·분양 홈페이지)는 따로 늦게 불러온다.
+  useEffect(() => {
+    if (!notice) return;
+    const controller = new AbortController();
+    fetch(`/api/subscriptions/${notice.id}/documents`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : { documents: [] }))
+      .then((data: { documents?: SubscriptionDocument[] }) => setDocs(data.documents || []))
+      .catch(() => { if (!controller.signal.aborted) setDocs([]); });
+    return () => { controller.abort(); setDocs(null); };
+  }, [notice]);
 
   useEffect(() => {
     if (!notice) return;
@@ -299,6 +312,35 @@ export default function SubscriptionDetailModal({
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-500">
                 주택형별 세부 분양가는 청약홈 원문 공고문 PDF에서 확인하실 수 있습니다.
               </div>
+            )}
+          </div>
+
+          {/* 평면도 자료 */}
+          <div className="rounded-2xl border border-slate-200 p-4">
+            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">📐 주택형별 평면도 보기</h3>
+            <p className="mt-1 text-xs text-slate-500">평면도는 사업주체의 저작물이라 원본 자료로 바로 연결합니다.</p>
+            {docs === null ? (
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {[0, 1].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-slate-100" />)}
+              </div>
+            ) : docs.length ? (
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {docs.map((doc) => (
+                  <a key={doc.url} href={doc.url} target="_blank" rel="noopener noreferrer"
+                    className={`group flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors ${doc.kind === "pamphlet" ? "border-blue-200 bg-blue-50/60 hover:bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
+                    <span className="text-lg leading-none mt-0.5">{doc.kind === "pamphlet" ? "📘" : doc.kind === "notice" ? "📄" : doc.kind === "homepage" ? "🏠" : "🔗"}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className={`block text-xs font-bold ${doc.kind === "pamphlet" ? "text-blue-700" : "text-slate-800"}`}>{doc.label} <span className="text-slate-400 group-hover:text-slate-600">↗</span></span>
+                      {doc.note && <span className="mt-0.5 block truncate text-[11px] text-slate-500" title={doc.note}>{doc.note}</span>}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-500">이 공고는 평면도 자료 링크를 찾지 못했습니다. 아래 청약홈 원문 공고나 분양 문의처에서 확인해 주세요.</p>
+            )}
+            {docs?.some((d) => d.kind === "notice") && !docs.some((d) => d.kind === "pamphlet" || d.kind === "homepage") && (
+              <p className="mt-2 text-[11px] text-slate-400">모집공고문에는 평면도가 빠져 있는 경우가 많습니다. 분양 홈페이지나 견본주택에서 확인하세요.</p>
             )}
           </div>
 

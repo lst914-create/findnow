@@ -1771,7 +1771,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           </div>
         </div>
 
-        <FloorPlans key={apt.id} id={apt.id} />
+        <FloorPlans key={apt.id} id={apt.id} name={apt.name} place={apt.district} />
         {/* ===== 주변 지도 뷰 (위치 변경: 단지 정보 위쪽) ===== */}
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-6 pb-3 flex items-center justify-between">

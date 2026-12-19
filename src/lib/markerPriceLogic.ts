@@ -163,6 +163,8 @@ export async function buildR2MarkerPriceForApartment(
   years: number[],
   targetAreaOverride = 0,
   archiveIds: string[] = [String(apartment.id)],
+  /** 이 단지로 확인된 거래 행을 함께 받아 쓴다 (실거래 순위 집계용). */
+  onRows?: (rows: TransactionRow[]) => void,
 ): Promise<MarkerPrices> {
   const lawdCode = resolveLawdCode(apartment);
   if (!hasVerifiedSales(String(apartment.id)) && !hasSiteLinks(String(apartment.id)) && (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun))) {
@@ -171,6 +173,7 @@ export async function buildR2MarkerPriceForApartment(
   const { fromDate } = getDateWindow(60);
   const rows = await readApartmentRows(String(apartment.id), archiveIds, years);
   const exactRows = rows.filter((row) => matchesApartmentIdentity(row, apartment, lawdCode));
+  onRows?.(exactRows);
   const targetAreaSqm = Number(apartment.area_sqm || targetAreaOverride || 0);
   return {
     sale: selectLatestTrade(exactRows, "매매", targetAreaSqm, fromDate),

@@ -1,0 +1,182 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * 실거래 순위 (신고가 · 거래량 · 최고가 TOP10).
+ *
+ * 매일 지도 마커 인덱스를 만들 때(scripts/build-r2-marker-index.ts) 단지별 거래를 이미 읽으므로,
+ * 그 김에 순위 재료를 모아 R2 한 파일(RANKINGS_KEY)로 저장한다. 사이트는 이 파일만 읽어 보여주므로
+ * 방문자가 늘어도 서버 계산이 늘지 않는다.
+ */
+export const RANKINGS_KEY = "transactions/rankings/v1/latest.json.gz";
+export const RANKING_PERIODS = [7, 30] as const;
+export type RankingPeriod = `${(typeof RANKING_PERIODS)[number]}d`;
+export const RANKING_SCOPES = ["전국", "서울", "경기", "인천", "부산", "대구", "광주", "대전", "울산", "세종", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"] as const;
+
+export type RankedTrade = {
+  id: string;
+  name: string;
+  region: string;      // 시·군·구 (예: 서울 강남구)
+  district: string;    // 법정동
+  areaSqm: number;
+  floor: number | null;
+  price: number;       // 만원
+  dealDate: string;
+  /** 신고가: 같은 평형의 이전 최고가와 그 날짜 */
+  prevHigh?: number;
+  prevHighDate?: string;
+};
+
+export type RankedVolume = {
+  id: string;
+  name: string;
+  region: string;
+  district: string;
+  count: number;
+  latestPrice: number;
+  latestAreaSqm: number;
+  latestDate: string;
+  households: number | null;
+};
+
+export type RankingScope = {
+  tradeCount: number;   // 기간 내 매매 건수
+  newHighCount: number; // 기간 내 신고가 건수
+  newHighs: RankedTrade[];
+  volume: RankedVolume[];
+  priciest: RankedTrade[];
+};
+
+export type TradeRankings = {
+  version: 1;
+  generatedAt: string;
+  /** 기간의 끝(오늘, KST)과 데이터에 있는 가장 최근 계약일 */
+  today: string;
+  latestDealDate: string;
+  periods: Record<RankingPeriod, Partial<Record<(typeof RANKING_SCOPES)[number], RankingScope>>>;
+};
+
+const TOP = 10;
+export const BULK_SAME_DAY = 10;
+const kstToday = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+const daysBefore = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) - days * 86400_000).toISOString().slice(0, 10);
+
+export function scopeOf(region: string): (typeof RANKING_SCOPES)[number] | null {
+  const head = String(region || "").split(" ")[0].replace("특별자치시", "").replace("특별자치도", "");
+  return (RANKING_SCOPES as readonly string[]).includes(head) && head !== "전국" ? head as (typeof RANKING_SCOPES)[number] : null;
+}
+
+type Bucket = { tradeCount: number; newHighCount: number; newHighs: RankedTrade[]; volume: RankedVolume[]; priciest: RankedTrade[] };
+const emptyBucket = (): Bucket => ({ tradeCount: 0, newHighCount: 0, newHighs: [], volume: [], priciest: [] });
+
+/** 상위 N개만 유지하며 넣는다 (전국 수만 건을 다 쌓지 않도록). */
+function pushTop<T>(list: T[], item: T, better: (a: T, b: T) => number) {
+  if (list.length >= TOP * 3) {
+    list.sort(better);
+    list.length = TOP;
+  }
+  list.push(item);
+}
+const byNewHigh = (a: RankedTrade, b: RankedTrade) => b.price - a.price || b.dealDate.localeCompare(a.dealDate);
+const byVolume = (a: RankedVolume, b: RankedVolume) => b.count - a.count || b.latestDate.localeCompare(a.latestDate);
+
+export class TradeRankingCollector {
+  private today = kstToday();
+  private latestDealDate = "";
+  private buckets = new Map<string, Bucket>();
+
+  private bucket(period: RankingPeriod, scope: string) {
+    const key = `${period}|${scope}`;
+    let b = this.buckets.get(key);
+    if (!b) { b = emptyBucket(); this.buckets.set(key, b); }
+    return b;
+  }
+
+  /** 한 단지의 거래(이미 이 단지로 확인된 행)를 넣는다. */
+  add(apartment: Record<string, any>, rows: Record<string, any>[]) {
+    const valid = rows.filter((r) => r.trade_type === "매매" && !r.is_canceled && !String(r.cancel_date || "").trim() && Number(r.price) > 0 && Number(r.area_sqm) > 0 && r.deal_date);
+    // 한 단지에서 하루에 BULK_SAME_DAY건 이상 계약된 날은 분양 전환·일괄 매각으로 보고 순위에서 뺀다
+    // (예: 공공임대 분양 전환으로 하루 175건). 시장 거래량·신고가를 왜곡하기 때문.
+    const perDay = new Map<string, number>();
+    for (const r of valid) perDay.set(String(r.deal_date), (perDay.get(String(r.deal_date)) || 0) + 1);
+    const sales = valid
+      .filter((r) => (perDay.get(String(r.deal_date)) || 0) < BULK_SAME_DAY)
+      .sort((a, b) => String(a.deal_date).localeCompare(String(b.deal_date)));
+    if (!sales.length) return;
+    const last = String(sales[sales.length - 1].deal_date);
+    if (last > this.latestDealDate && last <= this.today) this.latestDealDate = last;
+
+    const base = {
+      id: String(apartment.id),
+      name: String(apartment.name || ""),
+      region: String(apartment.region || ""),
+      district: String(apartment.district || apartment.umd_nm || ""),
+    };
+    const scope = scopeOf(base.region);
+
+    // 같은 평형(전용면적 정수부)의 날짜순 최고가를 따라가며, 이전 최고가를 넘은 거래를 신고가로 본다.
+    // 같은 날 거래끼리는 비교하지 않는다 (같은 날 여러 건이 서로를 신고가로 만들지 않도록).
+    const highByArea = new Map<number, { price: number; date: string }>();
+    const marked: { row: Record<string, any>; prev: { price: number; date: string } }[] = [];
+    let i = 0;
+    while (i < sales.length) {
+      const day = String(sales[i].deal_date);
+      const sameDay: Record<string, any>[] = [];
+      while (i < sales.length && String(sales[i].deal_date) === day) sameDay.push(sales[i++]);
+      for (const row of sameDay) {
+        const prev = highByArea.get(Math.floor(Number(row.area_sqm)));
+        if (prev && Number(row.price) > prev.price) marked.push({ row, prev });
+      }
+      for (const row of sameDay) {
+        const area = Math.floor(Number(row.area_sqm));
+        const prev = highByArea.get(area);
+        if (!prev || Number(row.price) > prev.price) highByArea.set(area, { price: Number(row.price), date: day });
+      }
+    }
+
+    for (const days of RANKING_PERIODS) {
+      const period = `${days}d` as RankingPeriod;
+      const from = daysBefore(this.today, days - 1);
+      const inWindow = sales.filter((r) => String(r.deal_date) >= from && String(r.deal_date) <= this.today);
+      if (!inWindow.length) continue;
+      const latest = inWindow[inWindow.length - 1];
+      const trade = (row: Record<string, any>): RankedTrade => ({
+        ...base, areaSqm: Number(row.area_sqm), floor: row.floor == null ? null : Number(row.floor), price: Number(row.price), dealDate: String(row.deal_date),
+      });
+      const top = inWindow.reduce((a, b) => (Number(b.price) > Number(a.price) ? b : a));
+      const highs = marked.filter(({ row }) => String(row.deal_date) >= from && String(row.deal_date) <= this.today);
+      const bestHigh = highs.reduce<(typeof highs)[number] | null>((a, b) => (!a || Number(b.row.price) > Number(a.row.price) ? b : a), null);
+      const volume: RankedVolume = {
+        ...base, count: inWindow.length, latestPrice: Number(latest.price), latestAreaSqm: Number(latest.area_sqm), latestDate: String(latest.deal_date),
+        households: Number(apartment.household_count) || null,
+      };
+      for (const s of scope ? ["전국", scope] : ["전국"]) {
+        const b = this.bucket(period, s);
+        b.tradeCount += inWindow.length;
+        b.newHighCount += highs.length;
+        pushTop(b.priciest, trade(top), byNewHigh);
+        pushTop(b.volume, volume, byVolume);
+        // 한 단지는 순위에 한 번만: 그 단지의 기간 내 가장 비싼 신고가 거래
+        if (bestHigh) pushTop(b.newHighs, { ...trade(bestHigh.row), prevHigh: bestHigh.prev.price, prevHighDate: bestHigh.prev.date }, byNewHigh);
+      }
+    }
+  }
+
+  result(): TradeRankings {
+    const periods = {} as TradeRankings["periods"];
+    for (const days of RANKING_PERIODS) {
+      const period = `${days}d` as RankingPeriod;
+      periods[period] = {};
+      for (const scope of RANKING_SCOPES) {
+        const b = this.buckets.get(`${period}|${scope}`);
+        if (!b) continue;
+        periods[period][scope] = {
+          tradeCount: b.tradeCount,
+          newHighCount: b.newHighCount,
+          newHighs: [...b.newHighs].sort(byNewHigh).slice(0, TOP),
+          volume: [...b.volume].sort(byVolume).slice(0, TOP),
+          priciest: [...b.priciest].sort(byNewHigh).slice(0, TOP),
+        };
+      }
+    }
+    return { version: 1, generatedAt: new Date().toISOString(), today: this.today, latestDealDate: this.latestDealDate, periods };
+  }
+}

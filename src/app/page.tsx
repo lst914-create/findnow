@@ -899,6 +899,7 @@ export default function Home() {
           <div className="flex sm:hidden gap-2 overflow-x-auto scrollbar-none max-w-4xl mx-auto px-1 pb-2">
             {[
               { href: "/search", icon: "🏢", label: "아파트 검색" },
+              { href: "/rankings", icon: "📈", label: "실거래 순위", hot: true },
               { href: "/redevelopment", icon: "🔨", label: "재개발 지도" },
               { href: "/redevelopment/recommend", icon: "🎯", label: "구역 추천", hot: true },
               { href: "/subscriptions", icon: "🏗️", label: "분양·청약" },
@@ -918,12 +919,21 @@ export default function Home() {
           </div>
 
           {/* Desktop view only (>= 640px): 6-col grid - 이모티콘·화살표 제거로 줄바꿈 없이 깔끔한 한 줄 텍스트 표출 */}
-          <div className="hidden sm:grid grid-cols-6 gap-2 max-w-4xl mx-auto">
+          <div className="hidden sm:grid grid-cols-7 gap-2 max-w-4xl mx-auto">
             <Link
               href="/search"
               className="flex items-center justify-center py-3 px-2 rounded-2xl bg-white/95 hover:bg-indigo-50 border border-indigo-100 hover:border-indigo-300 text-indigo-700 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
             >
               아파트 검색
+            </Link>
+            <Link
+              href="/rankings"
+              className="relative flex items-center justify-center py-3 px-2 rounded-2xl bg-blue-50/90 hover:bg-blue-100 border border-blue-200 hover:border-blue-300 text-blue-800 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
+            >
+              <span>실거래 순위</span>
+              <span className="absolute -top-1.5 -right-1 bg-blue-600 text-white font-black px-1.5 py-0.5 rounded-full text-[9px] leading-none">
+                NEW
+              </span>
             </Link>
             <Link
               href="/redevelopment"

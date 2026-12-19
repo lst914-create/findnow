@@ -8,9 +8,11 @@ import {
   getDateWindow,
   resolveLawdCode,
 } from "@/lib/markerPriceLogic";
+import { RANKINGS_KEY, TradeRankingCollector } from "@/lib/tradeRankings";
 import {
   assertR2TransactionArchiveConfigured,
   listR2TransactionObjectKeys,
+  putR2JsonObject,
   saveR2MarkerPriceIndex,
   type R2MarkerPriceIndex,
 } from "@/lib/r2TransactionArchive";
@@ -77,6 +79,7 @@ export async function buildR2MarkerIndexes(
   progress.apartmentsWithR2Rows = targets.length;
   onProgress({ ...progress });
   let cursor = 0;
+  const rankings = new TradeRankingCollector();
   const reverse = new Map<string,string[]>();
   for (const [alias, owner] of Object.entries(apartmentIdAliases)) {
     if (!reverse.has(owner)) reverse.set(owner, []);
@@ -90,7 +93,7 @@ export async function buildR2MarkerIndexes(
       if (apt && lawdCode) {
         try {
           const aliasIds = reverse.get(aptId) || [];
-          const price = await buildR2MarkerPriceForApartment(apt, [...years].sort((a, b) => b - a), 0, aliasIds);
+          const price = await buildR2MarkerPriceForApartment(apt, [...years].sort((a, b) => b - a), 0, aliasIds, (rows) => rankings.add(apt, rows));
           (pricesByLawd.get(lawdCode) || {})[aptId] = price;
         } catch (error) {
           progress.failedApartments += 1;
@@ -106,6 +109,8 @@ export async function buildR2MarkerIndexes(
 
   progress.stage = "saving_indexes";
   onProgress({ ...progress });
+  // 신고가·거래량·최고가 TOP10 (사이트 /rankings 가 이 파일만 읽는다)
+  await putR2JsonObject(RANKINGS_KEY, rankings.result());
   const generatedAt = new Date().toISOString();
   for (const [lawdCode, prices] of pricesByLawd) {
     const index: R2MarkerPriceIndex = {

@@ -229,7 +229,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
     try {
       const response = await fetch("/api/partners/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: login.email, password: login.password, role }) });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) { setLegacyEmail(data.legacy ? login.email.trim() : ""); throw new Error(data.error || "로그인하지 못했습니다."); }
+      if (!response.ok) { setLegacyEmail(data.reapply ? login.email.trim() : ""); throw new Error(data.error || "로그인하지 못했습니다."); }
       setLegacyEmail("");
       const saved = { id: data.id as string, secret: data.secret as string };
       localStorage.setItem(credentialKey, JSON.stringify(saved)); setCredentials(saved);
@@ -323,9 +323,9 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
         {partnerData && partnerData.profile.has_login_password === false && <form onSubmit={savePassword} className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"><p className="font-bold">로그인 비밀번호를 정해 주세요</p><p className="mt-1">이 신청은 비밀번호 없이 접수됐습니다. 지금 정해 두면 다른 기기에서도 <strong>{String(partnerData.profile.email)}</strong>과 비밀번호로 로그인할 수 있어요. (8자 이상, 영문·숫자 포함)</p><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input required type="password" autoComplete="new-password" minLength={8} placeholder="새 비밀번호" value={newPassword.value} onChange={(e) => setNewPassword({ ...newPassword, value: e.target.value })} className="rounded-xl border border-amber-300 bg-white px-3 py-2" /><input required type="password" autoComplete="new-password" placeholder="비밀번호 확인" value={newPassword.confirm} onChange={(e) => setNewPassword({ ...newPassword, confirm: e.target.value })} className="rounded-xl border border-amber-300 bg-white px-3 py-2" /><button className="rounded-xl bg-amber-500 px-4 py-2 font-bold text-white">저장</button></div></form>}
         {message && !legacyEmail && <p role="status" className="rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm text-blue-900">{message}</p>}
         {legacyEmail && !credentials && <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-          <p className="font-black">예전 방식으로 접수된 신청이에요</p>
-          <p className="mt-1 leading-6">{legacyEmail} 신청은 비밀번호를 정하기 전에 접수돼 로그인할 수 없습니다. 같은 이메일로 <strong>다시 신청</strong>하면 예전 신청을 대신해 새로 접수되고, 이번에 정한 비밀번호로 로그인할 수 있어요. 이미 결제했거나 무료로 받은 이용 기간은 새 신청으로 그대로 옮겨집니다.</p>
-          <button type="button" onClick={() => { setLegacyEmail(""); setSignupOpen(true); }} className="mt-3 rounded-xl bg-amber-500 px-4 py-2.5 font-black text-white transition active:scale-95">같은 이메일로 다시 신청하기</button>
+          <p className="font-black">로그인하지 못했습니다</p>
+          <p className="mt-1 leading-6">이메일 또는 비밀번호를 다시 확인해 주세요. <strong>비밀번호를 정하기 전에 접수된 예전 신청</strong>이었다면 같은 이메일로 다시 신청할 수 있어요. 새 신청은 운영자가 본인 여부를 확인한 뒤 승인하며, 그때 예전 신청의 이용 기간도 함께 옮겨집니다.</p>
+          <button type="button" onClick={() => { setLegacyEmail(""); setSignupOpen(true); }} className="mt-3 rounded-xl bg-amber-500 px-4 py-2.5 font-black text-white transition active:scale-95">예전 신청이었다면 · 다시 신청하기</button>
         </div>}
 
         {accountPlan && !credentials && <form onSubmit={registerProfile} className="rounded-3xl border-2 border-violet-200 bg-white p-5 shadow-sm sm:p-7">

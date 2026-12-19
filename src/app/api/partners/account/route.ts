@@ -5,7 +5,7 @@ import { getMemberForAccount, memberStatus, saveMember } from "@/lib/memberStore
 import { syncPartnerFromMember } from "@/lib/memberSession";
 import {
   buildPartnerApplication, duplicatePartnerMessage, findDuplicatePartner, getPartnerProfile, hashPartnerSecret,
-  listPartnerProfiles, newPartnerSecret, partnerStoreConfigured, replaceLegacyPartners, savePartnerProfile,
+  listPartnerProfiles, newPartnerSecret, partnerStoreConfigured, claimLegacyPartners, savePartnerProfile,
 } from "@/lib/partnerStore";
 
 /**
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
   const secret = newPartnerSecret();
   built.profile.session_secret_hashes = [hashPartnerSecret(secret)];
   await savePartnerProfile(built.profile);
-  await replaceLegacyPartners(built.profile).catch(() => undefined);
+  await claimLegacyPartners(built.profile).catch(() => undefined);
   member.partner_id = built.profile.id;
   member.memo = [member.memo, `${new Date().toISOString().slice(0, 10)} 계정 로그인으로 파트너 정보 등록 (${built.profile.display_name})`].filter(Boolean).join("\n").slice(-2000);
   await saveMember(member);

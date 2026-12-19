@@ -164,6 +164,16 @@ export default function AdminPartnersPage() {
           <p className="text-sm text-slate-600">담당 {String(row.owner_name)} · {String(row.region)} · {String(row.phone)} · {String(row.email)}</p>
           {row.address ? <p className="text-sm text-slate-500">주소 {String(row.address)}</p> : null}
           <p className="mt-1 text-sm">{String(row.tagline)}</p>
+          {Array.isArray(row.replaces) && row.replaces.length > 0 && row.status !== "rejected" && (() => {
+            const olds = (row.replaces as string[]).map((id) => partners.find((p) => p.id === id)).filter(Boolean) as Row[];
+            return (
+              <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                <p className="font-black">⚠️ 예전 신청 대체 요청 {row.replaces.length}건 — 본인 확인 후 승인하세요</p>
+                <p className="mt-0.5">이메일·등록번호가 같은 비밀번호 없는 예전 신청을 대신하겠다는 신청입니다. 이메일 인증이 없어 <b>다른 사람이 낸 신청일 수 있습니다.</b> 연락처로 본인 여부를 확인한 뒤 승인하면, 예전 신청은 반려되고 연결된 멤버십이 이 신청으로 옮겨집니다.</p>
+                {olds.map((o) => <p key={o.id} className="mt-1 text-amber-800">· {String(o.display_name)} ({String(o.owner_name)} · {String(o.phone)} · {String(o.email)}) · {o.status === "approved" ? "현재 노출 중" : "검수 대기"}</p>)}
+              </div>
+            );
+          })()}
           {row.member ? (() => {
             const m = row.member as { cycle: string; status: string; period_end: string | null; depositor: string };
             const label = ({ pending: "입금 대기", active: "이용 중", grace: "유예 기간", expired: "만료", canceled: "해지", suspended: "정지" } as Record<string, string>)[m.status] || m.status;

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchKakaoCoordinate } from "@/lib/kakaoLocalApi";
-import { authenticatePartner, buildPartnerApplication, duplicatePartnerMessage, findDuplicatePartner, getPartnerProfile, hashPartnerPassword, verifyPartnerPassword, partnerPasswordProblem, partnerSecretMatches, listPartnerEventsSince, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, replaceLegacyPartners, safePartnerOwnerProfile, safePartnerProfile, savePartnerProfile, partnerMembershipLive } from "@/lib/partnerStore";
+import { authenticatePartner, buildPartnerApplication, duplicatePartnerMessage, findDuplicatePartner, getPartnerProfile, hashPartnerPassword, verifyPartnerPassword, partnerPasswordProblem, partnerSecretMatches, listPartnerEventsSince, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, claimLegacyPartners, safePartnerOwnerProfile, safePartnerProfile, savePartnerProfile, partnerMembershipLive } from "@/lib/partnerStore";
 
 export async function GET(request: NextRequest) {
   if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     const existing = findDuplicatePartner(await listPartnerProfiles(), profile);
     if (existing) return NextResponse.json({ error: duplicatePartnerMessage(existing), duplicate: true }, { status: 409 });
     await savePartnerProfile(profile);
-    await replaceLegacyPartners(profile).catch(() => undefined);
+    await claimLegacyPartners(profile).catch(() => undefined);
     return NextResponse.json({ id, status: profile.status, managementSecret: secret, message: "신청이 접수됐습니다. 운영자 검수 후 승인되면 이 화면에서 결과를 볼 수 있어요. 다른 기기에서는 이메일과 비밀번호로 로그인하세요." }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "신청을 저장하지 못했습니다." }, { status: 503 });

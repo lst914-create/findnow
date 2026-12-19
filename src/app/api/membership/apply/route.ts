@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
 import { createMemberToken, getMember, hashAccessKey, MEMBER_COOKIE, MEMBER_SESSION_DAYS, memberIdFromToken, memberStoreConfigured, memberStatus, newAccessKey, publicMember, saveMember, type MemberRecord } from "@/lib/memberStore";
-import { buildPartnerApplication, duplicatePartnerMessage, findDuplicatePartner, getPartnerProfile, listPartnerProfiles, partnerSecretMatches, replaceLegacyPartners, savePartnerProfile, verifyPartnerPassword, type PartnerProfile } from "@/lib/partnerStore";
+import { buildPartnerApplication, duplicatePartnerMessage, findDuplicatePartner, getPartnerProfile, listPartnerProfiles, partnerSecretMatches, claimLegacyPartners, savePartnerProfile, verifyPartnerPassword, type PartnerProfile } from "@/lib/partnerStore";
 
 // 유료 요금제 신청: 결제 전 '신청' 기록을 만들고 본인 확인용 이용 키를 한 번만 돌려준다.
 // 권한은 운영자가 결제를 확인해 기간을 기록한 뒤에만 열린다.
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
   try {
     if (newPartner) await savePartnerProfile(newPartner.profile);
     await saveMember(record);
-    if (newPartner) await replaceLegacyPartners(newPartner.profile).catch(() => undefined);
+    if (newPartner) await claimLegacyPartners(newPartner.profile).catch(() => undefined);
     const response = NextResponse.json({
       member: publicMember(record), memberId: record.id, accessKey,
       partner: newPartner ? { id: newPartner.profile.id, secret: newPartner.secret, email: newPartner.profile.email } : partnerId ? { id: partnerId } : null,

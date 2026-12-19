@@ -28,12 +28,10 @@ export async function POST(request: NextRequest) {
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const profile = candidates.find((p) => verifyPartnerPassword(p.login_password_hash, password));
   if (!profile) {
-    const legacy = candidates.length > 0 && candidates.every((p) => !p.login_password_hash);
+    // 예전 신청이 있는지 알려 주지 않는다 (남의 이메일로 대상 여부를 떠보지 못하게) — 같은 안내를 모두에게 보여 준다
     return NextResponse.json({
-      error: legacy
-        ? "이 신청은 비밀번호를 정하기 전에 접수돼 로그인할 수 없습니다. 아래에서 같은 이메일로 다시 신청하면 예전 신청을 대신해 새로 접수되고, 그때 정한 비밀번호로 로그인할 수 있어요."
-        : "이메일 또는 비밀번호가 맞지 않습니다. 반려된 신청이면 새로 신청해 주세요.",
-      legacy,
+      error: "이메일 또는 비밀번호가 맞지 않습니다. 비밀번호를 정하기 전에 접수된 예전 신청이었다면 아래에서 같은 이메일로 다시 신청해 주세요(운영자 확인 후 이어집니다).",
+      reapply: true,
     }, { status: 401 });
   }
   const secret = newPartnerSecret();

@@ -7,7 +7,8 @@
  * 방문자가 늘어도 서버 계산이 늘지 않는다.
  */
 export const RANKINGS_KEY = "transactions/rankings/v1/latest.json.gz";
-export const RANKING_PERIODS = [7, 30] as const;
+/** 1 = 전일(어제 계약), 7·30·90 = 오늘까지 최근 N일 */
+export const RANKING_PERIODS = [1, 7, 30, 90] as const;
 export type RankingPeriod = `${(typeof RANKING_PERIODS)[number]}d`;
 export const RANKING_SCOPES = ["전국", "서울", "경기", "인천", "부산", "대구", "광주", "대전", "울산", "세종", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"] as const;
 
@@ -171,15 +172,17 @@ export class TradeRankingCollector {
 
     for (const days of RANKING_PERIODS) {
       const period = `${days}d` as RankingPeriod;
-      const from = daysBefore(this.today, days - 1);
-      const inWindow = sales.filter((r) => String(r.deal_date) >= from && String(r.deal_date) <= this.today);
+      // 전일은 어제 하루만, 나머지는 오늘을 포함한 최근 N일
+      const from = days === 1 ? daysBefore(this.today, 1) : daysBefore(this.today, days - 1);
+      const to = days === 1 ? from : this.today;
+      const inWindow = sales.filter((r) => String(r.deal_date) >= from && String(r.deal_date) <= to);
       if (!inWindow.length) continue;
       const latest = inWindow[inWindow.length - 1];
       const trade = (row: Record<string, any>): RankedTrade => ({
         ...base, areaSqm: Number(row.area_sqm), floor: row.floor == null ? null : Number(row.floor), price: Number(row.price), dealDate: String(row.deal_date),
       });
       const top = inWindow.reduce((a, b) => (Number(b.price) > Number(a.price) ? b : a));
-      const highs = marked.filter(({ row }) => String(row.deal_date) >= from && String(row.deal_date) <= this.today);
+      const highs = marked.filter(({ row }) => String(row.deal_date) >= from && String(row.deal_date) <= to);
       const bestHigh = highs.reduce<(typeof highs)[number] | null>((a, b) => (!a || Number(b.row.price) > Number(a.row.price) ? b : a), null);
       const volume: RankedVolume = {
         ...base, count: inWindow.length, latestPrice: Number(latest.price), latestAreaSqm: Number(latest.area_sqm), latestDate: String(latest.deal_date),

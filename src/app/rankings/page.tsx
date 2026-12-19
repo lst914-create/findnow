@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { RANKING_SCOPES, type RankedTrade, type RankedVolume, type RankingPeriod, type RankingSlice } from "@/lib/tradeRankings";
 
+const PERIOD_LABELS: Record<RankingPeriod, string> = { "1d": "전일", "7d": "최근 7일", "30d": "최근 30일", "90d": "최근 3개월" };
+
 const TABS = [
   { key: "newHighs", label: "신고가", icon: "🚀", desc: "최근 5년 같은 평형 거래 중 가장 비싼 값을 넘어선 거래 (단지별 1건)" },
   { key: "volume", label: "거래량", icon: "🔥", desc: "기간 안에 매매 계약이 가장 많았던 단지" },
@@ -118,6 +120,8 @@ export default function RankingsPage() {
     () => sido === "전국" || !allScopes ? [] : allScopes.filter((s) => s.startsWith(`${sido} `)).map((s) => s.slice(sido.length + 1)).sort((a, b) => a.localeCompare(b, "ko")),
     [allScopes, sido],
   );
+  const yesterday = data ? new Date(Date.parse(`${data.today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10) : "";
+  const periodLabel = (p: RankingPeriod) => PERIOD_LABELS[p];
   const loadingScope = !!data && data.scope !== scope;
   const current = loadingScope ? undefined : data?.periods[period] ?? undefined;
   const tabInfo = TABS.find((t) => t.key === tab)!;
@@ -138,7 +142,7 @@ export default function RankingsPage() {
           <p className="text-xs font-bold text-blue-300">국토교통부 실거래 신고 · 매일 갱신</p>
           <h2 className="mt-1 text-2xl font-black sm:text-3xl">신고가 · 거래량 TOP10</h2>
           <p className="mt-2 text-sm text-slate-300">
-            {data ? <>계약일 기준 {period === "7d" ? "최근 7일" : "최근 30일"} · 최근 계약 {data.latestDealDate.replaceAll("-", ".")} · {new Date(data.generatedAt).toLocaleDateString("ko-KR")} 집계</> : "순위를 불러오는 중…"}
+            {data ? <>계약일 기준 {period === "1d" ? `전일(${yesterday.slice(5).replace("-", ".")})` : periodLabel(period)} · 최근 계약 {data.latestDealDate.replaceAll("-", ".")} · {new Date(data.generatedAt).toLocaleDateString("ko-KR")} 집계</> : "순위를 불러오는 중…"}
           </p>
           {current && (
             <div className="mt-5 grid grid-cols-2 gap-3">
@@ -150,12 +154,15 @@ export default function RankingsPage() {
 
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
           <div className="flex gap-2">
-            {(["7d", "30d"] as const).map((p) => (
-              <button key={p} type="button" onClick={() => setPeriod(p)} className={`rounded-full px-4 py-1.5 text-sm font-bold ${period === p ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
-                {p === "7d" ? "최근 7일" : "최근 30일"}
+            {(Object.keys(PERIOD_LABELS) as RankingPeriod[]).map((p) => (
+              <button key={p} type="button" onClick={() => setPeriod(p)} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold transition active:scale-95 sm:px-4 ${period === p ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
+                {periodLabel(p)}
               </button>
             ))}
           </div>
+          {period === "1d" && (
+            <p className="text-xs leading-relaxed text-slate-500">전일은 어제({yesterday.slice(5).replace("-", ".")}) 계약된 거래입니다. 실거래 신고는 계약 후 30일 안에 하므로, 며칠 동안 건수가 계속 늘어날 수 있어요.</p>
+          )}
           <div>
             <p className="mb-1.5 text-xs font-bold text-slate-500">📍 지역 선택 (시·도 / 시·군·구)</p>
             <div className="grid grid-cols-2 gap-2">

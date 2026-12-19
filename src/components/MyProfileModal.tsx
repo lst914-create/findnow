@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { UserProfile, UserRole } from "@/types/auth";
 import { saveStoredUser } from "@/lib/authStore";
 import MembershipStatusCard from "@/components/MembershipStatusCard";
+import MembershipApplyModal from "@/components/MembershipApplyModal";
+import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
+import { useMembership } from "@/lib/membershipClient";
 
-type BusinessCategory = NonNullable<UserProfile["businessInfo"]>["category"];
+const won = (amount: number) => `₩${amount.toLocaleString("ko-KR")}`;
+const priceText = (plan: PaidPlan) =>
+  `월 ${won(PLAN_PRICES[plan].monthly)} · 연 ${won(Math.round(PLAN_PRICES[plan].yearly / 12))}/월`;
 
 interface MyProfileModalProps {
   isOpen: boolean;
@@ -26,71 +30,36 @@ export default function MyProfileModal({
 }: MyProfileModalProps) {
   // 모드: "overview" (내 정보 요약), "upgrade" (등급 변경)
   const [tab, setTab] = useState<"overview" | "upgrade">("overview");
-  const router = useRouter();
 
   // 전환 폼 상태
   const [targetRole, setTargetRole] = useState<UserRole>("premium");
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("yearly");
-
-  // 공인중개사 전환 정보
-  const [agencyName, setAgencyName] = useState(currentUser.realtorInfo?.agencyName || "");
-  const [licenseNumber, setLicenseNumber] = useState(currentUser.realtorInfo?.licenseNumber || "");
-  const [targetRegion] = useState(currentUser.realtorInfo?.targetRegion || "서울 서초구");
-
-  // 학원/식당 전환 정보
-  const [businessCategory, setBusinessCategory] = useState<BusinessCategory>(
-    currentUser.businessInfo?.category || "학원/교육"
-  );
-  const [businessName, setBusinessName] = useState(currentUser.businessInfo?.businessName || "");
-  const [businessLocation] = useState(currentUser.businessInfo?.location || "");
+  // 유료 등급 신청 창 (결제 신청 + 파트너 자격 검수를 한 화면에서 접수)
+  const [applyPlan, setApplyPlan] = useState<PaidPlan | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // 실제 권한은 결제가 확인된 멤버십(서버 원장) 기준이다.
+  const { member } = useMembership();
+  const paidPlan: PaidPlan | null =
+    member && (member.status === "active" || member.status === "grace") ? member.plan : null;
+  const pendingPlan: PaidPlan | null = member?.status === "pending" ? member.plan : null;
+  const currentPlan: UserRole = paidPlan ?? "general";
 
   if (!isOpen) return null;
 
   // 등급 변경 실행 함수
   const handleUpgradeRole = (newRole: UserRole) => {
-    if (newRole !== "general" && newRole !== currentUser.role) {
-      // 유료 요금제는 결제 확인을 거쳐야 하므로 요금제 페이지의 신청 절차로 보낸다.
-      router.push(`/pricing?role=${newRole}`);
+    if (newRole !== "general") {
+      // 유료 등급: 결제 신청과 (중개사·학원/식당이면) 파트너 인증을 한 번에 접수한다.
+      setApplyPlan(newRole);
       return;
     }
     setLoading(true);
     setTimeout(() => {
-      const updated: UserProfile = {
-        ...currentUser,
-        role: newRole,
-      };
-
-      if (newRole === "premium") {
-        updated.subscription = {
-          plan: billingCycle,
-          expiresAt: billingCycle === "yearly" ? "2027-10-24" : "2026-11-24",
-          autoRenew: true,
-        };
-      } else if (newRole === "realtor") {
-        updated.realtorInfo = {
-          agencyName: agencyName || `${currentUser.name} 공인중개사사무소`,
-          licenseNumber: licenseNumber || "데모·미인증",
-          contact: currentUser.phone || "",
-          targetRegion: targetRegion || "서울시 전체",
-          isVerified: false,
-        };
-      } else if (newRole === "business") {
-        updated.businessInfo = {
-          category: businessCategory,
-          businessName: businessName || `${currentUser.name} 로컬 파트너 상점`,
-          businessNumber: "데모·미인증",
-          location: businessLocation || "",
-          phone: currentUser.phone || "",
-          isVerified: false,
-        };
-      } else if (newRole === "general") {
-        // 일반회원으로 다운그레이드
-        updated.subscription = undefined;
-      }
-
+      // 일반회원으로 되돌리기 (데모 표시용 등급만 바뀐다)
+      const updated: UserProfile = { ...currentUser, role: "general", subscription: undefined };
       saveStoredUser(updated);
       onUserUpdate(updated);
       setLoading(false);
@@ -273,9 +242,15 @@ export default function MyProfileModal({
         {/* ================= 2. 등급 변경 / 업그레이드 탭 ================= */}
         {tab === "upgrade" && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-950">
-              실제 결제·파트너 인증이 아직 연결되지 않았습니다. 유료 등급은 현재 신청할 수 없습니다.
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 text-[11px] leading-relaxed text-indigo-950">
+              유료 등급은 결제 신청과 함께 바로 접수돼요. <b>공인중개사·학원/식당</b>은 파트너 인증 정보도 같은
+              화면에서 한 번에 입력하면 되고, 입금 확인과 자격 검수가 끝나면 함께 적용돼요.
             </div>
+            {pendingPlan && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] font-bold leading-relaxed text-amber-950">
+                {getRoleBadgeName(pendingPlan)} 신청이 접수돼 입금 확인을 기다리고 있어요.
+              </div>
+            )}
             <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
               변경하고자 하는 회원 등급을 선택하세요:
             </div>
@@ -295,49 +270,49 @@ export default function MyProfileModal({
                   name: "PRO 유료회원",
                   desc: "심층 분석 & 가격 알림",
                   icon: "⭐",
-                  price: "월 ₩12,900 · 연 ₩9,900/월",
+                  price: priceText("premium"),
                 },
                 {
                   id: "realtor" as UserRole,
                   name: "공인중개사",
-                  desc: "단지 대표 중개사",
+                  desc: "단지 대표 중개사 · 파트너 인증 포함",
                   icon: "🏢",
-                  price: "출시 예정 요금",
+                  price: priceText("realtor"),
                 },
                 {
                   id: "business" as UserRole,
                   name: "학원 및 식당",
-                  desc: "로컬 상권 홍보",
+                  desc: "로컬 상권 홍보 · 파트너 인증 포함",
                   icon: "🏫🍽️",
-                  price: "출시 예정 요금",
+                  price: priceText("business"),
                 },
               ].map((item) => {
                 const isSelected = targetRole === item.id;
-                const isCurrent = currentUser.role === item.id;
-                const isUnavailable = item.id !== "general" && !isCurrent;
+                const isCurrent = currentPlan === item.id;
+                const isPending = pendingPlan === item.id;
 
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setTargetRole(item.id)}
-                    disabled={isUnavailable}
-                    className={`p-3 rounded-2xl border text-left transition-all relative ${isUnavailable ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${
+                    className={`p-3 rounded-2xl border text-left transition-all relative cursor-pointer ${
                       isSelected
                         ? "bg-indigo-50/80 dark:bg-indigo-950/70 border-indigo-600 ring-2 ring-indigo-500/30"
                         : "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 hover:border-slate-300"
                     }`}
                   >
-                    {isCurrent && (
-                      <span className="absolute top-2 right-2 text-[10px] font-extrabold px-1.5 py-0.2 rounded-md bg-slate-700 text-white">
-                        현재 등급
+                    {(isCurrent || isPending) && (
+                      <span className={`absolute top-2 right-2 text-[10px] font-extrabold px-1.5 py-0.2 rounded-md text-white ${isPending ? "bg-amber-500" : "bg-slate-700"}`}>
+                        {isPending ? "신청 중" : "현재 등급"}
                       </span>
                     )}
                     <div className="text-xl mb-1">{item.icon}</div>
                     <div className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1">
                       <span>{item.name}</span>
                     </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 break-keep">{item.desc}</div>
+                    <div className="text-[11px] mt-0.5">
                       <span className="font-bold text-indigo-600 dark:text-indigo-400">{item.price}</span>
                     </div>
                   </button>
@@ -345,12 +320,15 @@ export default function MyProfileModal({
               })}
             </div>
 
-            {/* 유료회원 전환 시 결제 주기 선택 */}
-            {targetRole === "premium" && (
+            {/* 유료 등급 선택 시 결제 주기 선택 */}
+            {targetRole !== "general" && (
               <div className="p-3 bg-amber-50 dark:bg-amber-950/30 rounded-2xl border border-amber-200 dark:border-amber-800 text-xs space-y-2">
                 <div className="font-bold text-amber-950 dark:text-amber-200 flex items-center justify-between">
                   <span>결제 옵션 선택</span>
-                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-extrabold">월간 대비 23% 할인</span>
+                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-extrabold">
+                    연간 결제 시 월{" "}
+                    {won(PLAN_PRICES[targetRole].monthly - Math.round(PLAN_PRICES[targetRole].yearly / 12))} 절약
+                  </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -363,7 +341,9 @@ export default function MyProfileModal({
                     }`}
                   >
                     <div>연간 결제 (추천)</div>
-                    <div className="text-[11px] opacity-90">₩9,900/월 (₩118,800/년)</div>
+                    <div className="text-[11px] opacity-90">
+                      {won(Math.round(PLAN_PRICES[targetRole].yearly / 12))}/월 ({won(PLAN_PRICES[targetRole].yearly)}/년)
+                    </div>
                   </button>
                   <button
                     type="button"
@@ -375,107 +355,72 @@ export default function MyProfileModal({
                     }`}
                   >
                     <div>월간 결제</div>
-                    <div className="text-[11px] opacity-90">₩12,900/월</div>
+                    <div className="text-[11px] opacity-90">{won(PLAN_PRICES[targetRole].monthly)}/월</div>
                   </button>
                 </div>
               </div>
             )}
 
-            {/* 공인중개사 전환 시 등록 정보 입력 */}
-            {targetRole === "realtor" && (
-              <div className="p-3 bg-blue-50/70 dark:bg-blue-950/40 rounded-2xl border border-blue-200 dark:border-blue-900/60 space-y-2 text-xs">
-                <div className="font-extrabold text-blue-900 dark:text-blue-200">
-                  🏢 공인중개사 인증 정보 입력
+            {/* 파트너 등급: 다음 화면에서 결제 신청과 파트너 인증을 함께 입력한다 */}
+            {(targetRole === "realtor" || targetRole === "business") && (
+              <div className="p-3 bg-blue-50/70 dark:bg-blue-950/40 rounded-2xl border border-blue-200 dark:border-blue-900/60 text-xs leading-relaxed text-blue-950 dark:text-blue-100">
+                <div className="font-extrabold">
+                  {targetRole === "realtor" ? "🏢 공인중개사 파트너 인증 함께 진행" : "🏫🍽️ 학원·식당 파트너 인증 함께 진행"}
                 </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    중개사무소 명칭
-                  </label>
-                  <input
-                    type="text"
-                    value={agencyName}
-                    onChange={(e) => setAgencyName(e.target.value)}
-                    placeholder="예: 반포자이 한강공인중개사사무소"
-                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    중개등록번호
-                  </label>
-                  <input
-                    type="text"
-                    value={licenseNumber}
-                    onChange={(e) => setLicenseNumber(e.target.value)}
-                    placeholder="예: 11650-2024-00123"
-                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 text-xs"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* 학원 및 식당 전환 시 상호 정보 입력 */}
-            {targetRole === "business" && (
-              <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 space-y-2 text-xs">
-                <div className="font-extrabold text-emerald-900 dark:text-emerald-200">
-                  🏫🍽️ 학원·식당 로컬 파트너 정보
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      업종
-                    </label>
-                    <select
-                      value={businessCategory}
-                      onChange={(e) => setBusinessCategory(e.target.value as BusinessCategory)}
-                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 text-xs"
-                    >
-                      <option value="학원/교육">📚 학원/교육</option>
-                      <option value="식당/카페">🍽️ 식당/카페</option>
-                      <option value="병원/약국">🏥 병원/약국</option>
-                      <option value="생활/편의">🛍️ 생활/편의</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      상호명
-                    </label>
-                    <input
-                      type="text"
-                      value={businessName}
-                      onChange={(e) => setBusinessName(e.target.value)}
-                      placeholder="예: 일등수학학원"
-                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 text-xs"
-                    />
-                  </div>
-                </div>
+                <p className="mt-1 text-[11px] text-blue-900/80 dark:text-blue-200/80">
+                  다음 화면에서{" "}
+                  {targetRole === "realtor" ? "중개사무소 정보와 중개등록번호" : "상호와 사업자 정보"}, 파트너센터 로그인
+                  비밀번호를 한 번에 입력해요. 따로 파트너 인증을 신청할 필요가 없어요.
+                </p>
               </div>
             )}
 
             {/* 변경 실행 버튼 */}
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => handleUpgradeRole(targetRole)}
-                disabled={loading || targetRole === currentUser.role}
-                className={`w-full py-3.5 rounded-2xl font-black text-sm transition-all cursor-pointer shadow-md ${
-                  targetRole === currentUser.role
-                    ? "bg-slate-200 text-slate-400 cursor-not-allowed"
-                    : "bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/25"
-                }`}
-              >
-                {loading
-                  ? "등급 변경 처리 중..."
-                  : targetRole === currentUser.role
-                  ? "현재 이미 이용 중인 등급입니다"
-                  : targetRole === "general"
-                  ? "일반 데모 등급으로 변경"
-                  : "요금제 페이지에서 구독 신청 →"}
-              </button>
-            </div>
+            {(() => {
+              const isCurrent =
+                targetRole === "general" ? currentPlan === "general" && currentUser.role === "general" : currentPlan === targetRole;
+              const isPending = targetRole !== "general" && pendingPlan === targetRole;
+              const blocked = loading || isCurrent || isPending;
+              return (
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleUpgradeRole(targetRole)}
+                    disabled={blocked}
+                    className={`w-full py-3.5 rounded-2xl font-black text-sm transition-all shadow-md ${
+                      blocked
+                        ? "bg-slate-200 text-slate-400 cursor-not-allowed"
+                        : "bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/25 cursor-pointer"
+                    }`}
+                  >
+                    {loading
+                      ? "등급 변경 처리 중..."
+                      : isCurrent
+                      ? "현재 이미 이용 중인 등급입니다"
+                      : isPending
+                      ? "신청 접수됨 · 입금 확인을 기다리고 있어요"
+                      : targetRole === "general"
+                      ? "일반 데모 등급으로 변경"
+                      : targetRole === "premium"
+                      ? "PRO 구독 신청하기 →"
+                      : "결제 신청 + 파트너 인증 한 번에 진행 →"}
+                  </button>
+                </div>
+              );
+            })()}
           </div>
         )}
       </div>
+
+      {applyPlan && (
+        <MembershipApplyModal
+          key={`${applyPlan}-${billingCycle}`}
+          plan={applyPlan}
+          cycle={billingCycle}
+          open
+          onClose={() => setApplyPlan(null)}
+        />
+      )}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import RedevelopmentFooter from "@/components/RedevelopmentFooter";
 import RedevelopmentCommunitySection from "@/components/RedevelopmentCommunitySection";
 import { formatBillionPriceText } from "@/lib/representativePrice";
 import RenewalCompareTable from "@/components/RenewalCompareTable";
+import ZoneSurroundings from "@/components/ZoneSurroundings";
 
 interface RedevelopmentDetailViewProps {
   zone: RedevelopmentZone;
@@ -1148,58 +1149,8 @@ export default function RedevelopmentDetailView({
             </div>
           )}
 
-          {/* 학군 및 대중교통 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {zone.schools && (
-              <div className="bg-white p-3 rounded-2xl border border-slate-200 min-w-0 overflow-hidden">
-                <h4 className="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5 whitespace-nowrap">
-                  <span>🎓</span> 학군 정보
-                </h4>
-                <div className="space-y-2 text-[11px]">
-                  {zone.schools.map((sch, i) => (
-                    <div key={i} className="flex min-w-0 items-center gap-1 border-b border-slate-50 pb-1 whitespace-nowrap">
-                      <div className="flex min-w-0 flex-1 items-center gap-1">
-                        <span className="min-w-0 truncate font-semibold text-slate-800">{sch.name}</span>
-                        <span className="shrink-0 text-[9px] text-slate-400">{sch.type.replace("학교", "")}</span>
-                      </div>
-                      <div className="shrink-0 whitespace-nowrap text-[10px] text-slate-500">
-                        {sch.walkMinutes}분 · {sch.distance}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {zone.transit && (
-              <div className="bg-white p-3 rounded-2xl border border-slate-200 min-w-0 overflow-hidden">
-                <h4 className="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5 whitespace-nowrap">
-                  <span>🚇</span> 대중교통
-                </h4>
-                <div className="space-y-2 text-[11px]">
-                  {zone.transit.map((tr, i) => (
-                    <div key={i} className="flex min-w-0 items-center gap-1 border-b border-slate-50 pb-1 whitespace-nowrap">
-                      <div className="flex min-w-0 flex-1 items-center gap-1">
-                        <span
-                          className={`shrink-0 rounded px-1 py-0.5 text-[9px] font-bold ${
-                            tr.type === "지하철"
-                              ? "bg-amber-100 text-amber-800"
-                              : "bg-blue-100 text-blue-800"
-                          }`}
-                        >
-                          {tr.type} {tr.line}
-                        </span>
-                        <span className="min-w-0 truncate font-semibold text-slate-800">{tr.name}</span>
-                      </div>
-                      <div className="shrink-0 whitespace-nowrap text-[10px] text-slate-500">
-                        {tr.walkMinutes}분 · {tr.distance}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+          {/* 학군 및 대중교통 (자료가 없으면 구역 좌표로 주변 학교·역을 찾아 채운다) */}
+          <ZoneSurroundings zone={zone} />
 
           {/* 개발 여건 분석 */}
           {zone.developmentConditions && (

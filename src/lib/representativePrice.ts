@@ -13,11 +13,14 @@ export interface RepresentativePriceResult {
 
 export function formatPriceToKorean(manwon: number): string {
   if (!manwon || manwon <= 0) return "가격없음";
-  const uk = Math.floor(manwon / 10000);
-  const cheon = manwon % 10000;
+  // Averages can be fractional; show whole 만원.
+  const rounded = Math.round(manwon);
+  const uk = Math.floor(rounded / 10000);
+  const cheon = rounded % 10000;
   if (uk > 0 && cheon > 0) return `${uk}억 ${cheon.toLocaleString()}만`;
-  if (uk > 0) return `${formatEok(manwon / 10000)}억원`;
-  return `${manwon.toLocaleString()}만원`;
+  // Exactly N억 (e.g. 150000 → "15억원"). formatEok already appends 억, so don't reuse it here.
+  if (uk > 0) return `${uk}억원`;
+  return `${rounded.toLocaleString()}만원`;
 }
 
 export function formatEok(value: number): string {

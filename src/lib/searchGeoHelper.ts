@@ -171,7 +171,9 @@ export function extractPlaceCandidates(query: string): string[] {
     } else if (/^[가-힣]{2,6}초$/.test(w)) {
       candidates.unshift(`${w}등학교`);
     } else if (/^[가-힣]{2,6}대$/.test(w)) {
-      candidates.unshift(`${w}학교`);
+      // "서울대"처럼 대학 약칭일 수도 있지만 "해운대"처럼 지명인 경우가 많다.
+      // 원래 단어를 먼저 찾고, 대학교 확장은 그 다음 후보로만 둔다.
+      candidates.push(`${w}학교`);
     }
 
     // 역 축약어 확장
@@ -182,6 +184,20 @@ export function extractPlaceCandidates(query: string): string[] {
 
   // 중복 제거 및 유효 키워드 순서 보존
   return Array.from(new Set(candidates.filter((c) => c && c.length >= 2)));
+}
+
+/**
+ * 검색어가 특정 지점(역·학교·랜드마크)을 기준으로 찾아 달라는 뜻인지.
+ * "해운대 84 대단지", "마포 30평대"처럼 지역명만 있으면 false → 지역 전체에서 찾는다.
+ * "해운대역 근처", "동화고 앞", "판교 현대백화점 주변"처럼 지점이 드러나면 true → 그 지점 반경에서 찾는다.
+ */
+export function hasExplicitPlaceSignal(query: string): boolean {
+  return (
+    /[가-힣]{1,8}역(?!세권)/.test(query) ||
+    /(근처|주변|가까운|가까이|인근|부근|도보|앞에|옆에|건너)/.test(query) ||
+    /(학교|대학|캠퍼스|병원|백화점|공원|시청|구청|군청|터미널|마트|타워|해수욕장|호수|사거리|IC|나들목)/.test(query) ||
+    /[가-힣]{2,6}(고|중|초)(?=$|\s|에|에서)/.test(query)
+  );
 }
 
 /**

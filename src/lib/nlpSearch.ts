@@ -1,6 +1,6 @@
 import { Apartment } from "./apartments";
 import { formatManwon, lookupDealPrices, type SearchExplanation } from "./unifiedSearch";
-import { resolveStationOrPlace, getDistanceMeters, KNOWN_STATIONS } from "./searchGeoHelper";
+import { resolveStationOrPlace, getDistanceMeters, hasExplicitPlaceSignal, KNOWN_STATIONS } from "./searchGeoHelper";
 
 export interface ParsedSearchQuery {
   keywords: string[];
@@ -180,7 +180,11 @@ export function extractSearchKeywords(rawQuery: string): ParsedSearchQuery {
         w.length >= 2 &&
         !STOP_WORDS.has(w) &&
         !/^(전세|매매|월세|억|억대|억데|아파트|단지|거리|도보|이내|이하|이상|평|평대)$/.test(w) &&
+        // 단지 조건으로 이미 읽은 말 (위치 키워드로 보이면 안 된다)
+        !/^(대단지|대형단지|신축|새아파트|초품아)$/.test(w) &&
         !/^\d+억/.test(w) &&
+        // "84", "59" 같은 숫자만 있는 단어는 평형으로 이미 읽었으므로 키워드로 쓰지 않는다.
+        !/^\d+$/.test(w) &&
         !/^\d+분/.test(w) &&
         !/^\d+평/.test(w)
       ) {
@@ -347,7 +351,13 @@ export async function searchApartmentsWithNlp(
   const noPrice: ParsedSearchQuery = { ...queryInfo, targetPriceManwon: undefined, isPriceUpperBound: false, isPriceLowerBound: false, priceMinManwon: undefined, priceMaxManwon: undefined };
 
   // 1) 위치: 역·장소 반경 또는 지역명·단지명 키워드
-  const stationLoc = await resolveStationOrPlace(rawQuery);
+  // 지역명(시군구·동)이 들어 있고 특정 지점을 가리키는 말이 없으면 지역 전체에서 찾는다.
+  // (예전에는 "해운대"를 장소 검색에 넘겨 "영산대학교 해운대캠퍼스" 반경으로 좁혀 버렸다.)
+  const regionWords = keywords.filter((kw) =>
+    allApartments.some((apt) => apt.region?.includes(kw) || apt.district?.includes(kw))
+  );
+  const preferRegion = regionWords.length > 0 && !hasExplicitPlaceSignal(rawQuery);
+  const stationLoc = preferRegion ? null : await resolveStationOrPlace(rawQuery);
   const walkMinLimit = queryInfo.maxWalkMinutes || 15;
   const baseRadius = walkMinLimit * 80 + 200;
   let radius = baseRadius;

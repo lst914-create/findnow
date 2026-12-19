@@ -11,7 +11,7 @@ import { REDEVELOPMENT_DATA, RedevelopmentZone } from "./redevelopment";
 import masterSubscriptionsRaw from "./subscriptions-master.json";
 import { SubscriptionNotice } from "./applyhome";
 import { RegionalPlace, getRegionalPlaces } from "./regionalApi";
-import { resolveStationOrPlace, getDistanceMeters } from "./searchGeoHelper";
+import { resolveStationOrPlace, getDistanceMeters, hasExplicitPlaceSignal } from "./searchGeoHelper";
 import { fetchMarkerPrices, getCachedApartmentMarkerPricesMap, rememberApartmentMarkerPrices, type CachedMarkerPrice } from "./apartmentTransactionsClient";
 
 /** 가격 조건을 대표 실거래가로 확인할 최대 단지 수 (가까운·평점 높은 순). */
@@ -263,7 +263,9 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
   // 위치(역·장소 반경 또는 지역명) → 가격(대표 실거래가) 순서로 좁히고, 각 단계의 개수를 설명에 남긴다.
   const aptPool = APARTMENTS_DATA.length > 0 ? APARTMENTS_DATA : [];
   const hasPrice = Boolean(priceMaxManwon || priceMinManwon);
-  const placeLoc = await resolveStationOrPlace(stationName || rawQuery);
+  // 지역명만 있으면(예: "해운대 84 대단지") 지점 반경이 아니라 그 지역 전체에서 찾는다.
+  const preferRegion = Boolean(regionKeyword) && !stationName && !hasExplicitPlaceSignal(rawQuery);
+  const placeLoc = preferRegion ? null : await resolveStationOrPlace(stationName || rawQuery);
   const walkLimit = maxWalkMinutes || 15;
   const baseRadius = walkLimit * 80 + 200; // 기본 15분 기준 1,400m
 

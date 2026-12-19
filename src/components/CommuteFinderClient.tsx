@@ -164,6 +164,17 @@ export default function CommuteFinderClient() {
     `rounded-full border px-3 py-1.5 text-xs font-bold transition-all active:scale-95 ${active ? "border-violet-600 bg-violet-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:border-violet-300"}`;
 
   return (
+    <>
+    <div className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
+        <Link href="/" aria-label="찾아줘 홈으로" className="flex items-center gap-2 rounded-xl transition active:scale-95">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-sm font-black text-white shadow-sm">F</span>
+          <span className="text-lg font-black text-blue-700">찾아줘</span>
+        </Link>
+        <span className="text-sm font-semibold text-slate-400">직장 근처 찾기</span>
+        <Link href="/" className="ml-auto text-sm font-semibold text-slate-500 hover:text-slate-900">홈 →</Link>
+      </div>
+    </div>
     <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-12">
       <header className="mb-6">
         <p className="text-xs font-black tracking-wide text-violet-600">NEW · 직장 기준 아파트 찾기</p>
@@ -379,5 +390,6 @@ export default function CommuteFinderClient() {
         )}
       </section>
     </main>
+    </>
   );
 }

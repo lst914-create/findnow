@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/adminAuth";
 import { FEATURES, PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
 import { listMembers, memberStatus, memberStoreConfigured, type MemberStatus } from "@/lib/memberStore";
-import { listPartnerPosts, listPartnerProfiles, listPartnerThreads, partnerMembershipLive } from "@/lib/partnerStore";
+import { autoRejectDuplicatePartners, listPartnerPosts, listPartnerProfiles, listPartnerThreads, partnerMembershipLive } from "@/lib/partnerStore";
 import { getR2JsonObject } from "@/lib/r2TransactionArchive";
 import { analyticsConfigured, kstDay, readDay } from "@/lib/siteAnalytics";
 import { listSupportTickets } from "@/lib/supportStore";
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
 
   const [members, partners, posts, community, visitors, supportTickets] = await Promise.all([
     listMembers().catch(() => []),
-    listPartnerProfiles().catch(() => []),
+    listPartnerProfiles().then(autoRejectDuplicatePartners).catch(() => []),
     listPartnerPosts().catch(() => []),
     getR2JsonObject<{ posts: { createdAt: string; comments: unknown[]; partnerId?: string }[] } | null>("customer-data/community/v1/posts.json.gz", null).catch(() => null),
     visitorStats(rangeDays).catch(() => null),

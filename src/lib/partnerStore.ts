@@ -1,11 +1,16 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { getR2JsonObject, isR2TransactionArchiveConfigured, listR2TransactionObjectKeys, putR2JsonObject } from "@/lib/r2TransactionArchive";
 
 export const PARTNER_ROOT = "customer-data/partners/v1";
 export type PartnerProfile = {
   id: string; role: "realtor" | "business"; display_name: string; owner_name: string; email: string; phone: string; region: string;
   address: string | null; category: string | null; license_number: string | null; business_number: string | null; tagline: string;
-  manager_secret_hash: string; public_contact: boolean; status: "pending" | "approved" | "rejected" | "suspended";
+  manager_secret_hash: string;
+  /** 로그인한 기기마다 새로 발급한 열쇠의 해시 (최근 10개). manager_secret_hash는 신청한 기기의 열쇠. */
+  session_secret_hashes?: string[];
+  /** 파트너가 신청할 때 정한 로그인 비밀번호 — scrypt "salt:hash". 예전 신청에는 없다. */
+  login_password_hash?: string | null;
+  public_contact: boolean; status: "pending" | "approved" | "rejected" | "suspended";
   membership_status: "inactive" | "active" | "expired"; membership_expires_at?: string | null; verified: boolean;
   /** 지도 브랜드 핀: 주소를 좌표로 바꿔 저장하고, 약력·커리큘럼·메뉴판 같은 소개를 함께 보여 준다. */
   lat?: number | null; lng?: number | null; pin_title?: string | null; pin_details?: string | null; reviewed_at: string | null; created_at: string; updated_at: string;
@@ -26,6 +31,72 @@ export function partnerMembershipLive(profile: Pick<PartnerProfile, "membership_
 }
 export function partnerStoreConfigured() { return isR2TransactionArchiveConfigured(); }
 export function hashPartnerSecret(secret: string) { return createHash("sha256").update(secret).digest("hex"); }
+/** 기기 열쇠가 이 파트너 것인지 — 신청한 기기의 열쇠 또는 로그인으로 받은 열쇠 */
+export function partnerSecretMatches(profile: Pick<PartnerProfile, "manager_secret_hash" | "session_secret_hashes">, secret: string | null | undefined) {
+  if (!secret) return false;
+  const hash = hashPartnerSecret(secret);
+  return profile.manager_secret_hash === hash || Boolean(profile.session_secret_hashes?.includes(hash));
+}
+export function newPartnerSecret() { return randomBytes(32).toString("base64url"); }
+
+/**
+ * 파트너 신청서를 검사해 저장할 프로필과 이 기기용 열쇠를 만든다 (저장은 하지 않음).
+ * 파트너 센터 신청과 요금제 가입(파트너 요금제)이 같은 규칙을 쓴다.
+ */
+export function buildPartnerApplication(body: Record<string, unknown>, role: unknown): { profile: PartnerProfile; secret: string } | { error: string } {
+  if (role !== "realtor" && role !== "business") return { error: "파트너 유형을 확인해 주세요." };
+  const t = (key: string, max: number) => (typeof body[key] === "string" ? (body[key] as string).trim().slice(0, max) : "");
+  const missing = [["displayName", role === "realtor" ? "중개사무소명" : "사업장명"], ["ownerName", "담당자명"], ["email", "업무 이메일"], ["phone", "연락처"], ["region", "활동 지역"], ["tagline", "소개"]]
+    .filter(([key]) => !t(key, 500)).map(([, label]) => label);
+  if (missing.length) return { error: `${missing.join(", ")}을(를) 입력해 주세요.` };
+  if (body.publicContact !== true) return { error: "검수 후 연락처·사업장 정보 공개에 동의해 주세요." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t("email", 200))) return { error: "업무 이메일 형식을 확인해 주세요." };
+  if (role === "realtor" && !t("licenseNumber", 80)) return { error: "중개사무소 등록번호를 입력해 주세요." };
+  if (role === "business" && !t("businessNumber", 40)) return { error: "사업자등록번호를 입력해 주세요." };
+  const passwordProblem = partnerPasswordProblem(body.password);
+  if (passwordProblem) return { error: passwordProblem };
+  const secret = newPartnerSecret();
+  const timestamp = new Date().toISOString();
+  return {
+    secret,
+    profile: {
+      id: randomUUID(), role,
+      display_name: t("displayName", 120), owner_name: t("ownerName", 80),
+      email: t("email", 200).toLowerCase(), phone: t("phone", 40), region: t("region", 120),
+      address: t("address", 200) || null,
+      category: role === "business" ? t("category", 60) || null : null,
+      license_number: role === "realtor" ? t("licenseNumber", 80) : null,
+      business_number: role === "business" ? t("businessNumber", 40) : null,
+      tagline: t("tagline", 500), manager_secret_hash: hashPartnerSecret(secret), login_password_hash: hashPartnerPassword(String(body.password)), public_contact: true,
+      status: "pending", membership_status: "inactive", verified: false, reviewed_at: null, created_at: timestamp, updated_at: timestamp,
+    } as PartnerProfile,
+  };
+}
+
+/** 이미 신청이 있을 때 보여줄 안내 */
+export function duplicatePartnerMessage(existing: PartnerProfile) {
+  const state = existing.status === "pending" ? "검수 대기 중인" : existing.status === "approved" ? "승인된" : "이용 정지된";
+  return `같은 ${existing.role === "realtor" ? "중개사무소 등록번호" : "사업자등록번호"} 또는 같은 이메일로 ${state} 파트너 신청이 이미 있습니다. 새로 신청하지 말고 '이미 파트너예요'를 눌러 그때 정한 이메일과 비밀번호를 넣어 주세요. 비밀번호를 잊었다면 고객센터로 문의해 주세요.`;
+}
+export function hashPartnerPassword(password: string) {
+  const salt = randomBytes(16);
+  return `${salt.toString("base64url")}:${scryptSync(password, salt, 32).toString("hex")}`;
+}
+export function verifyPartnerPassword(stored: string | null | undefined, password: string) {
+  if (!stored) return false;
+  const [salt, hash] = stored.split(":");
+  if (!salt || !hash) return false;
+  const calculated = scryptSync(password, Buffer.from(salt, "base64url"), 32);
+  const expected = Buffer.from(hash, "hex");
+  return expected.length === calculated.length && timingSafeEqual(expected, calculated);
+}
+/** 비밀번호 규칙: 8자 이상, 영문과 숫자 포함 */
+export function partnerPasswordProblem(password: unknown) {
+  if (typeof password !== "string" || password.length < 8) return "비밀번호는 8자 이상으로 정해 주세요.";
+  if (password.length > 100) return "비밀번호가 너무 깁니다.";
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return "비밀번호에 영문과 숫자를 함께 넣어 주세요.";
+  return null;
+}
 const profileKey = (id: string) => `${PARTNER_ROOT}/profiles/${id}.json.gz`;
 const postKey = (id: string) => `${PARTNER_ROOT}/posts/${id}.json.gz`;
 const eventKey = (event: PartnerEvent) => `${PARTNER_ROOT}/events/${event.occurred_at.slice(0, 10)}/${event.id}.json.gz`;
@@ -52,17 +123,17 @@ export async function listPartnerEventsSince(days: number) {
   return results;
 }
 export function safePartnerProfile(profile: PartnerProfile) {
-  const { manager_secret_hash: _secret, email: _email, license_number: _license, business_number: _businessNumber, ...safe } = profile;
+  const { manager_secret_hash: _secret, session_secret_hashes: _sessions, login_password_hash: _password, email: _email, license_number: _license, business_number: _businessNumber, ...safe } = profile;
   return safe;
 }
 export function safePartnerOwnerProfile(profile: PartnerProfile) {
-  const { manager_secret_hash: _secret, ...safe } = profile;
-  return safe;
+  const { manager_secret_hash: _secret, session_secret_hashes: _sessions, login_password_hash: _password, ...safe } = profile;
+  return { ...safe, has_login_password: Boolean(_password) };
 }
 /**
  * 같은 파트너가 두 번 신청했는지 가르는 기준.
  * 1) 같은 유형 + 같은 등록번호(중개사)·사업자번호(학원·식당) — 숫자만 비교
- * 2) 같은 유형 + 같은 이메일 + 같은 상호 — 번호를 잘못 적은 재신청까지 잡는다
+ * 2) 같은 유형 + 같은 이메일 — 이메일이 로그인 아이디라서 한 유형에 하나만 둔다
  * 반려된 신청은 다시 신청할 수 있도록 비교에서 뺀다.
  */
 type DuplicateCandidate = Pick<PartnerProfile, "role" | "email" | "display_name" | "license_number" | "business_number">;
@@ -73,7 +144,7 @@ export function isDuplicatePartner(a: DuplicateCandidate, b: DuplicateCandidate)
   const numberA = digits(a.role === "realtor" ? a.license_number : a.business_number);
   const numberB = digits(b.role === "realtor" ? b.license_number : b.business_number);
   if (numberA.length >= 5 && numberA === numberB) return true;
-  return Boolean(plain(a.email)) && plain(a.email) === plain(b.email) && plain(a.display_name) === plain(b.display_name);
+  return Boolean(plain(a.email)) && plain(a.email) === plain(b.email);
 }
 export function findDuplicatePartner(profiles: PartnerProfile[], candidate: DuplicateCandidate) {
   return profiles
@@ -81,9 +152,34 @@ export function findDuplicatePartner(profiles: PartnerProfile[], candidate: Dupl
     .sort((x, y) => x.created_at.localeCompare(y.created_at))[0] ?? null;
 }
 
+/**
+ * 먼저 들어온 신청이 있는 검수 대기 중복 신청을 자동으로 반려하고 저장한다.
+ * 새 중복 신청은 POST에서 막히므로, 이전에 쌓인 중복을 정리하는 용도다. 반환값은 정리된 목록.
+ */
+export async function autoRejectDuplicatePartners(profiles: PartnerProfile[]) {
+  const ordered = [...profiles].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const kept: PartnerProfile[] = [];
+  const changed: PartnerProfile[] = [];
+  for (const profile of ordered) {
+    // 운영자가 직접 "다시 검수 대기로" 돌린 신청(reviewed_at 있음)은 건드리지 않는다
+    const original = profile.status === "pending" && !profile.reviewed_at ? kept.find((other) => other.status !== "rejected" && isDuplicatePartner(other, profile)) : undefined;
+    if (original) {
+      const now = new Date().toISOString();
+      const rejected = { ...profile, status: "rejected" as const, reviewed_at: now, updated_at: now };
+      changed.push(rejected);
+      kept.push(rejected);
+    } else {
+      kept.push(profile);
+    }
+  }
+  await Promise.all(changed.map((profile) => savePartnerProfile(profile)));
+  const byId = new Map(kept.map((profile) => [profile.id, profile]));
+  return profiles.map((profile) => byId.get(profile.id) ?? profile);
+}
+
 export function safePartnerAdminProfile(profile: PartnerProfile) {
-  const { manager_secret_hash: _secret, ...safe } = profile;
-  return safe;
+  const { manager_secret_hash: _secret, session_secret_hashes: _sessions, login_password_hash: _password, ...safe } = profile;
+  return { ...safe, has_login_password: Boolean(_password) };
 }
 
 // --- 1:1 문의(중개사 채팅)·주민 Q&A(로컬 파트너) 스레드
@@ -130,5 +226,5 @@ export async function savePartnerCustomers(partnerId: string, customers: Partner
 export async function authenticatePartner(partnerId: unknown, secret: string | null) {
   if (typeof partnerId !== "string" || !secret) return null;
   const profile = await getPartnerProfile(partnerId).catch(() => null);
-  return profile && profile.manager_secret_hash === hashPartnerSecret(secret) ? profile : null;
+  return profile && partnerSecretMatches(profile, secret) ? profile : null;
 }

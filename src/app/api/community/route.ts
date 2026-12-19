@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { getR2JsonObject, isR2TransactionArchiveConfigured, putR2JsonObject } from "@/lib/r2TransactionArchive";
-import { getPartnerProfile, hashPartnerSecret, partnerMembershipLive } from "@/lib/partnerStore";
+import { getPartnerProfile, partnerSecretMatches, partnerMembershipLive } from "@/lib/partnerStore";
 
 // 배포 환경(Vercel)은 파일에 쓸 수 없어 글·댓글이 사라졌다. R2에 저장하고, 처음 한 번만 기존 파일을 옮겨 온다.
 const DATA_FILE = path.join(process.cwd(), "src", "lib", "community-store.json");
@@ -15,7 +15,7 @@ async function verifiedPartnerBadge(req: NextRequest, partnerId: unknown) {
   const secret = req.headers.get("x-partner-secret");
   if (typeof partnerId !== "string" || !partnerId || !secret) return null;
   const profile = await getPartnerProfile(partnerId).catch(() => null);
-  if (!profile || profile.manager_secret_hash !== hashPartnerSecret(secret) || profile.status !== "approved" || !partnerMembershipLive(profile)) return null;
+  if (!profile || !partnerSecretMatches(profile, secret) || profile.status !== "approved" || !partnerMembershipLive(profile)) return null;
   return { author: profile.display_name, badge: profile.role === "business" ? (profile.verified ? "동네 인증 상점" : "로컬 파트너") : (profile.verified ? "인증 중개사" : "중개 파트너"), partnerId: profile.id };
 }
 

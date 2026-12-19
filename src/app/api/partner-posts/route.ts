@@ -3,7 +3,7 @@ import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { getPartnerProfile, getPartnerPost, hashPartnerSecret, partnerStoreConfigured, savePartnerPost, partnerMembershipLive } from "@/lib/partnerStore";
+import { getPartnerProfile, getPartnerPost, partnerSecretMatches, partnerStoreConfigured, savePartnerPost, partnerMembershipLive } from "@/lib/partnerStore";
 
 export async function POST(request: NextRequest) {
   if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
   if (!(["listing", "coupon", "event", "banner"] as unknown[]).includes(body.kind) || typeof body.title !== "string" || typeof body.body !== "string" || typeof body.region !== "string") return NextResponse.json({ error: "유형, 제목, 내용, 지역을 입력해 주세요." }, { status: 400 });
   try {
     const profile = await getPartnerProfile(partnerId);
-    if (!profile || profile.manager_secret_hash !== hashPartnerSecret(secret)) return NextResponse.json({ error: "파트너 관리 인증을 확인해 주세요." }, { status: 401 });
+    if (!profile || !partnerSecretMatches(profile, secret)) return NextResponse.json({ error: "파트너 관리 인증을 확인해 주세요." }, { status: 401 });
     if (profile.status !== "approved" || !partnerMembershipLive(profile)) return NextResponse.json({ error: "프로필 승인과 유료 이용 활성화 후 콘텐츠를 등록할 수 있습니다." }, { status: 403 });
     const renewalId=typeof body.renewalId==='string'?body.renewalId.trim():'';
     const apartmentId=typeof body.apartmentId==='string'?body.apartmentId.trim():'';
@@ -66,7 +66,7 @@ export async function PATCH(request: NextRequest) {
   if (!body.partnerId || !body.postId || body.status !== "archived" || !secret) return NextResponse.json({ error: "게시물 중지 요청 정보가 올바르지 않습니다." }, { status: 400 });
   try {
     const [profile, post] = await Promise.all([getPartnerProfile(body.partnerId), getPartnerPost(body.postId)]);
-    if (!profile || profile.manager_secret_hash !== hashPartnerSecret(secret)) return NextResponse.json({ error: "파트너 관리 인증을 확인해 주세요." }, { status: 401 });
+    if (!profile || !partnerSecretMatches(profile, secret)) return NextResponse.json({ error: "파트너 관리 인증을 확인해 주세요." }, { status: 401 });
     if (!post || post.partner_id !== profile.id) return NextResponse.json({ error: "게시물을 찾을 수 없습니다." }, { status: 404 });
     post.status = "archived"; post.updated_at = new Date().toISOString(); await savePartnerPost(post);
     return NextResponse.json({ ok: true, post: { id: post.id, status: post.status } });

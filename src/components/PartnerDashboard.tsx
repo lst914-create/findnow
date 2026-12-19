@@ -120,11 +120,24 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
     fetch(`/api/partners?id=${encodeURIComponent(credentials.id)}`, { headers: { "x-partner-secret": credentials.secret }, cache: "no-store" })
       .then(async (response) => {
         const data = await response.json();
+        if (response.status === 401 || response.status === 404) {
+          // 잘못된 ID·키가 저장되면 신청·불러오기 양식이 모두 숨어 버리므로, 지우고 처음 화면으로 돌린다.
+          localStorage.removeItem(credentialKey);
+          setCredentials(null); setPartnerData(null);
+          setMessage("파트너 신청을 찾지 못했습니다. 일반 회원 ID·이용 키가 아니라, 파트너 신청 때 받은 신청 ID와 관리 비밀번호를 입력해 주세요. 신청한 적이 없다면 아래에서 새로 신청하세요.");
+          return;
+        }
         if (!response.ok) throw new Error(data.error || "파트너 정보를 불러오지 못했습니다.");
         setPartnerData(data);
       })
       .catch((error: unknown) => setMessage(error instanceof Error ? error.message : "파트너 정보를 불러오지 못했습니다."));
-  }, [credentials]);
+  }, [credentials, credentialKey]);
+
+  function disconnect() {
+    localStorage.removeItem(credentialKey);
+    setCredentials(null); setPartnerData(null); setIssuedSecret(null);
+    setMessage("이 브라우저에서 파트너 연결을 해제했습니다. 다른 신청 ID로 불러오거나 새로 신청할 수 있습니다.");
+  }
 
   useEffect(() => {
     if (partnerData?.profile.status === "pending") setMessage("파트너 신청이 검수 대기 중입니다. 승인 전에는 프로필과 게시물이 공개되지 않습니다.");
@@ -175,10 +188,19 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
     finally { setSaving(false); }
   }
 
-  function reconnect(event: FormEvent<HTMLFormElement>) {
+  async function reconnect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const restored = { id: recovery.id.trim(), secret: recovery.secret.trim() };
-    localStorage.setItem(credentialKey, JSON.stringify(restored)); setCredentials(restored); setMessage("파트너 관리 인증을 확인하고 있습니다.");
+    setMessage("파트너 신청을 확인하고 있습니다.");
+    // 맞는 신청 ID·관리 비밀번호인지 먼저 확인하고, 맞을 때만 이 브라우저에 저장한다.
+    const response = await fetch(`/api/partners?id=${encodeURIComponent(restored.id)}`, { headers: { "x-partner-secret": restored.secret }, cache: "no-store" }).catch(() => null);
+    if (!response?.ok) {
+      setMessage(response && (response.status === 401 || response.status === 404)
+        ? "일치하는 파트너 신청이 없습니다. 요금제 구독 때 받은 회원 ID·이용 키가 아니라, 파트너 신청 때 받은 신청 ID와 관리 비밀번호를 넣어 주세요. 아직 신청하지 않았다면 아래 '파트너 프로필 신청'으로 먼저 신청하세요."
+        : "파트너 신청을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+    localStorage.setItem(credentialKey, JSON.stringify(restored)); setCredentials(restored); setMessage("");
   }
 
   return (
@@ -218,10 +240,11 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
           <SummaryCard icon="☎️" label="문의 클릭" value={String(partnerData?.stats.leads ?? 0)} detail="연락하기 버튼 클릭 기록" />
         </section>
 
+        {credentials && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><span>연결된 파트너 신청 ID: <span className="font-mono">{credentials.id}</span></span><button type="button" onClick={disconnect} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">연결 해제 · 다른 신청 불러오기</button></div>}
         {message && <p role="status" className="rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm text-blue-900">{message}</p>}
         {issuedSecret && <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"><strong>파트너 관리용 복구 정보</strong><p className="mt-1">브라우저를 바꾸거나 저장 정보를 지우면 필요합니다. 안전한 곳에 보관하세요.</p><p className="mt-2 break-all font-mono">신청 ID: {issuedSecret.id}</p><p className="break-all font-mono">관리 비밀번호: {issuedSecret.secret}</p><button type="button" onClick={() => void navigator.clipboard?.writeText(`신청 ID: ${issuedSecret.id}\n관리 비밀번호: ${issuedSecret.secret}`)} className="mt-2 rounded-lg bg-amber-200 px-3 py-1.5 text-xs font-bold">복구 정보 복사</button></div>}
 
-        {!credentials && <form onSubmit={reconnect} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="font-bold">기존 파트너 신청 불러오기</p><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input required placeholder="신청 ID" value={recovery.id} onChange={(e) => setRecovery({ ...recovery, id: e.target.value })} className="rounded-xl border px-3 py-2" /><input required type="password" placeholder="관리 비밀번호" value={recovery.secret} onChange={(e) => setRecovery({ ...recovery, secret: e.target.value })} className="rounded-xl border px-3 py-2" /><button className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">불러오기</button></div></form>}
+        {!credentials && <form onSubmit={reconnect} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="font-bold">기존 파트너 신청 불러오기</p><p className="mt-1 text-xs text-slate-500">파트너 신청 때 받은 신청 ID와 관리 비밀번호를 넣으세요. 요금제 구독 신청 때 받은 회원 ID·이용 키와는 다릅니다.</p><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input required placeholder="파트너 신청 ID" value={recovery.id} onChange={(e) => setRecovery({ ...recovery, id: e.target.value })} className="rounded-xl border px-3 py-2" /><input required type="password" placeholder="관리 비밀번호" value={recovery.secret} onChange={(e) => setRecovery({ ...recovery, secret: e.target.value })} className="rounded-xl border px-3 py-2" /><button className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">불러오기</button></div></form>}
 
         {!partnerData && !credentials && <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
           <h2 className="text-xl font-black">파트너 프로필 신청</h2><p className="mt-1 text-sm text-slate-500">필수 정보를 제출하면 운영자가 확인합니다. 승인 후 공개 프로필과 게시 기능을 사용할 수 있습니다.</p>

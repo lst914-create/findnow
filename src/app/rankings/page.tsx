@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { RANKING_SCOPES, type RankedTrade, type RankedVolume, type RankingPeriod, type TradeRankings } from "@/lib/tradeRankings";
+import { RANKING_SCOPES, type RankedTrade, type RankedVolume, type RankingPeriod, type RankingSlice } from "@/lib/tradeRankings";
 
 const TABS = [
   { key: "newHighs", label: "신고가", icon: "🚀", desc: "최근 5년 같은 평형 거래 중 가장 비싼 값을 넘어선 거래 (단지별 1건)" },
@@ -80,24 +80,46 @@ function VolumeRow({ item, rank, max }: { item: RankedVolume; rank: number; max:
   );
 }
 
+const SIDO_LABEL: Record<string, string> = {
+  서울: "서울 (서울특별시)", 경기: "경기 (경기도)", 인천: "인천 (인천광역시)", 부산: "부산 (부산광역시)", 대구: "대구 (대구광역시)",
+  광주: "광주 (광주광역시)", 대전: "대전 (대전광역시)", 울산: "울산 (울산광역시)", 세종: "세종 (세종특별자치시)", 강원: "강원 (강원특별자치도)",
+  충북: "충북 (충청북도)", 충남: "충남 (충청남도)", 전북: "전북 (전북특별자치도)", 전남: "전남 (전라남도)", 경북: "경북 (경상북도)",
+  경남: "경남 (경상남도)", 제주: "제주 (제주특별자치도)",
+};
+
 export default function RankingsPage() {
-  const [data, setData] = useState<TradeRankings | null>(null);
+  const [data, setData] = useState<RankingSlice | null>(null);
   const [failed, setFailed] = useState(false);
   const [period, setPeriod] = useState<RankingPeriod>("30d");
-  const [scope, setScope] = useState<(typeof RANKING_SCOPES)[number]>("전국");
+  const [sido, setSido] = useState("전국");
+  const [sigungu, setSigungu] = useState("전체");
   const [tab, setTab] = useState<TabKey>("newHighs");
+  const scope = sido === "전국" ? "전국" : sigungu === "전체" ? sido : `${sido} ${sigungu}`;
+
+  // 다른 페이지에서 ?scope=서울 강남구 로 들어오면 그 지역을 먼저 고른다
+  useEffect(() => {
+    const [qSido, ...qRest] = (new URLSearchParams(window.location.search).get("scope") || "").trim().split(/\s+/);
+    if (!qSido || !(RANKING_SCOPES as readonly string[]).includes(qSido)) return;
+    const timer = window.setTimeout(() => { setSido(qSido); setSigungu(qRest.join(" ") || "전체"); }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/transactions/rankings")
+    fetch(`/api/transactions/rankings?scope=${encodeURIComponent(scope)}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d: TradeRankings) => { if (active) setData(d); })
+      .then((d: RankingSlice) => { if (active) { setData(d); setFailed(false); } })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, []);
+  }, [scope]);
 
-  const current = data?.periods[period]?.[scope];
-  const scopes = useMemo(() => RANKING_SCOPES.filter((s) => data?.periods[period]?.[s]), [data, period]);
+  const allScopes = data?.scopes;
+  const sigungus = useMemo(
+    () => sido === "전국" || !allScopes ? [] : allScopes.filter((s) => s.startsWith(`${sido} `)).map((s) => s.slice(sido.length + 1)).sort((a, b) => a.localeCompare(b, "ko")),
+    [allScopes, sido],
+  );
+  const loadingScope = !!data && data.scope !== scope;
+  const current = loadingScope ? undefined : data?.periods[period] ?? undefined;
   const tabInfo = TABS.find((t) => t.key === tab)!;
   const maxVolume = current?.volume[0]?.count || 1;
 
@@ -134,12 +156,28 @@ export default function RankingsPage() {
               </button>
             ))}
           </div>
-          <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
-            {(scopes.length ? scopes : ["전국" as const]).map((s) => (
-              <button key={s} type="button" onClick={() => setScope(s)} className={`shrink-0 rounded-lg border px-3 py-1 text-sm font-semibold ${scope === s ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
-                {s}
-              </button>
-            ))}
+          <div>
+            <p className="mb-1.5 text-xs font-bold text-slate-500">📍 지역 선택 (시·도 / 시·군·구)</p>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={sido}
+                onChange={(e) => { setSido(e.target.value); setSigungu("전체"); }}
+                aria-label="시·도"
+                className="w-full cursor-pointer rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-800 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {RANKING_SCOPES.map((s) => <option key={s} value={s}>{s === "전국" ? "전국 전체" : SIDO_LABEL[s] ?? s}</option>)}
+              </select>
+              <select
+                value={sigungu}
+                onChange={(e) => setSigungu(e.target.value)}
+                disabled={sido === "전국" || sido === "세종"}
+                aria-label="시·군·구"
+                className="w-full cursor-pointer rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-800 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <option value="전체">시·군·구 전체</option>
+                {sigungus.map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </div>
           </div>
         </section>
 
@@ -154,8 +192,8 @@ export default function RankingsPage() {
           <p className="bg-slate-50 px-4 py-2.5 text-xs text-slate-500 sm:px-5">{tabInfo.desc}</p>
 
           {failed && <p className="px-5 py-12 text-center text-sm text-slate-500">순위를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
-          {!failed && !data && <div className="space-y-3 p-5">{Array.from({ length: 5 }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-slate-100" />)}</div>}
-          {data && !current && <p className="px-5 py-12 text-center text-sm text-slate-500">이 기간에 {scope} 매매 신고가 아직 없습니다.</p>}
+          {!failed && (!data || loadingScope) && <div className="space-y-3 p-5">{Array.from({ length: 5 }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-slate-100" />)}</div>}
+          {data && !loadingScope && !current && <p className="px-5 py-12 text-center text-sm text-slate-500">이 기간에 {scope} 매매 신고가 아직 없습니다.</p>}
           {current && (
             <ol className="divide-y divide-slate-100">
               {tab === "volume" && current.volume.map((item, i) => <VolumeRow key={item.id} item={item} rank={i + 1} max={maxVolume} />)}

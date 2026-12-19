@@ -51,8 +51,43 @@ export type TradeRankings = {
   /** 기간의 끝(오늘, KST)과 데이터에 있는 가장 최근 계약일 */
   today: string;
   latestDealDate: string;
-  periods: Record<RankingPeriod, Partial<Record<(typeof RANKING_SCOPES)[number], RankingScope>>>;
+  /** 키: "전국", 시·도("서울"), 시·군·구("서울 강남구") */
+  periods: Record<RankingPeriod, Record<string, RankingScope>>;
 };
+
+/** 한 지역만 잘라 보내는 API 응답 */
+export type RankingSlice = {
+  generatedAt: string;
+  today: string;
+  latestDealDate: string;
+  scope: string;
+  /** 순위가 있는 모든 지역 키 (드롭다운용) */
+  scopes: string[];
+  periods: Record<RankingPeriod, RankingScope | null>;
+};
+
+/** "서울 강남구" → "서울 강남구", "세종특별자치시" → null (시·군·구 없음) */
+export function districtScopeOf(region: string): string | null {
+  const sido = scopeOf(region);
+  const rest = String(region || "").split(" ").slice(1).join(" ").trim();
+  return sido && rest ? normalizeDistrictScope(`${sido} ${rest}`) : null;
+}
+
+/** 같은 구가 "고양시 덕양구"·"고양덕양구"로 섞여 있어 붙여 쓴 쪽("경기 고양덕양구")으로 맞춘다 */
+export function normalizeDistrictScope(scope: string): string {
+  return scope.replace(/^(\S+) (\S+?)시 (\S+구)$/, "$1 $2$3");
+}
+
+/** 서로 겹치지 않는 지역 두 곳의 순위를 합친다 (각 TOP10의 합에서 다시 TOP10) */
+export function mergeRankingScopes(a: RankingScope, b: RankingScope): RankingScope {
+  return {
+    tradeCount: a.tradeCount + b.tradeCount,
+    newHighCount: a.newHighCount + b.newHighCount,
+    newHighs: [...a.newHighs, ...b.newHighs].sort(byNewHigh).slice(0, TOP),
+    volume: [...a.volume, ...b.volume].sort(byVolume).slice(0, TOP),
+    priciest: [...a.priciest, ...b.priciest].sort(byNewHigh).slice(0, TOP),
+  };
+}
 
 const TOP = 10;
 export const BULK_SAME_DAY = 10;
@@ -111,6 +146,8 @@ export class TradeRankingCollector {
       district: String(apartment.district || apartment.umd_nm || ""),
     };
     const scope = scopeOf(base.region);
+    const district = districtScopeOf(base.region);
+    const scopes = ["전국", ...(scope ? [scope] : []), ...(district ? [district] : [])];
 
     // 같은 평형(전용면적 정수부)의 날짜순 최고가를 따라가며, 이전 최고가를 넘은 거래를 신고가로 본다.
     // 같은 날 거래끼리는 비교하지 않는다 (같은 날 여러 건이 서로를 신고가로 만들지 않도록).
@@ -148,7 +185,7 @@ export class TradeRankingCollector {
         ...base, count: inWindow.length, latestPrice: Number(latest.price), latestAreaSqm: Number(latest.area_sqm), latestDate: String(latest.deal_date),
         households: Number(apartment.household_count) || null,
       };
-      for (const s of scope ? ["전국", scope] : ["전국"]) {
+      for (const s of scopes) {
         const b = this.bucket(period, s);
         b.tradeCount += inWindow.length;
         b.newHighCount += highs.length;
@@ -165,9 +202,9 @@ export class TradeRankingCollector {
     for (const days of RANKING_PERIODS) {
       const period = `${days}d` as RankingPeriod;
       periods[period] = {};
-      for (const scope of RANKING_SCOPES) {
-        const b = this.buckets.get(`${period}|${scope}`);
-        if (!b) continue;
+      for (const [key, b] of this.buckets) {
+        if (!key.startsWith(`${period}|`)) continue;
+        const scope = key.slice(period.length + 1);
         periods[period][scope] = {
           tradeCount: b.tradeCount,
           newHighCount: b.newHighCount,

@@ -8,6 +8,7 @@ import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import { isRentalOnlyApt } from "@/lib/representativePrice";
 import { fetchMarkerPrices, preloadApartmentTransactions, rememberApartmentMarkerPrices } from "@/lib/apartmentTransactionsClient";
+import { locate, readSavedLocation, shouldAutoLocate } from "@/lib/savedLocation";
 
 function formatPrice(manwon: number): string {
   if (manwon >= 10000) {
@@ -772,29 +773,28 @@ export default function AptMap({
     };
 
     // [중요 개선: 사용자 이탈 방지] 위치 권한(GPS) 팝업 응답을 기다리지 않고 지도를 서울/수도권 거점으로 즉시 0초 표출!
+    // 지난번에 받은 내 위치가 이 기기에 있으면 권한 창 없이 바로 그 위치로 연다
+    if (!geoResolvedRef.current && !center && !highlightId) geoResolvedRef.current = readSavedLocation();
     const initialTargetCenter = center || (geoResolvedRef.current ?? fallbackCenter);
     initMap(initialTargetCenter, !!geoResolvedRef.current);
 
     // 백그라운드 비동기로 내 위치(GPS) 조회 → 지도가 이미 화면(대치동)에 뜬 상태에서 부드럽게 내 위치로 이동(panTo)
-    if (!center && !highlightId && !geoResolvedRef.current && navigator.geolocation) {
-      setIsGeoLoading(true);
-      navigator.geolocation.getCurrentPosition(
-        (p) => {
+    // 접속할 때마다 권한 창을 띄우지 않도록: 이미 '허용'된 브라우저면 조용히 새로 고치고,
+    // 저장된 위치가 있거나 최근에 차단했다면 묻지 않는다 (🎯 버튼을 누르면 다시 묻는다)
+    if (!center && !highlightId) {
+      const hadSaved = Boolean(geoResolvedRef.current);
+      void shouldAutoLocate().then((ok) => {
+        if (!ok || isCancelled) return;
+        if (!hadSaved) setIsGeoLoading(true);
+        void locate({ timeout: 5000, maximumAge: 300000 }).then((pos) => {
           if (isCancelled) return;
-          const pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+          setIsGeoLoading(false);
+          if (!pos) return;
           geoResolvedRef.current = pos;
           setUserPos(pos);
-          setIsGeoLoading(false);
-          if (mapRef.current && window.kakao?.maps) {
-            mapRef.current.panTo(new window.kakao.maps.LatLng(pos.lat, pos.lng));
-          }
-        },
-        () => {
-          setIsGeoLoading(false);
-          // 실패 시에도 이미 초기 지도(대치동)가 표출되어 있으므로 사용자 대기 0초 유지
-        },
-        { timeout: 5000, maximumAge: 300000 }
-      );
+          if (mapRef.current && window.kakao?.maps) mapRef.current.panTo(new window.kakao.maps.LatLng(pos.lat, pos.lng));
+        });
+      });
     }
 
     return () => {
@@ -2017,6 +2017,15 @@ export default function AptMap({
               if (!mapRef.current || !window.kakao?.maps) return;
               const target = userPos ? userPos : { lat: 37.4950, lng: 127.0550 };
               mapRef.current.panTo(new window.kakao.maps.LatLng(target.lat, target.lng));
+              // 버튼을 누른 때만 현재 위치를 새로 받는다 (필요하면 이때 권한을 묻는다)
+              setIsGeoLoading(true);
+              void locate({ timeout: 8000, maximumAge: 60000 }).then((pos) => {
+                setIsGeoLoading(false);
+                if (!pos || !mapRef.current || !window.kakao?.maps) return;
+                geoResolvedRef.current = pos;
+                setUserPos(pos);
+                mapRef.current.panTo(new window.kakao.maps.LatLng(pos.lat, pos.lng));
+              });
             }}
             className="w-9 h-9 bg-white/95 backdrop-blur rounded-2xl shadow-lg border border-slate-200/80 flex items-center justify-center text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
             title="내 위치로"

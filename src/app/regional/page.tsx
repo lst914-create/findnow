@@ -6,6 +6,7 @@ import { RegionalPlace, RegionalCategory, getCategoryLabel } from "@/lib/regiona
 import { distanceMeters, formatDistance, openStateNow, walkMinutes, type LatLng } from "@/lib/regionalNearby";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import RegionalPlacesMap, { type MapPartner } from "@/components/RegionalPlacesMap";
+import { locate } from "@/lib/savedLocation";
 
 type Station = { name: string; distance: number } | null;
 type FoundItem = { id: string; name: string; kind: string; date: string; keeper: string; image?: string };
@@ -189,11 +190,10 @@ export default function RegionalInfoPage() {
   const useMyLocation = () => {
     if (!navigator.geolocation) return;
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => { setOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: "내 위치" }); setLocating(false); },
-      () => setLocating(false),
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
-    );
+    void locate({ enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }).then((pos) => {
+      if (pos) setOrigin({ ...pos, label: "내 위치" });
+      setLocating(false);
+    });
   };
 
   // 기준 위치가 있으면 가까운 순, 영업 중만 보기 필터

@@ -11,7 +11,8 @@ async function kakaoUser(code: string, redirectUri: string): Promise<SocialUser>
   if (config.clientSecret) body.set("client_secret", config.clientSecret);
   const tokenRes = await fetch("https://kauth.kakao.com/oauth/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=utf-8" }, body, cache: "no-store" });
   const token = await tokenRes.json() as { access_token?: string; error?: string; error_description?: string };
-  if (!token.access_token) throw new Error(`kakao token: ${token.error || tokenRes.status} ${token.error_description || ""}`);
+  // 원인을 찾을 수 있게 시크릿을 보냈는지와 길이만 남긴다 (값은 남기지 않음).
+  if (!token.access_token) throw new Error(`kakao token: ${token.error || tokenRes.status} ${token.error_description || ""} (client_id ${config.clientId.length}자, secret ${config.clientSecret ? `${config.clientSecret.length}자` : "없음"})`);
   const meRes = await fetch("https://kapi.kakao.com/v2/user/me", { headers: { Authorization: `Bearer ${token.access_token}` }, cache: "no-store" });
   const me = await meRes.json() as { id?: number; kakao_account?: { email?: string; name?: string; phone_number?: string; profile?: { nickname?: string; profile_image_url?: string } }; properties?: { nickname?: string } };
   if (!me.id) throw new Error(`kakao profile: ${meRes.status}`);

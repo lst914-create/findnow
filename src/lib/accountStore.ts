@@ -161,14 +161,18 @@ export function authBaseUrl(request: NextRequest) {
   return (process.env.AUTH_BASE_URL || request.nextUrl.origin).replace(/\/$/, "");
 }
 
+const env = (name: string) => (process.env[name] || "").trim().replace(/^["']|["']$/g, "");
+
 export function socialConfig(provider: "kakao" | "naver") {
   if (provider === "kakao") {
     // 카카오 개발자 콘솔에서 '카카오 로그인'을 켠 뒤에만 연다(꺼져 있으면 카카오가 KOE004 오류 화면을 보여 준다).
     // KAKAO_LOGIN_CLIENT_ID를 넣거나, 기존 REST 키를 쓰려면 KAKAO_LOGIN_ENABLED=1 만 넣으면 된다.
-    const clientId = process.env.KAKAO_LOGIN_CLIENT_ID || (process.env.KAKAO_LOGIN_ENABLED === "1" ? process.env.KAKAO_REST_API_KEY || "" : "");
-    return { clientId, clientSecret: process.env.KAKAO_LOGIN_CLIENT_SECRET || "", ready: Boolean(clientId) };
+    // 붙여 넣을 때 섞인 공백·줄바꿈 때문에 invalid_client가 나지 않게 앞뒤를 다듬는다.
+    const enabled = env("KAKAO_LOGIN_ENABLED") === "1";
+    const clientId = env("KAKAO_LOGIN_CLIENT_ID") || (enabled ? env("KAKAO_REST_API_KEY") : "");
+    return { clientId, clientSecret: env("KAKAO_LOGIN_CLIENT_SECRET"), ready: Boolean(clientId) };
   }
-  const clientId = process.env.NAVER_LOGIN_CLIENT_ID || "";
-  const clientSecret = process.env.NAVER_LOGIN_CLIENT_SECRET || "";
+  const clientId = env("NAVER_LOGIN_CLIENT_ID");
+  const clientSecret = env("NAVER_LOGIN_CLIENT_SECRET");
   return { clientId, clientSecret, ready: Boolean(clientId && clientSecret) };
 }

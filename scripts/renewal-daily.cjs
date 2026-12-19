@@ -334,13 +334,13 @@ async function main(){
  }
  await require('./renewal-geometry.cjs').materialize({view,features,revisions,plans,edition:plan.edition,verified,publish,projects,municipal:Object.values(municipal).filter(r=>!r.withdrawn&&projects[r.id]),landuse:landuseShapes});
  summary.boundaries=Object.keys(view.registry).length;
- summary.landuse={links:landuseLinks.linked.length,conflicts:landuseLinks.conflicts.length,shapes:landuseShapes.length};
+ summary.landuse={links:landuseLinks.linked.length,moved:landuseLinks.moved.length,sameZone:landuseLinks.sameZone.length,conflicts:landuseLinks.conflicts.length,shapes:landuseShapes.length};
  const data={municipal,landuse,geometryKey:view.geometryKey,evidenceKey,busanSites,identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
  // Retain source rows for deterministic re-import and rollback, separate from the public ID index.
  const raw=structuredClone(data);
  delete raw.evidenceKey;
  data.sourceKey=dir+'sources/'+hash(raw)+'.json.gz';
- require('./renewal-canonical.cjs').canonicalize(data,view,evidence,published.redirects);
+ require('./renewal-canonical.cjs').canonicalize(data,view,evidence,published.redirects,landuseLinks.sameZone);
  view.catalog=Object.values(projects).map(t=>({id:t.id,site:t.site,name:t.name,region:[t.province,t.district].join(' '),type:t.type,stage:t.stage}));
  view.redirects=redirects;
  data.evidenceKey=evidenceKey=dir+'evidence/'+hash(evidence)+'.json.gz';

@@ -41,6 +41,8 @@ function importRun(state,run,{projects,redirects,day}){
 // A: link VWorld polygons by manageNo. Only when exactly one boundary-less active project claims
 // the zone, no other project already owns any of its polygons, and (if an official area is known)
 // the polygon's size agrees within 15% — a notice can be an amendment covering part of a zone.
+const SAME_ZONE=.05;  // 같은 구역으로 볼 도형 면적 오차
+const noticeOnly=t=>t.sources.length>0&&t.sources.every(s=>/^(municipal|notice):/.test(s));
 function link({projects,registry,features,markers,state}){
  const present=new Set(features.map(f=>f.key));
  const shapeOf=new Map(features.map(f=>[f.key,f.geometry]));
@@ -48,7 +50,7 @@ function link({projects,registry,features,markers,state}){
  const rows=Object.values(state?.links||{}).filter(r=>projects[r.id]);
  const claims={};
  for(const r of rows)(claims[r.manageNo]??=[]).push(r.id);
- const linked=[],conflicts=[];
+ const linked=[],conflicts=[],sameZone=[],moved=[];
  for(const r of rows){
    const t=projects[r.id];
    if(t.boundaries.length||inactive.test(t.stage))continue;
@@ -56,7 +58,17 @@ function link({projects,registry,features,markers,state}){
    const owners=new Set(keys.map(k=>registry[k]?.uid).filter(Boolean));
    const size=keys.length?Math.max(...keys.map(k=>shapeOf.get(k)?area(shapeOf.get(k)):0)):0;
    const sized=!r.officialAreaM2||Math.abs(size/r.officialAreaM2-1)<=.15;
-   if(!keys.length||claims[r.manageNo].length>1||owners.size||!sized){conflicts.push({id:r.id,manageNo:r.manageNo,owners:[...owners],claims:claims[r.manageNo],areaM2:Math.round(size),officialAreaM2:r.officialAreaM2});continue}
+   // 관리번호·공식 면적이 다른 사업이 이미 가진 도형 하나와 맞으면 같은 구역이다.
+   // 그 사업의 경계가 이 도형뿐이면 같은 사업이 두 번 등록된 것(합칠 후보),
+   // 고시로만 만든 사업이 여러 도형을 잡고 있었다면 이 도형만 넘겨받는다.
+   const exact=keys.length===1&&owners.size===1&&claims[r.manageNo].length===1&&r.officialAreaM2&&Math.abs(size/r.officialAreaM2-1)<=SAME_ZONE;
+   const owner=exact&&projects[[...owners][0]];
+   if(owner&&owner.boundaries.length===1&&owner.boundaries[0]===keys[0]){sameZone.push({id:t.id,owner:owner.id,key:keys[0]});continue}
+   if(owner&&owner.boundaries.length>1&&noticeOnly(owner)){
+     owner.boundaries=owner.boundaries.filter(k=>k!==keys[0]);
+     moved.push({id:t.id,from:owner.id,key:keys[0]});
+   }
+   else if(!keys.length||claims[r.manageNo].length>1||owners.size||!sized){conflicts.push({id:r.id,manageNo:r.manageNo,owners:[...owners],claims:claims[r.manageNo],areaM2:Math.round(size),officialAreaM2:r.officialAreaM2});continue}
    for(const k of keys){
      registry[k]={uid:t.id,site:t.site,name:t.name,type:renewalType(t.type),stage:t.stage,method:'landuse-manage-no'};
      t.boundaries.push(k);
@@ -65,7 +77,7 @@ function link({projects,registry,features,markers,state}){
    linked.push({id:t.id,manageNo:r.manageNo,keys});
  }
  for(let i=markers.length-1;i>=0;i--)if(markers[i].boundaries.length)markers.splice(i,1);
- return {linked,conflicts};
+ return {linked,conflicts,sameZone,moved};
 }
 
 // B: shapes to publish. One project per manageNo; a zone claimed by several projects is skipped.
@@ -75,4 +87,4 @@ function shapes({projects,state}){
  for(const r of rows)count[r.manageNo]=(count[r.manageNo]||0)+1;
  return rows.filter(r=>count[r.manageNo]===1);
 }
-module.exports={importRun,link,shapes};
+module.exports={importRun,link,shapes,noticeOnly};

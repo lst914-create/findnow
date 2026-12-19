@@ -262,6 +262,51 @@ test('canonical IDs survive source order and retain phase, parcel and notice ide
  assert.deepEqual(run(true,first),first);
 });
 
+test('land-use manageNo merges the same zone registered twice and frees outlines held by notice-only records',()=>{
+ const {link}=require('./renewal-landuse.cjs');
+ const {canonicalize}=require('./renewal-canonical.cjs');
+ const sq=(x,s)=>({type:'Polygon',coordinates:[[[x,37],[x+s,37],[x+s,37+s],[x,37+s],[x,37]]]});
+ const {area}=require('./renewal-footprint.cjs');
+ const t=(id,name,sources,boundaries=[],extra={})=>({id,name,type:'재개발',stage:'관리처분인가',district:'의왕시',province:'경기도',sources,aliases:[name],notices:[],boundaries,...extra});
+ const features=[{key:'kA',geometry:sq(127,.002)},{key:'kB',geometry:sq(127.01,.004)},{key:'kC',geometry:sq(127.02,.003)}];
+ const size=k=>area(features.find(f=>f.key===k).geometry);
+ const projects={
+   ga:t('ga','고천가구역',['ggDistrict:1']),na:t('na','고천나구역',['ggDistrict:2'],['kB']),
+   stub:t('stub','의왕고천나구역',['municipal:1'],['kA','kB']),
+   sae:t('sae','새말지구',['ggDistrict:3']),saeStub:t('saeStub','파주시금촌새말지구',['municipal:2'],['kC']),
+ };
+ const registry={kA:{uid:'stub'},kB:{uid:'na',relatedIds:['stub']},kC:{uid:'saeStub'}};
+ const row=(id,k,official)=>({id,manageNo:'1UDT100'+id,keys:[k],checkedAt:'2026-12-18',officialAreaM2:official});
+ const state={links:{ga:row('ga','kA',size('kA')*1.01),sae:row('sae','kC',size('kC'))},shapes:{}};
+ const markers=[projects.ga,projects.sae];
+ const r=link({projects,registry,features,markers,state});
+ // 고시로만 만든 기록이 잡고 있던 고천가 도형을 고천가로 옮긴다.
+ assert.deepEqual(r.moved,[{id:'ga',from:'stub',key:'kA'}]);
+ assert.deepEqual(projects.ga.boundaries,['kA']);
+ assert.deepEqual(projects.stub.boundaries,['kB']);
+ assert.equal(registry.kA.uid,'ga');
+ assert.deepEqual(r.sameZone,[{id:'sae',owner:'saeStub',key:'kC'}]);
+ assert.deepEqual(markers.map(m=>m.id),['sae']);
+ const d={projects,redirects:{},identities:{},anchors:{},addressIds:{},events:[],notices:{},summary:{}};
+ const v={registry,markers:[{id:'sae'}],sites:{}};
+ const e={links:{},candidates:{},pendingProjects:{},consensus:[],footprints:[],boundaryIndex:{}};
+ assert.equal(canonicalize(d,v,e,{},r.sameZone),2);
+ // 실제 사업 이름이 남는다.
+ assert.equal(d.redirects.stub,'na');
+ assert.equal(d.redirects.saeStub,'sae');
+ assert.deepEqual(d.projects.sae.boundaries,['kC']);
+ assert.equal(v.registry.kC.uid,'sae');
+ assert.equal(v.markers.length,0);
+ // 면적이 맞지 않으면 합치지 않는다.
+ const far={links:{sae:row('sae','kC',size('kC')*1.3)},shapes:{}};
+ const p2={sae:t('sae','새말지구',['ggDistrict:3']),saeStub:t('saeStub','파주시금촌새말지구',['municipal:2'],['kC'])};
+ assert.equal(link({projects:p2,registry:{kC:{uid:'saeStub'}},features,markers:[],state:far}).sameZone.length,0);
+ // 다른 시군구면 같은 구역 근거가 있어도 합치지 않는다.
+ const p3={sae:t('sae','새말지구',['ggDistrict:3']),other:t('other','다른구역',['national:1'],['kC'],{district:'평택시'})};
+ const d3={projects:p3,redirects:{},identities:{},anchors:{},addressIds:{},events:[],notices:{},summary:{}};
+ assert.equal(canonicalize(d3,{registry:{kC:{uid:'other'}},markers:[],sites:{}},{...e,links:{},candidates:{}},{},[{id:'sae',owner:'other',key:'kC'}]),0);
+});
+
 test('scope district spellings, preserve competing phases, and keep public aliases outside the source identity map',()=>{
  const {reconcileCatalog}=require('./renewal-gap.cjs');
  const projects={a:{id:'a',name:'능곡2구역',district:'고양덕양구',province:'경기도',aliases:[],sources:[],boundaries:['k']}};

@@ -12,8 +12,9 @@ function lot(t){
  .match(/(?:^|\s)([가-힣]+(?:동\d?가?|리|가))\s*(산?\d+(?:-\d+)?)(?![\d-])/)?.slice(1).join('')||'';
 }
 function scope(t){return [region(t.province,t.district),t.district,renewalType(t.type)].join('|')}
-function canonicalize(d,v,e,prior={}){
- const p=d.projects, groups=new Map(), parent=new Map(),merged=[],review=[];
+function canonicalize(d,v,e,prior={},sameZone=[]){
+ const p=d.projects, groups=new Map(), parent=new Map(),merged=[],review=[],prefer=new Set();
+ const {noticeOnly}=require('./renewal-landuse.cjs');
  for(const t of Object.values(p)){groups.set(t.id,[t]);parent.set(t.id,t.id)}
  const root=id=>parent.get(id)||id;
  function join(a,b,reason){
@@ -24,6 +25,24 @@ function canonicalize(d,v,e,prior={}){
    const pts=members.map(t=>t.point).filter(Boolean);
    const planning=reason==='planning-parcel'&&distinct(t=>renewalType(t.type)).length===2&&lots.length===1&&distinct(t=>district(t)).length===1;
    const ward=reason==='ward-official-code'&&distinct(t=>district(t)).length===1&&distinct(t=>renewalType(t.type)).length===1;
+   // 같은 구역 근거가 이름보다 강한 경우: 토지이용계획 관리번호·공식 면적이 맞는 도형(same-zone),
+   // 고시로만 만든 사업이 다른 사업의 경계를 그대로 겹쳐 가진 경우(shared-outline).
+   const stubs=members.filter(noticeOnly),real=members.filter(t=>!noticeOnly(t));
+   const relaxed=reason==='same-zone'||(reason==='shared-outline'&&stubs.length&&real.length===1&&
+    stubs.every(s=>s.boundaries.every(k=>real[0].boundaries.includes(k))));
+   if(relaxed){
+     const ds=distinct(t=>district(t)).sort((x,y)=>x.length-y.length);
+     const bad=members.some(t=>!t.district||/미확인/.test(t.district)||!t.province||renewalType(t.type)==='기타'||ended.test(t.stage))||
+      distinct(t=>t.site).length>1||distinct(t=>renewalType(t.type)).length!==1||!ds.every(x=>x.startsWith(ds[0]))||
+      unique(members.flatMap(t=>t.boundaries)).length>1;
+     if(bad){review.push({a,b,reason});return}
+     for(const t of real)prefer.add(t.id);
+     const id=root(a);
+     groups.delete(root(b));groups.set(id,members);
+     for(const t of members)parent.set(t.id,id);
+     merged.push({a,b,reason});
+     return;
+   }
    const conflict=(!planning&&!ward&&distinct(scope).length!==1)||distinct(t=>t.site).length>1||
     members.some(t=>!t.district||/미확인/.test(t.district)||!t.province||renewalType(t.type)==='기타'||ended.test(t.stage))||
     names.length!==1||names[0].length<2||(!/[가-힣]/.test(names[0])&&reason!=='ward-official-code')||
@@ -53,9 +72,10 @@ function canonicalize(d,v,e,prior={}){
  }
  for(const [a,b] of pairs(Object.fromEntries([...groups.values()].map(g=>{const t=g.find(x=>lot(x))||g[0];return [t.id,t]})),lot))join(a,b,'planning-parcel');
  for(const [a,b] of require('./renewal-gap.cjs').nationalPairs(p))join(a,b,'ward-official-code');
+ for(const {id,owner} of sameZone)join(id,owner,'same-zone');
  const oldTargets=new Set(Object.values(prior));
  const owners=new Set(Object.values(v.registry).map(r=>r.uid));
- const rank=t=>Number(!!t.site)*100+Number(renewalType(t.type)!=='신속통합기획')*35+Number(oldTargets.has(t.id))*50+Number(owners.has(t.id))*20+Number(!!t.point)*2+Number(!!t.address);
+ const rank=t=>Number(!!t.site)*100+Number(prefer.has(t.id))*60+Number(renewalType(t.type)!=='신속통합기획')*35+Number(oldTargets.has(t.id))*50+Number(owners.has(t.id))*20+Number(!!t.point)*2+Number(!!t.address);
  const before=Object.keys(p).length;
  for(const g of groups.values()){
    if(g.length<2)continue;

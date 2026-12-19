@@ -200,7 +200,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
   const statusLabel = ({ pending: "검수 대기", approved: "승인 완료", rejected: "반려", suspended: "이용 정지" } as Record<string, string>)[status] || "신청 전";
 
   return (
-    <main className="min-h-screen bg-[#f4f7fb] px-4 py-6 text-slate-900 sm:px-8 sm:py-10">
+    <main className="press-scope min-h-screen bg-[#f4f7fb] px-4 py-6 text-slate-900 sm:px-8 sm:py-10">
       <div className="mx-auto max-w-6xl space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">

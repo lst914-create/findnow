@@ -276,6 +276,23 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
               <h2 className="mt-4 text-2xl font-black sm:text-4xl">{String(partnerData?.profile.display_name || getPartnerName(user, role))}</h2>
               <p className="mt-2 text-sm text-slate-300">{String(partnerData?.profile.region || getPartnerAddress(user, role))}</p>
               <p className="mt-5 text-sm text-slate-300">반갑습니다, {String(partnerData?.profile.owner_name || user?.name || "파트너")}님. 파트너 운영 현황을 확인하세요.</p>
+              {/* 사무소·사업장 정보: 예전 오른쪽 카드 내용을 소개 카드 안으로 */}
+              <dl className="mt-6 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  ["대표자", String(partnerData?.profile.owner_name || user?.name || "미등록")],
+                  [role === "realtor" ? "영업 지역" : "사업장 주소", String(partnerData?.profile.region || getPartnerAddress(user, role))],
+                  role === "realtor"
+                    ? ["중개등록번호", String(partnerData?.profile.license_number || user?.realtorInfo?.licenseNumber || "미등록")]
+                    : ["업종", businessCategory || "미등록"],
+                  ["인증 상태", verified ? "✓ 운영자 확인됨" : "확인 전"],
+                ].map(([label, value]) => (
+                  <div key={label} className="min-w-0 border-l-2 border-white/15 pl-3">
+                    <dt className="text-[11px] font-bold tracking-wide text-slate-400">{label}</dt>
+                    <dd className={`mt-0.5 truncate font-bold ${label === "인증 상태" && verified ? "text-emerald-300" : "text-white"}`}>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-3 text-[11px] text-slate-400">인증은 외부 기관 API가 아니라 제출 서류를 운영자가 확인한 수동 검수 결과입니다. · <Link href={role === "realtor" ? config.profilePath : "/local-partners"} className="font-bold text-blue-300 underline-offset-2 hover:underline">{role === "realtor" ? "공개 매물은 아파트 상세에서 보기" : "공개 로컬 파트너 보기"} →</Link></p>
             </div>
             <div className="min-w-56 rounded-2xl border border-white/15 bg-white/10 p-5">
               {planActive ? <>
@@ -372,41 +389,19 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
             {credentials && <PhotoUploader partnerId={credentials.id} secret={credentials.secret} photos={photos} onChange={setPhotos} />}
             <button disabled={saving} className="rounded-xl bg-blue-600 px-5 py-3 font-bold text-white disabled:opacity-50">검수 요청</button>
           </form>
-          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"><h2 className="text-xl font-black">게시물·검수 현황</h2><div className="mt-4 space-y-3">{partnerData.posts.length ? partnerData.posts.map((post) => <article key={String(post.id)} className="rounded-xl border border-slate-200 p-4"><div className="flex justify-between gap-3"><strong>{String(post.title)}</strong><span className="text-xs font-bold text-slate-500">{String(post.status)}</span></div><p className="mt-1 text-sm text-slate-500">{String(post.kind)} · {String(post.region)}</p>{Array.isArray(post.photos) && post.photos.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto">{(post.photos as string[]).map((ref) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={ref} src={`/api/partner-photos?p=${encodeURIComponent(ref)}`} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" />)}</div>}{post.status === "approved" && <button type="button" disabled={saving} onClick={() => void archivePost(String(post.id))} className="mt-3 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-700">노출 중지</button>}</article>) : <p className="text-sm text-slate-500">등록된 게시물이 없습니다.</p>}</div></section>
+          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"><h2 className="text-xl font-black">게시물·검수 현황</h2><div className="mt-4 space-y-3">{partnerData.posts.length ? partnerData.posts.map((post) => <article key={String(post.id)} className="rounded-xl border border-slate-200 p-4"><div className="flex justify-between gap-3"><strong>{String(post.title)}</strong><span className="text-xs font-bold text-slate-500">{String(post.status)}</span></div><p className="mt-1 text-sm text-slate-500">{String(post.kind)} · {String(post.region)}</p>{Array.isArray(post.photos) && post.photos.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto">{(post.photos as string[]).map((ref) => <img key={ref} src={`/api/partner-photos?p=${encodeURIComponent(ref)}`} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" />)}</div>}{post.status === "approved" && <button type="button" disabled={saving} onClick={() => void archivePost(String(post.id))} className="mt-3 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-700">노출 중지</button>}</article>) : <p className="text-sm text-slate-500">등록된 게시물이 없습니다.</p>}</div></section>
         </section>}
 
         {credentials && partnerData?.profile.status === "approved" && <PartnerTools role={role} credentials={credentials} profile={partnerData.profile} live={Boolean(partnerData.live)} />}
 
-        <section className="grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">
-          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="flex items-end justify-between gap-3"><div><p className="text-xs font-bold text-blue-600">PARTNER TOOLS</p><h2 className="mt-1 text-xl font-black">혜택 및 운영 도구</h2></div><span className="text-xs text-slate-400">요금 안내 기준</span></div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {config.highlights.map((item) => <article key={item.title} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                <div className="flex items-start justify-between gap-2"><span className="text-2xl">{item.icon}</span><span className="rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600">{item.state}</span></div>
-                <h3 className="mt-3 font-extrabold">{item.title}</h3><p className="mt-1 text-sm leading-5 text-slate-500">{item.description}</p>
-              </article>)}
-            </div>
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="flex items-end justify-between gap-3"><div><p className="text-xs font-bold text-blue-600">PARTNER TOOLS</p><h2 className="mt-1 text-xl font-black">혜택 및 운영 도구</h2></div><span className="text-xs text-slate-400">요금 안내 기준</span></div>
+          <div className={`mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 ${config.highlights.length === 5 ? "xl:grid-cols-5" : config.highlights.length === 4 ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
+            {config.highlights.map((item) => <article key={item.title} className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex items-start justify-between gap-2"><span className="text-2xl">{item.icon}</span><span className="rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600">{item.state}</span></div>
+              <h3 className="mt-3 font-extrabold">{item.title}</h3><p className="mt-1 text-sm leading-5 text-slate-500">{item.description}</p>
+            </article>)}
           </div>
-
-          <aside className="space-y-6">
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-              <h2 className="text-lg font-black">{config.profileHeading}</h2>
-              <dl className="mt-4 space-y-3 text-sm">
-                <ProfileRow label="대표자" value={String(partnerData?.profile.owner_name || user?.name || "미등록")} />
-                <ProfileRow label={role === "realtor" ? "중개사무소" : "사업장"} value={String(partnerData?.profile.display_name || getPartnerName(user, role))} />
-                <ProfileRow label={role === "realtor" ? "영업 지역" : "사업장 주소"} value={String(partnerData?.profile.region || getPartnerAddress(user, role))} />
-                <ProfileRow label="인증 상태" value={verified ? "확인됨" : "확인 전"} />
-                {role === "realtor" && <ProfileRow label="중개등록번호" value={String(partnerData?.profile.license_number || user?.realtorInfo?.licenseNumber || "미등록")} />}
-                {role === "business" && <ProfileRow label="업종" value={businessCategory || "미등록"} />}
-              </dl>
-              <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">운영자 확인 배지는 외부 기관 인증 API가 아니라 제출 서류를 확인한 수동 검수 결과입니다.</p>
-            </section>
-            <section className="rounded-3xl border border-blue-100 bg-blue-50 p-5 sm:p-6">
-              <h2 className="font-black text-blue-950">공개 페이지</h2>
-              <p className="mt-2 text-sm leading-6 text-blue-900">{role === "realtor" ? "승인된 단지별 매물은 해당 아파트 상세분석에서 확인할 수 있습니다." : "승인된 사업장과 쿠폰·이벤트가 로컬 파트너 목록에 표시됩니다."}</p>
-              <Link href={role === "realtor" ? config.profilePath : "/local-partners"} className="mt-4 inline-flex text-sm font-bold text-blue-700">{role === "realtor" ? "아파트 정보 둘러보기" : "공개 로컬 파트너 보기"} →</Link>
-            </section>
-          </aside>
         </section>
 
         <footer className="flex flex-wrap justify-between gap-3 px-1 text-xs text-slate-400"><span>결제·자동 자격 검증은 아직 연결되지 않았습니다. 등록 콘텐츠는 관리자 승인 후 공개됩니다.</span><Link href="/terms" className="underline">서비스 이용 안내</Link></footer>
@@ -457,9 +452,6 @@ function SummaryCard({ icon, label, value, detail }: { icon: string; label: stri
   return <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><span className="text-sm font-bold text-slate-500">{label}</span><span>{icon}</span></div><p className="mt-3 text-xl font-black">{value}</p><p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p></article>;
 }
 
-function ProfileRow({ label, value }: { label: string; value: string }) {
-  return <div className="flex justify-between gap-4 border-b border-slate-100 pb-2 last:border-0"><dt className="shrink-0 text-slate-500">{label}</dt><dd className="text-right font-semibold text-slate-800">{value}</dd></div>;
-}
 
 export function PartnerDashboardPage({ role }: { role: PartnerRole }) {
   return <PartnerDashboard role={role} />;

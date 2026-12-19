@@ -11,7 +11,7 @@ import { APARTMENTS_DATA } from "@/lib/apartments";
  * - radius: 반경 (m, 기본값: 500, 최대: 2000)
  * - includeStores: "true" | "false" (개별 점포 상세 목록 포함 여부)
  */
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const aptId = searchParams.get("aptId");
@@ -65,4 +65,13 @@ export async function GET(req: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+// 단지·위치마다 결과가 같고 자주 바뀌지 않는 공개 자료라서, 주소(쿼리)별로 Vercel CDN에 저장해 서버 함수 실행을 줄인다.
+export async function GET(request: NextRequest) {
+  const response = await handleGet(request);
+  if (response.status === 200 && !response.headers.has("Cache-Control")) {
+    response.headers.set("Cache-Control", "public, max-age=600, s-maxage=21600, stale-while-revalidate=86400");
+  }
+  return response;
 }

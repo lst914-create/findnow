@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 const kaptCache = new Map<string, { data: any; expiry: number }>();
 const CACHE_TTL_MS = 60 * 60 * 1000;
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   let kaptCode = searchParams.get("kaptCode") || "";
 
@@ -223,4 +223,13 @@ export async function GET(req: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+// 단지·위치마다 결과가 같고 자주 바뀌지 않는 공개 자료라서, 주소(쿼리)별로 Vercel CDN에 저장해 서버 함수 실행을 줄인다.
+export async function GET(request: NextRequest) {
+  const response = await handleGet(request);
+  if (response.status === 200 && !response.headers.has("Cache-Control")) {
+    response.headers.set("Cache-Control", "public, max-age=600, s-maxage=86400, stale-while-revalidate=86400");
+  }
+  return response;
 }

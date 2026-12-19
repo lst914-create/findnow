@@ -25,7 +25,10 @@ export async function GET(request: NextRequest) {
     const ids = new Set(profiles.map((profile) => profile.id));
     const now = Date.now();
     const posts = (await listPartnerPosts()).filter((post) => ids.has(post.partner_id) && post.status === "approved" && (!post.ends_at || Date.parse(post.ends_at) > now));
-    return NextResponse.json({ partners: profiles.map((profile) => ({ ...safePartnerProfile(profile), phone: profile.phone })), posts });
+    // 공개 목록만 CDN에 5분 둔다 (파트너 본인용 응답은 위에서 따로 돌려주므로 캐시되지 않는다).
+    return NextResponse.json({ partners: profiles.map((profile) => ({ ...safePartnerProfile(profile), phone: profile.phone })), posts }, {
+      headers: { "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=3600" },
+    });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "파트너 자료를 불러오지 못했습니다." }, { status: 503 });
   }

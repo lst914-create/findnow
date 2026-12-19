@@ -26,7 +26,7 @@ import {
 // TODO: storeInfoApi.ts 연동 후 실제 소상공인 데이터로 교체
 // 현재는 API 구조 기틀만 구축 (빈 응답 + 메타 반환)
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const aptId = searchParams.get("aptId");
   const radiusM = Number(searchParams.get("radius") ?? 500);
@@ -90,4 +90,13 @@ export async function GET(req: NextRequest) {
   };
 
   return NextResponse.json(response);
+}
+
+// 단지·위치마다 결과가 같고 자주 바뀌지 않는 공개 자료라서, 주소(쿼리)별로 Vercel CDN에 저장해 서버 함수 실행을 줄인다.
+export async function GET(request: NextRequest) {
+  const response = await handleGet(request);
+  if (response.status === 200 && !response.headers.has("Cache-Control")) {
+    response.headers.set("Cache-Control", "public, max-age=600, s-maxage=21600, stale-while-revalidate=86400");
+  }
+  return response;
 }

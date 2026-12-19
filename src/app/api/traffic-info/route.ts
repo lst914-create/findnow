@@ -208,7 +208,7 @@ function getNationwideFallbackBuses(name: string, region: string): { type: numbe
   ];
 }
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const latStr = searchParams.get("lat");
   const lngStr = searchParams.get("lng");
@@ -473,4 +473,13 @@ export async function GET(request: NextRequest) {
     console.error("Traffic info API error:", error);
     return NextResponse.json({ error: "Failed to fetch traffic info" }, { status: 500 });
   }
+}
+
+// 단지·위치마다 결과가 같고 자주 바뀌지 않는 공개 자료라서, 주소(쿼리)별로 Vercel CDN에 저장해 서버 함수 실행을 줄인다.
+export async function GET(request: NextRequest) {
+  const response = await handleGet(request);
+  if (response.status === 200 && !response.headers.has("Cache-Control")) {
+    response.headers.set("Cache-Control", "public, max-age=600, s-maxage=21600, stale-while-revalidate=86400");
+  }
+  return response;
 }

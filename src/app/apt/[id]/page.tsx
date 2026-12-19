@@ -9,6 +9,14 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
+// 단지 정보는 하루에 한 번 바뀌는 정적 자료라서, 단지마다 처음 방문할 때 한 번만 그리고 하루 동안 CDN에 둔다.
+// 실거래·시세·주변 정보는 브라우저가 API로 따로 받아오므로 화면은 계속 최신이다.
+// 빈 목록 = 빌드 때 미리 만들지 않고 첫 방문 때 만든다 (단지가 4만 개가 넘어 빌드에서 다 만들 수 없음).
+export const revalidate = 86400;
+export async function generateStaticParams() {
+  return [];
+}
+
 const APARTMENT_DATA_MAP: Record<string, any> = Object.fromEntries(
   APARTMENTS_DATA.map((apt) => [
     apt.id,

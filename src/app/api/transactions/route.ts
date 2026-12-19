@@ -56,7 +56,8 @@ export async function GET(request: NextRequest) {
       coverageAvailable: fromDatabase.coverageAvailable,
       coverageComplete: fromDatabase.coverageComplete,
     }, {
-      headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" },
+      // 실거래 자료는 하루 한 번 쌓이므로 CDN에 30분 두고, 그 뒤 하루까지는 옛 값을 주면서 뒤에서 새로 받는다.
+      headers: { "Cache-Control": "public, max-age=60, s-maxage=1800, stale-while-revalidate=86400" },
     });
   }
 

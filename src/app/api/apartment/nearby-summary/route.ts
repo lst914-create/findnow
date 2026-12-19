@@ -12,7 +12,7 @@ import { getOrComputeNearbySummary } from "@/lib/apartmentNearbySummaryService";
  * apartment_nearby_summary 캐시 테이블을 조회하여 7일 이내 집계 결과가 있으면 즉시 반환하고,
  * 없으면 원천 데이터를 집계하여 캐싱 후 반환합니다.
  */
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const aptId = searchParams.get("aptId");
@@ -45,4 +45,13 @@ export async function GET(req: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+// 단지·위치마다 결과가 같고 자주 바뀌지 않는 공개 자료라서, 주소(쿼리)별로 Vercel CDN에 저장해 서버 함수 실행을 줄인다.
+export async function GET(request: NextRequest) {
+  const response = await handleGet(request);
+  if (response.status === 200 && !response.headers.has("Cache-Control")) {
+    response.headers.set("Cache-Control", "public, max-age=600, s-maxage=21600, stale-while-revalidate=86400");
+  }
+  return response;
 }

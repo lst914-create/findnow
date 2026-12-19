@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import FloorPlans from "@/components/FloorPlans";
+import FloorPlanTracer from "@/components/admin/FloorPlanTracer";
 import Link from "next/link";
 
 type Apt = { id: string; label: string };
@@ -30,7 +31,7 @@ export default function ManagePlans() {
       }
     } catch { notify("요청에 실패했습니다."); } finally { lock(false); }
   }
-  return <main className="max-w-2xl mx-auto p-6 space-y-5 [&_input]:border [&_input]:rounded-lg [&_input]:p-2">
+  return <main className="max-w-5xl mx-auto p-6 space-y-5 [&_input]:border [&_input]:rounded-lg [&_input]:p-2">
     <Link href="/admin">← 관리자</Link>
     <h1 className="text-xl font-bold">평면도 관리</h1>
     <form action={submit} className="flex gap-2">
@@ -43,7 +44,10 @@ export default function ManagePlans() {
     {apt && <div key={apt.id + version} className="space-y-4">
       <h2 className="font-bold">{apt.label} · {apt.id}</h2>
       <FloorPlans id={apt.id} onRemove={submit} />
-      <form action={submit} className="grid gap-3">
+      <FloorPlanTracer aptId={apt.id} aptLabel={apt.label} onSaved={() => refresh(v => v+1)} />
+      <details className="rounded-xl border p-3">
+      <summary className="cursor-pointer text-sm font-bold text-slate-600">게시 허락을 받은 원본 이미지 그대로 올리기</summary>
+      <form action={submit} className="mt-3 grid gap-3">
         <input required name="area" type="number" min="0.0001" max="2000" step="0.0001" placeholder="전용면적(㎡)" />
         <input required name="type" maxLength={24} placeholder="주택형 (예시 84A)" />
         <input required name="source" maxLength={500} placeholder="자료 출처 및 사용 승인 근거" />
@@ -51,6 +55,7 @@ export default function ManagePlans() {
         <label><input type="checkbox" required name="permission" /> 이 단지의 평면도이며 게시 권한을 확인했습니다.</label>
         <button className="rounded-xl bg-blue-600 p-3 text-white" disabled={busy}>등록 또는 동일 면적·주택형 교체</button>
       </form>
+      </details>
     </div>}
   </main>;
 }

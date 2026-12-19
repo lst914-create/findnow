@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type Plan = { area: number; type: string; image: string };
+type Plan = { area: number; type: string; image: string; redrawn?: boolean };
 export default function FloorPlans({ id, onRemove, name, place }: { id: string; onRemove?: (data: FormData) => void; name?: string; place?: string }) {
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [index, select] = useState(0);
@@ -45,6 +45,7 @@ export default function FloorPlans({ id, onRemove, name, place }: { id: string; 
     <a href={src} target="_blank" rel="noopener noreferrer">
       <img src={src} loading="lazy" alt={plan.type + " 평면도 확대"} className="mx-auto max-h-[65vh] object-contain" />
     </a>
+    {plan.redrawn && <p className="mt-2 text-center text-xs text-slate-400">건설사 평면도를 참고해 찾아줘가 방 배치를 다시 그린 참고용 그림입니다. 벽 두께·문·수납 위치는 실제와 다를 수 있어요.</p>}
     {onRemove && <button className="text-red-600" onClick={() => {
       if (!confirm(plan.type + " 평면도를 내릴까요?")) return;
       const data = new FormData();

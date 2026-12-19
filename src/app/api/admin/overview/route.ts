@@ -5,6 +5,7 @@ import { listMembers, memberStatus, memberStoreConfigured, type MemberStatus } f
 import { listPartnerPosts, listPartnerProfiles, listPartnerThreads, partnerMembershipLive } from "@/lib/partnerStore";
 import { getR2JsonObject } from "@/lib/r2TransactionArchive";
 import { analyticsConfigured, kstDay, readDay } from "@/lib/siteAnalytics";
+import { listSupportTickets } from "@/lib/supportStore";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -60,12 +61,13 @@ export async function GET(request: NextRequest) {
   const now = Date.now();
   const rangeDays = Math.min(90, Math.max(7, Number(request.nextUrl.searchParams.get("days")) || 30));
 
-  const [members, partners, posts, community, visitors] = await Promise.all([
+  const [members, partners, posts, community, visitors, supportTickets] = await Promise.all([
     listMembers().catch(() => []),
     listPartnerProfiles().catch(() => []),
     listPartnerPosts().catch(() => []),
     getR2JsonObject<{ posts: { createdAt: string; comments: unknown[]; partnerId?: string }[] } | null>("customer-data/community/v1/posts.json.gz", null).catch(() => null),
     visitorStats(rangeDays).catch(() => null),
+    listSupportTickets().catch(() => []),
   ]);
   const threads = (await Promise.all(partners.filter((p) => p.status === "approved").map((p) => listPartnerThreads(p.id).catch(() => [])))).flat();
 
@@ -116,6 +118,7 @@ export async function GET(request: NextRequest) {
     { key: "grace", label: "유예 기간 회원 (3일 안에 기능 닫힘)", count: rows.filter((r) => r.status === "grace").length, href: "/admin/members", tone: "amber" },
     { key: "expiring", label: "7일 안에 만료되는 회원", count: rows.filter((r) => r.status === "active" && (r.daysLeft ?? 99) <= 7).length, href: "/admin/members", tone: "amber" },
     { key: "renewal", label: "연장 요청", count: rows.filter((r) => r.renewalRequested).length, href: "/admin/members", tone: "indigo" },
+    { key: "support", label: "답변 대기 고객센터 문의", count: supportTickets.filter((t) => t.status === "open").length, href: "/admin/support", tone: "rose" },
     { key: "stale_threads", label: "2일 넘게 답이 없는 파트너 문의", count: partnerSummary.staleThreads, href: "/admin/partners", tone: "indigo" },
   ];
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import SupportChat from "@/components/SupportChat";
 
 interface RedevelopmentFooterProps {
   className?: string;
@@ -21,18 +22,13 @@ export default function RedevelopmentFooter({ className = "" }: RedevelopmentFoo
   const [showApiModal, setShowApiModal] = useState(false);
   const [modalInfo, setModalInfo] = useState<InquiryModalState | null>(null);
   const [copied, setCopied] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
 
   const handleAction = (type: "cs" | "feedback" | "ad" | "zones") => {
     setCopied(false);
     switch (type) {
       case "cs":
-        setModalInfo({
-          title: "고객센터 문의",
-          description: "서비스 이용 중 궁금한 점이나 계정·데이터 관련 문의는 아래 이메일로 보내주시면 빠르게 확인 후 답변드리겠습니다.",
-          subject: "[찾아줘 고객센터] 서비스 이용 문의",
-          body: "안녕하세요, 찾아줘(findnow.co.kr) 고객센터 문의드립니다.\n\n- 문의 내용:\n- 회신 연락처(선택):",
-          isContact: true,
-        });
+        setSupportOpen(true);
         break;
       case "feedback":
         setModalInfo({
@@ -316,6 +312,7 @@ export default function RedevelopmentFooter({ className = "" }: RedevelopmentFoo
           </div>
         </div>
       )}
+      <SupportChat open={supportOpen} onClose={() => setSupportOpen(false)} />
     </footer>
   );
 }

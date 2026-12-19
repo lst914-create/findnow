@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import SupportChat from "@/components/SupportChat";
 
 export default function SiteFooter() {
   const pathname = usePathname();
+  const [supportOpen, setSupportOpen] = useState(false);
   if (pathname === "/redevelopment") return null;
 
   return (
@@ -18,6 +21,7 @@ export default function SiteFooter() {
               <li><Link className="hover:text-blue-700" href="/data">데이터 출처·갱신 기준</Link></li>
               <li><Link className="hover:text-blue-700" href="/terms">이용 안내</Link></li>
               <li><Link className="hover:text-blue-700" href="/privacy">개인정보 처리문서</Link></li>
+              <li><button type="button" onClick={() => setSupportOpen(true)} className="font-bold text-[#4b63e8] hover:text-blue-700">💬 고객센터 (자동 안내)</button></li>
             </ul>
           </nav>
         </div>
@@ -35,6 +39,7 @@ export default function SiteFooter() {
           </dl>
         </section>
       </div>
+      <SupportChat open={supportOpen} onClose={() => setSupportOpen(false)} />
     </footer>
   );
 }

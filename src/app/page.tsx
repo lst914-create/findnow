@@ -10,7 +10,7 @@ import UnifiedAuthModal from "@/components/UnifiedAuthModal";
 import MyProfileModal from "@/components/MyProfileModal";
 import ApartmentListingCard from "@/components/ApartmentListingCard";
 import { useR2MarkerPrices } from "@/hooks/useR2MarkerPrices";
-import { getStoredUser, saveStoredUser } from "@/lib/authStore";
+import { getStoredUser, signOut } from "@/lib/authStore";
 import { UserProfile, UserRole } from "@/types/auth";
 import { formatPriceToKorean, isRentalOnlyApt } from "@/lib/representativePrice";
 
@@ -407,7 +407,7 @@ export default function Home() {
   };
 
   const handleLogout = () => {
-    saveStoredUser(null);
+    void signOut();
   };
 
   // 지도 이동 시 해당 뷰포트 내 아파트 단지 목록으로 하단 리스트 실시간 동기화

@@ -83,3 +83,41 @@ export function saveStoredUser(user: UserProfile | null) {
     console.error("Failed to save auth state:", e);
   }
 }
+
+/** 진짜 계정(카카오·네이버·이메일)은 서버 세션이 기준이다. 체험용 계정은 이 브라우저에만 있다. */
+export const isRealAccount = (user: UserProfile | null) => Boolean(user?.id?.startsWith("acc_"));
+
+export type AuthProviders = { kakao: boolean; naver: boolean };
+let providersCache: AuthProviders | null = null;
+
+/** 서버 세션을 읽어 화면의 로그인 상태를 맞춘다. 세션이 끝났으면 저장된 계정을 지운다. */
+export async function syncServerSession(): Promise<{ user: UserProfile | null; providers: AuthProviders }> {
+  const response = await fetch("/api/auth/me", { cache: "no-store", credentials: "same-origin" });
+  const data = (await response.json()) as { user: UserProfile | null; providers: AuthProviders };
+  providersCache = data.providers;
+  const stored = getStoredUser();
+  if (data.user) {
+    if (JSON.stringify(stored) !== JSON.stringify(data.user)) saveStoredUser(data.user);
+  } else if (isRealAccount(stored)) {
+    saveStoredUser(null);
+  }
+  return data;
+}
+
+export function getCachedProviders() {
+  return providersCache;
+}
+
+export async function signOut() {
+  const stored = getStoredUser();
+  saveStoredUser(null);
+  if (isRealAccount(stored)) await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
+}
+
+/** 카카오·네이버 로그인 화면으로 이동한다. 끝나면 지금 보던 페이지로 돌아온다. */
+export function startSocialLogin(provider: "kakao" | "naver") {
+  const returnTo = `${window.location.pathname}${window.location.search}`.replace(/([?&])(auth|auth_error|via)=[^&]*/g, "$1").replace(/[?&]+$/, "");
+  // 카카오·네이버 화면으로 나갔다 와야 하므로 라우터가 아닌 전체 페이지 이동을 쓴다.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.href = `/api/auth/social/${provider}?returnTo=${encodeURIComponent(returnTo || "/")}`;
+}

@@ -10,6 +10,7 @@ type Daily = { day: string; views: number; visitors: number; newVisitors: number
 export type Overview = {
   generatedAt: string;
   members: { total: number; using: number; newThisMonth: number; mrr: number; byStatus: Record<Status, number>; byPlan: Record<Plan, Record<Status, number>>; recent: MemberRow[]; expiring: MemberRow[] };
+  accounts?: { total: number; last7d: number; active30d: number; byProvider: Record<"kakao" | "naver" | "email", number>; recent: { name: string; email: string; provider: "kakao" | "naver" | "email"; createdAt: string; lastLoginAt: string }[] };
   revenue: { month: string; paid: number; refunded: number; count: number }[];
   permissions: { key: string; label: string; plans: string[]; status: "live" | "planned" }[];
   plans: Record<Plan, { monthly: number; yearly: number; label: string }>;
@@ -206,8 +207,34 @@ export function MemberSection({ data }: { data: Overview }) {
       <td className="py-2.5 text-right text-sm tabular-nums text-slate-600">{r.daysLeft != null && (r.status === "active" || r.status === "grace") ? `${r.daysLeft}일 남음` : r.createdAt.slice(0, 10)}</td>
     </tr>
   );
+  const acc = data.accounts;
+  const PROVIDER_LABEL = { kakao: "카카오", naver: "네이버", email: "이메일" } as const;
   return (
     <div className="space-y-6">
+      {acc && (
+        <section className={panel}>
+          <h2 className="text-lg font-black">가입 계정</h2>
+          <p className="mt-1 text-xs text-slate-500">카카오·네이버 간편가입과 이메일 가입 계정입니다. 유료 등급은 아래 요금제별 현황에서 따로 관리합니다.</p>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-6">
+            {[["전체", acc.total], ["7일 신규", acc.last7d], ["30일 접속", acc.active30d], ["카카오", acc.byProvider.kakao], ["네이버", acc.byProvider.naver], ["이메일", acc.byProvider.email]].map(([label, value]) => (
+              <div key={label} className="rounded-2xl bg-slate-50 p-3"><p className="text-[11px] font-bold text-slate-500">{label}</p><p className="mt-1 text-xl font-black tabular-nums">{value}</p></div>
+            ))}
+          </div>
+          {acc.recent.length > 0 && (
+            <table className="mt-4 w-full text-sm">
+              <tbody>
+                {acc.recent.map((r) => (
+                  <tr key={`${r.provider}-${r.createdAt}`} className="border-t border-slate-100">
+                    <td className="py-2 pr-3"><p className="font-bold text-slate-900">{r.name}</p><p className="text-[11px] text-slate-400">{r.email || "이메일 미동의"}</p></td>
+                    <td className="py-2 pr-3 text-xs font-bold text-slate-600">{PROVIDER_LABEL[r.provider]}</td>
+                    <td className="py-2 text-right text-xs tabular-nums text-slate-500">가입 {r.createdAt.slice(0, 10)} · 최근 {r.lastLoginAt.slice(0, 10)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
       <section className={panel}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-black">요금제별 회원 현황</h2>

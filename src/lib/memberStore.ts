@@ -134,12 +134,13 @@ async function tokenSecret() {
 }
 const sign = (payload: string, secret: string) => createHmac("sha256", secret).update(payload).digest("base64url");
 
-export async function createMemberToken(memberId: string) {
-  const payload = Buffer.from(JSON.stringify({ id: memberId, exp: Date.now() + MEMBER_SESSION_DAYS * 86400000 })).toString("base64url");
+/** 서명한 토큰을 만든다. 같은 비밀값으로 회원 세션과 로그인 세션을 함께 쓴다(용도는 kind로 구분). */
+export async function createSignedToken(id: string, days: number, kind = "member") {
+  const payload = Buffer.from(JSON.stringify({ id, kind, exp: Date.now() + days * 86400000 })).toString("base64url");
   return `${payload}.${sign(payload, await tokenSecret())}`;
 }
 
-export async function memberIdFromToken(token: string | undefined | null) {
+export async function readSignedToken(token: string | undefined | null, kind = "member") {
   if (!token) return null;
   const [payload, signature, extra] = token.split(".");
   if (!payload || !signature || extra) return null;
@@ -147,9 +148,18 @@ export async function memberIdFromToken(token: string | undefined | null) {
   const supplied = Buffer.from(signature);
   if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return null;
   try {
-    const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { id?: string; exp?: number };
+    const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { id?: string; kind?: string; exp?: number };
+    if ((decoded.kind || "member") !== kind) return null;
     return typeof decoded.id === "string" && typeof decoded.exp === "number" && decoded.exp > Date.now() ? decoded.id : null;
   } catch { return null; }
+}
+
+export function createMemberToken(memberId: string) {
+  return createSignedToken(memberId, MEMBER_SESSION_DAYS, "member");
+}
+
+export function memberIdFromToken(token: string | undefined | null) {
+  return readSignedToken(token, "member");
 }
 
 export function verifyAccessKey(record: MemberRecord, key: string) {

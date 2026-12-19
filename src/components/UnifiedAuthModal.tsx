@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { UserRole, UserProfile } from "@/types/auth";
-import { saveStoredUser, DEMO_ACCOUNTS } from "@/lib/authStore";
+import { saveStoredUser, DEMO_ACCOUNTS, getCachedProviders, startSocialLogin, syncServerSession, type AuthProviders } from "@/lib/authStore";
 import PricingSection from "./PricingSection";
 
 interface UnifiedAuthModalProps {
@@ -12,8 +12,6 @@ interface UnifiedAuthModalProps {
   initialRole?: UserRole;
   onAuthSuccess?: (user: UserProfile) => void;
 }
-
-type BusinessCategory = NonNullable<UserProfile["businessInfo"]>["category"];
 
 export default function UnifiedAuthModal({
   isOpen,
@@ -37,20 +35,47 @@ export default function UnifiedAuthModal({
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
 
-  // 공인중개사 회원 전용 필드
-  const [agencyName, setAgencyName] = useState("");
-  const [licenseNumber, setLicenseNumber] = useState("");
-  const [targetRegion, setTargetRegion] = useState("서울 서초구");
-
-  // 학원 및 식당/상가 회원 전용 필드
-  const [businessCategory, setBusinessCategory] = useState<BusinessCategory>("학원/교육");
-  const [businessName, setBusinessName] = useState("");
-  const [businessLocation, setBusinessLocation] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [providers, setProviders] = useState<AuthProviders | null>(() => getCachedProviders());
+
+  useEffect(() => {
+    if (!isOpen || providers) return;
+    syncServerSession().then((data) => setProviders(data.providers)).catch(() => undefined);
+  }, [isOpen, providers]);
 
   if (!isOpen) return null;
+
+  const finishLogin = (user: UserProfile, message: string) => {
+    saveStoredUser(user);
+    setSuccessMsg(message);
+    if (onAuthSuccess) onAuthSuccess(user);
+    setTimeout(() => {
+      setSuccessMsg(null);
+      onClose();
+    }, 1300);
+  };
+
+  const postEmail = async (payload: Record<string, string>) => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const response = await fetch("/api/auth/email", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(payload) });
+      const data = (await response.json().catch(() => ({}))) as { user?: UserProfile; error?: string };
+      if (!response.ok || !data.user) {
+        setErrorMsg(data.error || "잠시 후 다시 시도해 주세요.");
+        return null;
+      }
+      return data.user;
+    } catch {
+      setErrorMsg("네트워크 연결을 확인해 주세요.");
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // 데모 계정 원클릭 로그인
   const handleQuickDemoLogin = (role: UserRole) => {
@@ -68,101 +93,46 @@ export default function UnifiedAuthModal({
     }, 400);
   };
 
-  // 소셜 간편 로그인 및 간편가입
-  const handleSocialLogin = (provider: "kakao" | "naver" | "google") => {
-    if (selectedRole !== "general") {
-      setSuccessMsg("유료 구독 및 파트너 인증은 결제·검증 연동 후 신청할 수 있습니다.");
+  // 카카오·네이버 간편 로그인·가입: 각 회사 로그인 화면으로 이동했다가 돌아온다.
+  const handleSocialLogin = (provider: "kakao" | "naver") => {
+    if (providers && !providers[provider]) {
+      setErrorMsg(provider === "kakao" ? "카카오 로그인을 준비하고 있습니다. 이메일로 가입해 주세요." : "네이버 로그인을 준비하고 있습니다. 카카오나 이메일로 가입해 주세요.");
       return;
     }
     setLoading(true);
-    setTimeout(() => {
-      const providerLabel = provider === "kakao" ? "카카오" : provider === "naver" ? "네이버" : "Google";
-      const newUser: UserProfile = {
-        id: `social_${Date.now()}`,
-        name: name || `${providerLabel} 회원`,
-        email: `${provider}_demo@example.invalid`,
-        role: selectedRole,
-        provider,
-        phone: phone || undefined,
-        createdAt: new Date().toISOString().slice(0, 10),
-      };
-
-      saveStoredUser(newUser);
-      setLoading(false);
-      setSuccessMsg(
-        mode === "signup"
-          ? `데모 프로필이 생성되었습니다. 실제 ${providerLabel} 계정 인증은 되지 않았습니다.`
-          : `데모 프로필로 열었습니다. 실제 ${providerLabel} 계정 인증은 되지 않았습니다.`
-      );
-      if (onAuthSuccess) onAuthSuccess(newUser);
-      setTimeout(() => {
-        setSuccessMsg(null);
-        onClose();
-      }, 1300);
-    }, 500);
+    startSocialLogin(provider);
   };
 
   // 이메일 로그인 제출
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail || !loginPassword) {
-      alert("이메일과 비밀번호를 입력해주세요.");
+      setErrorMsg("이메일과 비밀번호를 입력해 주세요.");
       return;
     }
-    setLoading(true);
-    setTimeout(() => {
-      const user: UserProfile = {
-        id: `user_${Date.now()}`,
-        email: loginEmail,
-        name: loginEmail.split("@")[0] || "회원",
-        role: "general",
-        provider: "email",
-        createdAt: new Date().toISOString().slice(0, 10),
-      };
-      saveStoredUser(user);
-      setLoading(false);
-      setSuccessMsg(`환영합니다, ${user.name}님!`);
-      if (onAuthSuccess) onAuthSuccess(user);
-      setTimeout(() => {
-        setSuccessMsg(null);
-        onClose();
-      }, 1200);
-    }, 500);
+    const user = await postEmail({ mode: "login", email: loginEmail, password: loginPassword });
+    if (user) finishLogin(user, `환영합니다, ${user.name}님!`);
   };
 
-  // 회원가입 제출 (4개 회원 유형 지원)
-  const handleSignUpSubmit = (e: React.FormEvent) => {
+  // 이메일 회원가입 제출. 계정은 일반 회원으로 만들고, 유료·파트너 등급은 결제·인증 뒤에 열린다.
+  const handleSignUpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedRole !== "general") {
-      setSuccessMsg("유료 구독 및 파트너 인증은 결제·검증 연동 후 신청할 수 있습니다.");
-      return;
-    }
     if (!name || !email || !password) {
-      alert("이름, 이메일, 비밀번호를 모두 입력해주세요.");
+      setErrorMsg("이름, 이메일, 비밀번호를 모두 입력해 주세요.");
       return;
     }
-
-    setLoading(true);
-    setTimeout(() => {
-      const newUser: UserProfile = {
-        id: `user_${Date.now()}`,
-        email,
-        name,
-        role: selectedRole,
-        provider: "email",
-        phone,
-        createdAt: new Date().toISOString().slice(0, 10),
-      };
-
-      saveStoredUser(newUser);
-      setLoading(false);
-      setSuccessMsg(`🎉 ${getRoleBadgeName(selectedRole)} 가입이 성공적으로 완료되었습니다!`);
-      if (onAuthSuccess) onAuthSuccess(newUser);
-      setTimeout(() => {
-        setSuccessMsg(null);
-        onClose();
-      }, 1400);
-    }, 600);
+    if (password.length < 8) {
+      setErrorMsg("비밀번호는 8자 이상으로 정해 주세요.");
+      return;
+    }
+    const user = await postEmail({ mode: "signup", email, password, name, phone });
+    if (!user) return;
+    finishLogin(
+      user,
+      selectedRole === "general"
+        ? `🎉 가입이 완료되었습니다. ${user.name}님, 환영합니다!`
+        : `🎉 가입 완료! ${getRoleBadgeName(selectedRole)} 이용은 요금제에서 신청하면 결제 확인 후 열립니다.`
+    );
   };
 
   function getRoleBadgeName(role: UserRole) {
@@ -206,9 +176,11 @@ export default function UnifiedAuthModal({
             ✕
           </button>
 
-          <div className="mb-5 mr-10 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-950">
-            이 로그인·가입 화면은 데모입니다. 실제 이메일·SNS 인증은 연결되지 않았고 입력한 프로필은 이 브라우저에 저장됩니다. 실제 비밀번호, 전화번호, 사업자 정보를 입력하지 마세요.
-          </div>
+          {errorMsg && (
+            <div role="alert" className="mb-5 mr-10 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold leading-relaxed text-rose-700">
+              {errorMsg}
+            </div>
+          )}
 
           {/* 성공 알림 토스트 */}
           {successMsg && (
@@ -222,7 +194,7 @@ export default function UnifiedAuthModal({
             <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl">
               <button
                 type="button"
-                onClick={() => setMode("login")}
+                onClick={() => { setMode("login"); setErrorMsg(null); }}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                   mode === "login"
                     ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
@@ -233,7 +205,7 @@ export default function UnifiedAuthModal({
               </button>
               <button
                 type="button"
-                onClick={() => setMode("signup")}
+                onClick={() => { setMode("signup"); setErrorMsg(null); }}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                   mode === "signup"
                     ? "bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs"
@@ -264,48 +236,6 @@ export default function UnifiedAuthModal({
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   부동산 정보 탐색과 맞춤 실거래 알림을 시작해보세요.
                 </p>
-              </div>
-
-              {/* 간편 데모 1초 로그인 (테스트용) */}
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200/70 dark:border-slate-700/60">
-                <div className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 mb-2 flex items-center justify-between">
-                  <span>⚡ 빠른 데모 체험 (원클릭 로그인)</span>
-                  <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">비번 입력 없음</span>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleQuickDemoLogin("general")}
-                    className="p-2 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 hover:border-indigo-400 transition-all text-left flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>👤</span>
-                    <span>일반 회원</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleQuickDemoLogin("premium")}
-                    className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition-all text-left flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>⭐</span>
-                    <span>PRO 유료회원</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleQuickDemoLogin("realtor")}
-                    className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-100 transition-all text-left flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>🏢</span>
-                    <span>공인중개사</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleQuickDemoLogin("business")}
-                    className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition-all text-left flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>🏫🍽️</span>
-                    <span>학원·식당회원</span>
-                  </button>
-                </div>
               </div>
 
               {/* 이메일 로그인 폼 */}
@@ -361,22 +291,69 @@ export default function UnifiedAuthModal({
                 <button
                   type="button"
                   onClick={() => handleSocialLogin("kakao")}
-                  className="w-full py-3 px-4 rounded-2xl font-bold text-xs bg-[#FEE500] hover:bg-[#FADA0A] text-[#191919] flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.99] transition-all"
+                  disabled={loading}
+                  className="w-full py-3 px-4 rounded-2xl font-bold text-xs bg-[#FEE500] hover:bg-[#FADA0A] text-[#191919] flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.99] transition-all disabled:opacity-60"
                 >
                   <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                     <path d="M12 3c-5.523 0-10 3.582-10 8 0 2.828 1.838 5.309 4.62 6.702l-1.18 4.364c-.105.388.337.697.666.467l5.148-3.418c.245.02.493.033.746.033 5.523 0 10-3.582 10-8s-4.477-8-10-8z" />
                   </svg>
                   <span>카카오로 3초 만에 시작하기</span>
+                  {providers && !providers.kakao && <span className="text-[10px] font-bold opacity-60">(준비 중)</span>}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSocialLogin("naver")}
-                  className="w-full py-3 px-4 rounded-2xl font-bold text-xs bg-[#03C75A] hover:bg-[#02b351] text-white flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.99] transition-all"
+                  disabled={loading}
+                  className="w-full py-3 px-4 rounded-2xl font-bold text-xs bg-[#03C75A] hover:bg-[#02b351] text-white flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.99] transition-all disabled:opacity-60"
                 >
                   <span className="font-black text-sm leading-none">N</span>
                   <span>네이버로 시작하기</span>
+                  {providers && !providers.naver && <span className="text-[10px] font-bold opacity-80">(준비 중)</span>}
                 </button>
+                <p className="text-center text-[11px] text-slate-400">처음이면 자동으로 가입됩니다. 동의한 이름·이메일만 받아요.</p>
               </div>
+
+              <div className="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200/70 dark:border-slate-700/60">
+                <div className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 mb-2 flex items-center justify-between">
+                  <span>👀 회원 유형별 화면 미리보기</span>
+                  <span className="text-[10px] text-slate-400 font-bold">로그인 아님 · 이 브라우저에만</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleQuickDemoLogin("general")}
+                    className="p-2 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 hover:border-indigo-400 transition-all text-left flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>👤</span>
+                    <span>일반 회원</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleQuickDemoLogin("premium")}
+                    className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition-all text-left flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>⭐</span>
+                    <span>PRO 유료회원</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleQuickDemoLogin("realtor")}
+                    className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-100 transition-all text-left flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>🏢</span>
+                    <span>공인중개사</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleQuickDemoLogin("business")}
+                    className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition-all text-left flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>🏫🍽️</span>
+                    <span>학원·식당회원</span>
+                  </button>
+                </div>
+              </div>
+
             </div>
           )}
 
@@ -474,12 +451,12 @@ export default function UnifiedAuthModal({
                 </div>
               </div>
 
-              {/* SNS 3초 간편가입 버튼 (카카오, 네이버, Google) */}
+              {/* SNS 3초 간편가입 버튼 (카카오, 네이버) */}
               <div className="space-y-2 pt-1">
                 <div className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <span>⚠️ SNS 로그인 데모</span>
+                  <span>SNS 3초 간편가입</span>
                   <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-extrabold bg-indigo-50 dark:bg-indigo-950/70 px-2 py-0.5 rounded-full">
-                    실제 인증 미연결
+                    비밀번호 없이 가입
                   </span>
                 </div>
 
@@ -493,37 +470,26 @@ export default function UnifiedAuthModal({
                   <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
                     <path d="M12 3c-5.523 0-10 3.582-10 8 0 2.828 1.838 5.309 4.62 6.702l-1.18 4.364c-.105.388.337.697.666.467l5.148-3.418c.245.02.493.033.746.033 5.523 0 10-3.582 10-8s-4.477-8-10-8z" />
                   </svg>
-                  <span>카카오로 3초 간편가입 ({getRoleBadgeName(selectedRole)})</span>
+                  <span>카카오로 3초 간편가입</span>
+                  {providers && !providers.kakao && <span className="text-[10px] font-bold opacity-60">(준비 중)</span>}
                 </button>
 
-                <div className="grid grid-cols-2 gap-2">
-                  {/* 네이버 간편가입 */}
-                  <button
-                    type="button"
-                    onClick={() => handleSocialLogin("naver")}
-                    disabled={loading}
-                    className="py-3 px-3 rounded-2xl font-bold text-xs bg-[#03C75A] hover:bg-[#02b351] text-white flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.99] transition-all"
-                  >
-                    <span className="font-black text-sm leading-none">N</span>
-                    <span>네이버로 간편가입</span>
-                  </button>
-
-                  {/* Google 간편가입 */}
-                  <button
-                    type="button"
-                    onClick={() => handleSocialLogin("google")}
-                    disabled={loading}
-                    className="py-3 px-3 rounded-2xl font-bold text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.99] transition-all"
-                  >
-                    <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
-                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                    </svg>
-                    <span>Google로 가입</span>
-                  </button>
-                </div>
+                {/* 네이버 간편가입 */}
+                <button
+                  type="button"
+                  onClick={() => handleSocialLogin("naver")}
+                  disabled={loading}
+                  className="w-full py-3 px-4 rounded-2xl font-bold text-xs bg-[#03C75A] hover:bg-[#02b351] text-white flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.99] transition-all disabled:opacity-60"
+                >
+                  <span className="font-black text-sm leading-none">N</span>
+                  <span>네이버로 간편가입</span>
+                  {providers && !providers.naver && <span className="text-[10px] font-bold opacity-80">(준비 중)</span>}
+                </button>
+                {selectedRole !== "general" && (
+                  <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                    가입은 일반 회원으로 먼저 만들어집니다. {getRoleBadgeName(selectedRole)} 기능은 가입 후 요금제에서 신청하면 결제·인증 확인 뒤 열립니다.
+                  </p>
+                )}
               </div>
 
               {/* 구분선 */}
@@ -589,108 +555,11 @@ export default function UnifiedAuthModal({
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="6자 이상 입력"
+                    placeholder="8자 이상 입력"
                     required
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
-
-                {/* 2. 공인중개사 회원 전용 필드 */}
-                {selectedRole === "realtor" && (
-                  <div className="p-3 bg-blue-50/70 dark:bg-blue-950/40 rounded-2xl border border-blue-200 dark:border-blue-900/60 space-y-2.5 text-xs animate-in fade-in">
-                    <div className="font-extrabold text-blue-900 dark:text-blue-200">
-                      🏢 공인중개사 전용 등록 정보
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        중개사무소 명칭
-                      </label>
-                      <input
-                        type="text"
-                        value={agencyName}
-                        onChange={(e) => setAgencyName(e.target.value)}
-                        placeholder="예: 한강자이 공인중개사사무소"
-                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 text-xs"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          중개등록번호
-                        </label>
-                        <input
-                          type="text"
-                          value={licenseNumber}
-                          onChange={(e) => setLicenseNumber(e.target.value)}
-                          placeholder="11650-2023-00124"
-                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 text-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          주요 활동 지역
-                        </label>
-                        <input
-                          type="text"
-                          value={targetRegion}
-                          onChange={(e) => setTargetRegion(e.target.value)}
-                          placeholder="서울 서초구 반포동"
-                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 text-xs"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* 3. 학원 및 식당 회원 전용 필드 */}
-                {selectedRole === "business" && (
-                  <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 space-y-2.5 text-xs animate-in fade-in">
-                    <div className="font-extrabold text-emerald-900 dark:text-emerald-200">
-                      🏫🍽️ 학원·식당 사업장 정보
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          업종 분류
-                        </label>
-                        <select
-                          value={businessCategory}
-                          onChange={(e) => setBusinessCategory(e.target.value as BusinessCategory)}
-                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 text-xs"
-                        >
-                          <option value="학원/교육">📚 학원/교육시설</option>
-                          <option value="식당/카페">🍽️ 식당/카페/베이커리</option>
-                          <option value="병원/약국">🏥 병원/의원/약국</option>
-                          <option value="생활/편의">🛍️ 생활/마트/피트니스</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          상호명 (학원명/가게명)
-                        </label>
-                        <input
-                          type="text"
-                          value={businessName}
-                          onChange={(e) => setBusinessName(e.target.value)}
-                          placeholder="예: 매쓰마스터 수학학원"
-                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 text-xs"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        사업장 주소 (인근 아파트 단지)
-                      </label>
-                      <input
-                        type="text"
-                        value={businessLocation}
-                        onChange={(e) => setBusinessLocation(e.target.value)}
-                        placeholder="예: 래미안 원베일리 상가 3층"
-                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 text-xs"
-                      />
-                    </div>
-                  </div>
-                )}
 
                 {/* 제출 버튼 */}
                 <button
@@ -698,7 +567,7 @@ export default function UnifiedAuthModal({
                   disabled={loading}
                   className="w-full mt-3 mb-2 py-3.5 rounded-2xl font-black text-sm bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white shadow-lg shadow-indigo-500/25 transition-all cursor-pointer disabled:opacity-50"
                 >
-                  {loading ? "가입 처리 중..." : `${getRoleBadgeName(selectedRole)} 가입 완료하기`}
+                  {loading ? "가입 처리 중..." : selectedRole === "general" ? "이메일로 가입하기" : "일반 회원으로 가입 후 신청하기"}
                 </button>
                 <div className="h-4 sm:h-0" />
               </form>

@@ -71,6 +71,7 @@ import WatchlistComparePanelWrapper from "@/components/WatchlistComparePanelWrap
 import SiteFooter from "@/components/SiteFooter";
 import MembershipBootstrap from "@/components/MembershipBootstrap";
 import VisitTracker from "@/components/VisitTracker";
+import AuthSessionSync from "@/components/AuthSessionSync";
 import Script from "next/script";
 
 export default function RootLayout({
@@ -90,6 +91,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col font-sans pb-16 md:pb-0">
         <MembershipBootstrap />
         <VisitTracker />
+        <AuthSessionSync />
         <main className="flex-1 flex flex-col">{children}</main>
         <SiteFooter />
         <MobileBottomNav />

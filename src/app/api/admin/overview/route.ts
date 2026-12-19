@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/adminAuth";
 import { FEATURES, PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
+import { listAccounts } from "@/lib/accountStore";
 import { listMembers, memberStatus, memberStoreConfigured, type MemberStatus } from "@/lib/memberStore";
 import { autoRejectDuplicatePartners, listPartnerPosts, listPartnerProfiles, listPartnerThreads, partnerMembershipLive } from "@/lib/partnerStore";
 import { getR2JsonObject } from "@/lib/r2TransactionArchive";
@@ -61,13 +62,14 @@ export async function GET(request: NextRequest) {
   const now = Date.now();
   const rangeDays = Math.min(90, Math.max(7, Number(request.nextUrl.searchParams.get("days")) || 30));
 
-  const [members, partners, posts, community, visitors, supportTickets] = await Promise.all([
+  const [members, partners, posts, community, visitors, supportTickets, accounts] = await Promise.all([
     listMembers().catch(() => []),
     listPartnerProfiles().then(autoRejectDuplicatePartners).catch(() => []),
     listPartnerPosts().catch(() => []),
     getR2JsonObject<{ posts: { createdAt: string; comments: unknown[]; partnerId?: string }[] } | null>("customer-data/community/v1/posts.json.gz", null).catch(() => null),
     visitorStats(rangeDays).catch(() => null),
     listSupportTickets().catch(() => []),
+    listAccounts().catch(() => []),
   ]);
   const threads = (await Promise.all(partners.filter((p) => p.status === "approved").map((p) => listPartnerThreads(p.id).catch(() => [])))).flat();
 
@@ -130,6 +132,14 @@ export async function GET(request: NextRequest) {
       byPlan,
       recent: rows.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8).map(({ payments: _p, ...r }) => { void _p; return r; }),
       expiring: rows.filter((r) => (r.status === "active" || r.status === "grace") && (r.daysLeft ?? 99) <= 14).sort((a, b) => (a.daysLeft ?? 0) - (b.daysLeft ?? 0)).slice(0, 8).map(({ payments: _p, ...r }) => { void _p; return r; }),
+    },
+    accounts: {
+      total: accounts.length,
+      last7d: accounts.filter((a) => now - Date.parse(a.created_at) < 7 * 86400000).length,
+      active30d: accounts.filter((a) => now - Date.parse(a.last_login_at) < 30 * 86400000).length,
+      byProvider: { kakao: accounts.filter((a) => a.provider === "kakao").length, naver: accounts.filter((a) => a.provider === "naver").length, email: accounts.filter((a) => a.provider === "email").length },
+      recent: accounts.slice().sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 8)
+        .map((a) => ({ name: a.name, email: a.email, provider: a.provider, createdAt: a.created_at, lastLoginAt: a.last_login_at })),
     },
     revenue,
     permissions,

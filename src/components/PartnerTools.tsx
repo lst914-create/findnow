@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import type { WeeklyReport } from "@/lib/partnerWeeklyReport";
+import { pickFromRegion, regionQuery, ReportBody, ReportRegionPicker, type RegionPick } from "@/components/PartnerReportView";
 
 type Credentials = { id: string; secret: string };
 type Message = { id: string; from: "visitor" | "partner"; body: string; at: string };
@@ -13,7 +14,6 @@ type Thread = {
 type Customer = { id: string; name: string; contact: string; source: string; thread_id: string | null; interest: string; stage: string; memo: string; next_action_at: string | null; created_at: string; updated_at: string };
 type Profile = Record<string, unknown>;
 
-const won = (manwon: number) => (manwon >= 10000 ? `${Math.floor(manwon / 10000)}억${manwon % 10000 ? ` ${(manwon % 10000).toLocaleString()}` : ""}` : `${manwon.toLocaleString()}만`);
 const time = (iso: string) => new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 const card = "rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7";
@@ -221,48 +221,32 @@ function CustomerEditor({ customer, stages, onSave }: { customer: Customer; stag
 }
 
 function Report({ credentials, region: initialRegion }: { credentials: Credentials; region: string }) {
-  const [region, setRegion] = useState(initialRegion);
+  const [pick, setPick] = useState<RegionPick>(() => pickFromRegion(initialRegion, null));
   const [report, setReport] = useState<WeeklyReport | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const load = useCallback((target: string) => {
     setLoading(true); setError("");
     call<{ report: WeeklyReport }>(`/api/partner-report?partnerId=${credentials.id}&region=${encodeURIComponent(target)}`, credentials)
-      .then((data) => setReport(data.report)).catch((e: unknown) => setError(e instanceof Error ? e.message : "리포트를 만들지 못했습니다."))
+      .then((data) => { setReport(data.report); setPick(pickFromRegion(data.report.region, data.report.dong)); })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "리포트를 만들지 못했습니다."))
       .finally(() => setLoading(false));
   }, [credentials]);
   useEffect(() => { const t = window.setTimeout(() => load(initialRegion), 0); return () => window.clearTimeout(t); }, [load, initialRegion]);
-  const pct = (v: number | null) => (v === null ? "—" : `${v > 0 ? "▲" : v < 0 ? "▼" : ""}${Math.abs(v)}%`);
   return (
     <div className="space-y-4 text-sm" data-pro-report-print-root="true">
-      <form onSubmit={(e) => { e.preventDefault(); load(region); }} className="flex gap-2 print:hidden">
-        <input className={input} value={region} onChange={(e) => setRegion(e.target.value)} placeholder="예: 서울 서초구 반포동" />
-        <button disabled={loading} className="shrink-0 rounded-xl bg-slate-900 px-4 font-bold text-white disabled:opacity-50">조회</button>
-        {report && <button type="button" onClick={() => window.print()} className="shrink-0 rounded-xl border px-4">인쇄·PDF</button>}
+      <form onSubmit={(e) => { e.preventDefault(); if (pick.sido && pick.sigungu) load(regionQuery(pick)); }} className="rounded-2xl border border-slate-200 bg-slate-50 p-4 print:hidden">
+        <p className="font-black text-slate-900">📍 리포트 지역</p>
+        <p className="mt-0.5 text-xs text-slate-500">처음에는 내 활동 지역({initialRegion || "미등록"})으로 열립니다. 다른 시·군·구나 동을 골라 <strong>어느 지역이든</strong> 조회할 수 있어요. 동을 비우면 시·군·구 전체입니다.</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+          <ReportRegionPicker value={pick} onChange={setPick} />
+          <button disabled={loading || !pick.sido || !pick.sigungu} className="rounded-xl bg-slate-900 px-5 py-2.5 font-bold text-white transition active:scale-95 disabled:opacity-40">조회</button>
+          {report && <button type="button" onClick={() => window.print()} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-bold transition active:scale-95">인쇄·PDF</button>}
+        </div>
       </form>
-      {loading && <p className="text-slate-500">실거래를 모으는 중입니다. 처음 열 때는 30초쯤 걸릴 수 있습니다.</p>}
+      {loading && <div className="space-y-3"><div className="h-24 animate-pulse rounded-2xl bg-slate-100" /><div className="h-52 animate-pulse rounded-3xl bg-slate-100" /><p className="text-slate-500">실거래를 모으는 중입니다. 처음 여는 지역은 30초쯤 걸릴 수 있습니다.</p></div>}
       {error && <p className="rounded-xl bg-rose-50 p-3 text-rose-700">{error}</p>}
-      {report && !loading && (
-        <>
-          <div><h3 className="text-lg font-black">{report.region} 주간 실거래 동향</h3><p className="text-xs text-slate-500">{report.week} · 단지 {report.complexes.toLocaleString()}곳 · {new Date(report.generated_at).toLocaleString("ko-KR")} 집계</p></div>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {report.windows.map((w) => (
-              <div key={w.label} className="rounded-2xl bg-slate-50 p-4">
-                <p className="text-xs font-bold text-slate-500">{w.label}</p>
-                <p className="mt-1 text-xl font-black">매매 {w.trades}건</p>
-                <p className="text-xs text-slate-500">평균 {w.avg_pyeong_price ? `평당 ${won(w.avg_pyeong_price)}원` : "—"} · 전세 {w.jeonse} · 월세 {w.wolse}</p>
-              </div>
-            ))}
-          </div>
-          <p>직전 30일 대비 거래량 <strong>{pct(report.change.trades_pct)}</strong>, 평균 평당가 <strong>{pct(report.change.pyeong_price_pct)}</strong></p>
-          {report.records.length > 0 && <div><h4 className="font-black text-rose-600">신고가 {report.records.length}건</h4><ul className="mt-1 space-y-1">{report.records.map((r, i) => <li key={i}>{r.date} · {r.name} {r.area_sqm}㎡ <strong>{won(r.price)}원</strong> <span className="text-slate-400">(이전 최고 {won(r.prev_max)}원)</span></li>)}</ul></div>}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div><h4 className="font-black">최근 30일 고가 거래</h4><ul className="mt-1 space-y-1">{report.top_deals.map((d, i) => <li key={i}>{d.date.slice(5)} · {d.name} {d.area_sqm}㎡{d.floor !== null ? ` ${d.floor}층` : ""} <strong>{won(d.price)}원</strong>{d.record ? " 🔺" : ""}</li>)}</ul></div>
-            <div><h4 className="font-black">거래 많은 단지</h4><ul className="mt-1 space-y-1">{report.active.map((a) => <li key={a.name}>{a.name} · {a.trades}건</li>)}</ul></div>
-          </div>
-          <ul className="list-disc space-y-1 pl-5 text-xs text-slate-500">{report.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-        </>
-      )}
+      {report && !loading && <ReportBody report={report} />}
     </div>
   );
 }

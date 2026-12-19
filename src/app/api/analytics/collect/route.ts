@@ -18,18 +18,25 @@ export async function POST(request: NextRequest) {
   let body: Record<string, unknown> = {};
   try { body = JSON.parse(await request.text()); } catch { return new NextResponse(null, { status: 204 }); }
   const vid = typeof body.vid === "string" && /^[a-zA-Z0-9_-]{8,40}$/.test(body.vid) ? body.vid.slice(0, 16) : null;
-  const rawPath = typeof body.path === "string" ? body.path : "";
-  if (!vid || !rawPath.startsWith("/") || /^\/(admin|api|_next)/.test(rawPath)) return new NextResponse(null, { status: 204 });
-  const path = rawPath.split(/[?#]/)[0].slice(0, 80) || "/";
-  let referrer = "직접 방문";
-  if (typeof body.referrer === "string" && body.referrer) {
-    try {
-      const host = new URL(body.referrer).hostname.replace(/^www\./, "").replace(/^m\./, "");
-      if (host && host !== request.nextUrl.hostname && host !== "localhost") referrer = host.slice(0, 60);
-    } catch { /* 잘못된 주소는 직접 방문으로 본다 */ }
-  }
+  if (!vid) return new NextResponse(null, { status: 204 });
   const device = /iPad|Tablet/i.test(ua) ? "tablet" : /Mobi|Android|iPhone/i.test(ua) ? "mobile" : "desktop";
-  recordPageView({ vid, path, referrer, device, isNew: body.isNew === true, member: request.cookies.has(MEMBER_COOKIE), at: Date.now() });
+  const member = request.cookies.has(MEMBER_COOKIE);
+  const now = Date.now();
+  // 브라우저가 모아 보낸 조회 묶음 (예전 단건 형식도 받는다). 한 번에 30건, 하루 전 기록까지만 받는다.
+  const views = (Array.isArray(body.views) ? body.views : [body]).slice(0, 30) as Record<string, unknown>[];
+  for (const view of views) {
+    const rawPath = typeof view.path === "string" ? view.path : "";
+    if (!rawPath.startsWith("/") || /^\/(admin|api|_next)/.test(rawPath)) continue;
+    const at = typeof view.at === "number" && view.at <= now && now - view.at < 86400000 ? view.at : now;
+    let referrer = "직접 방문";
+    if (typeof view.referrer === "string" && view.referrer) {
+      try {
+        const host = new URL(view.referrer).hostname.replace(/^www\./, "").replace(/^m\./, "");
+        if (host && host !== request.nextUrl.hostname && host !== "localhost") referrer = host.slice(0, 60);
+      } catch { /* 잘못된 주소는 직접 방문으로 본다 */ }
+    }
+    recordPageView({ vid, path: rawPath.split(/[?#]/)[0].slice(0, 80) || "/", referrer, device, isNew: view.isNew === true, member, at });
+  }
   after(() => flushPageViews());
   return new NextResponse(null, { status: 204 });
 }

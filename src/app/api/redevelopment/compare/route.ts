@@ -28,6 +28,7 @@ export type CompareColumn = {
   landPricePerPyeong?: number | null; // 만원/평 (정비구역)
   priceDisplay?: string | null;
   lat: number; lng: number;
+  region?: string;          // 아파트 시·군·구 (가격 지역 묶음 조회용)
   station?: { name: string; line: string; distanceM: number } | null;
   school?: { name: string; distanceM: number } | null;
 };
@@ -118,7 +119,7 @@ export async function GET(request: NextRequest) {
     .sort((x, y) => (x.d + ((x.a.household_count || 0) < 100 ? 600 : 0)) - (y.d + ((y.a.household_count || 0) < 100 ? 600 : 0)));
   const pickedApts = apts.slice(0, 4 - pickedZones.length).map(({ a, d }): CompareColumn => ({
     kind: "apt", id: a.id, name: a.name, href: `/apt/${encodeURIComponent(a.id)}`, label: a.rentalType ? `아파트 · ${a.rentalType}` : "아파트", distanceM: d,
-    builtYear: a.built_year ?? null, units: a.household_count || null, areaSqm: a.area_sqm || null, lat: a.lat!, lng: a.lng!,
+    builtYear: a.built_year ?? null, units: a.household_count || null, areaSqm: a.area_sqm || null, lat: a.lat!, lng: a.lng!, region: a.region,
   }));
   // 아파트가 모자라면 정비구역을 더 채운다.
   const extraZones = pickedApts.length + pickedZones.length < 4 ? zonePeers.filter((z) => !pickedZones.includes(z)).slice(0, 4 - pickedApts.length - pickedZones.length) : [];

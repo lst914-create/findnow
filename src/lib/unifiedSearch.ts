@@ -12,7 +12,7 @@ import masterSubscriptionsRaw from "./subscriptions-master.json";
 import { SubscriptionNotice } from "./applyhome";
 import { RegionalPlace, getRegionalPlaces } from "./regionalApi";
 import { resolveStationOrPlace, getDistanceMeters } from "./searchGeoHelper";
-import { getCachedApartmentMarkerPricesMap, rememberApartmentMarkerPrices, type CachedMarkerPrice } from "./apartmentTransactionsClient";
+import { fetchMarkerPrices, getCachedApartmentMarkerPricesMap, rememberApartmentMarkerPrices, type CachedMarkerPrice } from "./apartmentTransactionsClient";
 
 /** 가격 조건을 대표 실거래가로 확인할 최대 단지 수 (가까운·평점 높은 순). */
 const PRICE_LOOKUP_LIMIT = 360;
@@ -27,16 +27,11 @@ export async function lookupDealPrices(apts: Apartment[], dealType: DealType): P
     const prices: Record<string, CachedMarkerPrice | null> = getCachedApartmentMarkerPricesMap(apts.map((a) => a.id));
     const missing = apts.filter((a) => prices[a.id] === undefined);
     const fetched: Record<string, CachedMarkerPrice | null> = {};
-    for (let offset = 0; offset < missing.length; offset += 180) {
-      const batch = missing.slice(offset, offset + 180);
-      const response = await fetch("/api/transactions/marker-prices", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ months: 60, apartments: batch.map((a) => ({ id: a.id, areaSqm: a.area_sqm || 0 })) }),
-      });
-      if (!response.ok) return null;
-      const data = (await response.json()) as { prices?: Record<string, CachedMarkerPrice | null>; resolvedIds?: string[] };
-      const resolved = new Set(data.resolvedIds || []);
-      for (const apt of batch) fetched[apt.id] = resolved.has(apt.id) ? data.prices?.[apt.id] ?? null : null;
+    if (missing.length) {
+      // 지역 묶음(GET·CDN 캐시) 우선, 지역 인덱스에 없는 단지만 POST로 계산한다.
+      const data = await fetchMarkerPrices(missing.map((a) => ({ id: a.id, region: a.region, areaSqm: a.area_sqm || 0 })));
+      const resolved = new Set(data.resolvedIds);
+      for (const apt of missing) fetched[apt.id] = resolved.has(apt.id) ? data.prices[apt.id] ?? null : null;
     }
     if (Object.keys(fetched).length) rememberApartmentMarkerPrices(fetched);
     const out: Record<string, number> = {};

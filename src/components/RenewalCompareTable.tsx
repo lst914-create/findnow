@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { RedevelopmentZone } from "@/lib/redevelopment";
 import type { CompareColumn } from "@/app/api/redevelopment/compare/route";
 import { formatBillionPriceText } from "@/lib/representativePrice";
+import { fetchMarkerPrices } from "@/lib/apartmentTransactionsClient";
 
 type Infra = Pick<CompareColumn, "station" | "school">;
 type SalePrice = { amount: number; areaSqm: number; dealDate: string } | null;
@@ -34,13 +35,8 @@ export default function RenewalCompareTable({ zone }: { zone: RedevelopmentZone 
         setData(json); setState("ready");
         const apts = json.peers.filter((p) => p.kind === "apt");
         if (!apts.length) return;
-        const res = await fetch("/api/transactions/marker-prices", {
-          method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
-          body: JSON.stringify({ months: 60, apartments: apts.map((a) => ({ id: a.id, areaSqm: a.areaSqm || 0 })) }),
-        });
-        if (!res.ok) return;
-        const body = (await res.json()) as { prices?: Record<string, { sale?: SalePrice } | null> };
-        setSale(Object.fromEntries(apts.map((a) => [a.id, body.prices?.[a.id]?.sale ?? null])));
+        const body = await fetchMarkerPrices(apts.map((a) => ({ id: a.id, region: a.region, areaSqm: a.areaSqm || 0 })), controller.signal);
+        setSale(Object.fromEntries(apts.map((a) => [a.id, (body.prices[a.id]?.sale as SalePrice | undefined) ?? null])));
       })
       .catch((e: unknown) => { if (!(e instanceof DOMException && e.name === "AbortError")) setState("error"); });
     return () => controller.abort();

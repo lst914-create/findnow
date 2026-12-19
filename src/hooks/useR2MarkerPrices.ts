@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Apartment } from "@/lib/apartments";
 import {
+  fetchMarkerPrices,
   getCachedApartmentMarkerPricesMap,
   rememberApartmentMarkerPrices,
 } from "@/lib/apartmentTransactionsClient";
@@ -65,23 +66,10 @@ export function useR2MarkerPrices(apartments: Apartment[]) {
 
     setLoading(true);
     setError(false);
-    const batches: Apartment[][] = [];
-    for (let offset = 0; offset < missing.length; offset += 180) {
-      batches.push(missing.slice(offset, offset + 180));
-    }
-
-    void Promise.all(batches.map(async (batch) => {
-      const response = await fetch("/api/transactions/marker-prices", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          months: 60,
-          apartments: batch.map((apt) => ({ id: apt.id, areaSqm: apt.area_sqm || 0 })),
-        }),
-      });
-      if (!response.ok) throw new Error(`R2 marker price request failed: ${response.status}`);
-      return { batch, data: await response.json() as MarkerPriceResponse };
-    })).then((results) => {
+    // 지역 묶음(GET·CDN 캐시)으로 먼저 받고, 지역 인덱스에 없는 단지만 POST로 계산한다.
+    void fetchMarkerPrices(missing.map((apt) => ({ id: apt.id, region: apt.region, areaSqm: apt.area_sqm || 0 })))
+      .then((data) => [{ batch: missing, data: data as MarkerPriceResponse }])
+      .then((results) => {
       if (!active) return;
       const next: Record<string, R2MarkerPrices | null> = {};
       for (const { batch, data } of results) {

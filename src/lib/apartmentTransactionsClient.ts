@@ -155,3 +155,48 @@ export function preloadApartmentTransactions(
 ) {
   void loadApartmentTransactions(id, details).catch(() => undefined);
 }
+
+// ── 마커 가격 조회 (지역 단위 CDN 캐시 우선) ─────────────────────────
+export type MarkerPriceTarget = { id: string; region?: string | null; areaSqm?: number };
+type RegionPrices = { prices: Record<string, CachedMarkerPrice | null>; missing: string[] };
+const regionRequests = new Map<string, { at: number; request: Promise<RegionPrices | null> }>();
+const REGION_MEMORY_MS = 10 * 60 * 1000;
+
+function loadRegionPrices(region: string) {
+  const hit = regionRequests.get(region);
+  if (hit && Date.now() - hit.at < REGION_MEMORY_MS) return hit.request;
+  const request = fetch(`/api/transactions/marker-prices/region?r=${encodeURIComponent(region)}`)
+    .then((r) => (r.ok ? (r.json() as Promise<RegionPrices>) : null))
+    .catch(() => null);
+  regionRequests.set(region, { at: Date.now(), request });
+  request.then((value) => { if (!value) regionRequests.delete(region); });
+  return request;
+}
+
+/**
+ * 단지들의 60개월 대표 실거래가를 가져온다. 먼저 지역 묶음(GET, Vercel CDN 캐시)으로 받고,
+ * 지역 인덱스로 답하지 못한 단지만 기존 POST로 계산한다. 응답 모양은 POST와 같다.
+ */
+export async function fetchMarkerPrices(targets: MarkerPriceTarget[], signal?: AbortSignal): Promise<{ prices: Record<string, CachedMarkerPrice | null>; resolvedIds: string[] }> {
+  const prices: Record<string, CachedMarkerPrice | null> = {};
+  const unique = [...new Map(targets.map((t) => [t.id, t])).values()];
+  const regions = [...new Set(unique.map((t) => t.region).filter((r): r is string => Boolean(r)))];
+  const regionResults = new Map(await Promise.all(regions.map(async (r) => [r, await loadRegionPrices(r)] as const)));
+  const rest: MarkerPriceTarget[] = [];
+  for (const t of unique) {
+    const data = t.region ? regionResults.get(t.region) : null;
+    if (data && Object.prototype.hasOwnProperty.call(data.prices, t.id)) prices[t.id] = data.prices[t.id];
+    else rest.push(t);
+  }
+  for (let offset = 0; offset < rest.length; offset += 180) {
+    const batch = rest.slice(offset, offset + 180);
+    const response = await fetch("/api/transactions/marker-prices", {
+      method: "POST", headers: { "Content-Type": "application/json" }, signal,
+      body: JSON.stringify({ months: 60, apartments: batch.map((t) => ({ id: t.id, areaSqm: t.areaSqm || 0 })) }),
+    });
+    if (!response.ok) throw new Error(`marker-prices ${response.status}`);
+    const data = (await response.json()) as { prices?: Record<string, CachedMarkerPrice | null>; resolvedIds?: string[] };
+    for (const id of data.resolvedIds || []) prices[id] = data.prices?.[id] ?? null;
+  }
+  return { prices, resolvedIds: Object.keys(prices) };
+}

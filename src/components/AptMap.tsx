@@ -7,7 +7,7 @@ import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import { isRentalOnlyApt } from "@/lib/representativePrice";
-import { preloadApartmentTransactions, rememberApartmentMarkerPrices } from "@/lib/apartmentTransactionsClient";
+import { fetchMarkerPrices, preloadApartmentTransactions, rememberApartmentMarkerPrices } from "@/lib/apartmentTransactionsClient";
 
 function formatPrice(manwon: number): string {
   if (manwon >= 10000) {
@@ -558,17 +558,9 @@ export default function AptMap({
         }
       };
       try {
-        const historyResponse = await fetch("/api/transactions/marker-prices", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ months: 60, apartments: batch.map(({ id, areaSqm }) => ({ id, areaSqm })) }),
-        });
-        if (!historyResponse.ok) throw new Error(`HTTP ${historyResponse.status}`);
-        const historyData = await historyResponse.json() as {
-          prices?: Record<string, ArchivedMarkerPrice | null>;
-          resolvedIds?: string[];
-        };
-        applyPrices(historyData, true);
+        // 지역 묶음(GET·CDN 캐시)으로 먼저 받고, 지역 인덱스에 없는 단지만 POST로 계산한다.
+        const historyData = await fetchMarkerPrices(batch.map(({ id, areaSqm, rawRegion }) => ({ id, areaSqm, region: rawRegion })));
+        applyPrices(historyData as { prices?: Record<string, ArchivedMarkerPrice | null>; resolvedIds?: string[] }, true);
       } catch (error) {
         console.warn("[AptMap] R2 60-month marker lookup failed:", error);
       } finally {

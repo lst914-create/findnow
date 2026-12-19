@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
   try {
     const [coverageKeys, markerKeys, redevelopment, localRedevelopment] = await Promise.all([
       listR2TransactionObjectKeys("transactions/coverage/"),
-      listR2TransactionObjectKeys("transactions/marker-index/v6/"),
+      listR2TransactionObjectKeys("transactions/marker-index/v7/"),
       getR2JsonObject<{
         fetchedAt?: string; expectedCount?: number | null; receivedCount?: number;
         provinceCounts?: Record<string, number>; matchCounts?: { matched: number; ambiguous: number; unmatched: number };

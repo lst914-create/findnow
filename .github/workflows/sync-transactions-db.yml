@@ -52,6 +52,9 @@ jobs:
         run: npm run sync:transactions-r2 -- --all --months=2 --concurrency=2
       - name: Re-evaluate unmatched transactions against current catalog
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'incremental')
+        # 전체 재매칭은 길어서 작업 전체가 6시간 제한에 걸려 취소되곤 했다. 4시간에서 끊고 다음 날 이어서 한다.
+        timeout-minutes: 240
+        continue-on-error: true
         env:
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -76,14 +79,6 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run seed:apartment-identities
-      - name: Build immediate map marker index
-        if: success() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'seed-identities')
-        env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-        run: npm run build:marker-index
       - name: Verify previously missing apartment markers
         if: success() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'seed-identities')
         env:
@@ -101,3 +96,24 @@ jobs:
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run verify:apartment-identities
 
+  # 지도 마커 가격 인덱스는 사이트 서버 CPU를 크게 줄이는 핵심 산출물이라, 위 동기화가 시간 초과·실패해도
+  # 별도 작업으로 반드시 다시 만든다 (지금까지는 동기화가 매일 취소되어 인덱스가 만들어지지 않았다).
+  marker-index:
+    needs: sync
+    if: always() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'seed-identities')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - name: Build immediate map marker index
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+        run: npm run build:marker-index

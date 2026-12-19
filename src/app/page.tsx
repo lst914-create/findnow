@@ -904,6 +904,7 @@ export default function Home() {
               { href: "/redevelopment/recommend", icon: "🎯", label: "구역 추천", hot: true },
               { href: "/subscriptions", icon: "🏗️", label: "분양·청약" },
               { href: "/regional", icon: "📍", label: "지역정보" },
+              { href: "/lost-found", icon: "🔎", label: "분실물 찾기", hot: true },
               { href: "/community", icon: "💬", label: "커뮤니티" },
             ].map((item) => (
               <Link
@@ -919,7 +920,7 @@ export default function Home() {
           </div>
 
           {/* Desktop view only (>= 640px): 6-col grid - 이모티콘·화살표 제거로 줄바꿈 없이 깔끔한 한 줄 텍스트 표출 */}
-          <div className="hidden sm:grid grid-cols-7 gap-2 max-w-4xl mx-auto">
+          <div className="hidden sm:grid grid-cols-8 gap-2 max-w-5xl mx-auto">
             <Link
               href="/search"
               className="flex items-center justify-center py-3 px-2 rounded-2xl bg-white/95 hover:bg-indigo-50 border border-indigo-100 hover:border-indigo-300 text-indigo-700 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
@@ -961,6 +962,15 @@ export default function Home() {
               className="flex items-center justify-center py-3 px-2 rounded-2xl bg-white/90 hover:bg-sky-50 border border-sky-100 hover:border-sky-300 text-sky-800 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
             >
               지역정보
+            </Link>
+            <Link
+              href="/lost-found"
+              className="relative flex items-center justify-center py-3 px-2 rounded-2xl bg-emerald-50/90 hover:bg-emerald-100 border border-emerald-200 hover:border-emerald-300 text-emerald-800 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
+            >
+              <span>분실물 찾기</span>
+              <span className="absolute -top-1.5 -right-1 bg-emerald-600 text-white font-black px-1.5 py-0.5 rounded-full text-[9px] leading-none">
+                NEW
+              </span>
             </Link>
             <Link
               href="/community"

@@ -8,7 +8,7 @@ import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import RegionalPlacesMap, { type MapPartner } from "@/components/RegionalPlacesMap";
 
 type Station = { name: string; distance: number } | null;
-type FoundItem = { id: string; name: string; category: string; foundDate: string; place: string; image?: string };
+type FoundItem = { id: string; name: string; kind: string; date: string; keeper: string; image?: string };
 type PartnerEvent = MapPartner & { region: string; tagline?: string; posts: { id: string; kind: string; title: string; ends_at?: string | null }[] };
 
 const STATION_CACHE = "findnow_regional_station_v1";
@@ -159,11 +159,12 @@ export default function RegionalInfoPage() {
   const [stations, setStations] = useState<Record<string, Station>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [openOnly, setOpenOnly] = useState(false);
-  const [found, setFound] = useState<{ available: boolean; district?: string; items: FoundItem[] } | null>(null);
+  const [found, setFound] = useState<{ kept: number; items: FoundItem[] } | null>(null);
   const [partnerEvents, setPartnerEvents] = useState<PartnerEvent[]>([]);
 
   // 현재 선택된 지역 문자열 (API 호출용)
   const selectedRegion = sigungu === "전체" ? sido : `${sido} ${sigungu}`;
+  const lostFoundQuery = new URLSearchParams({ sido, ...(sigungu !== "전체" ? { district: sigungu } : {}) }).toString();
 
   // 아파트 상세에서 넘어온 경우: ?region=서울 성동구&lat=..&lng=..&from=단지명
   useEffect(() => {
@@ -236,8 +237,8 @@ export default function RegionalInfoPage() {
   useEffect(() => {
     let active = true;
     const timer = window.setTimeout(() => { setFound(null); setPartnerEvents([]); }, 0);
-    fetch(`/api/regional/found-items?region=${encodeURIComponent(selectedRegion)}`)
-      .then((r) => r.json()).then((d) => { if (active) setFound(d); }).catch(() => { if (active) setFound({ available: false, items: [] }); });
+    fetch(`/api/lost-found?${lostFoundQuery}&limit=6`)
+      .then((r) => r.json()).then((d) => { if (active) setFound({ kept: d.kept || 0, items: d.items || [] }); }).catch(() => { if (active) setFound({ kept: 0, items: [] }); });
     const regionWord = sigungu === "전체" ? sido : sigungu.replace(/(시|군|구)$/, "");
     fetch(`/api/partners?role=business&region=${encodeURIComponent(regionWord)}`)
       .then((r) => r.json())
@@ -249,7 +250,7 @@ export default function RegionalInfoPage() {
         }));
       }).catch(() => undefined);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [selectedRegion, sido, sigungu]);
+  }, [selectedRegion, sido, sigungu, lostFoundQuery]);
 
   const mapPartners = useMemo(() => partnerEvents.filter((p) => p.lat > 0 && p.lng > 0), [partnerEvents]);
   const focusCard = useCallback((id: string) => {
@@ -740,38 +741,38 @@ export default function RegionalInfoPage() {
           </section>
         )}
 
-        {/* 우리 동네 습득물 (경찰청) */}
-        <section className="mt-12 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
+        {/* 우리 동네 습득물 → 분실물 찾기 페이지 */}
+        <section className="mt-12 rounded-3xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/60 p-5 sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-slate-900">🔎 우리 동네 습득물</h2>
-              <p className="text-xs text-slate-500">경찰청에 신고된 최근 2주 습득물입니다. 내 물건이면 보관 장소에 신분증을 가지고 찾아가세요.</p>
+              <h2 className="text-lg font-black text-slate-900">🔎 우리 동네 분실물 찾기</h2>
+              <p className="text-xs text-slate-500">버스·택시 분실센터와 경찰서에 맡겨진 습득물, 이웃이 올린 분실·발견 글을 한곳에서 찾아보세요.</p>
             </div>
-            <a href="https://www.lost112.go.kr" target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white">LOST112에서 찾기 ↗</a>
+            <Link href={`/lost-found?${lostFoundQuery}`} className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white hover:bg-emerald-700">
+              분실물 찾기{found?.kept ? ` · ${found.kept.toLocaleString()}건 보관 중` : ""} →
+            </Link>
           </div>
-          {!found && <div className="mt-4 h-16 animate-pulse rounded-2xl bg-slate-100" />}
-          {found && !found.available && (
-            <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-xs leading-5 text-slate-600">
-              경찰청 습득물 정보를 곧 이곳에서 보여드릴 예정입니다. 지금은 <a href="https://www.lost112.go.kr" target="_blank" rel="noopener noreferrer" className="font-bold text-blue-700 underline">LOST112</a>에서 지역·물품으로 검색할 수 있어요.
-              동네 이웃에게 묻고 싶다면 단지 커뮤니티에 <b>🔎 분실·발견</b> 말머리로 글을 남겨 보세요.
+          {!found && <div className="mt-4 h-16 animate-pulse rounded-2xl bg-white" />}
+          {found && found.items.length === 0 && (
+            <p className="mt-4 rounded-2xl bg-white p-4 text-xs leading-5 text-slate-600">
+              {selectedRegion} 습득물은 아직 없습니다. 분실물 찾기에서 물품·지역을 바꿔 검색하거나, 단지 커뮤니티에 <b>🔎 분실·발견</b> 말머리로 이웃에게 물어보세요.
             </p>
           )}
-          {found?.available && found.items.length === 0 && (
-            <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-xs text-slate-600">최근 2주 동안 {found.district} 경찰서·지구대에 신고된 습득물이 없습니다.</p>
-          )}
-          {found?.available && found.items.length > 0 && (
+          {found && found.items.length > 0 && (
             <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {found.items.map((it) => (
-                <li key={it.id} className="flex gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3">
-                  {it.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={it.image} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" loading="lazy" />
-                  ) : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white text-xl">📦</span>}
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-slate-900">{it.name}</p>
-                    <p className="text-[11px] text-slate-500">{it.category}{it.foundDate ? ` · ${it.foundDate.slice(5).replace("-", ".")} 습득` : ""}</p>
-                    <p className="truncate text-[11px] font-semibold text-slate-600">보관: {it.place}</p>
-                  </div>
+                <li key={it.id}>
+                  <Link href={`/lost-found?id=${encodeURIComponent(it.id)}`} className="flex gap-3 rounded-2xl border border-slate-100 bg-white p-3 hover:border-emerald-300">
+                    {it.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={it.image} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" loading="lazy" />
+                    ) : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-xl">📦</span>}
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-bold text-slate-900">{it.name}</span>
+                      <span className="block text-[11px] text-slate-500">{it.kind} · {it.date.slice(5).replace("-", ".")} 습득</span>
+                      <span className="block truncate text-[11px] font-semibold text-slate-600">보관: {it.keeper}</span>
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -41,6 +41,8 @@ type CompareInfrastructure = {
 
 type CompareResource = {
   trades: CompareTransaction[];
+  /** 일반 매매가 없어 입주권·분양권 거래로 대신 보여주는 경우 (새 아파트) */
+  rightsOnly?: boolean;
   infrastructure: CompareInfrastructure | null;
 };
 
@@ -187,10 +189,16 @@ export default function WatchlistComparePanel() {
           .catch(() => null)
         : Promise.resolve(null);
       const [history, infrastructure] = await Promise.all([historyPromise, infrastructurePromise]);
+      const sales = Array.isArray(history?.trades) ? history.trades as CompareTransaction[] : [];
+      const rights = Array.isArray(history?.rights) ? history.rights as CompareTransaction[] : [];
+      const hasSale = sales.some((trade) => !trade.isCanceled && Number(trade.dealAmount || 0) > 0);
+      // 입주 전·직후 새 아파트는 일반 매매 없이 입주권·분양권 거래만 있다. 그때는 그 거래로 선을 그린다.
+      const rightsOnly = !hasSale && rights.some((trade) => !trade.isCanceled && Number(trade.dealAmount || 0) > 0);
       return {
         id: apt.id,
         resource: {
-          trades: Array.isArray(history?.trades) ? history.trades as CompareTransaction[] : [],
+          trades: rightsOnly ? rights : sales,
+          rightsOnly,
           infrastructure: infrastructure && !infrastructure.error ? infrastructure as CompareInfrastructure : null,
         },
       };
@@ -234,12 +242,8 @@ export default function WatchlistComparePanel() {
       }
       const mean = (prices: number[]) => Math.round(prices.reduce((sum, price) => sum + price, 0) / prices.length);
       const priorMonth = [...monthly.keys()].filter(month => month < months[0]).sort().pop();
-      const firstInRangeMonth = [...monthly.keys()].filter(month => month >= months[0]).sort()[0];
-      let lastPrice = priorMonth
-        ? mean(monthly.get(priorMonth)!)
-        : firstInRangeMonth
-          ? mean(monthly.get(firstInRangeMonth)!)
-          : undefined;
+      // 60개월 이전 거래가 있으면 그 값에서 이어 그리고, 없으면 첫 거래 달부터 그린다 (그 전 구간은 비워 둔다)
+      let lastPrice = priorMonth ? mean(monthly.get(priorMonth)!) : undefined;
       for (const [month, row] of monthRows) {
         const prices = monthly.get(month);
         if (prices) lastPrice = mean(prices);
@@ -444,7 +448,7 @@ export default function WatchlistComparePanel() {
                                 <Tooltip formatter={(value) => value == null ? "-" : `${formatPrice(Number(value))}`} labelFormatter={(label) => `${label}`} />
                                 <Legend wrapperStyle={{ fontSize: 11 }} />
                                 {compareApts.map((apt, index) => (
-                                  <Line key={apt.id} type="monotone" connectNulls dataKey={apt.id} name={apt.name} stroke={COMPARE_COLORS[index % COMPARE_COLORS.length]} strokeWidth={2.5} dot={false} />
+                                  <Line key={apt.id} type="monotone" connectNulls dataKey={apt.id} name={compareResources[apt.id]?.rightsOnly ? `${apt.name} (입주권·분양권)` : apt.name} stroke={COMPARE_COLORS[index % COMPARE_COLORS.length]} strokeWidth={2.5} dot={false} />
                                 ))}
                               </LineChart>
                             </ResponsiveContainer>
@@ -500,10 +504,12 @@ export default function WatchlistComparePanel() {
                             const sameArea = trades.filter((trade) => Math.abs(Number(trade.excluUseAr) - actualArea) <= tolerance)
                               .sort((a, b) => transactionMonth(b).localeCompare(transactionMonth(a)) || Number(b.dealDay || 0) - Number(a.dealDay || 0))
                               .slice(0, 5);
+                            const minEok = ((apt.price_min ?? 0) / 10000).toFixed(1);
+                            const maxEok = ((apt.price_max ?? apt.price_min ?? 0) / 10000).toFixed(1);
                             return sameArea.length
-                              ? formatPrice(sameArea.reduce((sum, trade) => sum + Number(trade.dealAmount || 0), 0) / sameArea.length)
+                              ? `${formatPrice(sameArea.reduce((sum, trade) => sum + Number(trade.dealAmount || 0), 0) / sameArea.length)}${compareResources[apt.id]?.rightsOnly ? "\n입주권·분양권 기준" : ""}`
                               : apt.price_min
-                                ? `${((apt.price_min ?? 0) / 10000).toFixed(1)}~${((apt.price_max ?? 0) / 10000).toFixed(1)}억`
+                                ? minEok === maxEok ? `${minEok}억` : `${minEok}~${maxEok}억`
                                 : compareLoading ? "조회 중" : "-";
                           })}
                           highlight

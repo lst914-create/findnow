@@ -1771,7 +1771,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           </div>
         </div>
 
-        <FloorPlans key={apt.id} id={apt.id} name={apt.name} place={apt.district} />
         {/* ===== 주변 지도 뷰 (위치 변경: 단지 정보 위쪽) ===== */}
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-6 pb-3 flex items-center justify-between">
@@ -2874,6 +2873,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
             </div>
           </div>
         </div>
+
+        {/* 주택형별 평면도 (입지 분석 다음, 핵심 요약 위) */}
+        <FloorPlans key={apt.id} id={apt.id} name={apt.name} place={apt.district} />
 
         {/* 반경 1km·3km 핵심 입지 종합 브리핑 요약 카드 */}
         <NearbyLocationSummaryCard aptId={apt.id} aptName={apt.name} lat={apt.lat} lng={apt.lng} region={apt.region} />

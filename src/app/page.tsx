@@ -920,8 +920,10 @@ export default function Home() {
             ))}
           </div>
 
-          {/* Desktop view only (>= 640px): 6-col grid - 이모티콘·화살표 제거로 줄바꿈 없이 깔끔한 한 줄 텍스트 표출 */}
-          <div className="hidden sm:grid grid-cols-9 gap-2 max-w-6xl mx-auto">
+          {/* Desktop view only (>= 640px): equal-width chips. The row breaks out of the
+              hero's max-w-4xl column so all 9 fit on one line from xl up with room for
+              the longest label ("직장 근처 찾기"); narrower screens use two rows of 5. */}
+          <div className="hidden sm:grid grid-cols-5 xl:grid-cols-9 gap-2 relative left-1/2 -translate-x-1/2 w-[calc(100vw-3rem)] max-w-6xl">
             <Link
               href="/search"
               className="flex items-center justify-center py-3 px-2 rounded-2xl bg-white/95 hover:bg-indigo-50 border border-indigo-100 hover:border-indigo-300 text-indigo-700 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"

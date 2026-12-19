@@ -11,6 +11,16 @@ type Member = {
   days_left: number | null; auto_renew: boolean; renewal_requested_at: string | null; amount_due: number; payments: Payment[]; memo: string; created_at: string;
 };
 type Summary = { pending: number; active: number; grace: number; expiringIn7Days: number; renewalRequests: number; revenueThisMonth: number };
+type Account = { id: string; name: string; email: string; provider: string; created_at: string; last_login_at: string; member: { id: string; plan: PaidPlan; status: Member["status"]; period_end: string | null } | null };
+type PartnerOption = { id: string; role: "realtor" | "business"; display_name: string; email: string; status: string };
+
+const GRANT_PLANS: { plan: PaidPlan; label: string; tone: string }[] = [
+  { plan: "premium", label: "유료 회원 (PRO)", tone: "bg-amber-50 text-amber-800 border-amber-200" },
+  { plan: "realtor", label: "공인중개사 회원", tone: "bg-blue-50 text-blue-800 border-blue-200" },
+  { plan: "business", label: "학원·식당 회원", tone: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+];
+const GRANT_MONTHS: [number, string][] = [[1, "1개월"], [3, "3개월"], [6, "6개월"], [12, "1년"], [24, "2년"], [120, "기간 제한 없음(10년)"]];
+const PROVIDER_LABEL: Record<string, string> = { kakao: "카카오", naver: "네이버", email: "이메일" };
 
 const STATUS: Record<Member["status"], [string, string]> = {
   pending: ["결제 대기", "bg-amber-100 text-amber-800"], active: ["이용 중", "bg-emerald-100 text-emerald-800"],
@@ -22,6 +32,8 @@ const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "-");
 
 export default function AdminMembersPage() {
   const [members, setMembers] = useState<Member[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [partners, setPartners] = useState<PartnerOption[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("todo");
   const [query, setQuery] = useState("");
@@ -33,17 +45,20 @@ export default function AdminMembersPage() {
     const response = await fetch("/api/admin/members", { cache: "no-store" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "회원 목록을 불러오지 못했습니다.");
-    return data as { members: Member[]; summary: Summary };
+    return data as { members: Member[]; summary: Summary; accounts: Account[]; partners: PartnerOption[] };
   }, []);
-  const reload = useCallback(async () => { const data = await load(); setMembers(data.members); setSummary(data.summary); }, [load]);
+  const apply = useCallback((data: { members: Member[]; summary: Summary; accounts: Account[]; partners: PartnerOption[] }) => {
+    setMembers(data.members); setSummary(data.summary); setAccounts(data.accounts || []); setPartners(data.partners || []);
+  }, []);
+  const reload = useCallback(async () => { apply(await load()); }, [load, apply]);
   useEffect(() => {
     let alive = true;
     load()
-      .then((data) => { if (alive) { setMembers(data.members); setSummary(data.summary); } })
+      .then((data) => { if (alive) apply(data); })
       .catch((e: unknown) => { if (alive) setError(e instanceof Error ? e.message : "로그인이 필요합니다."); })
       .finally(() => { if (alive) setReady(true); });
     return () => { alive = false; };
-  }, [load]);
+  }, [load, apply]);
 
   async function act(id: string, body: Record<string, unknown>, confirmText?: string) {
     if (confirmText && !window.confirm(confirmText)) return;
@@ -93,6 +108,8 @@ export default function AdminMembersPage() {
           </section>
         )}
 
+        {!error && <GrantPanel accounts={accounts} partners={partners} onDone={reload} />}
+
         <div className="flex flex-wrap items-center gap-2">
           {FILTERS.map((f) => (
             <button key={f} onClick={() => setFilter(f)} className={`rounded-full px-3 py-1.5 text-sm font-bold ${filter === f ? "bg-slate-900 text-white" : "border bg-white"}`}>
@@ -117,6 +134,7 @@ function MemberRow({ member: m, busy, act }: { member: Member; busy: boolean; ac
   const [method, setMethod] = useState("계좌이체");
   const [paidAt, setPaidAt] = useState(new Date().toISOString().slice(0, 10));
   const [memo, setMemo] = useState("");
+  const [compMonths, setCompMonths] = useState(1);
   const [label, tone] = STATUS[m.status];
   const field = "rounded-lg border px-2 py-1.5 text-sm";
   return (
@@ -140,6 +158,7 @@ function MemberRow({ member: m, busy, act }: { member: Member; busy: boolean; ac
             ? <button disabled={busy} onClick={() => act(m.id, { action: "suspend", memo }, "이용을 즉시 정지할까요? (기능·파트너 노출이 닫힙니다)")} className="rounded-lg border px-3 py-1.5 text-xs font-bold text-rose-700">정지</button>
             : <button disabled={busy} onClick={() => act(m.id, { action: "reopen", memo })} className="rounded-lg border px-3 py-1.5 text-xs font-bold">정지 해제</button>}
           {(m.status === "active" || m.status === "grace") && <button disabled={busy} onClick={() => act(m.id, { action: "cancel", memo }, "해지 처리할까요? 남은 기간까지는 이용할 수 있습니다.")} className="rounded-lg border px-3 py-1.5 text-xs font-bold">해지</button>}
+          {(m.status === "active" || m.status === "grace") && <button disabled={busy} onClick={() => act(m.id, { action: "end_now", memo }, "지금 바로 이용을 끝낼까요? 기능과 파트너 노출이 즉시 닫힙니다.")} className="rounded-lg border px-3 py-1.5 text-xs font-bold text-rose-700">지금 종료</button>}
         </div>
       </div>
 
@@ -158,6 +177,12 @@ function MemberRow({ member: m, busy, act }: { member: Member; busy: boolean; ac
         <button disabled={busy} onClick={() => act(m.id, { action: "record_payment", cycle, amount: Number(amount), method, paidAt, memo })} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-black text-white">
           {m.period_end ? "결제 확인 · 기간 연장" : "결제 확인 · 이용 시작"}
         </button>
+        <span className="mx-1 hidden h-8 w-px bg-slate-200 sm:block" />
+        <label className="text-xs font-bold text-slate-500">무료 기간<br />
+          <select className={field} value={compMonths} onChange={(e) => setCompMonths(Number(e.target.value))}>
+            {GRANT_MONTHS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select></label>
+        <button disabled={busy} onClick={() => act(m.id, { action: "comp", months: compMonths, memo }, `${m.name}님에게 ${PLAN_PRICES[m.plan].label} 권한을 결제 없이 ${GRANT_MONTHS.find(([v]) => v === compMonths)?.[1]} 열어 줄까요?`)} className="rounded-lg bg-violet-600 px-3 py-2 text-xs font-black text-white">무료로 기간 부여</button>
         {m.payments.some((p) => p.kind === "payment") && (
           <button disabled={busy} onClick={() => {
             const value = window.prompt("환불 금액(원)", amount); if (!value) return;
@@ -171,11 +196,110 @@ function MemberRow({ member: m, busy, act }: { member: Member; busy: boolean; ac
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer text-xs font-bold text-slate-500">결제 내역 {m.payments.length}건 · 메모</summary>
           <ul className="mt-2 space-y-1 text-xs text-slate-600">
-            {m.payments.map((p) => <li key={p.id}>{day(p.paid_at)} · {p.kind === "refund" ? "환불" : "결제"} ₩{Math.abs(p.amount).toLocaleString()} · {p.method}{p.period_end ? ` · ~${day(p.period_end)}` : ""}{p.memo ? ` · ${p.memo}` : ""}</li>)}
+            {m.payments.map((p) => <li key={p.id}>{day(p.paid_at)} · {p.kind === "refund" ? "환불" : p.amount === 0 ? "무료 부여" : "결제"} ₩{Math.abs(p.amount).toLocaleString()} · {p.method}{p.period_end ? ` · ~${day(p.period_end)}` : ""}{p.memo ? ` · ${p.memo}` : ""}</li>)}
           </ul>
           {m.memo && <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-xs text-slate-600">{m.memo}</pre>}
         </details>
       )}
     </article>
+  );
+}
+
+/** 가입 계정(카카오·네이버·이메일)을 골라 유료·중개사·학원/식당 권한을 결제 없이 연다. */
+function GrantPanel({ accounts, partners, onDone }: { accounts: Account[]; partners: PartnerOption[]; onDone: () => Promise<void> }) {
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<Account | null>(null);
+  const [plan, setPlan] = useState<PaidPlan>("premium");
+  const [months, setMonths] = useState(1);
+  const [partnerId, setPartnerId] = useState("");
+  const [memo, setMemo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const list = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    return accounts.filter((a) => !term || `${a.name} ${a.email} ${a.id}`.toLowerCase().includes(term)).slice(0, 8);
+  }, [accounts, q]);
+  const partnerChoices = partners.filter((p) => p.role === plan);
+
+  async function grant() {
+    if (!picked) return;
+    const planLabel = GRANT_PLANS.find((g) => g.plan === plan)!.label;
+    const period = GRANT_MONTHS.find(([v]) => v === months)![1];
+    if (!window.confirm(`${picked.name}(${picked.email || PROVIDER_LABEL[picked.provider]})님에게 ${planLabel} 권한을 결제 없이 ${period} 동안 열어 줄까요?`)) return;
+    setBusy(true); setMsg(null);
+    try {
+      const response = await fetch("/api/admin/members", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "grant", accountId: picked.id, plan, months, partnerId: plan === "premium" ? "" : partnerId, memo }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "권한을 주지 못했습니다.");
+      setMsg({ ok: true, text: `${picked.name}님에게 ${planLabel} 권한을 ${data.member.period_end.slice(0, 10)}까지 열었습니다. 다음 로그인(또는 새로고침)부터 바로 적용됩니다.` });
+      setPicked(null); setMemo(""); setPartnerId("");
+      await onDone();
+    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "권한을 주지 못했습니다." }); }
+    finally { setBusy(false); }
+  }
+
+  const field = "rounded-lg border px-2 py-1.5 text-sm";
+  return (
+    <section className="rounded-2xl border border-violet-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-black">🎁 무료 권한 부여</h2>
+        <p className="text-xs text-slate-500">가입 계정 {accounts.length.toLocaleString()}명 · 결제 없이 유료 기능을 열어 줍니다 (기록은 &lsquo;무료 부여 ₩0&rsquo;으로 남습니다)</p>
+      </div>
+
+      <div className="mt-3 grid gap-4 lg:grid-cols-2">
+        <div>
+          <p className="mb-1 text-xs font-bold text-slate-500">① 회원 선택</p>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름·이메일로 가입 계정 검색" className="w-full rounded-xl border px-3 py-2 text-sm" />
+          <ul className="mt-2 max-h-72 divide-y overflow-auto rounded-xl border">
+            {list.length === 0 && <li className="p-3 text-sm text-slate-500">해당하는 가입 계정이 없습니다.</li>}
+            {list.map((a) => (
+              <li key={a.id}>
+                <button type="button" onClick={() => setPicked(a)} className={`flex w-full items-center gap-3 px-3 py-2 text-left transition active:scale-[0.99] ${picked?.id === a.id ? "bg-violet-50" : "hover:bg-slate-50"}`}>
+                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">{PROVIDER_LABEL[a.provider] || a.provider}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold">{a.name}</span>
+                    <span className="block truncate text-xs text-slate-500">{a.email || "이메일 없음"} · 가입 {day(a.created_at)}</span>
+                  </span>
+                  {a.member && (a.member.status === "active" || a.member.status === "grace")
+                    ? <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">{PLAN_PRICES[a.member.plan].label} ~{day(a.member.period_end)}</span>
+                    : <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">일반</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="space-y-3">
+          <p className="text-xs font-bold text-slate-500">② 권한과 기간</p>
+          {picked ? <p className="rounded-xl bg-violet-50 px-3 py-2 text-sm"><b>{picked.name}</b> <span className="text-slate-500">{picked.email}</span></p>
+            : <p className="rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-500">왼쪽에서 회원을 먼저 선택하세요.</p>}
+          <div className="grid grid-cols-3 gap-2">
+            {GRANT_PLANS.map((g) => (
+              <button key={g.plan} type="button" onClick={() => { setPlan(g.plan); setPartnerId(""); }} className={`rounded-xl border px-2 py-2 text-xs font-black transition active:scale-95 ${plan === g.plan ? `${g.tone} ring-2 ring-violet-400` : "bg-white text-slate-600"}`}>{g.label}</button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <label className="text-xs font-bold text-slate-500">기간<br />
+              <select className={field} value={months} onChange={(e) => setMonths(Number(e.target.value))}>
+                {GRANT_MONTHS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select></label>
+            {plan !== "premium" && (
+              <label className="min-w-48 flex-1 text-xs font-bold text-slate-500">연결할 파트너 신청 (선택)<br />
+                <select className={`${field} w-full`} value={partnerId} onChange={(e) => setPartnerId(e.target.value)}>
+                  <option value="">연결 안 함</option>
+                  {partnerChoices.map((p) => <option key={p.id} value={p.id}>{p.display_name} · {p.email} ({p.status === "approved" ? "승인" : p.status === "pending" ? "검수 대기" : p.status})</option>)}
+                </select></label>
+            )}
+          </div>
+          {plan !== "premium" && <p className="text-xs leading-relaxed text-slate-500">파트너 신청과 연결하면 사무소·가게 노출도 이 기간 동안 켜집니다. 노출은 파트너 검수(승인) 뒤에 시작돼요. 연결하지 않으면 회원 등급과 기능만 열립니다.</p>}
+          <input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="메모 (예: 초기 협력 중개사 6개월 무료)" className="w-full rounded-xl border px-3 py-2 text-sm" />
+          <button type="button" disabled={!picked || busy} onClick={() => void grant()} className="w-full rounded-xl bg-violet-600 py-2.5 text-sm font-black text-white transition active:scale-[0.98] disabled:opacity-40">
+            {busy ? "저장 중…" : "무료로 권한 열기"}
+          </button>
+          {msg && <p role="status" className={`rounded-xl px-3 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}>{msg.text}</p>}
+        </div>
+      </div>
+    </section>
   );
 }

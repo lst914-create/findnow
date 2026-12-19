@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/adminAuth";
-import { applyPayment, applyRefund, expectedAmount, getMember, listMembers, memberStatus, memberStoreConfigured, publicMember, saveMember, type MemberRecord } from "@/lib/memberStore";
-import { getPartnerProfile, savePartnerProfile } from "@/lib/partnerStore";
+import { randomUUID } from "node:crypto";
+import { getAccount, listAccounts } from "@/lib/accountStore";
+import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
+import { applyComplimentary, applyPayment, applyRefund, endMembershipNow, expectedAmount, getMember, getMemberForAccount, hashAccessKey, linkMemberToAccount, listMembers, memberStatus, memberStoreConfigured, newAccessKey, publicMember, saveMember, type MemberRecord } from "@/lib/memberStore";
+import { getPartnerProfile, listPartnerProfiles, savePartnerProfile } from "@/lib/partnerStore";
+
+const GRANT_MONTHS = [1, 3, 6, 12, 24, 120];
 
 /** 파트너 노출은 결제 기간을 따라간다: 이용 중이면 active, 아니면 expired. */
 async function syncPartner(record: MemberRecord) {
@@ -34,7 +39,21 @@ export async function GET(request: NextRequest) {
     renewalRequests: rows.filter((r) => r.renewal_requested_at).length,
     revenueThisMonth: rows.flatMap((r) => r.payments).filter((p) => Date.parse(p.paid_at) >= monthStart.getTime()).reduce((sum, p) => sum + p.amount, 0),
   };
-  return NextResponse.json({ members: rows, summary }, { headers: { "Cache-Control": "no-store" } });
+  // 무료 권한을 줄 수 있는 가입 계정과, 중개사·로컬 권한에 연결할 파트너 신청 목록
+  const linked = new Map(members.filter((m) => m.account_id).map((m) => [m.account_id as string, m]));
+  const accounts = (await listAccounts().catch(() => []))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((a) => {
+      const m = linked.get(a.id);
+      return {
+        id: a.id, name: a.name, email: a.email, provider: a.provider, created_at: a.created_at, last_login_at: a.last_login_at,
+        member: m ? { id: m.id, plan: m.plan, status: memberStatus(m, now), period_end: m.period_end } : null,
+      };
+    });
+  const partners = (await listPartnerProfiles().catch(() => []))
+    .filter((p) => p.status !== "rejected")
+    .map((p) => ({ id: p.id, role: p.role, display_name: p.display_name, email: p.email, status: p.status }));
+  return NextResponse.json({ members: rows, summary, accounts, partners }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PATCH(request: NextRequest) {
@@ -62,6 +81,13 @@ export async function PATCH(request: NextRequest) {
       applyRefund(record, { amount, method, memo, endNow: body.endNow === true });
       break;
     }
+    case "comp": { // 결제 없이 기간만 늘려 준다 (예: 파트너 신청자에게 무료 이용 제공)
+      const months = Number(body.months);
+      if (!GRANT_MONTHS.includes(months)) return NextResponse.json({ error: "무료 기간을 선택해 주세요." }, { status: 400 });
+      applyComplimentary(record, { months, memo: memo || "관리자 무료 부여" });
+      break;
+    }
+    case "end_now": endMembershipNow(record); break; // 무료 부여 회수 등: 지금 바로 이용 종료
     case "cancel": record.admin_state = "canceled"; record.auto_renew = false; break; // 남은 기간까지는 이용
     case "suspend": record.admin_state = "suspended"; break;
     case "reopen": record.admin_state = "open"; break;
@@ -72,4 +98,56 @@ export async function PATCH(request: NextRequest) {
   await saveMember(record);
   await syncPartner(record).catch(() => undefined);
   return NextResponse.json({ member: { ...publicMember(record), memo: record.memo, payments: record.payments } });
+}
+
+/**
+ * POST /api/admin/members  { action: "grant", accountId, plan, months, partnerId?, memo? }
+ * 가입 계정(카카오·네이버·이메일)에 유료 권한을 무료로 준다. 계정에 연결된 멤버십이 있으면 그 기록에
+ * 요금제를 바꾸고 기간을 늘리고, 없으면 새로 만들어 계정에 연결한다. 회원은 로그인만 하면 바로 권한이 열린다.
+ */
+export async function POST(request: NextRequest) {
+  if (!await isAdminRequest(request)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
+  if (!memberStoreConfigured()) return NextResponse.json({ error: "회원 저장소가 설정되지 않았습니다." }, { status: 503 });
+  let body: Record<string, unknown>;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
+  if (body.action !== "grant") return NextResponse.json({ error: "지원하지 않는 작업입니다." }, { status: 400 });
+  const account = typeof body.accountId === "string" ? await getAccount(body.accountId) : null;
+  if (!account) return NextResponse.json({ error: "가입 계정을 찾을 수 없습니다." }, { status: 404 });
+  const plan = body.plan as PaidPlan;
+  if (!PLAN_PRICES[plan]) return NextResponse.json({ error: "부여할 권한을 선택해 주세요." }, { status: 400 });
+  const months = Number(body.months);
+  if (!GRANT_MONTHS.includes(months)) return NextResponse.json({ error: "무료 기간을 선택해 주세요." }, { status: 400 });
+  let partnerId: string | null = null;
+  if (plan !== "premium" && typeof body.partnerId === "string" && body.partnerId) {
+    const partner = await getPartnerProfile(body.partnerId).catch(() => null);
+    if (!partner || partner.role !== plan) return NextResponse.json({ error: "연결할 파트너의 유형이 권한과 다릅니다." }, { status: 400 });
+    partnerId = partner.id;
+  }
+  const memo = typeof body.memo === "string" && body.memo.trim() ? body.memo.trim().slice(0, 300) : "관리자 무료 부여";
+
+  let record = await getMemberForAccount(account.id);
+  const now = new Date().toISOString();
+  if (record && record.plan !== plan) {
+    // 다른 권한으로 바꿀 때는 지금부터 새 기간을 센다 (이전 요금제 기간을 이어 쓰지 않는다)
+    record.memo = [record.memo, `${now.slice(0, 10)} ${PLAN_PRICES[record.plan].label} → ${PLAN_PRICES[plan].label} 변경 (무료 부여)`].filter(Boolean).join("\n").slice(-2000);
+    record.plan = plan;
+    record.period_end = null;
+    record.period_start = null;
+  }
+  if (!record) {
+    record = {
+      id: randomUUID(), plan, cycle: months >= 12 ? "yearly" : "monthly", name: account.name, email: account.email, phone: account.phone || "",
+      partner_id: null, access_key_hash: hashAccessKey(newAccessKey()), // 이용 키는 쓰지 않는다 — 계정 로그인으로 연결된다
+      admin_state: "open", auto_renew: false, renewal_requested_at: null, period_start: null, period_end: null, payments: [],
+      memo: "", created_at: now, updated_at: now,
+    };
+  }
+  if (plan === "premium") record.partner_id = null;
+  else if (partnerId) record.partner_id = partnerId;
+  applyComplimentary(record, { months, memo });
+  record.auto_renew = false;
+  await linkMemberToAccount(record, account.id);
+  await saveMember(record);
+  await syncPartner(record).catch(() => undefined);
+  return NextResponse.json({ member: { ...publicMember(record), memo: record.memo, payments: record.payments } }, { status: 201 });
 }

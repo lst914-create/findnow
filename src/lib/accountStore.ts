@@ -123,9 +123,9 @@ export async function loginEmailAccount(emailInput: string, password: string) {
   return account;
 }
 
-export function toProfile(account: AccountRecord): UserProfile {
+export function toProfile(account: AccountRecord, role: UserProfile["role"] = "general"): UserProfile {
   return {
-    id: account.id, email: account.email, name: account.name, role: "general", provider: account.provider,
+    id: account.id, email: account.email, name: account.name, role, provider: account.provider,
     avatar: account.avatar || undefined, phone: account.phone || undefined, createdAt: account.created_at.slice(0, 10),
   };
 }

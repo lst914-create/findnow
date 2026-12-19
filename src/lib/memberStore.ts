@@ -25,7 +25,12 @@ export type MemberRecord = {
   admin_state: "open" | "canceled" | "suspended"; auto_renew: boolean; renewal_requested_at: string | null;
   period_start: string | null; period_end: string | null; payments: MemberPayment[];
   memo: string; created_at: string; updated_at: string;
+  /** 카카오·네이버·이메일 계정과 연결된 멤버십 (관리자 무료 부여 등). 로그인만 하면 권한이 열린다. */
+  account_id?: string | null;
 };
+
+/** 관리자가 결제 없이 기간을 준 기록의 결제 방법 표시 */
+export const COMPLIMENTARY_METHOD = "관리자 무료 부여";
 
 export function memberStoreConfigured() { return isR2TransactionArchiveConfigured(); }
 export const hashAccessKey = (key: string) => createHash("sha256").update(key).digest("hex");
@@ -40,6 +45,18 @@ export async function saveMember(record: MemberRecord) {
   record.updated_at = new Date().toISOString();
   await putR2JsonObject(memberKey(record.id), record);
 }
+const accountLinkKey = (accountId: string) => `${MEMBER_ROOT}/by-account/${accountId}.json.gz`;
+/** 계정에 연결된 멤버십 (없으면 null) */
+export async function getMemberForAccount(accountId: string) {
+  if (!/^acc_[0-9a-f-]{36}$/.test(accountId)) return null;
+  const link = await getR2JsonObject<{ member_id: string } | null>(accountLinkKey(accountId), null);
+  return link ? getMember(link.member_id) : null;
+}
+export async function linkMemberToAccount(record: MemberRecord, accountId: string) {
+  record.account_id = accountId;
+  await putR2JsonObject(accountLinkKey(accountId), { member_id: record.id, linked_at: new Date().toISOString() });
+}
+
 export async function listMembers() {
   const keys = await listR2TransactionObjectKeys(`${MEMBER_ROOT}/records/`);
   const rows = await Promise.all(keys.map((key) => getR2JsonObject<MemberRecord | null>(key, null)));
@@ -74,10 +91,10 @@ export function addMonths(iso: string, months: number) {
 }
 
 /** 결제 확인: 남은 기간 뒤에 이어 붙여 연장한다 (만료 후 결제면 결제일부터). */
-export function applyPayment(record: MemberRecord, input: { amount: number; method: string; cycle: BillingCycle; paidAt: string; memo: string }) {
+export function applyPayment(record: MemberRecord, input: { amount: number; method: string; cycle: BillingCycle; paidAt: string; memo: string; months?: number }) {
   const now = new Date().toISOString();
   const currentEnd = record.period_end && Date.parse(record.period_end) > Date.parse(input.paidAt) ? record.period_end : input.paidAt;
-  const periodEnd = addMonths(currentEnd, input.cycle === "yearly" ? 12 : 1);
+  const periodEnd = addMonths(currentEnd, input.months ?? (input.cycle === "yearly" ? 12 : 1));
   const payment: MemberPayment = {
     id: randomBytes(8).toString("hex"), kind: "payment", amount: input.amount, method: input.method, cycle: input.cycle,
     paid_at: input.paidAt, period_start: currentEnd, period_end: periodEnd, memo: input.memo, recorded_at: now,
@@ -89,6 +106,23 @@ export function applyPayment(record: MemberRecord, input: { amount: number; meth
   record.renewal_requested_at = null;
   if (record.admin_state === "canceled") record.admin_state = "open";
   return payment;
+}
+
+/** 관리자 무료 부여: 결제 0원으로 기록하고 기간을 months개월 늘린다 (만료·대기 상태면 오늘부터). */
+export function applyComplimentary(record: MemberRecord, input: { months: number; memo: string }) {
+  if (record.admin_state === "suspended") record.admin_state = "open";
+  return applyPayment(record, {
+    amount: 0, method: COMPLIMENTARY_METHOD, cycle: input.months >= 12 ? "yearly" : "monthly",
+    paidAt: new Date().toISOString(), memo: input.memo, months: input.months,
+  });
+}
+
+/** 지금 이용을 끝낸다 (무료 부여 회수 등). 기록은 남는다. */
+export function endMembershipNow(record: MemberRecord) {
+  const now = new Date().toISOString();
+  record.period_end = now;
+  record.admin_state = "canceled";
+  record.auto_renew = false;
 }
 
 /** 환불: 금액을 기록하고, 요청이 있으면 이용 기간을 지금 끝낸다. */

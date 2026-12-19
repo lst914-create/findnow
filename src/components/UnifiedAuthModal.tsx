@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { UserRole, UserProfile } from "@/types/auth";
-import { saveStoredUser, DEMO_ACCOUNTS, getCachedProviders, startSocialLogin, syncServerSession, type AuthProviders } from "@/lib/authStore";
+import { saveStoredUser, DEMO_ACCOUNTS, getCachedProviders, isRealAccount, startSocialLogin, syncServerSession, type AuthProviders } from "@/lib/authStore";
+import { refreshMembership } from "@/lib/membershipClient";
 import PricingSection from "./PricingSection";
 
 interface UnifiedAuthModalProps {
@@ -50,6 +51,8 @@ export default function UnifiedAuthModal({
 
   const finishLogin = (user: UserProfile, message: string) => {
     saveStoredUser(user);
+    // 계정에 연결된 유료 권한(관리자 무료 부여 등)과 등급을 서버 기준으로 다시 맞춘다
+    if (isRealAccount(user)) void refreshMembership().then(() => syncServerSession()).catch(() => undefined);
     setSuccessMsg(message);
     if (onAuthSuccess) onAuthSuccess(user);
     setTimeout(() => {

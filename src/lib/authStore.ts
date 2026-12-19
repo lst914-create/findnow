@@ -1,6 +1,7 @@
 "use client";
 
 import { UserProfile, UserRole } from "@/types/auth";
+import { refreshMembership } from "@/lib/membershipClient";
 
 const STORAGE_KEY = "chajwo_auth_user_v1";
 
@@ -111,7 +112,11 @@ export function getCachedProviders() {
 export async function signOut() {
   const stored = getStoredUser();
   saveStoredUser(null);
-  if (isRealAccount(stored)) await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
+  if (isRealAccount(stored)) {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
+    // 계정에 연결된 유료 권한(관리자 무료 부여 등)도 함께 닫는다
+    await refreshMembership();
+  }
 }
 
 /** 카카오·네이버 로그인 화면으로 이동한다. 끝나면 지금 보던 페이지로 돌아온다. */

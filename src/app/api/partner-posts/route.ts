@@ -3,7 +3,7 @@ import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { getPartnerProfile, getPartnerPost, partnerSecretMatches, partnerStoreConfigured, savePartnerPost, partnerMembershipLive } from "@/lib/partnerStore";
+import { getPartnerProfile, getPartnerPost, partnerSecretMatches, partnerStoreConfigured, savePartnerPost, partnerMembershipLive, isPartnerPhotoRef, PARTNER_PHOTO_LIMIT } from "@/lib/partnerStore";
 
 export async function POST(request: NextRequest) {
   if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
@@ -49,6 +49,7 @@ export async function POST(request: NextRequest) {
       ends_at: endsAt,
       apartment_id: typeof body.apartmentId === "string" ? body.apartmentId.trim().slice(0, 120) : null,
       price_text: typeof body.priceText === "string" ? body.priceText.slice(0, 100) : null, contact_url: contactUrl,
+      photos: Array.isArray(body.photos) ? [...new Set((body.photos as unknown[]).filter((ref) => isPartnerPhotoRef(ref, partnerId)))].slice(0, PARTNER_PHOTO_LIMIT) : [],
       status: "pending" as const, created_at: now, updated_at: now,
     };
     await savePartnerPost(post);

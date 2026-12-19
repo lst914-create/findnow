@@ -20,6 +20,7 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
   const [ads, setAds] = useState<RealtorAd[]>([]);
   const [loading, setLoading] = useState(true);
   const [chatOpen, setChatOpen] = useState(false);
+  const [viewer, setViewer] = useState<number | null>(null);
   const firstAdId = ads[0]?.id;
   useEffect(() => { if (firstAdId) track(firstAdId, "view"); }, [firstAdId]);
 
@@ -105,6 +106,37 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
             ) : null}
           </div>
         </div>
+        {(ad.priceText || (ad.photos && ad.photos.length > 0)) && (
+          <div className="mt-4 border-t border-white/10 pt-4">
+            {ad.priceText && <p className="text-sm font-black text-amber-300">💰 {ad.priceText}</p>}
+            {ad.photos && ad.photos.length > 0 && (
+              <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                {ad.photos.map((ref, i) => (
+                  <button key={ref} type="button" onClick={() => { setViewer(i); track(ad.id, "click"); }} className="relative shrink-0 overflow-hidden rounded-xl border border-white/15 transition active:scale-95">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/api/partner-photos?p=${encodeURIComponent(ref)}`} alt={`${ad.tagline || aptName} 사진 ${i + 1}`} loading="lazy" className={`${i === 0 ? "h-28 w-40" : "h-28 w-28"} object-cover`} />
+                    {i === 0 && ad.photos!.length > 1 && <span className="absolute bottom-1 right-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-bold">사진 {ad.photos!.length}장</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {viewer !== null && ad.photos && ad.photos[viewer] && (
+          <div role="dialog" aria-label="매물 사진" className="fixed inset-0 z-[90] flex flex-col bg-black/90 p-4" onClick={() => setViewer(null)}>
+            <div className="flex items-center justify-between text-sm font-bold text-white">
+              <span>{ad.agencyName} · {viewer + 1}/{ad.photos.length}</span>
+              <button type="button" aria-label="닫기" className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-lg transition active:scale-90">✕</button>
+            </div>
+            <div className="relative flex min-h-0 flex-1 items-center justify-center" onClick={(e) => e.stopPropagation()}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/partner-photos?p=${encodeURIComponent(ad.photos[viewer])}`} alt={`사진 ${viewer + 1}`} className="max-h-full max-w-full rounded-xl object-contain" />
+              {viewer > 0 && <button type="button" aria-label="이전 사진" onClick={() => setViewer(viewer - 1)} className="absolute left-0 grid h-11 w-11 place-items-center rounded-full bg-white/20 text-2xl text-white transition active:scale-90">‹</button>}
+              {viewer < ad.photos.length - 1 && <button type="button" aria-label="다음 사진" onClick={() => setViewer(viewer + 1)} className="absolute right-0 grid h-11 w-11 place-items-center rounded-full bg-white/20 text-2xl text-white transition active:scale-90">›</button>}
+            </div>
+            {ad.description && <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-slate-200" onClick={(e) => e.stopPropagation()}>{ad.description}</p>}
+          </div>
+        )}
         <PartnerInquiryModal open={chatOpen} onClose={() => setChatOpen(false)} kind="chat" partnerId={ad.realtorId} partnerName={ad.agencyName}
           context={{ apartmentId: aptId, postId: ad.id, label: `${aptName} · ${ad.tagline || "매물 상담"}` }} />
       </div>

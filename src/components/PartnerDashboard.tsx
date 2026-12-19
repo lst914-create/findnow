@@ -6,7 +6,7 @@ import { PRICING_PLANS, UserProfile } from "@/types/auth";
 import PartnerTools from "@/components/PartnerTools";
 import MembershipApplyModal from "@/components/MembershipApplyModal";
 import { useMembership } from "@/lib/membershipClient";
-import { ApartmentPicker, RegionSelect } from "@/components/PartnerFormPickers";
+import { ApartmentPicker, PhotoUploader, RegionSelect } from "@/components/PartnerFormPickers";
 
 type PartnerRole = "realtor" | "business";
 const AUTH_STORAGE_KEY = "chajwo_auth_user_v1";
@@ -111,6 +111,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
       .catch(()=>{if(!abort.signal.aborted)setMessage("사업 검색에 실패했습니다.")});},300);
     return ()=>{clearTimeout(timer);abort.abort()};
   },[searchZone,target]);
+  const [photos, setPhotos] = useState<string[]>([]);
   const [pickedApt, setPickedApt] = useState<{ id: string; name: string; region: string; district: string } | null>(null);
   const [postForm, setPostForm] = useState({ kind: role === "realtor" ? "listing" : "coupon", title: "", body: "", region: "", apartmentId: "", renewalId:"", priceText: "", contactUrl: "", endsAt: "" });
 
@@ -202,9 +203,9 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
     if (needsApartment && !postForm.apartmentId) { setMessage("대상 아파트 단지를 검색해서 골라 주세요."); return; }
     setSaving(true); setMessage("");
     try {
-      const response = await fetch("/api/partner-posts", { method: "POST", headers: { "Content-Type": "application/json", "x-partner-secret": credentials.secret }, body: JSON.stringify({ ...postForm, partnerId: credentials.id }) });
+      const response = await fetch("/api/partner-posts", { method: "POST", headers: { "Content-Type": "application/json", "x-partner-secret": credentials.secret }, body: JSON.stringify({ ...postForm, photos, partnerId: credentials.id }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "콘텐츠를 저장하지 못했습니다.");
-      setMessage(data.message); setPickedApt(null); setPostForm((old) => ({ ...old, title: "", body: "", apartmentId: "", renewalId:"", priceText: "", contactUrl: "", endsAt: "" }));
+      setMessage(data.message); setPickedApt(null); setPhotos([]); setPostForm((old) => ({ ...old, title: "", body: "", apartmentId: "", renewalId:"", priceText: "", contactUrl: "", endsAt: "" }));
       const refreshed = await fetch(`/api/partners?id=${encodeURIComponent(credentials.id)}`, { headers: { "x-partner-secret": credentials.secret }, cache: "no-store" });
       if (refreshed.ok) setPartnerData(await refreshed.json());
     } catch (error) { setMessage(error instanceof Error ? error.message : "콘텐츠를 저장하지 못했습니다."); }
@@ -368,9 +369,10 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
             <ApartmentPicker region={postForm.region} value={pickedApt} placeholder="신규 입주 단지 이름 검색" onPick={(apt) => { setPickedApt(apt); setPostForm({ ...postForm, apartmentId: apt?.id || "", region: postForm.region || (apt ? apt.region : "") }); }} />
             <label className="block text-xs text-slate-500">배너 종료일<input required type="date" value={postForm.endsAt} onChange={(e) => setPostForm({ ...postForm, endsAt: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900" /></label></>}
             <input placeholder="문의 링크 또는 전화 링크 (선택)" value={postForm.contactUrl} onChange={(e) => setPostForm({ ...postForm, contactUrl: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
+            {credentials && <PhotoUploader partnerId={credentials.id} secret={credentials.secret} photos={photos} onChange={setPhotos} />}
             <button disabled={saving} className="rounded-xl bg-blue-600 px-5 py-3 font-bold text-white disabled:opacity-50">검수 요청</button>
           </form>
-          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"><h2 className="text-xl font-black">게시물·검수 현황</h2><div className="mt-4 space-y-3">{partnerData.posts.length ? partnerData.posts.map((post) => <article key={String(post.id)} className="rounded-xl border border-slate-200 p-4"><div className="flex justify-between gap-3"><strong>{String(post.title)}</strong><span className="text-xs font-bold text-slate-500">{String(post.status)}</span></div><p className="mt-1 text-sm text-slate-500">{String(post.kind)} · {String(post.region)}</p>{post.status === "approved" && <button type="button" disabled={saving} onClick={() => void archivePost(String(post.id))} className="mt-3 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-700">노출 중지</button>}</article>) : <p className="text-sm text-slate-500">등록된 게시물이 없습니다.</p>}</div></section>
+          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"><h2 className="text-xl font-black">게시물·검수 현황</h2><div className="mt-4 space-y-3">{partnerData.posts.length ? partnerData.posts.map((post) => <article key={String(post.id)} className="rounded-xl border border-slate-200 p-4"><div className="flex justify-between gap-3"><strong>{String(post.title)}</strong><span className="text-xs font-bold text-slate-500">{String(post.status)}</span></div><p className="mt-1 text-sm text-slate-500">{String(post.kind)} · {String(post.region)}</p>{Array.isArray(post.photos) && post.photos.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto">{(post.photos as string[]).map((ref) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={ref} src={`/api/partner-photos?p=${encodeURIComponent(ref)}`} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" />)}</div>}{post.status === "approved" && <button type="button" disabled={saving} onClick={() => void archivePost(String(post.id))} className="mt-3 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-700">노출 중지</button>}</article>) : <p className="text-sm text-slate-500">등록된 게시물이 없습니다.</p>}</div></section>
         </section>}
 
         {credentials && partnerData?.profile.status === "approved" && <PartnerTools role={role} credentials={credentials} profile={partnerData.profile} live={Boolean(partnerData.live)} />}

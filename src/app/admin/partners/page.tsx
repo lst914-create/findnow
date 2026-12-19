@@ -193,6 +193,7 @@ export default function AdminPartnersPage() {
         <h3 className="mt-1 font-black">{row.title}</h3>
         <p className="text-sm text-slate-600">{String(row.region)} · 등록 {fmt(row.created_at)}</p>
         <p className="mt-1 text-sm">{String(row.body)}</p>
+        {Array.isArray(row.photos) && row.photos.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto">{(row.photos as string[]).map((ref, i) => <a key={ref} href={`/api/partner-photos?p=${encodeURIComponent(ref)}`} target="_blank" rel="noreferrer" className="shrink-0">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/api/partner-photos?p=${encodeURIComponent(ref)}`} alt={`첨부 사진 ${i + 1}`} className="h-20 w-20 rounded-lg border object-cover" /></a>)}</div>}
       </div>
       {actionButtons("post", row, postActions(row))}
     </article>

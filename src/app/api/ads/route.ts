@@ -21,7 +21,8 @@ export async function GET(req: NextRequest) {
       ads.push({ id: post.id, realtorId: profile.id, agencyName: profile.display_name, realtorName: profile.owner_name, phone: profile.phone,
         specialtyAptIds: post.apartment_id ? [post.apartment_id] : [], specialtyRegions: [profile.region], isVerified: profile.verified,
         badges: profile.verified ? ["공식파트너"] : [], slot: slot || "apt_detail_top", startDate, endDate,
-        ctaType: post.contact_url ? "url" : "phone", ctaTarget: post.contact_url || `tel:${profile.phone}`, tagline: post.title });
+        ctaType: post.contact_url ? "url" : "phone", ctaTarget: post.contact_url || `tel:${profile.phone}`, tagline: post.title,
+        photos: post.photos || [], description: post.body, priceText: post.price_text });
     }
     return NextResponse.json({ ads, total: ads.length });
   } catch (error) {

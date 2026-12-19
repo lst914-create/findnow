@@ -258,6 +258,24 @@ export async function putR2GzippedSourceFile(key: string, bytes: Buffer): Promis
   }
 }
 
+/** Store bytes as they are (already-compressed images such as webp gain nothing from gzip). */
+export async function putR2RawObject(key: string, bytes: Buffer): Promise<void> {
+  assertR2TransactionArchiveConfigured();
+  const response = await requestObject("PUT", key, bytes);
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 500);
+    throw new Error(`R2 파일 저장 실패 (${key}): ${response.status} ${detail}`);
+  }
+}
+
+export async function getR2RawObject(key: string): Promise<Buffer | null> {
+  assertR2TransactionArchiveConfigured();
+  const response = await requestObject("GET", key);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`R2 파일 읽기 실패 (${key}): ${response.status} ${response.statusText}`);
+  return Buffer.from(await response.arrayBuffer());
+}
+
 /** Read and decompress a stored source file for provenance verification. */
 export async function getR2GzippedSourceFile(key: string): Promise<Buffer | null> {
   assertR2TransactionArchiveConfigured();

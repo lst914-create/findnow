@@ -34,6 +34,11 @@ export interface RealtorAd {
   specialtyAptIds: string[];
   /** 전문 지역 */
   specialtyRegions: string[];
+  /** 매물 사진 (첫 장이 대표, 파트너ID/사진ID) */
+  photos?: string[];
+  /** 매물 설명·가격 */
+  description?: string;
+  priceText?: string | null;
   /** 검증된 중개사인지 (플랫폼 인증 여부) */
   isVerified: boolean;
   /** 인증 배지 종류 */

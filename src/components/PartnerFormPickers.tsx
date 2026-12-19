@@ -87,3 +87,86 @@ export function ApartmentPicker({ region, value, onPick, placeholder = "단지 �
     </div>
   );
 }
+
+const PHOTO_LIMIT = 10;
+const MAX_EDGE = 1600;
+const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`);
+
+/** 브라우저에서 긴 변 1600px로 줄이고 webp로 바꾼다. 못 읽는 형식(예: 일부 브라우저의 HEIC)은 null. */
+async function toWebp(file: File): Promise<Blob | null> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.8));
+    // webp 인코딩을 못 하는 브라우저는 png를 돌려준다 → jpeg로 보내고 서버가 webp로 바꾼다
+    if (blob && blob.type === "image/webp") return blob;
+    return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  } catch {
+    return null;
+  }
+}
+
+/** 매물 사진 최대 10장. 브라우저에서 webp로 줄여 한 장씩 올리고, 첫 장이 대표 사진이 된다. */
+export function PhotoUploader({ partnerId, secret, photos, onChange }: {
+  partnerId: string; secret: string; photos: string[]; onChange: (photos: string[]) => void;
+}) {
+  const [busy, setBusy] = useState("");
+  const [note, setNote] = useState("");
+  const left = PHOTO_LIMIT - photos.length;
+
+  async function add(files: FileList | null) {
+    if (!files?.length) return;
+    const picked = Array.from(files).filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name)).slice(0, left);
+    if (!picked.length) { setNote(left ? "사진 파일만 올릴 수 있습니다." : `사진은 ${PHOTO_LIMIT}장까지 올릴 수 있습니다.`); return; }
+    let next = [...photos]; let before = 0; let after = 0; const failed: string[] = [];
+    for (const [i, file] of picked.entries()) {
+      setBusy(`${i + 1}/${picked.length}장 변환·업로드 중…`);
+      const blob = await toWebp(file);
+      if (!blob) { failed.push(file.name); continue; }
+      const response = await fetch("/api/partner-photos", { method: "POST", headers: { "x-partner-id": partnerId, "x-partner-secret": secret, "Content-Type": blob.type }, body: blob }).catch(() => null);
+      const data = response ? await response.json().catch(() => ({})) : {};
+      if (!response?.ok || !data.photo) { failed.push(file.name); continue; }
+      next = [...next, data.photo as string]; before += file.size; after += Number(data.bytes) || blob.size;
+      onChange(next);
+    }
+    setBusy("");
+    const saved = before ? `원본 ${kb(before)} → ${kb(after)}로 줄여 저장했습니다.` : "";
+    setNote([saved, failed.length ? `${failed.length}장은 읽지 못했습니다(HEIC는 JPG로 바꿔 올려 주세요).` : "", Array.from(files).length > picked.length ? `${PHOTO_LIMIT}장을 넘는 사진은 빠졌습니다.` : ""].filter(Boolean).join(" "));
+  }
+
+  const move = (index: number, to: number) => {
+    if (to < 0 || to >= photos.length) return;
+    const next = [...photos]; const [item] = next.splice(index, 1); next.splice(to, 0, item); onChange(next);
+  };
+
+  return (
+    <div>
+      <p className="mb-1.5 text-xs font-bold text-slate-500">📷 사진 ({photos.length}/{PHOTO_LIMIT}) · 첫 장이 대표 사진</p>
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+        {photos.map((ref, i) => (
+          <div key={ref} className="group relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/api/partner-photos?p=${encodeURIComponent(ref)}`} alt={`매물 사진 ${i + 1}`} className="h-full w-full object-cover" />
+            {i === 0 && <span className="absolute left-1 top-1 rounded-md bg-blue-600 px-1.5 py-0.5 text-[10px] font-black text-white">대표</span>}
+            <button type="button" aria-label="사진 빼기" onClick={() => onChange(photos.filter((p) => p !== ref))} className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-xs font-black text-white transition active:scale-90">✕</button>
+            <div className="absolute inset-x-1 bottom-1 flex justify-between">
+              <button type="button" aria-label="앞으로" disabled={i === 0} onClick={() => move(i, i - 1)} className="grid h-6 w-6 place-items-center rounded-full bg-white/90 text-xs font-black text-slate-700 shadow transition active:scale-90 disabled:opacity-0">‹</button>
+              <button type="button" aria-label="뒤로" disabled={i === photos.length - 1} onClick={() => move(i, i + 1)} className="grid h-6 w-6 place-items-center rounded-full bg-white/90 text-xs font-black text-slate-700 shadow transition active:scale-90 disabled:opacity-0">›</button>
+            </div>
+          </div>
+        ))}
+        {left > 0 && (
+          <label className={`grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed border-slate-300 bg-white text-center text-xs font-bold text-slate-500 transition hover:border-blue-400 hover:text-blue-600 active:scale-95 ${busy ? "pointer-events-none opacity-60" : ""}`}>
+            <span><span className="block text-2xl">＋</span>사진 추가</span>
+            <input type="file" accept="image/*,.heic,.heif" multiple className="sr-only" disabled={Boolean(busy)} onChange={(e) => { void add(e.target.files); e.target.value = ""; }} />
+          </label>
+        )}
+      </div>
+      <p className="mt-1.5 text-xs text-slate-400">{busy || note || "JPG·PNG·WEBP를 올리면 자동으로 webp로 줄여 저장합니다. 사진의 위치 정보는 지워집니다."}</p>
+    </div>
+  );
+}

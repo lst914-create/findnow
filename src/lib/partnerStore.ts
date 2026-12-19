@@ -22,8 +22,18 @@ export type PartnerPost = {
   renewal_id?: string | null;
   ends_at?: string | null;
   apartment_id: string | null; price_text: string | null; contact_url: string | null; status: "pending" | "approved" | "rejected" | "archived";
+  /** 첨부 사진 (최대 10장, 첫 장이 대표 사진). 값은 "파트너ID/사진ID" — partnerPhotoUrl로 주소를 만든다. */
+  photos?: string[];
   created_at: string; updated_at: string;
 };
+
+/** 파트너 게시물 사진: 서버에서 webp로 다시 인코딩해 R2에 그대로(gzip 없이) 저장한다. */
+export const PARTNER_PHOTO_LIMIT = 10;
+const PHOTO_REF = /^[A-Za-z0-9-]{8,64}\/[0-9a-f]{20}$/;
+export const isPartnerPhotoRef = (ref: unknown, partnerId?: string): ref is string =>
+  typeof ref === "string" && PHOTO_REF.test(ref) && (!partnerId || ref.startsWith(`${partnerId}/`));
+export const partnerPhotoKey = (ref: string) => `${PARTNER_ROOT}/photos/${ref}.webp`;
+export const partnerPhotoUrl = (ref: string) => `/api/partner-photos?p=${encodeURIComponent(ref)}`;
 export type PartnerEvent = { id: string; partner_id: string; post_id: string | null; event_type: "view" | "click" | "lead"; occurred_at: string };
 
 /** 결제 기간이 남아 있는 파트너만 노출·게시할 수 있다 (만료일이 없으면 운영자가 수동으로 켠 기존 파트너). */

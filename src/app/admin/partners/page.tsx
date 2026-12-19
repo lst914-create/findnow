@@ -46,15 +46,18 @@ function profileActions(row: Row): Action[] {
     { key: "reject", label: "반려", change: { status: "rejected", verified: false }, tone: "danger", done: `'${name}' 신청을 반려했습니다.`, confirm: `'${name}' 신청을 반려할까요? 반려하면 공개되지 않습니다.` },
   ];
   const linked = Boolean(row.member);
-  if (row.status === "approved") return [
-    ...(linked ? [] : [active
+  if (row.status === "approved") {
+    const payment: Action[] = linked ? [] : [active
       ? { key: "deactivate", label: "이용 중지", change: { membershipStatus: "inactive" }, tone: "outline", done: `'${name}' 이용을 중지했습니다. 노출과 게시가 멈춥니다.`, confirm: `'${name}' 이용을 중지할까요? 프로필과 게시물 노출이 바로 멈춥니다.` }
-      : { key: "activate", label: "결제 확인 · 이용 시작", change: { membershipStatus: "active" }, tone: "dark", done: `'${name}' 결제를 확인하고 이용을 시작했습니다.` } as Action]),
+      : { key: "activate", label: "결제 확인 · 이용 시작", change: { membershipStatus: "active" }, tone: "dark", done: `'${name}' 결제를 확인하고 이용을 시작했습니다.` }];
+    return [
+    ...payment,
     row.verified
       ? { key: "unverify", label: "인증 배지 해제", change: { verified: false }, tone: "outline", done: `'${name}'의 인증 배지를 해제했습니다.`, confirm: `'${name}'의 인증 배지를 해제할까요?` }
       : { key: "verify", label: "인증 배지 붙이기", change: { verified: true }, tone: "green", done: `'${name}'에 인증 배지를 붙였습니다.` },
     { key: "reject", label: "승인 취소(반려)", change: { status: "rejected", verified: false, membershipStatus: "inactive" }, tone: "danger", done: `'${name}' 승인을 취소하고 반려했습니다.`, confirm: `'${name}' 승인을 취소하고 반려할까요? 이용과 노출이 모두 멈춥니다.` },
   ];
+  }
   return [
     { key: "reopen", label: "다시 검수 대기로", change: { status: "pending" }, tone: "outline", done: `'${name}' 신청을 다시 검수 대기로 돌렸습니다.` },
   ];

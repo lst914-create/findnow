@@ -242,7 +242,7 @@ export default function MyProfileModal({
                 onClick={onClose}
                 className="flex w-full items-center justify-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-black text-blue-700 hover:bg-blue-100"
               >
-                {currentUser.role === "realtor" ? "공인중개사 파트너 센터" : "상권 파트너 센터"} 미리보기 →
+                {currentUser.role === "realtor" ? "공인중개사 파트너센터로 이동하기" : "상권 파트너센터로 이동하기"} →
               </Link>
             )}
 

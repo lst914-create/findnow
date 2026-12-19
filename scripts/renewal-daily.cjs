@@ -287,6 +287,15 @@ async function main(){
  require('./renewal-reverse.cjs').reverse({projects,features,registry,known,markers,evidence});
  const consensus=require('./renewal-consensus.cjs').reconcile({projects,features,plans,registry,markers,evidence});
  const footprints=require('./renewal-footprint.cjs').footprint({projects,registry,features,plans,evidence,known,markers});
+ // 필지 토지이용계획의 관리번호로 찾은 구역 (scripts/renewal-landuse.py → --import-landuse)
+ let landuse=old.landuse||{links:{},shapes:{}};
+ if(process.argv.includes('--import-landuse')){
+   const imported=require('./renewal-landuse.cjs').importRun(landuse,load('landuse-geometry'),{projects,redirects,day});
+   landuse=imported.state;
+   console.log('landuse import',Object.keys(landuse.links).length,'links',Object.keys(landuse.shapes).length,'shapes','skipped',imported.skipped);
+ }
+ const landuseLinks=require('./renewal-landuse.cjs').link({projects,registry,features,markers,state:landuse});
+ const landuseShapes=require('./renewal-landuse.cjs').shapes({projects,state:landuse});
  for(const c of Object.values(evidence.candidates))if(c.matches.length===1){
    const t=projects[c.matches[0]];
    c.status=t.boundaries.length?'boundary':t.point?'point':'unlocated';
@@ -323,9 +332,10 @@ async function main(){
      municipal[row.id]=row;
    }
  }
- await require('./renewal-geometry.cjs').materialize({view,features,revisions,plans,edition:plan.edition,verified,publish,projects,municipal:Object.values(municipal).filter(r=>!r.withdrawn&&projects[r.id])});
+ await require('./renewal-geometry.cjs').materialize({view,features,revisions,plans,edition:plan.edition,verified,publish,projects,municipal:Object.values(municipal).filter(r=>!r.withdrawn&&projects[r.id]),landuse:landuseShapes});
  summary.boundaries=Object.keys(view.registry).length;
- const data={municipal,geometryKey:view.geometryKey,evidenceKey,busanSites,identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
+ summary.landuse={links:landuseLinks.linked.length,conflicts:landuseLinks.conflicts.length,shapes:landuseShapes.length};
+ const data={municipal,landuse,geometryKey:view.geometryKey,evidenceKey,busanSites,identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
  // Retain source rows for deterministic re-import and rollback, separate from the public ID index.
  const raw=structuredClone(data);
  delete raw.evidenceKey;

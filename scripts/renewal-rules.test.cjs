@@ -202,6 +202,45 @@ test('spatial database indexes across cells and validates municipal outlines',as
  assert.throws(()=>buildGeometry([{key:'bad',geometry:{type:'Polygon',coordinates:[[[1,1],[1,2],[2,2],[1,1]]]}}]));
 });
 
+test('land-use parcels link VWorld zones by manageNo and publish parcel outlines',async()=>{
+ const {importRun,link,shapes}=require('./renewal-landuse.cjs');
+ const {materialize}=require('./renewal-geometry.cjs');
+ const square={type:'Polygon',coordinates:[[[127,37],[127.01,37],[127.01,37.01],[127,37.01],[127,37]]]};
+ const project=(id,extra={})=>({id,name:id,type:'재개발',stage:'조합설립인가',boundaries:[],point:{lng:127.005,lat:37.005},...extra});
+ const manageNo='64100004121020130006UDT1000023000',key='lt_c_ud602:'+manageNo+':abc';
+ const run={links:[{id:'old',manageNo,keys:[key],checkedAt:'2026-12-18'}],
+   shapes:[{id:'b',code:'UDK300',manageNo:'1UDK300x',designation:'소규모',geometry:square,lots:['1','2'],areaM2:5000,sha256:'a'.repeat(64),date:'2026-12-18',method:'landuse-parcels'}]};
+ const projects={a:project('a'),b:project('b',{type:'가로주택정비'}),c:project('c',{stage:'준공'})};
+ const {state,skipped}=importRun(undefined,run,{projects,redirects:{old:'a'},day:'2026-12-18'});
+ assert.equal(skipped,0);
+ assert.deepEqual(Object.keys(state.links),['a']);
+ assert.throws(()=>importRun(undefined,{links:[],shapes:[{...run.shapes[0],date:'2027-01-01'}]},{projects,redirects:{},day:'2026-12-18'}));
+ const registry={},markers=[projects.a,projects.b];
+ const result=link({projects,registry,features:[{key,geometry:square}],markers,state});
+ assert.deepEqual(projects.a.boundaries,[key]);
+ assert.equal(registry[key].uid,'a');
+ assert.equal(result.linked.length,1);
+ assert.deepEqual(markers.map(t=>t.id),['b']);
+ // 다른 사업이 이미 가진 도형이면 연결하지 않는다.
+ const taken={a:project('a')};
+ assert.equal(link({projects:taken,registry:{[key]:{uid:'z'}},features:[{key,geometry:square}],markers:[],state}).conflicts.length,1);
+ assert.deepEqual(taken.a.boundaries,[]);
+ // 공식 면적과 다르면(변경 고시 일부 등) 연결하지 않는다. square ≈ 0.98㎢
+ const sized={links:{a:{...state.links.a,officialAreaM2:20000}},shapes:{}};
+ assert.equal(link({projects:taken,registry:{},features:[{key,geometry:square}],markers:[],state:sized}).conflicts.length,1);
+ assert.deepEqual(taken.a.boundaries,[]);
+ assert.throws(()=>importRun(undefined,{links:[],shapes:[{...run.shapes[0],officialAreaM2:50}]},{projects,redirects:{},day:'2026-12-18'}),/mismatch/);
+ const view={registry:{},markers:[{id:'b'}]};
+ const db=await materialize({features:[],plans:[],projects,view,landuse:shapes({projects,state})});
+ assert.equal(view.registry['landuse:b'].uid,'b');
+ assert.deepEqual(projects.b.boundaries,['landuse:b']);
+ assert.equal(view.markers.length,0);
+ assert.ok(db);
+ // 같은 관리번호를 두 사업이 주장하면 게시하지 않는다.
+ const twice={...state,shapes:{b:state.shapes.b,d:{...state.shapes.b,id:'d'}}};
+ assert.equal(shapes({projects:{b:project('b'),d:project('d')},state:twice}).length,0);
+});
+
 test('canonical IDs survive source order and retain phase, parcel and notice identity',()=>{
  const {canonicalize}=require('./renewal-canonical.cjs');
  function run(reverse,prior){

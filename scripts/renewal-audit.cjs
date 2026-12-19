@@ -15,6 +15,13 @@ async function save(path,data){
  assert(meta.viewKey.includes(hash(view))&&meta.key.includes(hash(db)));
  const polygons=await get(db.geometry,[]),plans=await get(db.plan,[]);
  const geometry=new Map([...polygons.map(b=>[b.key,b]),...plans.map(b=>[b.id,b])]);
+ const published=await get(db.geometryKey,null);
+ assert(published&&db.geometryKey.endsWith(hash(published)+'.json.gz'));
+ for(const row of published.rows)if(row.key.startsWith('landuse:')){
+   const source=db.landuse?.shapes?.[row.key.slice('landuse:'.length)];
+   assert(source&&hash(source.geometry)===hash(row.geometry),'landuse source '+row.key);
+   geometry.set(row.key,row);
+ }
  const orphan=[],unlinked=[],unmapped=[],byArea={};
  for(const [key,t] of Object.entries(view.registry)){
    const p=db.projects[t.uid];

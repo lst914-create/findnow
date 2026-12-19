@@ -42,14 +42,8 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, realAvgP
     (aptName ? APT_MARKERS.find((a) => a.name.includes(aptName) || aptName.includes(a.name)) : null) ||
     APT_MARKERS[0];
 
-  /* ── 호갱노노 스타일 마커 HTML 빌더 ───────────────────── */
-  const markerHtml = (apt: AptMarker, isHighlight: boolean) => {
-    const isMain = isHighlight;
-    const bgGradient = isMain
-      ? "linear-gradient(135deg, #e11d48 0%, #be123c 100%)"
-      : "linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)";
-    const borderColor = isMain ? "#fecdd3" : "#c7d2fe";
-
+  /* ── 마커와 팝업이 함께 쓰는 실거래 가격 라벨 (만원 → 억 단위) ── */
+  const priceFor = (apt: AptMarker, isMain: boolean) => {
     const saleTrade = nearbyPrices[apt.id]?.sale;
     const jeonseTrade = nearbyPrices[apt.id]?.jeonse;
     const wolseTrade = nearbyPrices[apt.id]?.wolse;
@@ -79,6 +73,18 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, realAvgP
       ? realAvgPyeongNum
       : (tradeType === "매매" ? saleTrade?.pyeong : (jeonseTrade?.pyeong || wolseTrade?.pyeong)) || apt.pyeong;
 
+    return { priceLabel, displayPyeong };
+  };
+
+  /* ── 호갱노노 스타일 마커 HTML 빌더 ───────────────────── */
+  const markerHtml = (apt: AptMarker, isHighlight: boolean) => {
+    const isMain = isHighlight;
+    const bgGradient = isMain
+      ? "linear-gradient(135deg, #e11d48 0%, #be123c 100%)"
+      : "linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)";
+    const borderColor = isMain ? "#fecdd3" : "#c7d2fe";
+
+    const { priceLabel, displayPyeong } = priceFor(apt, isMain);
     const isNoPrice = priceLabel === "가격없음";
 
     return `
@@ -330,10 +336,22 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, realAvgP
           </button>
           <div className="text-xs font-semibold text-indigo-600 mb-0.5">{selectedApt.region}</div>
           <div className="text-base font-extrabold text-slate-900 pr-4 leading-snug mb-2">{selectedApt.name}</div>
-          <div className="flex gap-2 items-center mb-3">
-            <span className="text-lg font-black text-indigo-700">{selectedApt.avgPrice}</span>
-            <span className="text-xs text-slate-400">({selectedApt.pyeong}평)</span>
-          </div>
+          {(() => {
+            const { priceLabel, displayPyeong } = priceFor(selectedApt, false);
+            const noPrice = priceLabel === "가격없음";
+            return (
+              <div className="flex gap-2 items-center mb-3">
+                <span className={noPrice ? "text-sm font-bold text-slate-400" : "text-lg font-black text-indigo-700"}>
+                  {noPrice ? "최근 실거래 없음" : priceLabel}
+                </span>
+                {!noPrice && (
+                  <span className="text-xs text-slate-400">
+                    {tradeType === "매매" ? "매매" : "전월세"} · {displayPyeong}평
+                  </span>
+                )}
+              </div>
+            );
+          })()}
           <Link
             href={`/apt/${selectedApt.id}`}
             onPointerEnter={() => preloadApartmentTransactions(selectedApt.id, { name: selectedApt.name, region: selectedApt.region, district: selectedApt.district })}

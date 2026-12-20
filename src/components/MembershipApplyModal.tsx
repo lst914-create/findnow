@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import PartnerSignupFields, { emptyPartnerSignup, partnerSignupPayload, partnerSignupProblem, type PartnerSignupValue } from "@/components/PartnerSignupFields";
 import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
 import { linkMembership, setMembership, useMembership, type Membership } from "@/lib/membershipClient";
+import { checkoutEnabled, ISSUED_STORAGE_KEY, MethodPicker, startCheckout, type CheckoutMethod } from "@/lib/tossCheckout";
 
 type Props = { plan: PaidPlan; cycle: "monthly" | "yearly"; open: boolean; onClose: () => void };
 type Issued = { memberId: string; accessKey: string; payment: { amount: number; account: string | null; depositor: string }; partnerEmail: string | null; newPartner: boolean };
@@ -26,6 +27,11 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [issued, setIssued] = useState<Issued | null>(null);
+  // 토스페이먼츠 키가 설정돼 있으면 카드·휴대폰·가상계좌·계좌이체로 바로 결제, 아니면 예전처럼 결제 안내만 보여 준다
+  const [online, setOnline] = useState<boolean | null>(null);
+  const [method, setMethod] = useState<CheckoutMethod>("CARD");
+  const [payError, setPayError] = useState("");
+  useEffect(() => { if (open && online === null) void checkoutEnabled().then(setOnline); }, [open, online]);
   if (!open) return null;
   const price = PLAN_PRICES[plan];
   const newPartner = partner && partnerMode === "new";
@@ -48,8 +54,21 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
       setMembership(data.member as Membership);
       // 새 파트너면 이 브라우저의 파트너 센터도 바로 로그인된 상태로 만든다
       if (data.partner?.secret) localStorage.setItem(`chajwo_partner_manager_${plan}`, JSON.stringify({ id: data.partner.id, secret: data.partner.secret }));
-      setIssued({ memberId: data.memberId, accessKey: data.accessKey, payment: data.payment, partnerEmail: data.partner?.email || (partner ? form.partnerEmail : null), newPartner: Boolean(data.partner?.secret) });
+      const next = { memberId: data.memberId, accessKey: data.accessKey, payment: data.payment, partnerEmail: data.partner?.email || (partner ? form.partnerEmail : null), newPartner: Boolean(data.partner?.secret) };
+      setIssued(next);
+      if (online) await pay(next);
     } catch (e) { setError(e instanceof Error ? e.message : "신청을 저장하지 못했습니다."); }
+    finally { setBusy(false); }
+  }
+
+  // 결제창으로 넘어가도 결제 완료 화면에서 회원 ID·이용 키를 다시 보여 줄 수 있게 잠시 보관한다
+  async function pay(target = issued) {
+    if (!target) return;
+    setPayError(""); setBusy(true);
+    try {
+      sessionStorage.setItem(ISSUED_STORAGE_KEY, JSON.stringify({ memberId: target.memberId, accessKey: target.accessKey }));
+      await startCheckout(method, cycle);
+    } catch (e) { setPayError(e instanceof Error ? e.message : "결제를 진행하지 못했습니다."); }
     finally { setBusy(false); }
   }
 
@@ -76,14 +95,26 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
 
         {issued ? (
           <div className="mt-5 space-y-4 text-sm">
-            <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
-              <p className="font-black text-amber-200">① 결제 안내</p>
-              <p className="mt-2">금액: <b>₩{issued.payment.amount.toLocaleString()}</b> ({cycle === "yearly" ? "연간" : "월간"})</p>
-              {issued.payment.account
-                ? <p className="mt-1">입금 계좌: <b>{issued.payment.account}</b></p>
-                : <p className="mt-1 text-slate-300">결제 방법은 운영자가 입력하신 연락처로 안내합니다.</p>}
-              <p className="mt-1">입금자명: <b>{issued.payment.depositor}</b> (확인용으로 그대로 써 주세요)</p>
-            </div>
+            {online ? (
+              <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
+                <p className="font-black text-amber-200">① 결제</p>
+                <p className="mt-2">금액: <b>₩{issued.payment.amount.toLocaleString()}</b> ({cycle === "yearly" ? "연간" : "월간"}) · 아직 결제가 끝나지 않았어요.</p>
+                <div className="mt-3"><MethodPicker value={method} onChange={setMethod} dark /></div>
+                {payError && <p role="alert" className="mt-3 rounded-xl bg-rose-500/15 p-3 text-rose-200">{payError}</p>}
+                <button type="button" disabled={busy} onClick={() => pay()} className="mt-3 w-full rounded-xl bg-amber-400 py-2.5 font-black text-slate-950 disabled:opacity-50">
+                  {busy ? "결제창 여는 중…" : "결제창 다시 열기"}
+                </button>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
+                <p className="font-black text-amber-200">① 결제 안내</p>
+                <p className="mt-2">금액: <b>₩{issued.payment.amount.toLocaleString()}</b> ({cycle === "yearly" ? "연간" : "월간"})</p>
+                {issued.payment.account
+                  ? <p className="mt-1">입금 계좌: <b>{issued.payment.account}</b></p>
+                  : <p className="mt-1 text-slate-300">결제 방법은 운영자가 입력하신 연락처로 안내합니다.</p>}
+                <p className="mt-1">입금자명: <b>{issued.payment.depositor}</b> (확인용으로 그대로 써 주세요)</p>
+              </div>
+            )}
             {partner && (
               <div className="rounded-2xl border border-sky-400/40 bg-sky-400/10 p-4">
                 <p className="font-black text-sky-200">② 파트너 검수</p>
@@ -145,13 +176,19 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
               </>
             )}
 
+            {online && (
+              <div>
+                <p className="mb-2 text-xs font-bold text-slate-300">결제 수단</p>
+                <MethodPicker value={method} onChange={setMethod} dark />
+              </div>
+            )}
             <label className="flex items-start gap-2 text-xs text-slate-300">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
               <span><Link href="/terms" className="underline">이용약관</Link>(결제·갱신·청약철회 및 환불 조항 포함)을 확인했고 동의합니다.</span>
             </label>
             {error && <p role="alert" className="rounded-xl bg-rose-500/15 p-3 text-rose-200">{error}</p>}
             <button disabled={busy || !agree} className="w-full rounded-xl bg-amber-400 py-3 font-black text-slate-950 shadow-[0_4px_0_0_#b45309] transition active:translate-y-1 active:shadow-none disabled:opacity-50">
-              {busy ? "접수 중…" : newPartner ? "파트너 가입 신청하고 결제 안내 받기" : "신청하고 결제 안내 받기"}
+              {busy ? "접수 중…" : online ? `${newPartner ? "파트너 가입 신청하고 " : "신청하고 "}₩${price[cycle].toLocaleString()} 결제하기` : newPartner ? "파트너 가입 신청하고 결제 안내 받기" : "신청하고 결제 안내 받기"}
             </button>
             {!partner && <button type="button" onClick={() => { setMode("link"); setError(""); }} className="w-full text-xs text-slate-400 underline">이미 신청했어요 · 회원 ID로 연결</button>}
           </form>

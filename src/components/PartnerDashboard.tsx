@@ -433,7 +433,7 @@ function StatusPanel({ status, membershipActive, verified, expiresAt, reviewedAt
   const steps = [
     { label: "신청 접수", done: true },
     { label: "운영자 승인", done: status === "approved" },
-    { label: "입금 확인", done: membershipActive },
+    { label: "결제 완료", done: membershipActive },
     { label: "게시·노출 중", done: status === "approved" && membershipActive },
   ];
   const view = status === "pending"
@@ -446,7 +446,7 @@ function StatusPanel({ status, membershipActive, verified, expiresAt, reviewedAt
     ? { tone: "border-emerald-300 bg-emerald-50 text-emerald-950", icon: "✅", title: "승인 완료 · 이용 중이에요", body: `프로필과 게시물이 사이트에 노출되고 있어요.${expiresAt ? ` 이용 기간은 ${date(expiresAt)}까지예요.` : ""}${verified ? " 인증 배지도 붙었어요." : ""}` }
     : expired
     ? { tone: "border-amber-300 bg-amber-50 text-amber-950", icon: "⌛", title: "이용 기간이 끝났어요", body: `${date(expiresAt)}에 이용 기간이 끝나 노출이 멈췄어요. 요금제 페이지에서 연장 결제를 신청하면 다시 열려요.` }
-    : { tone: "border-blue-300 bg-blue-50 text-blue-950", icon: "🎉", title: "승인 완료! 입금 확인만 남았어요", body: `${reviewedAt ? `${date(reviewedAt)}에 ` : ""}운영자가 신청을 승인했어요${verified ? " (인증 배지 포함)" : ""}. 가입 때 안내받은 계좌로 입금하시면 운영자가 확인하는 대로 게시·노출이 시작돼요. 결제 안내를 잃어버렸다면 고객센터로 문의해 주세요.` };
+    : { tone: "border-blue-300 bg-blue-50 text-blue-950", icon: "🎉", title: "승인 완료! 결제만 남았어요", body: `${reviewedAt ? `${date(reviewedAt)}에 ` : ""}운영자가 신청을 승인했어요${verified ? " (인증 배지 포함)" : ""}. 마이페이지의 '결제하기'에서 결제를 마치면 바로 게시·노출이 시작돼요.` };
   return (
     <section className={`rounded-2xl border-2 p-5 ${view.tone}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">

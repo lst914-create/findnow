@@ -11,6 +11,11 @@ export type Membership = {
   id: string; plan: PaidPlan; cycle: "monthly" | "yearly"; name: string; email: string; phone: string; partner_id: string | null;
   status: MembershipStatus; features: FeatureKey[]; period_start: string | null; period_end: string | null; days_left: number | null;
   auto_renew: boolean; renewal_requested_at: string | null; amount_due: number; payments: MembershipPayment[]; created_at: string;
+  /** 토스페이먼츠 결제 주문 (가상계좌 입금 대기 등) */
+  pending_order?: {
+    order_id: string; amount: number; cycle: "monthly" | "yearly"; method: string; status: "ready" | "waiting_deposit" | "paid" | "failed"; created_at: string;
+    virtual_account: { bank: string; account_number: string; due_date: string; customer_name: string } | null;
+  } | null;
 };
 
 export const MEMBERSHIP_EVENT = "findnow-membership-change";

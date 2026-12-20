@@ -270,11 +270,12 @@ export default function MyProfileModal({
           <div className="space-y-4">
             <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 text-[11px] leading-relaxed text-indigo-950">
               유료 등급은 결제 신청과 함께 바로 접수돼요. <b>공인중개사·학원/식당</b>은 파트너 인증 정보도 같은
-              화면에서 한 번에 입력하면 되고, 입금 확인과 자격 검수가 끝나면 함께 적용돼요.
+              화면에서 한 번에 입력하면 되고, 결제와 자격 검수가 끝나면 함께 적용돼요.
             </div>
             {pendingPlan && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] font-bold leading-relaxed text-amber-950">
-                {getRoleBadgeName(pendingPlan)} 신청이 접수돼 입금 확인을 기다리고 있어요.
+                {getRoleBadgeName(pendingPlan)} 신청이 접수돼 결제를 기다리고 있어요.{" "}
+                <a href="/membership/payment" className="underline">결제하기 →</a>
               </div>
             )}
             <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -424,7 +425,7 @@ export default function MyProfileModal({
                       : isCurrent
                       ? "현재 이미 이용 중인 등급입니다"
                       : isPending
-                      ? "신청 접수됨 · 입금 확인을 기다리고 있어요"
+                      ? "신청 접수됨 · 결제를 기다리고 있어요"
                       : targetRole === "general"
                       ? "일반 데모 등급으로 변경"
                       : targetRole === "premium"

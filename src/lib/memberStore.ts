@@ -5,6 +5,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { deleteR2Object, getR2JsonObject, isR2TransactionArchiveConfigured, listR2TransactionObjectKeys, putR2JsonObject } from "@/lib/r2TransactionArchive";
 import { PLAN_PRICES, planFeatures, type FeatureKey, type PaidPlan } from "@/lib/entitlements";
+import type { PendingOrder } from "@/lib/tossPayments";
 
 export const MEMBER_ROOT = "customer-data/members/v1";
 export const MEMBER_COOKIE = "findnow_member";
@@ -27,6 +28,8 @@ export type MemberRecord = {
   memo: string; created_at: string; updated_at: string;
   /** 카카오·네이버·이메일 계정과 연결된 멤버십 (관리자 무료 부여 등). 로그인만 하면 권한이 열린다. */
   account_id?: string | null;
+  /** 토스페이먼츠로 진행 중이거나 마지막으로 진행한 결제 주문 */
+  pending_order?: PendingOrder | null;
 };
 
 /** 관리자가 결제 없이 기간을 준 기록의 결제 방법 표시 */
@@ -153,8 +156,11 @@ export function publicMember(record: MemberRecord, now = Date.now()) {
   const status = memberStatus(record, now);
   const rest: Partial<MemberRecord> = { ...record };
   delete rest.access_key_hash; delete rest.memo;
+  const order = record.pending_order;
   return {
     ...(rest as Omit<MemberRecord, "access_key_hash" | "memo">),
+    // 웹훅 검증용 secret·paymentKey는 브라우저에 내리지 않는다
+    pending_order: order ? { order_id: order.order_id, amount: order.amount, cycle: order.cycle, method: order.method, status: order.status, created_at: order.created_at, virtual_account: order.virtual_account ?? null } : null,
     payments: record.payments.map((payment) => { const copy: Partial<MemberPayment> = { ...payment }; delete copy.memo; return copy as Omit<MemberPayment, "memo">; }),
     status,
     features: memberFeatures(record, now),

@@ -51,6 +51,9 @@ export default function MembershipStatusCard({ onApply }: { onApply?: () => void
         </details>
       )}
       <div className="flex flex-wrap gap-2">
+        {member.status !== "suspended" && (
+          <a href="/membership/payment" className="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white">{member.status === "pending" ? "결제하기" : "연장 결제"}</a>
+        )}
         {member.status !== "pending" && member.status !== "suspended" && (
           <button disabled={busy || Boolean(member.renewal_requested_at)} onClick={() => run("request_renewal", "연장 요청을 보냈습니다. 결제 안내를 연락처로 드립니다.")}
             className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{member.renewal_requested_at ? "연장 요청됨" : "기간 연장 요청"}</button>

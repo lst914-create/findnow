@@ -56,7 +56,11 @@ function enrich(apartment: Apartment): any {
 }
 
 /** Find nearby complexes in linear time; this runs on the server and sends only five results to the client. */
-export function getNearbyApartments(current: any) {
+/**
+ * 주변 단지 후보. 화면은 이 중 최근 매매 실거래가 있는 단지만 가까운 순으로 5곳 보여 주므로
+ * (거래 유무는 브라우저에서 R2 가격을 받아 확인) 넉넉히 15곳을 넘긴다.
+ */
+export function getNearbyApartments(current: any, limit = 15) {
   const currentLat = Number(current?.lat);
   const currentLng = Number(current?.lng);
   if (!Number.isFinite(currentLat) || !Number.isFinite(currentLng) || currentLat === 0 || currentLng === 0) return [];
@@ -122,6 +126,6 @@ export function getNearbyApartments(current: any) {
       return normalizeAptName(String(current.name || "")) !== entry.normalizedName;
     })
     .sort((left, right) => left.dist - right.dist)
-    .slice(0, 5)
+    .slice(0, limit)
     .map(({ id, a, dist }) => ({ id, a, dist }));
 }

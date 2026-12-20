@@ -21,6 +21,7 @@ import {
 import AptCommunitySection from "@/components/AptCommunitySection";
 import { isWatched, toggleWatchlist } from "@/lib/watchlistStore";
 import NearbyRedevelopmentSection from "@/components/apt-detail/NearbyRedevelopmentSection";
+import AptHeroImage from "@/components/apt-detail/AptHeroImage";
 import SupplyVolumeSection from "@/components/apt-detail/SupplyVolumeSection";
 import CommercialDistrictSection from "@/components/apt-detail/CommercialDistrictSection";
 import RealtorAdSection from "@/components/apt-detail/RealtorAdSection";
@@ -1255,7 +1256,13 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
         {/* Hero Image */}
         <div className="relative h-[260px] sm:h-[380px] rounded-3xl overflow-hidden shadow-xl">
-          <img src={apt.image_url} alt={apt.name} className="w-full h-full object-cover" />
+          <AptHeroImage
+            imageUrl={apt.image_url}
+            name={apt.name}
+            lat={Number(apt.lat) || null}
+            lng={Number(apt.lng) || null}
+            address={apt.road_address || apt.jibun_address || [apt.region, apt.district, apt.jibun].filter(Boolean).join(" ")}
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-6">
             <div className="text-white">
               <div className="flex flex-wrap gap-2 mb-2">
@@ -1845,7 +1852,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               <h2 className="text-lg font-bold text-slate-900 mb-1">🏡 인근 단지 비교</h2>
               <p className="text-xs text-slate-400 mb-5">국토교통부 실거래가 기준 · 동일 평형 최근 1개월 평균 · 직선거리 순</p>
               <div className="space-y-3">
-                {nearbyApts.map(({ id, a, dist }) => {
+                {(() => {
+                  // 가격을 받기 전에는 가까운 5곳을 "조회 중"으로 두고, 받은 뒤에는 최근 매매 거래가 있는 단지만 5곳 보여 준다.
+                  if (nearbyPrices === null || nearbyPriceError) return nearbyApts.slice(0, 5);
+                  return nearbyApts.filter(({ id }) => Number(nearbyPrices[id]?.sale?.amount || 0) > 0).slice(0, 5);
+                })().map(({ id, a, dist }) => {
                   // nearby cards use the recent-five same-area average from R2, never a stale catalog estimate.
                   const latestPrices = nearbyPrices?.[id];
                   const latestSale = latestPrices?.sale || null;
@@ -1937,6 +1948,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     </div>
                   );
                 })}
+                {nearbyPrices !== null && !nearbyPriceError && !nearbyApts.some(({ id }) => Number(nearbyPrices[id]?.sale?.amount || 0) > 0) && (
+                  <p className="rounded-2xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+                    주변에 최근 매매 거래가 있는 단지가 없어요.
+                  </p>
+                )}
               </div>
             </div>
           );

@@ -22,8 +22,10 @@ export async function GET(req: NextRequest) {
         specialtyAptIds: post.apartment_id ? [post.apartment_id] : [], specialtyRegions: [profile.region], isVerified: profile.verified,
         badges: profile.verified ? ["공식파트너"] : [], slot: slot || "apt_detail_top", startDate, endDate,
         ctaType: post.contact_url ? "url" : "phone", ctaTarget: post.contact_url || `tel:${profile.phone}`, tagline: post.title,
-        photos: post.photos || [], description: post.body, priceText: post.price_text });
+        photos: post.photos || [], description: post.body, priceText: post.price_text,
+        listing: post.listing ?? null, agencyTagline: profile.tagline, createdAt: post.created_at });
     }
+    ads.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     return NextResponse.json({ ads, total: ads.length });
   } catch (error) {
     console.error("[ads] Cloudflare R2 partner query failed", error);

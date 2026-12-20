@@ -3,6 +3,7 @@ import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { listingPriceLabel, parseListingDetail, type ListingDetail } from "@/lib/partnerListing";
 import { getPartnerProfile, getPartnerPost, partnerSecretMatches, partnerStoreConfigured, savePartnerPost, partnerMembershipLive, isPartnerPhotoRef, PARTNER_PHOTO_LIMIT } from "@/lib/partnerStore";
 
 export async function POST(request: NextRequest) {
@@ -21,6 +22,13 @@ export async function POST(request: NextRequest) {
     const apartmentId=typeof body.apartmentId==='string'?body.apartmentId.trim():'';
     if(profile.role==='realtor'&&(body.kind!=='listing'||Boolean(renewalId)===Boolean(apartmentId)))return NextResponse.json({error:'아파트 또는 정비사업 한 곳을 선택해 주세요.'},{status:400});
     if(renewalId&&(profile.role!=='realtor'||!(await renewalView())?.catalog?.some(t=>t.id===renewalId&&!/해제|청산|폐지|준공|해산/.test(t.stage))))return NextResponse.json({error:'현재 등록 가능한 정비사업을 선택해 주세요.'},{status:400});
+    // 아파트 매물은 거래유형·가격을 따로 받아 단지 상세 매물 카드에 쓴다
+    let listing: ListingDetail | null = null;
+    if (profile.role === "realtor" && apartmentId) {
+      const parsed = parseListingDetail(body.listing);
+      if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
+      listing = parsed;
+    }
     if (profile.role === "business" && body.kind === "listing") return NextResponse.json({ error: "로컬 파트너는 쿠폰·이벤트·오픈 배너만 등록할 수 있습니다." }, { status: 400 });
     // 오픈 이벤트 배너: 로컬 파트너가 신규 입주 단지 상세페이지에 기간을 정해 노출한다.
     let endsAt: string | null = null;
@@ -48,7 +56,8 @@ export async function POST(request: NextRequest) {
       renewal_id: renewalId||null,
       ends_at: endsAt,
       apartment_id: typeof body.apartmentId === "string" ? body.apartmentId.trim().slice(0, 120) : null,
-      price_text: typeof body.priceText === "string" ? body.priceText.slice(0, 100) : null, contact_url: contactUrl,
+      price_text: listing ? listingPriceLabel(listing) : typeof body.priceText === "string" ? body.priceText.slice(0, 100) : null, contact_url: contactUrl,
+      listing,
       photos: Array.isArray(body.photos) ? [...new Set((body.photos as unknown[]).filter((ref) => isPartnerPhotoRef(ref, partnerId)))].slice(0, PARTNER_PHOTO_LIMIT) : [],
       status: "pending" as const, created_at: now, updated_at: now,
     };

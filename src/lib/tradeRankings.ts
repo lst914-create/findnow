@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * 실거래 순위 (신고가 · 거래량 · 최고가 TOP10).
+ * 실거래 순위 (실거래가 TOP30 · 신고가 · 거래량 · 최고가 TOP10).
  *
  * 매일 지도 마커 인덱스를 만들 때(scripts/build-r2-marker-index.ts) 단지별 거래를 이미 읽으므로,
  * 그 김에 순위 재료를 모아 R2 한 파일(RANKINGS_KEY)로 저장한다. 사이트는 이 파일만 읽어 보여주므로
@@ -44,6 +44,8 @@ export type RankingScope = {
   newHighs: RankedTrade[];
   volume: RankedVolume[];
   priciest: RankedTrade[];
+  /** 실거래가: 기간 안의 매매 거래를 가격 높은 순으로 (한 단지 여러 건 허용, TRADES_TOP건). 예전 파일에는 없다. */
+  trades?: RankedTrade[];
 };
 
 export type TradeRankings = {
@@ -87,10 +89,12 @@ export function mergeRankingScopes(a: RankingScope, b: RankingScope): RankingSco
     newHighs: [...a.newHighs, ...b.newHighs].sort(byNewHigh).slice(0, TOP),
     volume: [...a.volume, ...b.volume].sort(byVolume).slice(0, TOP),
     priciest: [...a.priciest, ...b.priciest].sort(byNewHigh).slice(0, TOP),
+    ...(a.trades || b.trades ? { trades: [...(a.trades || []), ...(b.trades || [])].sort(byNewHigh).slice(0, TRADES_TOP) } : {}),
   };
 }
 
 const TOP = 10;
+export const TRADES_TOP = 30;
 export const BULK_SAME_DAY = 10;
 const kstToday = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 const daysBefore = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) - days * 86400_000).toISOString().slice(0, 10);
@@ -100,14 +104,14 @@ export function scopeOf(region: string): (typeof RANKING_SCOPES)[number] | null 
   return (RANKING_SCOPES as readonly string[]).includes(head) && head !== "전국" ? head as (typeof RANKING_SCOPES)[number] : null;
 }
 
-type Bucket = { tradeCount: number; newHighCount: number; newHighs: RankedTrade[]; volume: RankedVolume[]; priciest: RankedTrade[] };
-const emptyBucket = (): Bucket => ({ tradeCount: 0, newHighCount: 0, newHighs: [], volume: [], priciest: [] });
+type Bucket = { tradeCount: number; newHighCount: number; newHighs: RankedTrade[]; volume: RankedVolume[]; priciest: RankedTrade[]; trades: RankedTrade[] };
+const emptyBucket = (): Bucket => ({ tradeCount: 0, newHighCount: 0, newHighs: [], volume: [], priciest: [], trades: [] });
 
 /** 상위 N개만 유지하며 넣는다 (전국 수만 건을 다 쌓지 않도록). */
-function pushTop<T>(list: T[], item: T, better: (a: T, b: T) => number) {
-  if (list.length >= TOP * 3) {
+function pushTop<T>(list: T[], item: T, better: (a: T, b: T) => number, keep = TOP) {
+  if (list.length >= keep * 3) {
     list.sort(better);
-    list.length = TOP;
+    list.length = keep;
   }
   list.push(item);
 }
@@ -193,6 +197,8 @@ export class TradeRankingCollector {
         b.tradeCount += inWindow.length;
         b.newHighCount += highs.length;
         pushTop(b.priciest, trade(top), byNewHigh);
+        // 실거래가: 한 단지라도 비싼 거래는 모두 순위에 (상위 TRADES_TOP건만 남긴다)
+        for (const row of [...inWindow].sort((x, y) => Number(y.price) - Number(x.price)).slice(0, TRADES_TOP)) pushTop(b.trades, trade(row), byNewHigh, TRADES_TOP);
         pushTop(b.volume, volume, byVolume);
         // 한 단지는 순위에 한 번만: 그 단지의 기간 내 가장 비싼 신고가 거래
         if (bestHigh) pushTop(b.newHighs, { ...trade(bestHigh.row), prevHigh: bestHigh.prev.price, prevHighDate: bestHigh.prev.date }, byNewHigh);
@@ -214,6 +220,7 @@ export class TradeRankingCollector {
           newHighs: [...b.newHighs].sort(byNewHigh).slice(0, TOP),
           volume: [...b.volume].sort(byVolume).slice(0, TOP),
           priciest: [...b.priciest].sort(byNewHigh).slice(0, TOP),
+          trades: [...b.trades].sort(byNewHigh).slice(0, TRADES_TOP),
         };
       }
     }

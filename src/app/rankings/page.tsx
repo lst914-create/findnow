@@ -7,9 +7,10 @@ import { RANKING_SCOPES, type RankedTrade, type RankedVolume, type RankingPeriod
 const PERIOD_LABELS: Record<RankingPeriod, string> = { "1d": "전일", "7d": "최근 7일", "30d": "최근 30일", "90d": "최근 3개월" };
 
 const TABS = [
-  { key: "newHighs", label: "신고가", icon: "🚀", desc: "최근 5년 같은 평형 거래 중 가장 비싼 값을 넘어선 거래 (단지별 1건)" },
-  { key: "volume", label: "거래량", icon: "🔥", desc: "기간 안에 매매 계약이 가장 많았던 단지" },
-  { key: "priciest", label: "최고가", icon: "💎", desc: "기간 안에 가장 비싸게 계약된 거래 (단지별 1건)" },
+  { key: "trades", label: "실거래가", desc: "기간 안에 계약된 매매 거래를 가격이 높은 순서로 (한 단지 여러 건 포함, 최대 30건)" },
+  { key: "newHighs", label: "신고가", desc: "최근 5년 같은 평형 거래 중 가장 비싼 값을 넘어선 거래 (단지별 1건)" },
+  { key: "volume", label: "거래량", desc: "기간 안에 매매 계약이 가장 많았던 단지" },
+  { key: "priciest", label: "최고가", desc: "기간 안에 가장 비싸게 계약된 거래 (단지별 1건)" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
@@ -95,7 +96,7 @@ export default function RankingsPage() {
   const [period, setPeriod] = useState<RankingPeriod>("30d");
   const [sido, setSido] = useState("전국");
   const [sigungu, setSigungu] = useState("전체");
-  const [tab, setTab] = useState<TabKey>("newHighs");
+  const [tab, setTab] = useState<TabKey>("trades");
   const scope = sido === "전국" ? "전국" : sigungu === "전체" ? sido : `${sido} ${sigungu}`;
 
   // 다른 페이지에서 ?scope=서울 강남구 로 들어오면 그 지역을 먼저 고른다
@@ -126,6 +127,8 @@ export default function RankingsPage() {
   const current = loadingScope ? undefined : data?.periods[period] ?? undefined;
   const tabInfo = TABS.find((t) => t.key === tab)!;
   const maxVolume = current?.volume[0]?.count || 1;
+  // 실거래가 목록이 없는 예전 순위 파일이면 최고가 목록으로 대신 보여 준다
+  const tradeList = (key: Exclude<TabKey, "volume">) => (key === "trades" ? current?.trades ?? current?.priciest ?? [] : current?.[key] ?? []);
 
   return (
     <main className="min-h-screen bg-slate-50 pb-24 text-slate-800">
@@ -140,7 +143,7 @@ export default function RankingsPage() {
       <div className="mx-auto max-w-3xl space-y-4 px-4 pt-5">
         <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 p-5 text-white sm:p-7">
           <p className="text-xs font-bold text-blue-300">국토교통부 실거래 신고 · 매일 갱신</p>
-          <h2 className="mt-1 text-2xl font-black sm:text-3xl">신고가 · 거래량 TOP10</h2>
+          <h2 className="mt-1 text-2xl font-black sm:text-3xl">실거래가 · 신고가 · 거래량 순위</h2>
           <p className="mt-2 text-sm text-slate-300">
             {data ? <>계약일 기준 {period === "1d" ? `전일(${yesterday.slice(5).replace("-", ".")})` : periodLabel(period)} · 최근 계약 {data.latestDealDate.replaceAll("-", ".")} · {new Date(data.generatedAt).toLocaleDateString("ko-KR")} 집계</> : "순위를 불러오는 중…"}
           </p>
@@ -189,10 +192,10 @@ export default function RankingsPage() {
         </section>
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="grid grid-cols-3 border-b border-slate-200">
+          <div className="grid grid-cols-4 border-b border-slate-200">
             {TABS.map((t) => (
               <button key={t.key} type="button" onClick={() => setTab(t.key)} className={`py-3 text-sm font-black transition-colors ${tab === t.key ? "border-b-2 border-blue-600 text-blue-700" : "text-slate-400 hover:text-slate-700"}`}>
-                {t.icon} {t.label}
+                {t.label}
               </button>
             ))}
           </div>
@@ -204,8 +207,8 @@ export default function RankingsPage() {
           {current && (
             <ol className="divide-y divide-slate-100">
               {tab === "volume" && current.volume.map((item, i) => <VolumeRow key={item.id} item={item} rank={i + 1} max={maxVolume} />)}
-              {tab !== "volume" && current[tab].map((item, i) => <TradeRow key={`${item.id}-${item.dealDate}`} item={item} rank={i + 1} showPrev={tab === "newHighs"} />)}
-              {current[tab].length === 0 && <li className="px-5 py-12 text-center text-sm text-slate-500">이 기간에 해당하는 거래가 없습니다.</li>}
+              {tab !== "volume" && tradeList(tab).map((item, i) => <TradeRow key={`${item.id}-${item.dealDate}-${item.areaSqm}-${item.floor}-${i}`} item={item} rank={i + 1} showPrev={tab === "newHighs"} />)}
+              {(tab === "volume" ? current.volume : tradeList(tab)).length === 0 && <li className="px-5 py-12 text-center text-sm text-slate-500">이 기간에 해당하는 거래가 없습니다.</li>}
             </ol>
           )}
         </section>

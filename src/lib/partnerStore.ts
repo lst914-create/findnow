@@ -1,3 +1,4 @@
+import type { ListingDetail } from "@/lib/partnerListing";
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { getR2JsonObject, isR2TransactionArchiveConfigured, listR2TransactionObjectKeys, putR2JsonObject } from "@/lib/r2TransactionArchive";
 
@@ -26,6 +27,8 @@ export type PartnerPost = {
   apartment_id: string | null; price_text: string | null; contact_url: string | null; status: "pending" | "approved" | "rejected" | "archived";
   /** 첨부 사진 (최대 10장, 첫 장이 대표 사진). 값은 "파트너ID/사진ID" — partnerPhotoUrl로 주소를 만든다. */
   photos?: string[];
+  /** 아파트 매물의 거래유형·가격·면적·타입·동·층 (예전 매물에는 없다) */
+  listing?: ListingDetail | null;
   created_at: string; updated_at: string;
 };
 

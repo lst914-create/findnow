@@ -39,6 +39,12 @@ export interface RealtorAd {
   /** 매물 설명·가격 */
   description?: string;
   priceText?: string | null;
+  /** 아파트 매물의 거래유형·가격·면적·타입·동·층 (예전 매물에는 없다) */
+  listing?: import("@/lib/partnerListing").ListingDetail | null;
+  /** 중개사무소 소개 문구 */
+  agencyTagline?: string;
+  /** 매물 등록 시각 */
+  createdAt?: string;
   /** 검증된 중개사인지 (플랫폼 인증 여부) */
   isVerified: boolean;
   /** 인증 배지 종류 */

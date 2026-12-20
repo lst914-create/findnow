@@ -155,7 +155,7 @@ export default function SubscriptionCalendarPage() {
       {/* 푸터 */}
       <footer className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-6 px-4 text-center text-xs text-slate-400 mt-auto">
         <div className="max-w-7xl mx-auto flex items-center justify-center">
-          <div>본 정보는 참고용이며, 정확한 청약 조건은 입주자모집공고문을 확인하시기 바랍니다.</div>
+          <p className="leading-relaxed"><span className="inline-block">본 정보는 참고용이며,</span>{" "}<span className="inline-block">정확한 청약 조건은 입주자모집공고문을</span>{" "}<span className="inline-block">확인하시기 바랍니다.</span></p>
         </div>
       </footer>
     </div>

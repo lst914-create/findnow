@@ -38,10 +38,10 @@ export function partnerSignupProblem(value: PartnerSignupValue) {
 /** 파트너(중개사·학원·식당) 가입 정보 입력 칸. 요금제 가입 창과 파트너 센터가 함께 쓴다. */
 export default function PartnerSignupFields({ role, value, onChange }: { role: PartnerSignupRole; value: PartnerSignupValue; onChange: (next: PartnerSignupValue) => void }) {
   const set = (patch: Partial<PartnerSignupValue>) => onChange({ ...value, ...patch });
-  const field = "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400";
+  const field = "w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400";
   const mismatch = Boolean(value.passwordConfirm) && value.passwordConfirm !== value.password;
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
       <p className="text-xs font-black text-slate-500 sm:col-span-2">① {role === "realtor" ? "중개사무소" : "사업장"} 정보</p>
       <input required maxLength={120} placeholder={role === "realtor" ? "중개사무소명" : "사업장명"} value={value.displayName} onChange={(e) => set({ displayName: e.target.value })} className={field} />
       <input required maxLength={80} placeholder="담당자명" value={value.ownerName} onChange={(e) => set({ ownerName: e.target.value })} className={field} />

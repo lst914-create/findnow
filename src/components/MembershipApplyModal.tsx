@@ -63,8 +63,8 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
   const input = "w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white placeholder:text-slate-500";
   const centerHref = plan === "realtor" ? "/dashboard/realtor" : "/dashboard/merchant";
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-      <div className={`max-h-[92vh] w-full overflow-y-auto rounded-3xl border border-slate-700 bg-[#11141b] p-6 text-white shadow-2xl ${partner ? "max-w-2xl" : "max-w-lg"}`}>
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-3 sm:p-4" role="dialog" aria-modal="true">
+      <div className={`max-h-[92vh] w-full overflow-y-auto overflow-x-hidden rounded-3xl border border-slate-700 bg-[#11141b] p-4 text-white sm:p-6 shadow-2xl ${partner ? "max-w-2xl" : "max-w-lg"}`}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-bold text-amber-300">{price.label}</p>
@@ -127,7 +127,7 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
             )}
 
             {newPartner ? (
-              <div className="rounded-2xl bg-white p-4 text-slate-900">
+              <div className="min-w-0 rounded-2xl bg-white p-3 text-slate-900 sm:p-4">
                 <PartnerSignupFields role={plan as "realtor" | "business"} value={signup} onChange={setSignup} />
               </div>
             ) : (

@@ -45,7 +45,9 @@ export default function FieldBriefingPage() {
   useEffect(() => {
     if (!unlocked || !route.length || !mapRef.current) return;
     let cancelled = false;
-    loadKakaoMap().then((kakao) => {
+    loadKakaoMap().then(() => {
+      // loadKakaoMap은 kakao.maps를 돌려준다. 이 코드는 kakao.maps.Map처럼 최상위 kakao를 쓰므로 window에서 꺼낸다.
+      const kakao = window.kakao;
       if (cancelled || !mapRef.current) return;
       mapRef.current.innerHTML = "";
       const map = new kakao.maps.Map(mapRef.current, { center: new kakao.maps.LatLng(route[0].lat, route[0].lng), level: 6 });

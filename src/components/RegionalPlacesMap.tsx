@@ -31,7 +31,9 @@ export default function RegionalPlacesMap({ places, partners, origin, originLabe
     const overlays: { setMap: (m: unknown) => void }[] = [];
     // 지도 스크립트가 응답 없이 멈추면(차단·허용 도메인 밖) 10초 뒤 안내로 바꾼다
     const giveUp = window.setTimeout(() => { if (!cancelled) setState((s) => (s === "loading" ? "failed" : s)); }, 10000);
-    loadKakaoMap().then((kakao) => {
+    loadKakaoMap().then(() => {
+      // loadKakaoMap은 kakao.maps를 돌려준다. 이 코드는 kakao.maps.Map처럼 최상위 kakao를 쓰므로 window에서 꺼낸다.
+      const kakao = window.kakao;
       if (cancelled || !ref.current) return;
       ref.current.innerHTML = "";
       const pts = places.filter((p) => p.lat > 0 && p.lng > 0);

@@ -58,7 +58,10 @@ async function seoulRows(start: number, end: number, key: string) {
 
 async function collectSeoul(): Promise<LostFoundItem[]> {
   const key = process.env.SEOUL_OPENAPI_KEY;
-  if (!key) return [];
+  if (!key) {
+    console.warn("[lost-found] SEOUL_OPENAPI_KEY가 없어 서울 대중교통 습득물을 모으지 못했습니다.");
+    return [];
+  }
   const head = await seoulRows(1, 1, key);
   const total = head?.list_total_count || 0;
   if (!total) return [];
@@ -99,7 +102,10 @@ async function collectPolice(): Promise<{ available: boolean; items: LostFoundIt
   for (const [sido, area] of Object.entries(POLICE_AREA)) {
     const params = new URLSearchParams({ START_YMD: ymd(new Date(now.getTime() - 14 * 86400_000)), END_YMD: ymd(now), N_FD_LCT_CD: area, pageNo: "1", numOfRows: "1000" });
     const xml = await fetch(`${POLICE_API}?serviceKey=${/%[0-9A-F]{2}/i.test(key) ? key : encodeURIComponent(key)}&${params}`, { cache: "no-store" }).then((r) => r.text()).catch(() => "");
-    if (/SERVICE_KEY_IS_NOT_REGISTERED|SERVICE ACCESS DENIED|returnReasonCode>(12|20|30|31)</.test(xml)) return { available: false, items: [] };
+    if (/SERVICE_KEY_IS_NOT_REGISTERED|SERVICE ACCESS DENIED|returnReasonCode>(12|20|30|31)</.test(xml)) {
+      console.warn("[lost-found] 경찰청 습득물 API 활용 승인이 없어 건너뜁니다 (data.go.kr 활용신청 필요).");
+      return { available: false, items: [] };
+    }
     for (const x of xml.match(/<item>[\s\S]*?<\/item>/g) || []) {
       const name = cleanItemName(tag(x, "fdPrdtNm") || tag(x, "fdSbjt"));
       if (!name) continue;
@@ -152,7 +158,10 @@ export async function loadLostFound(): Promise<{ data: LostFoundSnapshot | null;
     memory = { at: Date.now(), data };
   }
   const data = memory.data;
-  return { data, stale: !data || Date.now() - Date.parse(data.updatedAt) > LOST_FOUND_STALE_MS };
+  const age = data ? Date.now() - Date.parse(data.updatedAt) : Infinity;
+  // 비어 있는 묶음(키 미설정·API 장애)은 6시간을 기다리지 않고 10분 뒤 다시 모은다
+  const stale = !data || age > LOST_FOUND_STALE_MS || (data.items.length === 0 && age > 10 * 60_000);
+  return { data, stale };
 }
 
 export function rememberLostFound(data: LostFoundSnapshot) {

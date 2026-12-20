@@ -46,7 +46,9 @@ export default function LocalPartnerDirectory() {
     const pins = visible.filter((p) => p.lat && p.lng);
     if (!mapRef.current || !pins.length) return;
     let cancelled = false;
-    loadKakaoMap().then((kakao) => {
+    loadKakaoMap().then(() => {
+      // loadKakaoMap은 kakao.maps를 돌려준다. 이 코드는 kakao.maps.Map처럼 최상위 kakao를 쓰므로 window에서 꺼낸다.
+      const kakao = window.kakao;
       if (cancelled || !mapRef.current) return;
       const map = new kakao.maps.Map(mapRef.current, { center: new kakao.maps.LatLng(pins[0].lat, pins[0].lng), level: 6 });
       const bounds = new kakao.maps.LatLngBounds();

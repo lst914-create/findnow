@@ -136,7 +136,8 @@ export default function RankingsPage() {
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 px-4">
           <Link href="/" className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-sm font-black text-white">F</Link>
           <h1 className="text-base font-black sm:text-lg">아파트 실거래 순위</h1>
-          <Link href="/search" className="ml-auto text-sm font-semibold text-slate-500 hover:text-slate-900">아파트 찾기 →</Link>
+          <Link href="/market-sentiment" className="ml-auto text-sm font-semibold text-slate-500 hover:text-slate-900">매수 심리</Link>
+          <Link href="/search" className="text-sm font-semibold text-slate-500 hover:text-slate-900">아파트 찾기 →</Link>
         </div>
       </header>
 

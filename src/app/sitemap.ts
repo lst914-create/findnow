@@ -59,6 +59,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: `${baseUrl}/market-sentiment`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.75,
+    },
+    {
       url: `${baseUrl}/insights/glossary`,
       lastModified: new Date(GLOSSARY_UPDATED),
       changeFrequency: "monthly" as const,

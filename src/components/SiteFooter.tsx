@@ -19,6 +19,7 @@ export default function SiteFooter() {
             <ul className="space-y-2 text-xs">
               <li><Link className="hover:text-blue-700" href="/insights">부동산 가이드·인사이트</Link></li>
               <li><Link className="hover:text-blue-700" href="/news">오늘의 부동산 뉴스</Link></li>
+              <li><Link className="hover:text-blue-700" href="/market-sentiment">매수 심리(수급지수)</Link></li>
               <li><Link className="hover:text-blue-700" href="/data">데이터 출처·갱신 기준</Link></li>
               <li><Link className="hover:text-blue-700" href="/terms">이용 안내</Link></li>
               <li><Link className="hover:text-blue-700" href="/privacy">개인정보 처리문서</Link></li>

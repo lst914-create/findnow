@@ -8,6 +8,7 @@ import {
   type NewsHeadline,
   type NewsTopicKey,
 } from "@/lib/realEstateNews";
+import { getMarketSentiment, latestValue } from "@/lib/marketSentiment";
 
 export const dynamic = "force-dynamic";
 
@@ -129,7 +130,17 @@ function IssueRow({ item, rank }: { item: NewsDigestItem; rank: number }) {
 
 export default async function NewsPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const { date } = await searchParams;
-  const { digest, archiveDates, error } = await getNewsPageData(date);
+  const [{ digest, archiveDates, error }, sentiment] = await Promise.all([getNewsPageData(date), getMarketSentiment()]);
+  const sentimentRows = sentiment
+    ? (
+        [
+          ["50001", "전국"],
+          ["50002", "수도권"],
+          ["50008", "서울"],
+          ["50003", "지방권"],
+        ] as const
+      ).map(([id, label]) => ({ id, label, ...latestValue(sentiment.sale[id] ?? []) }))
+    : [];
   const [featured, ...rest] = digest?.items ?? [];
 
   return (
@@ -201,6 +212,42 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
           </div>
 
           <aside className="space-y-4">
+            {sentimentRows.length > 0 && (
+              <Link
+                href="/market-sentiment"
+                className="block rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
+              >
+                <div className="flex items-baseline justify-between">
+                  <h2 className="text-sm font-black">이번 주 매수 심리</h2>
+                  <span className="text-[11px] font-semibold text-slate-400">
+                    {sentiment?.dates.at(-1)?.slice(5).replace("-", ".")} 기준
+                  </span>
+                </div>
+                <ul className="mt-3 space-y-2">
+                  {sentimentRows.map((row) => {
+                    const diff = row.value != null && row.prev != null ? Math.round((row.value - row.prev) * 10) / 10 : null;
+                    return (
+                      <li key={row.id} className="flex items-center justify-between text-sm">
+                        <span className="font-semibold text-slate-600">{row.label}</span>
+                        <span className="tabular-nums">
+                          <b className={row.value != null && row.value >= 100 ? "text-rose-600" : "text-blue-600"}>{row.value?.toFixed(1) ?? "-"}</b>
+                          {diff != null && diff !== 0 && (
+                            <span className={`ml-1.5 text-xs ${diff > 0 ? "text-rose-500" : "text-blue-500"}`}>
+                              {diff > 0 ? "▲" : "▼"}
+                              {Math.abs(diff).toFixed(1)}
+                            </span>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
+                  아파트 매매수급지수 · 100보다 크면 사려는 사람이 더 많아요 · 한국부동산원
+                </p>
+                <p className="mt-2 text-xs font-bold text-blue-600">지역별 추이 보기 ›</p>
+              </Link>
+            )}
             {digest && (
               <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                 <h2 className="text-sm font-black">오늘의 헤드라인</h2>

@@ -325,7 +325,7 @@ export default function CommuteFinderClient() {
               </p>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-2xl bg-white/10 px-2 py-3"><p className="text-[11px] text-violet-100">반경 {stats.radiusKm}km 단지</p><p className="text-lg font-black tabular-nums">{stats.nearby.toLocaleString()}</p></div>
-                <div className="rounded-2xl bg-white/10 px-2 py-3"><p className="text-[11px] text-violet-100">최근 {mode === "sale" ? "매매" : "전세"} 거래 있음</p><p className="text-lg font-black tabular-nums">{stats.priced.toLocaleString()}</p></div>
+                <div className="rounded-2xl bg-white/10 px-2 py-3"><p className="text-[11px] text-violet-100">최근 {mode === "sale" ? "매매" : "전세"} 거래</p><p className="text-lg font-black tabular-nums">{stats.priced.toLocaleString()}</p></div>
                 <div className="rounded-2xl bg-white/20 px-2 py-3"><p className="text-[11px] text-violet-50">모든 조건 충족</p><p className="text-lg font-black tabular-nums">{stats.matched.toLocaleString()}</p></div>
               </div>
               {best && (

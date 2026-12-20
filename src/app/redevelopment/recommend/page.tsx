@@ -304,7 +304,9 @@ export default function RedevelopmentRecommendPage() {
                         : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                     }`}
                   >
-                    {opt}
+                    {/* 좁은 화면에서는 "실거주 / 협의 가능"처럼 의미 단위로만 줄을 바꾼다 */}
+                    <span className="inline-block">{opt.split(" ")[0]}</span>{" "}
+                    <span className="inline-block">{opt.split(" ").slice(1).join(" ")}</span>
                   </button>
                 ))}
               </div>

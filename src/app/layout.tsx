@@ -1,3 +1,4 @@
+import { RSS_ALTERNATE } from "@/lib/seo";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SITE_ALT_NAME, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -53,9 +54,7 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   // 네이버 서치어드바이저 등이 RSS를 찾도록 모든 페이지 <head>에 알린다
-  alternates: {
-    types: { "application/rss+xml": [{ url: "/rss.xml", title: "찾아줘 부동산 가이드·뉴스" }] },
-  },
+  alternates: { types: RSS_ALTERNATE },
   keywords: [
     "부동산",
     "아파트 실거래가",

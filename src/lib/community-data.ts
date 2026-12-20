@@ -19,6 +19,8 @@ export interface CommunityComment {
   content: string;
   createdAt: string;
   likes: number;
+  /** 답글 (한 단계까지만) */
+  replies?: CommunityComment[];
 }
 
 export interface CommunityPost {
@@ -48,6 +50,8 @@ export interface CommunityPost {
   poll?: CommunityPoll;
   isHot?: boolean;
   isNotice?: boolean;
+  /** "server": 서버에 저장돼 모든 이용자에게 보이는 글. 없으면 이 브라우저의 예시·로컬 글. */
+  source?: "server";
 }
 
 export const COMMUNITY_CATEGORIES = [

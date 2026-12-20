@@ -4,6 +4,8 @@ import { partnerAuthFor } from "@/lib/partnerCredentials";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { convertImageToWebP } from "@/lib/imageUtils";
+import type { CommunityComment } from "@/lib/community-data";
+import { LocalCommentThread, ServerCommentThread } from "@/components/CommentThread";
 
 interface AptComment {
   id: string;
@@ -15,6 +17,10 @@ interface AptComment {
   likes: number;
   userLiked?: boolean;
   images?: string[];
+  /** 이 글에 달린 댓글·답글 */
+  comments?: CommunityComment[];
+  /** 서버에 저장된 글이면 댓글도 서버에 저장한다 */
+  server?: boolean;
 }
 
 interface AptCommunitySectionProps {
@@ -81,31 +87,19 @@ export default function AptCommunitySection({
         if (res.ok) {
           const data = await res.json();
           if (data.posts && data.posts.length > 0) {
-            // 서버 포스트에서 댓글 추출 및 통합
-            const allComments: AptComment[] = [];
-            data.posts.forEach((p: any) => {
-              allComments.push({
-                id: p.id,
-                author: p.author,
-                badge: p.authorBadge || "입주민",
-                category: p.subBadge || "실거주후기",
-                content: p.content,
-                createdAt: p.createdAt,
-                likes: p.likes || 0,
-                images: p.images,
-              });
-              p.comments?.forEach((c: any) => {
-                allComments.push({
-                  id: c.id,
-                  author: c.author,
-                  badge: c.badge || "입주민",
-                  category: "질문있어요",
-                  content: c.content,
-                  createdAt: c.createdAt,
-                  likes: c.likes || 0,
-                });
-              });
-            });
+            // 서버 글마다 댓글·답글을 그대로 붙여 둔다
+            const allComments: AptComment[] = data.posts.map((p: any) => ({
+              id: p.id,
+              author: p.author,
+              badge: p.authorBadge || "입주민",
+              category: p.subBadge || "실거주후기",
+              content: p.content,
+              createdAt: p.createdAt,
+              likes: p.likes || 0,
+              images: p.images,
+              comments: p.comments || [],
+              server: true,
+            }));
 
             if (isMounted) {
               setComments(allComments);
@@ -180,10 +174,11 @@ export default function AptCommunitySection({
     setComments(updated);
     try {
       localStorage.setItem(storageKey, JSON.stringify(updated));
+      if (!comments.find((c) => c.id === id)?.server) return;
       await fetch("/api/community", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "toggleLike", postId: id }),
+        body: JSON.stringify({ action: "toggleLike", postId: id, unlike: comments.find((c) => c.id === id)?.userLiked }),
       });
     } catch (e) {
       console.error(e);
@@ -241,7 +236,7 @@ export default function AptCommunitySection({
     // 단지별 개별 영구 저장 (로컬스토리지 + 서버 파일)
     try {
       localStorage.setItem(storageKey, JSON.stringify(nextComments));
-      await fetch("/api/community", {
+      const response = await fetch("/api/community", {
         method: "POST",
         ...partnerAuthFor({
           action: "createPost",
@@ -259,6 +254,17 @@ export default function AptCommunitySection({
           images: newComment.images,
         }),
       });
+      const saved = await response.json().catch(() => null);
+      if (response.ok && saved?.post?.id) {
+        // 서버 글 번호로 바꿔 두어야 다른 사람도 이 글에 댓글을 달 수 있다
+        setComments((prev) => {
+          const next = prev.map((c) =>
+            c.id === newComment.id ? { ...c, id: saved.post.id, createdAt: saved.post.createdAt, author: saved.post.author, server: true, comments: [] } : c,
+          );
+          localStorage.setItem(storageKey, JSON.stringify(next));
+          return next;
+        });
+      }
     } catch (e) {
       console.error("Save error:", e);
     }
@@ -449,6 +455,26 @@ export default function AptCommunitySection({
                   <span>공감 {comment.likes}</span>
                 </button>
               </div>
+
+              {comment.server ? (
+                <ServerCommentThread postId={comment.id} initialComments={comment.comments} collapsible />
+              ) : (
+                <LocalCommentThread
+                  collapsible
+                  comments={comment.comments || []}
+                  onChange={(next) => {
+                    setComments((prev) => {
+                      const updated = prev.map((c) => (c.id === comment.id ? { ...c, comments: next } : c));
+                      try {
+                        localStorage.setItem(storageKey, JSON.stringify(updated));
+                      } catch {
+                        /* 저장 공간이 없으면 화면에만 남긴다 */
+                      }
+                      return updated;
+                    });
+                  }}
+                />
+              )}
             </div>
           ))
         )}

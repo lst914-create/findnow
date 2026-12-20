@@ -10,6 +10,25 @@ import {
   COMMUNITY_TOP_TAGS,
 } from "@/lib/community-data";
 import { convertImageToWebP, formatDataUrlSize } from "@/lib/imageUtils";
+import { LocalCommentThread, ServerCommentThread, commentAuthorName, countComments } from "@/components/CommentThread";
+import { partnerAuthFor } from "@/lib/partnerCredentials";
+
+const LIKED_POSTS_KEY = "chajwo_liked_server_posts_v1";
+
+function readLikedPosts(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(LIKED_POSTS_KEY) || "[]"));
+  } catch {
+    return new Set();
+  }
+}
+
+/** 서버 글 공감 여부는 이 브라우저에 기억한다 (목록에 없는 글의 기록은 그대로 둔다). */
+function writeLikedPosts(liked: Set<string>, shown: CommunityPost[]) {
+  const shownIds = new Set(shown.map((p) => p.id));
+  const kept = [...readLikedPosts()].filter((id) => !shownIds.has(id));
+  localStorage.setItem(LIKED_POSTS_KEY, JSON.stringify([...kept, ...liked].slice(-500)));
+}
 
 export default function CommunityPage() {
   // 1. 상태 관리
@@ -21,8 +40,6 @@ export default function CommunityPage() {
 
   // 상세 모달 상태
   const [activePost, setActivePost] = useState<CommunityPost | null>(null);
-  const [commentInput, setCommentInput] = useState("");
-  const [commentAuthor, setCommentAuthor] = useState("");
 
   // 새 글 쓰기 모달 상태
   const [isWriteModalOpen, setIsWriteModalOpen] = useState(false);
@@ -49,27 +66,66 @@ export default function CommunityPage() {
   const [pollOption2, setPollOption2] = useState("");
 
   // 로컬스토리지 연동 (초기화 및 저장)
+  // 서버에 저장된 글(모든 이용자 공유) + 이 브라우저의 예시·로컬 글
   useEffect(() => {
+    let local: CommunityPost[] = INITIAL_COMMUNITY_POSTS;
     try {
       const saved = localStorage.getItem("chajwo_community_posts_v1");
       if (saved) {
-        setPosts(JSON.parse(saved));
+        local = (JSON.parse(saved) as CommunityPost[]).filter((p) => p.source !== "server");
       } else {
-        setPosts(INITIAL_COMMUNITY_POSTS);
         localStorage.setItem("chajwo_community_posts_v1", JSON.stringify(INITIAL_COMMUNITY_POSTS));
       }
     } catch {
-      setPosts(INITIAL_COMMUNITY_POSTS);
+      /* 저장된 글을 못 읽으면 예시 글만 보여 준다 */
     }
+    setPosts(local);
+
+    let alive = true;
+    fetch("/api/community")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!alive || !Array.isArray(data?.posts)) return;
+        const likedPosts = readLikedPosts();
+        const serverPosts: CommunityPost[] = data.posts.map((p: CommunityPost) => ({
+          ...p,
+          comments: p.comments || [],
+          tags: p.tags || [],
+          userLiked: likedPosts.has(p.id),
+          source: "server" as const,
+        }));
+        const ids = new Set(serverPosts.map((p) => p.id));
+        setPosts((prev) => [...serverPosts, ...prev.filter((p) => !ids.has(p.id) && p.source !== "server")]);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const savePosts = (newPostList: CommunityPost[]) => {
     setPosts(newPostList);
     try {
-      localStorage.setItem("chajwo_community_posts_v1", JSON.stringify(newPostList));
+      // 서버 글은 매번 서버에서 받아 오므로 이 브라우저 글만 남긴다
+      localStorage.setItem("chajwo_community_posts_v1", JSON.stringify(newPostList.filter((p) => p.source !== "server")));
+      writeLikedPosts(new Set(newPostList.filter((p) => p.source === "server" && p.userLiked).map((p) => p.id)), newPostList);
     } catch (e) {
       console.error("Failed to save posts to localStorage", e);
     }
+  };
+
+  // 글의 댓글 목록이 바뀌면 목록과 열린 글에 함께 반영한다
+  const updatePostComments = (postId: string, comments: CommunityPost["comments"]) => {
+    setPosts((prev) => {
+      const next = prev.map((p) => (p.id === postId ? { ...p, comments } : p));
+      try {
+        localStorage.setItem("chajwo_community_posts_v1", JSON.stringify(next.filter((p) => p.source !== "server")));
+      } catch {
+        /* 저장 공간이 없으면 화면에만 남긴다 */
+      }
+      return next;
+    });
+    setActivePost((prev) => (prev && prev.id === postId ? { ...prev, comments } : prev));
   };
 
   // 카테고리별 게시글 개수 집계
@@ -101,7 +157,7 @@ export default function CommunityPage() {
       })
       .sort((a, b) => {
         if (sortBy === "popular") return b.likes - a.likes;
-        if (sortBy === "comments") return b.comments.length - a.comments.length;
+        if (sortBy === "comments") return countComments(b.comments) - countComments(a.comments);
         // latest: 기본 ID 순서 or 시간순 (새로 추가된 글이 위로)
         return 0;
       });
@@ -125,6 +181,14 @@ export default function CommunityPage() {
     if (activePost && activePost.id === postId) {
       const current = updated.find((p) => p.id === postId);
       if (current) setActivePost(current);
+    }
+    const before = posts.find((p) => p.id === postId);
+    if (before?.source === "server") {
+      fetch("/api/community", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggleLike", postId, unlike: Boolean(before.userLiked) }),
+      }).catch(() => {});
     }
   };
 
@@ -157,33 +221,14 @@ export default function CommunityPage() {
       const current = updated.find((p) => p.id === postId);
       if (current) setActivePost(current);
     }
-  };
-
-  // 댓글 등록
-  const handleAddComment = () => {
-    if (!activePost || !commentInput.trim()) return;
-    const authorName = commentAuthor.trim() || `부동산러_${Math.floor(100 + Math.random() * 900)}`;
-    const newComment = {
-      id: `c_${Date.now()}`,
-      author: authorName,
-      badge: "회원",
-      content: commentInput.trim(),
-      createdAt: "방금 전",
-      likes: 0,
-    };
-    const updated = posts.map((p) => {
-      if (p.id === activePost.id) {
-        return {
-          ...p,
-          comments: [newComment, ...p.comments],
-        };
-      }
-      return p;
-    });
-    savePosts(updated);
-    const refreshed = updated.find((p) => p.id === activePost.id);
-    if (refreshed) setActivePost(refreshed);
-    setCommentInput("");
+    const before = posts.find((p) => p.id === postId);
+    if (before?.source === "server" && !before.poll?.userVotedOptionId) {
+      fetch("/api/community", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "votePoll", postId, optionId }),
+      }).catch(() => {});
+    }
   };
 
   // 이미지 파일 선택 시 WebP로 자동 압축 변환
@@ -218,7 +263,7 @@ export default function CommunityPage() {
   };
 
   // 새 글 작성 제출
-  const handleCreatePost = (e: React.FormEvent) => {
+  const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newContent.trim()) {
       alert("제목과 내용을 입력해 주세요.");
@@ -226,7 +271,7 @@ export default function CommunityPage() {
     }
 
     const catObj = COMMUNITY_CATEGORIES.find((c) => c.id === newCategory);
-    const authorName = newAuthor.trim() || `임장탐험가_${Math.floor(100 + Math.random() * 900)}`;
+    const authorName = newAuthor.trim() || commentAuthorName() || `임장탐험가_${Math.floor(100 + Math.random() * 900)}`;
 
     const tagsArray = newTags
       .split(/[,\s#]+/)
@@ -278,7 +323,36 @@ export default function CommunityPage() {
           : undefined,
     };
 
-    savePosts([newPostItem, ...posts]);
+    // 서버에 저장되면 다른 이용자도 이 글을 보고 댓글을 달 수 있다. 실패하면 이 브라우저에만 남긴다.
+    let finalPost: CommunityPost = newPostItem;
+    try {
+      const response = await fetch("/api/community", {
+        method: "POST",
+        ...partnerAuthFor({
+          action: "createPost",
+          targetType: "general",
+          category: newPostItem.category,
+          categoryLabel: newPostItem.categoryLabel,
+          subBadge: newPostItem.subBadge,
+          title: newPostItem.title,
+          content: newPostItem.content,
+          author: newPostItem.author,
+          authorBadge: newPostItem.authorBadge,
+          tags: newPostItem.tags,
+          images: newPostItem.images?.slice(0, 4),
+          linkedData: newPostItem.linkedData,
+          poll: newPostItem.poll,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (response.ok && data?.post?.id) {
+        finalPost = { ...newPostItem, ...data.post, comments: [], linkedData: data.post.linkedData ?? newPostItem.linkedData, source: "server" };
+      }
+    } catch {
+      /* 서버에 못 올리면 이 브라우저 글로 남긴다 */
+    }
+
+    savePosts([finalPost, ...posts]);
     setIsWriteModalOpen(false);
 
     // 폼 초기화
@@ -296,7 +370,7 @@ export default function CommunityPage() {
     setPollOption2("");
 
     // 상세 모달 바로 띄우기
-    setActivePost(newPostItem);
+    setActivePost(finalPost);
   };
 
   return (
@@ -376,7 +450,7 @@ export default function CommunityPage() {
                 아파트·재개발·분양·지역 커뮤니티
               </h1>
               <p className="text-sm sm:text-base text-slate-300 mt-2 max-w-2xl leading-relaxed">
-                글·댓글은 현재 이 브라우저에만 저장되며 다른 이용자와 공유되지 않습니다. 게시자 인증도 아직 제공하지 않습니다.
+                새로 쓴 글과 댓글·답글은 모든 이용자에게 공유됩니다. 게시자 인증은 아직 제공하지 않으니 개인정보는 적지 말아 주세요.
               </p>
             </div>
 
@@ -717,7 +791,7 @@ export default function CommunityPage() {
                         </button>
                         <div className="flex items-center gap-1 hover:text-indigo-600 transition-colors">
                           <span>💬</span>
-                          <span>{post.comments.length}</span>
+                          <span>{countComments(post.comments)}</span>
                         </div>
                         <div className="text-slate-400 text-[11px]">
                           👁️ {post.views}
@@ -741,7 +815,7 @@ export default function CommunityPage() {
                 궁금한 아파트나 재개발 구역이 있나요?
               </h3>
               <p className="text-xs text-indigo-100 mt-2 leading-relaxed">
-                현재 글쓰기와 댓글은 브라우저 데모로만 동작합니다.
+                글을 올리고 댓글·답글로 이야기를 나눠 보세요.
               </p>
               <button
                 onClick={() => setIsWriteModalOpen(true)}
@@ -763,7 +837,7 @@ export default function CommunityPage() {
               <div className="space-y-3">
                 {posts
                   .slice()
-                  .sort((a, b) => b.likes + b.comments.length * 2 - (a.likes + a.comments.length * 2))
+                  .sort((a, b) => b.likes + countComments(b.comments) * 2 - (a.likes + countComments(a.comments) * 2))
                   .slice(0, 4)
                   .map((hotPost, idx) => (
                     <div
@@ -791,7 +865,7 @@ export default function CommunityPage() {
                           <span>•</span>
                           <span>추천 {hotPost.likes}</span>
                           <span>•</span>
-                          <span>댓글 {hotPost.comments.length}</span>
+                          <span>댓글 {countComments(hotPost.comments)}</span>
                         </div>
                       </div>
                     </div>
@@ -1067,67 +1141,26 @@ export default function CommunityPage() {
                 ))}
               </div>
 
-              {/* 댓글 목록 */}
-              <div className="pt-4 border-t border-slate-200 space-y-3">
+              {/* 댓글·답글 */}
+              <div className="pt-4 border-t border-slate-200">
                 <div className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
                   <span>💬 댓글</span>
-                  <span className="text-indigo-600 font-black">{activePost.comments.length}</span>
+                  <span className="text-indigo-600 font-black">{countComments(activePost.comments)}</span>
                 </div>
-
-                {activePost.comments.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl">
-                    첫 번째 댓글을 남겨보세요!
-                  </div>
+                {activePost.source === "server" ? (
+                  <ServerCommentThread
+                    key={activePost.id}
+                    postId={activePost.id}
+                    initialComments={activePost.comments}
+                    onCountChange={(_, comments) => updatePostComments(activePost.id, comments)}
+                  />
                 ) : (
-                  activePost.comments.map((comment) => (
-                    <div key={comment.id} className="p-3 bg-slate-50 rounded-xl space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-slate-800">{comment.author}</span>
-                          {comment.badge && (
-                            <span className="px-1.5 py-0.2 rounded-md bg-white text-slate-500 font-semibold text-[9px] border border-slate-200">
-                              {comment.badge}
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-[10px] text-slate-400">{comment.createdAt}</span>
-                      </div>
-                      <p className="text-xs text-slate-700 leading-relaxed">{comment.content}</p>
-                    </div>
-                  ))
+                  <LocalCommentThread
+                    key={activePost.id}
+                    comments={activePost.comments}
+                    onChange={(comments) => updatePostComments(activePost.id, comments)}
+                  />
                 )}
-              </div>
-            </div>
-
-            {/* 댓글 작성창 */}
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex flex-col gap-2">
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="닉네임 (미입력시 자동 생성)"
-                  value={commentAuthor}
-                  onChange={(e) => setCommentAuthor(e.target.value)}
-                  className="w-44 px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                />
-                <span className="text-[11px] text-slate-400">자유롭게 의견을 남겨주세요</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="따뜻한 댓글 한마디가 큰 힘이 됩니다..."
-                  value={commentInput}
-                  onChange={(e) => setCommentInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") handleAddComment();
-                  }}
-                  className="flex-1 px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                />
-                <button
-                  onClick={handleAddComment}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0"
-                >
-                  등록
-                </button>
               </div>
             </div>
           </div>

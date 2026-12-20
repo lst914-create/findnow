@@ -27,6 +27,19 @@ function cleanBadge(value: unknown, fallback: string) {
   return text && !RESERVED_BADGES.test(text) ? text : fallback;
 }
 
+const MAX_COMMENT_LENGTH = 1000;
+
+interface CommunityCommentItem {
+  id: string;
+  author: string;
+  badge?: string;
+  content: string;
+  createdAt: string;
+  likes: number;
+  /** 답글 (한 단계까지만) */
+  replies?: CommunityCommentItem[];
+}
+
 interface CommunityItem {
   id: string;
   targetType?: "apt" | "redev" | "sub" | "general";
@@ -45,14 +58,8 @@ interface CommunityItem {
   likes: number;
   tags: string[];
   images?: string[];
-  comments: {
-    id: string;
-    author: string;
-    badge?: string;
-    content: string;
-    createdAt: string;
-    likes: number;
-  }[];
+  comments: CommunityCommentItem[];
+  linkedData?: { type: "apt" | "sub" | "redev" | "region"; name: string; location: string; extraInfo?: string; linkHref?: string };
   poll?: {
     id: string;
     question: string;
@@ -152,6 +159,19 @@ export async function POST(req: NextRequest) {
         if (!validWebpImages) return NextResponse.json({ error: "사진은 700KB 이하의 WEBP 형식으로 등록해 주세요." }, { status: 400 });
       }
 
+      const linked = body.linkedData;
+      const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+      const linkedData: CommunityItem["linkedData"] =
+        linked && typeof linked === "object" && text(linked.name, 60) && ["apt", "sub", "redev", "region"].includes(linked.type)
+          ? {
+              type: linked.type,
+              name: text(linked.name, 60),
+              location: text(linked.location, 80) || "위치 정보 없음",
+              ...(text(linked.extraInfo, 80) ? { extraInfo: text(linked.extraInfo, 80) } : {}),
+              linkHref: { apt: "/search", redev: "/redevelopment", sub: "/subscriptions", region: "/regional" }[linked.type as "apt"],
+            }
+          : undefined;
+
       const newPost: CommunityItem = {
         id: `post-${Date.now()}`,
         targetType,
@@ -171,6 +191,7 @@ export async function POST(req: NextRequest) {
         tags: tags.length > 0 ? tags : [targetName || "부동산"],
         images: images && images.length > 0 ? images : undefined,
         comments: [],
+        ...(linkedData ? { linkedData } : {}),
         poll: poll || undefined,
       };
 
@@ -179,39 +200,63 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, post: newPost });
     }
 
-    // 2. 댓글 추가
+    // 2. 댓글·답글 추가 (parentId가 있으면 그 댓글의 답글)
     if (action === "addComment") {
-      const { postId, author, badge, content } = body;
+      const { postId, author, badge, content, parentId } = body;
       const partner = await verifiedPartnerBadge(req, body.partnerId);
       if (typeof content !== "string" || !content.trim()) return NextResponse.json({ error: "내용을 입력해 주세요." }, { status: 400 });
+      if (content.trim().length > MAX_COMMENT_LENGTH) return NextResponse.json({ error: `댓글은 ${MAX_COMMENT_LENGTH}자까지 쓸 수 있어요.` }, { status: 400 });
       const targetPost = posts.find((p) => p.id === postId);
       if (!targetPost) {
         return NextResponse.json({ error: "Post not found" }, { status: 404 });
       }
+      targetPost.comments = targetPost.comments || [];
 
-      const newComment = {
-        id: `c-${Date.now()}`,
+      const newComment: CommunityCommentItem = {
+        id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         author: partner?.author || (typeof author === "string" && author.trim() ? author.trim().slice(0, 30) : "익명"),
         badge: partner?.badge || cleanBadge(badge, "회원"),
-        content,
+        content: content.trim(),
         createdAt: postedAt(),
         likes: 0,
       };
 
-      targetPost.comments.unshift(newComment);
+      if (parentId) {
+        // 답글은 한 단계까지만: 답글에 답글을 달면 같은 댓글 아래에 이어 붙인다.
+        const parent = targetPost.comments.find(
+          (c) => c.id === parentId || c.replies?.some((r) => r.id === parentId)
+        );
+        if (!parent) return NextResponse.json({ error: "답글을 달 댓글을 찾지 못했어요." }, { status: 404 });
+        parent.replies = [...(parent.replies || []), newComment];
+      } else {
+        targetPost.comments.unshift(newComment);
+      }
       await savePosts(posts);
-      return NextResponse.json({ success: true, comment: newComment });
+      return NextResponse.json({ success: true, comment: newComment, comments: targetPost.comments });
+    }
+
+    // 2-1. 댓글·답글 좋아요 (unlike: true면 취소)
+    if (action === "likeComment") {
+      const { postId, commentId, unlike } = body;
+      const targetPost = posts.find((p) => p.id === postId);
+      const target = targetPost?.comments
+        ?.flatMap((c) => [c, ...(c.replies || [])])
+        .find((c) => c.id === commentId);
+      if (!targetPost || !target) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+      target.likes = Math.max(0, (target.likes || 0) + (unlike ? -1 : 1));
+      await savePosts(posts);
+      return NextResponse.json({ success: true, likes: target.likes, comments: targetPost.comments });
     }
 
     // 3. 좋아요 토글
     if (action === "toggleLike") {
-      const { postId } = body;
+      const { postId, unlike } = body;
       const targetPost = posts.find((p) => p.id === postId);
       if (!targetPost) {
         return NextResponse.json({ error: "Post not found" }, { status: 404 });
       }
 
-      targetPost.likes += 1;
+      targetPost.likes = Math.max(0, targetPost.likes + (unlike ? -1 : 1));
       await savePosts(posts);
       return NextResponse.json({ success: true, likes: targetPost.likes });
     }

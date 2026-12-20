@@ -1,3 +1,4 @@
+import { GLOSSARY, GLOSSARY_UPDATED } from "@/data/glossary";
 import type { MetadataRoute } from "next";
 import { getAllInsightArticles } from "@/lib/insightStore";
 
@@ -57,6 +58,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily" as const,
       priority: 0.8,
     },
+    {
+      url: `${baseUrl}/insights/glossary`,
+      lastModified: new Date(GLOSSARY_UPDATED),
+      changeFrequency: "monthly" as const,
+      priority: 0.75,
+    },
+    ...GLOSSARY.map((entry) => ({
+      url: `${baseUrl}/insights/glossary/${encodeURIComponent(entry.slug)}`,
+      lastModified: new Date(GLOSSARY_UPDATED),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
     ...insightArticles.map((article) => ({
       url: `${baseUrl}/insights/${article.slug}`,
       lastModified: new Date(article.updatedAt),

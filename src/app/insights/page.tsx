@@ -124,6 +124,12 @@ export default async function InsightsPage({
                 </Link>
               );
             })}
+            <Link
+              href="/insights/glossary"
+              className="rounded-full border border-emerald-600 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white sm:text-sm"
+            >
+              부동산 용어사전
+            </Link>
           </div>
         </section>
 

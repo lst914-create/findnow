@@ -1285,7 +1285,7 @@ export const NATIONWIDE_REDEVELOPMENT_DATA: RedevelopmentZone[] = [
     generalUnits: 580,
     rentalUnits: 220,
     generalRatio: 37,
-    builder: "시공사 선정 준비 중 (포스코이앤씨 유력)",
+    builder: "시공사 미선정 (포스코이앤씨 유력)",
     zoneAreaM2: 82500,
     far: 275,
     bcr: 21,

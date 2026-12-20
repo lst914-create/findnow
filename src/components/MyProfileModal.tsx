@@ -175,20 +175,20 @@ export default function MyProfileModal({
               <div className="mt-4 pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-slate-300">
                 {currentUser.role === "premium" && (
                   <>
-                    <span className="break-keep">데모 회원 유형: PRO</span>
-                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">데모 표시 · 실제 권한은 아래 멤버십 기준</span>
+                    <span className="break-keep">회원 유형: PRO</span>
+                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">이용 기간은 아래 멤버십에서 확인</span>
                   </>
                 )}
                 {currentUser.role === "realtor" && (
                   <>
                     <span className="break-keep">등록 상호: {currentUser.realtorInfo?.agencyName}</span>
-                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">데모 정보 · 인증 안 됨</span>
+                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">인증 상태는 파트너 센터에서 확인</span>
                   </>
                 )}
                 {currentUser.role === "business" && (
                   <>
                     <span className="break-keep">등록 사업장: {currentUser.businessInfo?.businessName}</span>
-                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">데모 정보 · 노출 미연결</span>
+                    <span className="text-amber-400 font-bold whitespace-nowrap self-start sm:self-auto">노출 상태는 파트너 센터에서 확인</span>
                   </>
                 )}
                 {currentUser.role === "general" && (
@@ -427,7 +427,7 @@ export default function MyProfileModal({
                       : isPending
                       ? "신청 접수됨 · 결제를 기다리고 있어요"
                       : targetRole === "general"
-                      ? "일반 데모 등급으로 변경"
+                      ? "일반 회원으로 변경"
                       : targetRole === "premium"
                       ? "PRO 구독 신청하기 →"
                       : "결제 신청 + 파트너 인증 한 번에 진행 →"}

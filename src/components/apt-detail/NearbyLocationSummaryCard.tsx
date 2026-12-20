@@ -216,7 +216,7 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
             <p className="text-xs text-slate-300 mt-1.5">
               {data && data.storeCount > 0
                 ? `최대 비중: ${data.topCategory} (${data.topCategoryRatio}%)`
-                : "조회 반경 내 상권 데이터 준비 중"}
+                : "조회 반경 내 등록된 상가가 없어요"}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-700/50 flex items-center justify-between text-xs">

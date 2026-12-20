@@ -263,7 +263,7 @@ export default function PricingSection({
                         >
                           {feat.planned ? "·" : feat.included ? "✓" : "✕"}
                         </span>
-                        <span>{feat.text}{feat.planned && <span className="ml-1.5 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-400">준비 중</span>}</span>
+                        <span>{feat.text}</span>
                       </div>
                     ))}
                   </div>
@@ -272,7 +272,7 @@ export default function PricingSection({
                 {/* 하단 보증 뱃지 */}
                 <div className="pt-6 mt-6 border-t border-slate-800/80 text-[11px] text-slate-500 text-center">
                   {plan.id === "general" && "가입 없이 바로 이용"}
-                  {plan.id !== "general" && (plan.features.some((f) => f.planned) ? "결제 확인 후 즉시 시작 · '준비 중' 기능은 요금에 포함되지 않습니다" : "결제 확인 후 즉시 시작 · 표시된 기능 모두 바로 이용")}
+                  {plan.id !== "general" && "결제 확인 후 즉시 시작 · 표시된 기능 모두 바로 이용"}
                 </div>
               </div>
             </div>

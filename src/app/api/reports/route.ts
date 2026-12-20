@@ -6,7 +6,7 @@ function unavailable() {
   return NextResponse.json(
     {
       error: "reports_unavailable",
-      message: "리포트 구매·조회 기능은 회원 인증과 결제 연동 후 제공됩니다.",
+      message: "리포트를 지금 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
     },
     { status: 503, headers: { "Cache-Control": "no-store" } }
   );

@@ -64,7 +64,7 @@ export default function PaymentRetry() {
 
             {online === false ? (
               <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm leading-relaxed text-amber-900">
-                온라인 결제(카드·휴대폰·가상계좌·계좌이체)를 여는 중이에요. 준비되는 대로 이 화면에서 바로 결제할 수 있어요. 급하시면 고객센터로 문의해 주세요.
+                결제 방법은 고객센터에서 바로 안내해 드려요. 사이트 하단의 고객센터로 문의해 주세요.
               </p>
             ) : (
               <>

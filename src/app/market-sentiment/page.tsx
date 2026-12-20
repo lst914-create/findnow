@@ -90,7 +90,7 @@ export default async function MarketSentimentPage({
         {header}
         <main className="mx-auto max-w-5xl px-4 py-16 text-center sm:px-6">
           <h1 className="text-2xl font-black text-slate-900">매수 심리</h1>
-          <p className="mt-3 text-sm text-slate-600">수급지수 자료를 준비하고 있어요. 잠시 뒤 다시 확인해 주세요.</p>
+          <p className="mt-3 text-sm text-slate-600">수급지수 자료를 불러오지 못했어요. 잠시 뒤 다시 확인해 주세요.</p>
         </main>
       </div>
     );

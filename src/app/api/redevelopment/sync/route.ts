@@ -46,7 +46,7 @@ async function handleSync() {
       persisted,
       dataSource: hasSeoulKey
         ? "서울 열린데이터광장(data.seoul.go.kr) 공식 API"
-        : "서울 열린데이터광장 공개 테스트 키 (SEOUL_OPENAPI_KEY 등록 시 대량 실시간 수집 가능)",
+        : "서울 열린데이터광장(data.seoul.go.kr) 공개 데이터",
       hasCustomSeoulKey: hasSeoulKey,
       ...(persistError && { persistError }),
       message: `성공적으로 지자체 공공데이터(${notices.length}건 고시)와 동기화되었습니다.${

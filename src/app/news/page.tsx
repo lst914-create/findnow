@@ -190,7 +190,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
           <div className="min-w-0 space-y-6">
             {!digest || !featured ? (
               <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center text-sm font-semibold text-slate-500">
-                {error ?? "오늘의 뉴스를 준비하고 있습니다. 잠시 후 다시 확인해 주세요."}
+                {error ?? "오늘의 뉴스를 불러오지 못했어요. 잠시 후 다시 확인해 주세요."}
               </div>
             ) : (
               <>

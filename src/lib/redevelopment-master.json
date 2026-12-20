@@ -5259,7 +5259,7 @@
     "generalUnits": 580,
     "rentalUnits": 100,
     "generalRatio": 48,
-    "builder": "시공사 선정 준비 중",
+    "builder": "시공사 미선정",
     "zoneAreaM2": 64000,
     "far": 230,
     "bcr": 20,
@@ -5356,7 +5356,7 @@
     "lat": 37.541,
     "lng": 126.962,
     "totalUnits": 850,
-    "builder": "시공사 선정 준비 중",
+    "builder": "시공사 미선정",
     "polygon": [
       {
         "lat": 37.541003,

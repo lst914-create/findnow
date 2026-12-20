@@ -421,7 +421,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
           </div>
         </section>
 
-        <footer className="flex flex-wrap justify-between gap-3 px-1 text-xs text-slate-400"><span>결제·자동 자격 검증은 아직 연결되지 않았습니다. 등록 콘텐츠는 관리자 승인 후 공개됩니다.</span><Link href="/terms" className="underline">서비스 이용 안내</Link></footer>
+        <footer className="flex flex-wrap justify-between gap-3 px-1 text-xs text-slate-400"><span>등록한 콘텐츠는 운영자 확인 후 공개됩니다.</span><Link href="/terms" className="underline">서비스 이용 안내</Link></footer>
       </div>
     </main>
   );

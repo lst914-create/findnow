@@ -8,8 +8,8 @@ const ERRORS: Record<string, string> = {
   state: "로그인 확인 시간이 지났습니다. 다시 시도해 주세요.",
   failed: "간편 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.",
   storage: "회원 저장소에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-  kakao_not_ready: "카카오 로그인을 준비하고 있습니다. 이메일로 가입해 주세요.",
-  naver_not_ready: "네이버 로그인을 준비하고 있습니다. 카카오나 이메일로 가입해 주세요.",
+  kakao_not_ready: "지금은 이메일로 가입·로그인해 주세요.",
+  naver_not_ready: "지금은 카카오나 이메일로 가입·로그인해 주세요.",
 };
 const VIA: Record<string, string> = { kakao: "카카오", naver: "네이버" };
 

@@ -113,7 +113,7 @@ export default function UnifiedAuthModal({
   // 카카오·네이버 간편 로그인·가입: 각 회사 로그인 화면으로 이동했다가 돌아온다.
   const handleSocialLogin = (provider: "kakao" | "naver") => {
     if (providers && !providers[provider]) {
-      setErrorMsg(provider === "kakao" ? "카카오 로그인을 준비하고 있습니다. 이메일로 가입해 주세요." : "네이버 로그인을 준비하고 있습니다. 카카오나 이메일로 가입해 주세요.");
+      setErrorMsg("지금은 이메일로 가입·로그인해 주세요.");
       return;
     }
     setLoading(true);
@@ -319,6 +319,7 @@ export default function UnifiedAuthModal({
 
               {/* 소셜 로그인 버튼들 */}
               <div className="space-y-2">
+                {(!providers || providers.kakao) && (
                 <button
                   type="button"
                   onClick={() => handleSocialLogin("kakao")}
@@ -329,8 +330,9 @@ export default function UnifiedAuthModal({
                     <path d="M12 3c-5.523 0-10 3.582-10 8 0 2.828 1.838 5.309 4.62 6.702l-1.18 4.364c-.105.388.337.697.666.467l5.148-3.418c.245.02.493.033.746.033 5.523 0 10-3.582 10-8s-4.477-8-10-8z" />
                   </svg>
                   <span>카카오로 3초 만에 시작하기</span>
-                  {providers && !providers.kakao && <span className="text-[10px] font-bold opacity-60">(준비 중)</span>}
                 </button>
+                )}
+                {(!providers || providers.naver) && (
                 <button
                   type="button"
                   onClick={() => handleSocialLogin("naver")}
@@ -339,8 +341,8 @@ export default function UnifiedAuthModal({
                 >
                   <span className="font-black text-sm leading-none">N</span>
                   <span>네이버로 시작하기</span>
-                  {providers && !providers.naver && <span className="text-[10px] font-bold opacity-80">(준비 중)</span>}
                 </button>
+                )}
                 <p className="text-center text-[11px] text-slate-400">처음이면 자동으로 가입됩니다. 동의한 이름·이메일만 받아요.</p>
               </div>
 
@@ -494,6 +496,7 @@ export default function UnifiedAuthModal({
                 </div>
 
                 {/* 카카오 간편가입 */}
+                {(!providers || providers.kakao) && (
                 <button
                   type="button"
                   onClick={() => handleSocialLogin("kakao")}
@@ -504,10 +507,11 @@ export default function UnifiedAuthModal({
                     <path d="M12 3c-5.523 0-10 3.582-10 8 0 2.828 1.838 5.309 4.62 6.702l-1.18 4.364c-.105.388.337.697.666.467l5.148-3.418c.245.02.493.033.746.033 5.523 0 10-3.582 10-8s-4.477-8-10-8z" />
                   </svg>
                   <span>카카오로 3초 간편가입</span>
-                  {providers && !providers.kakao && <span className="text-[10px] font-bold opacity-60">(준비 중)</span>}
                 </button>
+                )}
 
                 {/* 네이버 간편가입 */}
+                {(!providers || providers.naver) && (
                 <button
                   type="button"
                   onClick={() => handleSocialLogin("naver")}
@@ -516,8 +520,8 @@ export default function UnifiedAuthModal({
                 >
                   <span className="font-black text-sm leading-none">N</span>
                   <span>네이버로 간편가입</span>
-                  {providers && !providers.naver && <span className="text-[10px] font-bold opacity-80">(준비 중)</span>}
                 </button>
+                )}
                 {selectedRole !== "general" && (
                   <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                     가입이 끝나면 바로 {getRoleBadgeName(selectedRole)} 신청{selectedRole === "premium" ? "" : "·파트너 인증"}과 결제로 이어져요. 결제가 끝나면 바로 이용할 수 있어요.

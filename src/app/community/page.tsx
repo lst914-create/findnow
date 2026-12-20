@@ -450,7 +450,7 @@ export default function CommunityPage() {
                 아파트·재개발·분양·지역 커뮤니티
               </h1>
               <p className="text-sm sm:text-base text-slate-300 mt-2 max-w-2xl leading-relaxed">
-                새로 쓴 글과 댓글·답글은 모든 이용자에게 공유됩니다. 게시자 인증은 아직 제공하지 않으니 개인정보는 적지 말아 주세요.
+                새로 쓴 글과 댓글·답글은 모든 이용자에게 공개됩니다. 연락처 등 개인정보는 적지 말아 주세요.
               </p>
             </div>
 

@@ -211,11 +211,10 @@ export function CommercialDistrictSection({ aptId, aptName }: Props) {
           <div className="p-8 rounded-2xl bg-amber-50/50 border border-amber-200/60 text-center">
             <div className="text-3xl mb-2">🏪</div>
             <h4 className="text-sm font-bold text-amber-900">
-              반경 {radius >= 1000 ? `${radius / 1000}km` : `${radius}m`} 내 등록된 상가 데이터 수집 준비 중
+              반경 {radius >= 1000 ? `${radius / 1000}km` : `${radius}m`} 안에 등록된 상가가 없어요
             </h4>
             <p className="text-xs text-amber-700/80 mt-1.5 max-w-md mx-auto leading-relaxed">
-              정확한 데이터 검증 원칙에 따라 가공되지 않은 추정치를 노출하지 않습니다.
-              소상공인시장진흥공단 오픈API(전국 상가업종·점포 통계) 동기화 파이프라인을 통해 순차적으로 정비되고 있습니다.
+              소상공인시장진흥공단 상가(상권) 정보 기준이에요. 반경을 넓혀 보거나 주변 단지에서 확인해 보세요.
             </p>
           </div>
         ) : (
@@ -367,7 +366,7 @@ export function CommercialDistrictSection({ aptId, aptName }: Props) {
       <div className="mx-6 mb-6 flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-extrabold text-emerald-950">이 지역의 학원·가게를 운영하시나요?</p>
-          <p className="mt-1 text-xs leading-5 text-emerald-800">지역 파트너 입점과 홍보 기능을 준비하고 있습니다. 유료 노출 및 성과 통계는 아직 제공되지 않습니다.</p>
+          <p className="mt-1 text-xs leading-5 text-emerald-800">로컬 파트너로 등록하면 이 단지 페이지에 학원·가게를 소개할 수 있어요.</p>
         </div>
         <Link href="/pricing?role=business" className="inline-flex shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-xs font-extrabold text-emerald-800 transition hover:bg-emerald-100">
           로컬 파트너 안내 보기 →

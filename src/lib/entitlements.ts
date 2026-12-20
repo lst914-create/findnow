@@ -81,5 +81,6 @@ export function planCardFeatures(plan: PlanId): Feature[] {
   // 상위 요금제에 이미 있는 기능(무료 기본, 중개사 회원의 PRO 포함분)은 카드 끝의 '포함' 한 줄로 대신한다.
   const inherited = (feature: Feature) => (plan !== "general" && feature.plans.includes("general")) || (plan === "realtor" && feature.plans.includes("premium"));
   const own = FEATURES.filter((feature) => feature.plans.includes(plan) && !inherited(feature));
-  return [...own.filter((f) => f.status === "live"), ...own.filter((f) => f.status === "planned")];
+  // 아직 출시하지 않은 기능은 요금제 카드에 보이지 않는다 (status를 "live"로 바꾸면 자동으로 나타난다)
+  return own.filter((f) => f.status === "live");
 }

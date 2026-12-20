@@ -11,7 +11,7 @@ export async function GET() {
 
 // 이 브라우저에 연결된 회원의 결제 주문을 만든다. 금액은 서버가 요금표에서 정하고, 주문은 회원 기록에 남긴다.
 export async function POST(request: NextRequest) {
-  if (!tossConfigured() || !memberStoreConfigured()) return NextResponse.json({ error: "온라인 결제가 아직 준비되지 않았습니다." }, { status: 503 });
+  if (!tossConfigured() || !memberStoreConfigured()) return NextResponse.json({ error: "지금은 온라인 결제를 이용할 수 없습니다. 고객센터로 문의해 주세요." }, { status: 503 });
   let body: Record<string, unknown> = {};
   try { body = await request.json(); } catch { /* 빈 요청이면 기본값 */ }
   if (!isCheckoutMethod(body.method)) return NextResponse.json({ error: "결제 수단을 선택해 주세요." }, { status: 400 });

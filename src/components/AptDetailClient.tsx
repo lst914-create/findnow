@@ -1635,7 +1635,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 <div className="h-[180px] flex flex-col items-center justify-center rounded-2xl bg-slate-50 border border-slate-100 text-center px-4">
                   <span className="text-2xl mb-1">📊</span>
                   <p className="text-xs font-semibold text-slate-600">
-                    {selectedArea !== "전체" ? `${selectedArea} 국토교통부 실거래 가격 추이 준비 중` : "국토교통부 실거래 가격 추이 준비 중"}
+                    {selectedArea !== "전체" ? `${selectedArea} 실거래가 아직 적어요` : "실거래가 아직 적어요"}
                   </p>
                   <p className="text-[11px] text-slate-400 mt-0.5">2건 이상의 실제 계약이 신고 및 공개되면 가격 변동 추이 차트가 자동으로 표시됩니다.</p>
                 </div>

@@ -116,7 +116,7 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
               <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
                 <p className="font-black text-amber-200">① 결제</p>
                 <p className="mt-2">금액: <b>₩{issued.payment.amount.toLocaleString()}</b> ({cycle === "yearly" ? "연간" : "월간"})</p>
-                <p className="mt-1 text-slate-300">온라인 결제(카드·휴대폰·가상계좌·계좌이체)를 여는 중이에요. 준비되면 마이페이지의 &lsquo;결제하기&rsquo;에서 바로 결제할 수 있어요. 신청 내역은 계정에 저장돼 있어요.</p>
+                <p className="mt-1 text-slate-300">신청 내역은 계정에 저장됐어요. 결제 방법은 입력하신 연락처로 바로 안내해 드려요.</p>
               </div>
             )}
             {partner && (

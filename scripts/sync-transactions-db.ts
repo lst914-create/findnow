@@ -21,9 +21,11 @@ import {
   getR2TransactionArchiveBytes,
   getTransactionCoverageFromR2,
   getApartmentTransactionsFromR2,
+  getR2JsonObject,
   getUnmatchedTransactionsFromR2,
   listR2TransactionObjectKeys,
   markTransactionMonthInR2,
+  putR2JsonObject,
   replaceUnmatchedTransactionsInR2,
   upsertSourceApartmentEntitiesToR2,
   upsertTransactionsToR2,
@@ -42,6 +44,15 @@ const ROWHOUSE_TRADE_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcRHTr
 const ROWHOUSE_RENT_ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcRHRent/getRTMSDataSvcRHRent";
 // Stop with 2 GB of headroom below R2's 10 GB-month free storage allowance.
 const ARCHIVE_STOP_BYTES = 8_000_000_000;
+// 버킷 전체 용량 확인은 목록을 다 훑어 2~3분이 걸린다. 매분 확인하면 그동안 모든 지역 수집이 멈춰
+// 하루 작업의 절반 이상을 잡아먹었으므로, 시작할 때 한 번 하고 그 뒤엔 20분마다 뒤에서만 확인한다.
+const STORAGE_CHECK_INTERVAL_MS = 20 * 60_000;
+// API 요청 하나가 응답 없이 멈춰 있지 않도록 끊는 시간
+const REQUEST_TIMEOUT_MS = 30_000;
+// 연결 실패로 연달아 이만큼의 지역이 실패하면 API 장애로 보고 이번 실행을 일찍 끝낸다.
+const MAX_CONSECUTIVE_NETWORK_FAILURES = 6;
+// 지역별 마지막 최신화 시각. 오래된 지역부터 처리해, 하루에 다 못 돌아도 다음 날 이어서 돌게 한다.
+const REFRESH_STATE_KEY = "transactions/sync-state/v1/refresh.json";
 
 type SourceType = "매매" | "전월세" | "입주권" | "연립다세대매매" | "연립다세대전월세";
 const isRowhouseType = (type: SourceType) => type === "연립다세대매매" || type === "연립다세대전월세";
@@ -422,7 +433,7 @@ async function fetchEndpointMonth(
     let responseSucceeded = false;
     for (let attempt = 1; attempt <= 5; attempt++) {
       try {
-        const response = await fetch(url);
+        const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
         xml = await response.text();
         if (response.status === 429 || response.status >= 500) {
           const errorBody = xml.replace(/\s+/g, " ").trim().slice(0, 500);
@@ -747,21 +758,24 @@ async function main() {
 
   const checkArchiveStorageIfDue = async () => {
     if (storageLimitHit) return false;
-    if (Date.now() - lastStorageCheckAt < 60_000) return true;
-    if (storageCheckPromise) return storageCheckPromise;
-    storageCheckPromise = checkArchiveStorage()
-      .then((hasRoom) => {
-        lastStorageCheckAt = Date.now();
-        return hasRoom;
-      })
-      .finally(() => { storageCheckPromise = null; });
-    return storageCheckPromise;
+    if (lastStorageCheckAt === 0) {
+      // 첫 확인은 기다린다 (이미 한도를 넘었으면 아무것도 쓰지 않도록)
+      storageCheckPromise ||= checkArchiveStorage().finally(() => { lastStorageCheckAt = Date.now(); storageCheckPromise = null; });
+      return storageCheckPromise;
+    }
+    if (!storageCheckPromise && Date.now() - lastStorageCheckAt >= STORAGE_CHECK_INTERVAL_MS) {
+      // 이후 확인은 뒤에서 돌리고 수집은 계속한다. 한도를 넘으면 다음 지역부터 멈춘다.
+      storageCheckPromise = checkArchiveStorage()
+        .catch((error) => { console.warn(`R2 용량 확인 실패(계속 진행): ${error?.message || error}`); return true; })
+        .finally(() => { lastStorageCheckAt = Date.now(); storageCheckPromise = null; });
+    }
+    return !storageLimitHit;
   };
 
   // 연립다세대 API 한도 초과·오류가 아파트 수집을 막지 않도록, 실패하면 이번 실행에서만 연립을 끈다.
   let rowhouseDisabled = "";
   const concurrencyArg = args.find((arg) => arg.startsWith("--concurrency"));
-  const concurrency = Math.min(4, Math.max(1, Number(concurrencyArg?.split("=")[1] || 1) || 1));
+  const concurrency = Math.min(6, Math.max(1, Number(concurrencyArg?.split("=")[1] || 1) || 1));
 
   const syncLawdCode = async (lawdCode: string) => {
     if (storageLimitHit || !(await checkArchiveStorageIfDue())) return;
@@ -876,23 +890,59 @@ async function main() {
     }
   };
 
-  const queue = [...codes];
+  // 최근 N개월 최신화(--resume·재연결이 아닌 일상 수집)는 마지막으로 성공한 지 오래된 지역부터 처리한다.
+  const trackRefresh = !rematchOnly && !resume;
+  const refreshState: Record<string, string> = trackRefresh
+    ? await getR2JsonObject<Record<string, string>>(REFRESH_STATE_KEY, {}).catch(() => ({}))
+    : {};
+  const queue = trackRefresh
+    ? [...codes].sort((a, b) => (refreshState[a] || "").localeCompare(refreshState[b] || ""))
+    : [...codes];
+  if (trackRefresh) {
+    const never = queue.filter((code) => !refreshState[code]).length;
+    const oldest = queue.find((code) => refreshState[code]);
+    console.log(`처리 순서: 최신화 기록 없는 지역 ${never}곳 먼저, 그다음 오래된 순 (가장 오래된 기록 ${oldest ? refreshState[oldest] : "없음"})`);
+  }
+  let refreshStateDirty = 0;
+  const saveRefreshState = async () => {
+    if (!trackRefresh || refreshStateDirty === 0) return;
+    refreshStateDirty = 0;
+    await putR2JsonObject(REFRESH_STATE_KEY, refreshState).catch((error) => console.warn(`최신화 기록 저장 실패: ${error?.message || error}`));
+  };
+
   const failures: string[] = [];
+  let consecutiveNetworkFailures = 0;
+  let apiOutage = "";
+  const isNetworkFailure = (message: string) => /fetch failed|network error|aborted|timeout|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|HTTP 5\d\d/i.test(message);
   const worker = async () => {
-    while (!storageLimitHit && queue.length > 0) {
+    while (!storageLimitHit && !apiOutage && queue.length > 0) {
       const lawdCode = queue.shift();
       if (!lawdCode) return;
       try {
         await syncLawdCode(lawdCode);
+        consecutiveNetworkFailures = 0;
+        if (trackRefresh && !storageLimitHit) {
+          refreshState[lawdCode] = new Date().toISOString();
+          if (++refreshStateDirty >= 10) await saveRefreshState();
+        }
         if (!storageLimitHit) await checkArchiveStorageIfDue();
       } catch (error: any) {
         const message = error?.message || String(error);
         failures.push(`${lawdCode}: ${message}`);
         console.error(`[${lawdCode}] 동기화 실패: ${message}`);
+        if (isNetworkFailure(message) && ++consecutiveNetworkFailures >= MAX_CONSECUTIVE_NETWORK_FAILURES && !apiOutage) {
+          apiOutage = message;
+          console.error(`연속 ${consecutiveNetworkFailures}개 지역이 연결 실패로 끝나 API 장애로 보고 수집을 멈춥니다. 남은 지역 ${queue.length}곳은 다음 실행에서 먼저 처리합니다.`);
+        }
       }
     }
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, codes.length) }, () => worker()));
+  await saveRefreshState();
+  if (trackRefresh) {
+    const done = codes.filter((code) => refreshState[code] && Date.now() - Date.parse(refreshState[code]) < 24 * 3600_000).length;
+    console.log(`최근 24시간 안에 최신화된 지역: ${done}/${codes.length}곳`);
+  }
 
   if (rematchOnly) {
     console.log(`재연결 완료: ${codes.length}개 지역, ${months}개월, 새로 연결 ${totalRelinked}건`);
@@ -902,6 +952,7 @@ async function main() {
   if (storageLimitHit) {
     console.log(`무료 저장 한도 보호를 위해 적재를 멈췄습니다. 마지막 확인 용량: ${(lastKnownArchiveBytes / 1_000_000_000).toFixed(2)} GB. --resume로 이어서 진행할 수 있습니다.`);
   }
+  if (apiOutage) throw new Error(`실거래 API 연결 장애로 일찍 멈춤 (${failures.length}개 지역 실패): ${apiOutage}`);
   if (failures.length > 0) throw new Error(`${failures.length}개 지역 실패. --resume로 재실행하세요.`);
 }
 

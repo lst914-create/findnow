@@ -15,7 +15,8 @@ on:
           - incremental
           - reindex
   schedule:
-    - cron: "0 18 * * *"
+    # 02:41 KST. 정각은 GitHub 예약 실행이 몰려 2~3시간씩 늦게 시작되곤 해서 어긋난 분을 쓴다.
+    - cron: "41 17 * * *"
 
 concurrency:
   group: nationwide-transaction-r2-sync
@@ -43,25 +44,16 @@ jobs:
         run: npm run sync:transactions-r2 -- --all --months=60 --resume --concurrency=2
       - name: Refresh latest two months
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'incremental')
+        # 지역마다 마지막 최신화가 오래된 곳부터 처리한다. 3시간 안에 다 못 돌면 남은 지역은 다음 날 먼저 한다.
+        # 이 단계가 끝나야 순위·지도 가격(marker-index)이 만들어지므로 길게 붙잡지 않는다.
+        timeout-minutes: 180
         env:
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-        run: npm run sync:transactions-r2 -- --all --months=2 --concurrency=2
-      - name: Re-evaluate unmatched transactions against current catalog
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'incremental')
-        # 전체 재매칭은 길어서 작업 전체가 6시간 제한에 걸려 취소되곤 했다. 4시간에서 끊고 다음 날 이어서 한다.
-        timeout-minutes: 240
-        continue-on-error: true
-        env:
-          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-        run: npm run sync:transactions-r2 -- --all --months=60 --rematch-only --concurrency=2
+        run: npm run sync:transactions-r2 -- --all --months=2 --concurrency=4
       - name: Relink unmatched transactions
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rematch'
         env:
@@ -117,3 +109,29 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run build:marker-index
+
+  # 미연결 거래 재매칭은 4시간 넘게 걸려, 예전에는 이 단계 때문에 순위·지도 가격이 낮 1시에야 나왔다.
+  # 이제 순위(marker-index)를 먼저 만든 뒤 따로 돌린다. 오늘 연결된 거래는 다음 날 순위에 반영된다.
+  rematch:
+    needs: marker-index
+    if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'incremental'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - name: Re-evaluate unmatched transactions against current catalog
+        # 전체 재매칭은 길어서 4시간에서 끊고 다음 날 이어서 한다.
+        timeout-minutes: 240
+        continue-on-error: true
+        env:
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+        run: npm run sync:transactions-r2 -- --all --months=60 --rematch-only --concurrency=2

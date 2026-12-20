@@ -60,11 +60,20 @@ export const DEMO_ACCOUNTS: Record<UserRole, UserProfile> = {
   },
 };
 
+/** 회원 유형별 화면 미리보기(가짜 데모 계정)는 개발 중이거나 데모 모드에서만 쓴다. 운영에서는 실제 로그인처럼 보여 혼란을 준다. */
+export const DEMO_PREVIEW_ENABLED = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_DEMO_ENTITLEMENTS === "1";
+
 export function getStoredUser(): UserProfile | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const user: UserProfile | null = raw ? JSON.parse(raw) : null;
+    // 예전에 미리보기 버튼으로 남은 데모 계정은 운영에서 로그인으로 치지 않고 지운다
+    if (user && !DEMO_PREVIEW_ENABLED && String(user.id || "").startsWith("demo_")) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return user;
   } catch {
     return null;
   }

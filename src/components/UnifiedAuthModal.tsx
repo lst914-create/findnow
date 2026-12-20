@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { UserRole, UserProfile } from "@/types/auth";
-import { saveStoredUser, DEMO_ACCOUNTS, getCachedProviders, isRealAccount, startSocialLogin, syncServerSession, type AuthProviders } from "@/lib/authStore";
+import { saveStoredUser, DEMO_ACCOUNTS, DEMO_PREVIEW_ENABLED, getCachedProviders, isRealAccount, startSocialLogin, syncServerSession, type AuthProviders } from "@/lib/authStore";
 import { refreshMembership } from "@/lib/membershipClient";
 import PricingSection from "./PricingSection";
 
@@ -316,6 +316,7 @@ export default function UnifiedAuthModal({
                 <p className="text-center text-[11px] text-slate-400">처음이면 자동으로 가입됩니다. 동의한 이름·이메일만 받아요.</p>
               </div>
 
+              {DEMO_PREVIEW_ENABLED && (
               <div className="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200/70 dark:border-slate-700/60">
                 <div className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 mb-2 flex items-center justify-between">
                   <span>👀 회원 유형별 화면 미리보기</span>
@@ -356,6 +357,7 @@ export default function UnifiedAuthModal({
                   </button>
                 </div>
               </div>
+              )}
 
             </div>
           )}

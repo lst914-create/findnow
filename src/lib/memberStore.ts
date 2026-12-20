@@ -3,7 +3,7 @@
 // 흐름: 신청(pending) → 운영자가 입금·결제를 확인해 결제 기록 추가(active, 이용 기간 연장)
 //       → 기간이 지나면 자동으로 권한 종료(expired). 해지·환불·정지도 운영자가 기록으로 남긴다.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { getR2JsonObject, isR2TransactionArchiveConfigured, listR2TransactionObjectKeys, putR2JsonObject } from "@/lib/r2TransactionArchive";
+import { deleteR2Object, getR2JsonObject, isR2TransactionArchiveConfigured, listR2TransactionObjectKeys, putR2JsonObject } from "@/lib/r2TransactionArchive";
 import { PLAN_PRICES, planFeatures, type FeatureKey, type PaidPlan } from "@/lib/entitlements";
 
 export const MEMBER_ROOT = "customer-data/members/v1";
@@ -55,6 +55,18 @@ export async function getMemberForAccount(accountId: string) {
 export async function linkMemberToAccount(record: MemberRecord, accountId: string) {
   record.account_id = accountId;
   await putR2JsonObject(accountLinkKey(accountId), { member_id: record.id, linked_at: new Date().toISOString() });
+}
+
+/** 회원 탈퇴 시 계정과 멤버십의 연결을 끊는다. 결제 기록은 법정 보관 기간 동안 멤버십 기록에 남는다. */
+export async function unlinkMemberFromAccount(accountId: string) {
+  const member = await getMemberForAccount(accountId);
+  await deleteR2Object(accountLinkKey(accountId));
+  if (member && member.account_id === accountId) {
+    member.account_id = null;
+    member.memo = [member.memo, `${new Date().toISOString().slice(0, 10)} 연결 계정 회원 탈퇴`].filter(Boolean).join("\n");
+    await saveMember(member);
+  }
+  return member;
 }
 
 export async function listMembers() {

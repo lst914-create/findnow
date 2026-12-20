@@ -285,6 +285,11 @@ export async function getR2GzippedSourceFile(key: string): Promise<Buffer | null
   return gunzipSync(Buffer.from(await response.arrayBuffer()));
 }
 
+export async function deleteR2Object(key: string): Promise<void> {
+  assertR2TransactionArchiveConfigured();
+  await deleteObject(key);
+}
+
 async function deleteObject(key: string): Promise<void> {
   const response = await requestObject("DELETE", key);
   if (!response.ok && response.status !== 404) {

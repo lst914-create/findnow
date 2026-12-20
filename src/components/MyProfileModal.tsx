@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { UserProfile, UserRole } from "@/types/auth";
-import { saveStoredUser } from "@/lib/authStore";
+import { isRealAccount, saveStoredUser } from "@/lib/authStore";
+import WithdrawPanel from "@/components/WithdrawPanel";
 import MembershipStatusCard from "@/components/MembershipStatusCard";
 import MembershipApplyModal from "@/components/MembershipApplyModal";
 import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
@@ -29,7 +30,7 @@ export default function MyProfileModal({
   onOpenPricing,
 }: MyProfileModalProps) {
   // 모드: "overview" (내 정보 요약), "upgrade" (등급 변경)
-  const [tab, setTab] = useState<"overview" | "upgrade">("overview");
+  const [tab, setTab] = useState<"overview" | "upgrade" | "withdraw">("overview");
 
   // 전환 폼 상태
   const [targetRole, setTargetRole] = useState<UserRole>("premium");
@@ -124,11 +125,13 @@ export default function MyProfileModal({
           </div>
 
           <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-            {tab === "overview" ? "마이페이지 & 멤버십 관리" : "멤버십 등급 변경"}
+            {tab === "overview" ? "마이페이지 & 멤버십 관리" : tab === "withdraw" ? "회원 탈퇴" : "멤버십 등급 변경"}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {tab === "overview"
               ? "현재 이용 중인 회원 등급과 혜택을 확인하고 관리할 수 있습니다."
+              : tab === "withdraw"
+              ? "탈퇴하면 계정 정보가 바로 삭제돼요."
               : "일반회원에서 PRO 유료회원, 공인중개사, 학원·식당 회원으로 언제든 전환 가능합니다."}
           </p>
         </div>
@@ -236,7 +239,30 @@ export default function MyProfileModal({
                 요금제 전체 비교
               </button>
             </div>
+            {isRealAccount(currentUser) && (
+              <div className="pt-2 text-right">
+                <button
+                  type="button"
+                  onClick={() => setTab("withdraw")}
+                  className="text-xs font-semibold text-slate-400 underline-offset-2 hover:text-rose-600 hover:underline"
+                >
+                  회원 탈퇴
+                </button>
+              </div>
+            )}
           </div>
+        )}
+
+        {tab === "withdraw" && isRealAccount(currentUser) && (
+          <WithdrawPanel
+            user={currentUser}
+            hasPaidMembership={Boolean(member && ["pending", "active", "grace"].includes(member.status))}
+            onCancel={() => setTab("overview")}
+            onDone={() => {
+              setTab("overview");
+              onClose();
+            }}
+          />
         )}
 
         {/* ================= 2. 등급 변경 / 업그레이드 탭 ================= */}

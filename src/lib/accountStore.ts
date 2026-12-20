@@ -3,7 +3,7 @@
 import { createHash, randomBytes, randomUUID, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import type { NextRequest, NextResponse } from "next/server";
-import { getR2JsonObject, isR2TransactionArchiveConfigured, listR2TransactionObjectKeys, putR2JsonObject } from "@/lib/r2TransactionArchive";
+import { deleteR2Object, getR2JsonObject, isR2TransactionArchiveConfigured, listR2TransactionObjectKeys, putR2JsonObject } from "@/lib/r2TransactionArchive";
 import { createSignedToken, readSignedToken } from "@/lib/memberStore";
 import type { UserProfile } from "@/types/auth";
 
@@ -30,6 +30,9 @@ export type AccountRecord = {
   last_login_at: string;
   login_count: number;
   disabled: boolean;
+  /** 회원 탈퇴 시각. 탈퇴하면 개인정보를 지우고 이 표시만 남긴다. */
+  withdrawn_at?: string | null;
+  withdraw_reason?: string | null;
 };
 
 export const accountStoreConfigured = () => isR2TransactionArchiveConfigured();
@@ -121,6 +124,27 @@ export async function loginEmailAccount(emailInput: string, password: string) {
   account.login_count += 1;
   await saveAccount(account);
   return account;
+}
+
+/** 이메일 계정 탈퇴 전 본인 확인용. 로그인 기록은 남기지 않는다. */
+export async function verifyAccountPassword(account: AccountRecord, password: string) {
+  return checkPassword(account.password_hash, password);
+}
+
+/**
+ * 회원 탈퇴: 로그인 연결을 지워 같은 이메일·간편 로그인으로 새로 가입할 수 있게 하고,
+ * 계정 기록에서는 이름·이메일·전화번호·사진·비밀번호를 지운 뒤 탈퇴 표시만 남긴다.
+ */
+export async function withdrawAccount(account: AccountRecord, reason: string | null) {
+  await deleteR2Object(lookupKey(account.provider, account.provider_id));
+  const now = new Date().toISOString();
+  const tombstone: AccountRecord = {
+    id: account.id, provider: account.provider, provider_id: "", email: "", name: "탈퇴한 회원", avatar: null, phone: null,
+    password_hash: null, created_at: account.created_at, updated_at: now, last_login_at: account.last_login_at,
+    login_count: account.login_count, disabled: true, withdrawn_at: now, withdraw_reason: reason,
+  };
+  await saveAccount(tombstone);
+  return tombstone;
 }
 
 export function toProfile(account: AccountRecord, role: UserProfile["role"] = "general"): UserProfile {

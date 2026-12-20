@@ -1,4 +1,5 @@
 import { RSS_ALTERNATE } from "@/lib/seo";
+import { ADSENSE_CLIENT } from "@/lib/adsense";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SITE_ALT_NAME, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -94,6 +95,8 @@ export const metadata: Metadata = {
   verification: {
     other: {
       "naver-site-verification": "d5133e83e302f14baf7a807c94e14339cf421c1d",
+      // 애드센스 사이트 소유 확인용 메타 태그 (게시자 ID가 있을 때만)
+      ...(ADSENSE_CLIENT ? { "google-adsense-account": ADSENSE_CLIENT } : {}),
     },
   },
 };
@@ -122,6 +125,10 @@ export default function RootLayout({
           strategy="beforeInteractive"
         />
         <CanonicalLink />
+        {/* 애드센스 코드: next/script가 아닌 일반 태그여야 애드센스 크롤러가 초기 HTML에서 찾는다 */}
+        {ADSENSE_CLIENT && (
+          <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`} crossOrigin="anonymous" />
+        )}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD).replace(/</g, "\\u003c") }} />
       </head>
       <body className="min-h-full flex flex-col font-sans pb-16 md:pb-0">

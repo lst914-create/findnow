@@ -11,9 +11,6 @@ export const CHECKOUT_METHODS: { value: CheckoutMethod; label: string; hint: str
   { value: "TRANSFER", label: "계좌이체", hint: "내 계좌에서 바로 이체" },
 ];
 
-/** 신청 직후 결제창으로 넘어가도 회원 ID·이용 키를 결제 완료 화면에서 다시 보여 주려고 잠시 보관한다. */
-export const ISSUED_STORAGE_KEY = "findnow_issued_member";
-
 const SDK_URL = "https://js.tosspayments.com/v2/standard";
 let sdkPromise: Promise<void> | null = null;
 function loadSdk() {

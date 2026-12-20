@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { featureLabel, PLAN_PRICES } from "@/lib/entitlements";
-import { STATUS_LABEL, unlinkMembership, updateMembership, useMembership } from "@/lib/membershipClient";
+import { STATUS_LABEL, updateMembership, useMembership } from "@/lib/membershipClient";
 
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "-");
 
@@ -61,9 +61,7 @@ export default function MembershipStatusCard({ onApply }: { onApply?: () => void
         {member.status === "active" && (member.auto_renew
           ? <button disabled={busy} onClick={() => run("cancel_auto_renew", "다음 기간부터 연장 안내를 하지 않습니다. 남은 기간은 그대로 이용할 수 있습니다.")} className="rounded-xl border px-3 py-2 text-xs font-bold">연장 안내 중지(해지)</button>
           : <button disabled={busy} onClick={() => run("resume_auto_renew", "연장 안내를 다시 받습니다.")} className="rounded-xl border px-3 py-2 text-xs font-bold">연장 안내 다시 받기</button>)}
-        <button disabled={busy} onClick={() => void unlinkMembership()} className="rounded-xl px-3 py-2 text-xs text-slate-500 underline">이 브라우저 연결 해제</button>
       </div>
-      <p className="break-all text-[11px] text-slate-400">회원 ID {member.id}</p>
       {message && <p className="text-xs font-bold text-slate-700">{message}</p>}
     </div>
   );

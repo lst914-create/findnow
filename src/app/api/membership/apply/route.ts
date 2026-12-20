@@ -5,7 +5,7 @@ import { accountFromRequest } from "@/lib/accountStore";
 import { createMemberToken, getMember, getMemberForAccount, hashAccessKey, linkMemberToAccount, MEMBER_COOKIE, MEMBER_SESSION_DAYS, memberIdFromToken, memberStoreConfigured, memberStatus, newAccessKey, publicMember, saveMember, type MemberRecord } from "@/lib/memberStore";
 import { buildPartnerApplication, duplicatePartnerMessage, findDuplicatePartner, getPartnerProfile, listPartnerProfiles, partnerSecretMatches, claimLegacyPartners, savePartnerProfile, verifyPartnerPassword, type PartnerProfile } from "@/lib/partnerStore";
 
-// 유료 요금제 신청: 결제 전 '신청' 기록을 만들고 본인 확인용 이용 키를 한 번만 돌려준다.
+// 유료 요금제 신청: 결제 전 '신청' 기록을 만들고 로그인한 찾아줘 계정에 연결한다 (회원 ID·이용 키는 쓰지 않는다).
 // 권한은 운영자가 결제를 확인해 기간을 기록한 뒤에만 열린다.
 // 중개사·로컬 파트너 요금제는 파트너 신청(자격 검수)도 이 요청 하나로 함께 접수한다.
 export async function POST(request: NextRequest) {
@@ -26,6 +26,9 @@ export async function POST(request: NextRequest) {
   // 파트너 신청서가 함께 오면 그쪽(담당자명·업무 이메일·연락처)에서 검사한다
   if (!(plan !== "premium" && partnerForm) && (!name || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return NextResponse.json({ error: "이름, 이메일, 연락처를 확인해 주세요." }, { status: 400 });
   if (body.agreeTerms !== true) return NextResponse.json({ error: "이용약관과 환불 규정에 동의해 주세요." }, { status: 400 });
+  // 멤버십은 계정에 붙는다: 로그인하지 않은 신청은 받지 않는다
+  const account = await accountFromRequest(request).catch(() => null);
+  if (!account) return NextResponse.json({ error: "로그인 후 신청해 주세요.", needLogin: true }, { status: 401 });
 
   // 중개사·로컬 파트너는 파트너 신청(자격 검수)과 연결해야 노출 혜택을 줄 수 있다.
   let partnerId: string | null = null;
@@ -67,16 +70,13 @@ export async function POST(request: NextRequest) {
   };
   try {
     if (newPartner) await savePartnerProfile(newPartner.profile);
-    // 로그인한 계정이 있으면 멤버십을 계정에 연결한다 (이미 이용 중인 멤버십이 연결돼 있으면 그대로 둔다)
-    const account = await accountFromRequest(request).catch(() => null);
-    if (account) {
-      const linked = await getMemberForAccount(account.id).catch(() => null);
-      if (!linked || !["active", "grace"].includes(memberStatus(linked))) await linkMemberToAccount(record, account.id);
-    }
+    // 계정에 연결한다 (이미 이용 중인 멤버십이 연결돼 있으면 그대로 두고, 이 신청은 이 브라우저 쿠키와 결제로 이어진다)
+    const linked = await getMemberForAccount(account.id).catch(() => null);
+    if (!linked || !["active", "grace"].includes(memberStatus(linked))) await linkMemberToAccount(record, account.id);
     await saveMember(record);
     if (newPartner) await claimLegacyPartners(newPartner.profile).catch(() => undefined);
     const response = NextResponse.json({
-      member: publicMember(record), memberId: record.id, accessKey,
+      member: publicMember(record),
       partner: newPartner ? { id: newPartner.profile.id, secret: newPartner.secret, email: newPartner.profile.email } : partnerId ? { id: partnerId } : null,
       payment: { amount: PLAN_PRICES[plan][cycle], account: process.env.NEXT_PUBLIC_PAYMENT_ACCOUNT || null, depositor: `${name}${record.id.slice(0, 4)}` },
     }, { status: 201 });

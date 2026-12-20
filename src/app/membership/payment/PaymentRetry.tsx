@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PLAN_PRICES } from "@/lib/entitlements";
 import { useMembership } from "@/lib/membershipClient";
-import { MethodPicker, startCheckout, type CheckoutMethod } from "@/lib/tossCheckout";
+import { checkoutEnabled, MethodPicker, startCheckout, type CheckoutMethod } from "@/lib/tossCheckout";
 
 // 결제창 실패·취소 시 돌아오는 곳(failUrl)이자, 입금 대기 중인 멤버십을 결제하는 곳.
 export default function PaymentRetry() {
@@ -14,6 +14,8 @@ export default function PaymentRetry() {
   const [method, setMethod] = useState<CheckoutMethod>("CARD");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [online, setOnline] = useState<boolean | null>(null);
+  useEffect(() => { void checkoutEnabled().then(setOnline); }, []);
   const failCode = params.get("code");
   const failMessage = params.get("message");
   const order = member?.pending_order;
@@ -41,7 +43,7 @@ export default function PaymentRetry() {
           !loaded ? <p className="text-sm text-slate-500">멤버십 정보를 불러오고 있어요…</p> : (
             <>
               <h1 className="text-xl font-black text-slate-900">결제할 멤버십 신청이 없어요</h1>
-              <p className="mt-2 text-sm text-slate-600">요금제를 먼저 신청해 주세요. 다른 기기에서 신청했다면 회원 ID로 연결한 뒤 결제할 수 있어요.</p>
+              <p className="mt-2 text-sm text-slate-600">요금제를 먼저 신청해 주세요. 다른 기기에서 신청했다면 같은 계정으로 로그인하면 이어서 결제할 수 있어요.</p>
               <Link href="/pricing" className="mt-5 block rounded-xl bg-indigo-600 py-3 text-center font-black text-white">요금제 보러 가기</Link>
             </>
           )
@@ -60,12 +62,20 @@ export default function PaymentRetry() {
               </div>
             )}
 
-            <p className="mt-5 mb-2 text-xs font-bold text-slate-600">결제 수단</p>
-            <MethodPicker value={method} onChange={setMethod} />
-            {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-            <button type="button" disabled={busy} onClick={pay} className="mt-4 w-full rounded-xl bg-indigo-600 py-3 font-black text-white disabled:opacity-50">
-              {busy ? "결제창 여는 중…" : `₩${PLAN_PRICES[member.plan][member.cycle].toLocaleString()} 결제하기`}
-            </button>
+            {online === false ? (
+              <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm leading-relaxed text-amber-900">
+                온라인 결제(카드·휴대폰·가상계좌·계좌이체)를 여는 중이에요. 준비되는 대로 이 화면에서 바로 결제할 수 있어요. 급하시면 고객센터로 문의해 주세요.
+              </p>
+            ) : (
+              <>
+              <p className="mt-5 mb-2 text-xs font-bold text-slate-600">결제 수단</p>
+              <MethodPicker value={method} onChange={setMethod} />
+              {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+              <button type="button" disabled={busy} onClick={pay} className="mt-4 w-full rounded-xl bg-indigo-600 py-3 font-black text-white disabled:opacity-50">
+                {busy ? "결제창 여는 중…" : `₩${PLAN_PRICES[member.plan][member.cycle].toLocaleString()} 결제하기`}
+              </button>
+              </>
+            )}
             <p className="mt-3 text-[11px] leading-relaxed text-slate-500">결제는 토스페이먼츠를 통해 안전하게 처리돼요. 카드 정보는 찾아줘에 저장되지 않아요.</p>
           </>
         )}

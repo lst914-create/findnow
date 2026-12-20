@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { UserRole, UserProfile } from "@/types/auth";
 import { saveStoredUser, DEMO_ACCOUNTS, DEMO_PREVIEW_ENABLED, getCachedProviders, isRealAccount, startSocialLogin, syncServerSession, type AuthProviders } from "@/lib/authStore";
 import { refreshMembership } from "@/lib/membershipClient";
-import { clearPendingPlan, resumePendingPlan, savePendingPlan } from "@/lib/pendingPlan";
+import { resumePendingPlan, savePendingPlan } from "@/lib/pendingPlan";
 import PricingSection from "./PricingSection";
 
 interface UnifiedAuthModalProps {
@@ -70,6 +70,8 @@ export default function UnifiedAuthModal({
     setTimeout(() => {
       setSuccessMsg(null);
       onClose();
+      // 멤버십 신청 중에 로그인했다면 그 신청 창을 다시 연다 (저장된 요금제가 없으면 아무 일도 없다)
+      resumePendingPlan();
     }, 1300);
   };
 
@@ -118,8 +120,8 @@ export default function UnifiedAuthModal({
     // 이동이 막히거나 늦어도 버튼이 계속 잠기지 않게
     window.setTimeout(() => setLoading(false), 8000);
     // 회원가입 탭에서 유료 유형을 골랐다면, 돌아온 뒤 바로 신청·결제 창을 이어서 연다
+    // (멤버십 신청 창에서 로그인하러 온 경우엔 이미 이어갈 요금제가 저장돼 있으니 그대로 둔다)
     if (mode === "signup" && selectedRole !== "general") savePendingPlan(selectedRole, billingCycle);
-    else clearPendingPlan();
     startSocialLogin(provider);
   };
 

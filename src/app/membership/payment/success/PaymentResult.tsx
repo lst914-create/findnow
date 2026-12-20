@@ -4,10 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { setMembership, type Membership } from "@/lib/membershipClient";
-import { ISSUED_STORAGE_KEY } from "@/lib/tossCheckout";
 
 type Order = NonNullable<Membership["pending_order"]>;
-type Issued = { memberId: string; accessKey: string };
 
 const fmtDate = (iso: string | null | undefined) => {
   if (!iso) return "";
@@ -18,16 +16,11 @@ const fmtDate = (iso: string | null | undefined) => {
 export default function PaymentResult() {
   const params = useSearchParams();
   const [state, setState] = useState<{ order?: Order; member?: Membership; error?: string } | null>(null);
-  const [issued, setIssued] = useState<Issued | null>(null);
   const started = useRef(false);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    try {
-      const saved = sessionStorage.getItem(ISSUED_STORAGE_KEY);
-      if (saved) setIssued(JSON.parse(saved));
-    } catch { /* 보관된 키 없음 */ }
     const body = { paymentKey: params.get("paymentKey"), orderId: params.get("orderId"), amount: Number(params.get("amount")) };
     fetch("/api/membership/payment/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(async (response) => {
@@ -39,7 +32,6 @@ export default function PaymentResult() {
       .catch((error) => setState({ error: error instanceof Error ? error.message : "결제를 확인하지 못했습니다." }));
   }, [params]);
 
-  const forgetIssued = () => { try { sessionStorage.removeItem(ISSUED_STORAGE_KEY); } catch { /* 무시 */ } };
   const partner = state?.member && state.member.plan !== "premium";
   const centerHref = state?.member?.plan === "realtor" ? "/dashboard/realtor" : "/dashboard/merchant";
 
@@ -82,21 +74,11 @@ export default function PaymentResult() {
         )}
       </div>
 
-      {issued && state && !state.error && (
-        <div className="rounded-3xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
-          <p className="font-black text-slate-900">다른 기기에서 쓰려면 꼭 보관하세요</p>
-          <p className="mt-2 break-all font-mono text-xs text-slate-700">회원 ID: {issued.memberId}</p>
-          <p className="mt-1 break-all font-mono text-xs text-slate-700">이용 키: {issued.accessKey}</p>
-          <p className="mt-2 text-xs text-rose-600">이용 키는 다시 보여드릴 수 없습니다. 이 브라우저는 이미 연결돼 있어요.</p>
-          <button type="button" className="mt-3 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700"
-            onClick={() => navigator.clipboard?.writeText(`회원 ID: ${issued.memberId}\n이용 키: ${issued.accessKey}`)}>복사</button>
-        </div>
-      )}
 
       {state && !state.error && (
         <div className="grid grid-cols-2 gap-2">
-          <Link href="/" onClick={forgetIssued} className="rounded-xl bg-slate-900 py-3 text-center text-sm font-black text-white">홈으로</Link>
-          <Link href={partner ? centerHref : "/pricing"} onClick={forgetIssued} className="rounded-xl border border-slate-300 bg-white py-3 text-center text-sm font-black text-slate-800">{partner ? "파트너 센터" : "멤버십 보기"}</Link>
+          <Link href="/" className="rounded-xl bg-slate-900 py-3 text-center text-sm font-black text-white">홈으로</Link>
+          <Link href={partner ? centerHref : "/pricing"} className="rounded-xl border border-slate-300 bg-white py-3 text-center text-sm font-black text-slate-800">{partner ? "파트너 센터" : "멤버십 보기"}</Link>
         </div>
       )}
     </div>

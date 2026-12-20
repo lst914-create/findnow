@@ -4,11 +4,14 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import PartnerSignupFields, { emptyPartnerSignup, partnerSignupPayload, partnerSignupProblem, type PartnerSignupValue } from "@/components/PartnerSignupFields";
 import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
-import { linkMembership, setMembership, useMembership, type Membership } from "@/lib/membershipClient";
-import { checkoutEnabled, ISSUED_STORAGE_KEY, MethodPicker, startCheckout, type CheckoutMethod } from "@/lib/tossCheckout";
+import UnifiedAuthModal from "@/components/UnifiedAuthModal";
+import { getStoredUser, isRealAccount } from "@/lib/authStore";
+import { setMembership, useMembership, type Membership } from "@/lib/membershipClient";
+import { savePendingPlan } from "@/lib/pendingPlan";
+import { checkoutEnabled, MethodPicker, startCheckout, type CheckoutMethod } from "@/lib/tossCheckout";
 
 type Props = { plan: PaidPlan; cycle: "monthly" | "yearly"; open: boolean; onClose: () => void; /** 방금 가입한 계정 정보로 신청서를 채운다 */ prefill?: { name?: string; email?: string; phone?: string } };
-type Issued = { memberId: string; accessKey: string; payment: { amount: number; account: string | null; depositor: string }; partnerEmail: string | null; newPartner: boolean };
+type Issued = { payment: { amount: number }; partnerEmail: string | null; newPartner: boolean };
 
 const PLAN_NAME: Record<PaidPlan, string> = { premium: "프리미엄", realtor: "공인중개사", business: "로컬 비즈니스" };
 
@@ -17,13 +20,15 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
   const partner = plan !== "premium";
   // 이미 유료 회원이면 이름·이메일·연락처를 이어받는다 (일반 → 파트너 전환)
   const upgrading = member && member.plan !== plan ? member : null;
-  const [mode, setMode] = useState<"apply" | "link">("apply");
   const [partnerMode, setPartnerMode] = useState<"new" | "existing">("new");
   const [cycle, setCycle] = useState(initialCycle);
-  const [form, setForm] = useState({ name: upgrading?.name || prefill?.name || "", email: upgrading?.email || prefill?.email || "", phone: upgrading?.phone || prefill?.phone || "", partnerEmail: "", partnerPassword: "" });
-  const [signup, setSignup] = useState<PartnerSignupValue>(() => emptyPartnerSignup({ name: upgrading?.name || prefill?.name, email: upgrading?.email || prefill?.email, phone: upgrading?.phone || prefill?.phone }));
+  // 멤버십은 찾아줘 계정에 연결된다 (회원 ID·이용 키 없이 로그인만 하면 어느 기기에서나 이어진다)
+  const [account] = useState(() => { const user = getStoredUser(); return isRealAccount(user) ? user : null; });
+  const [needAuth, setNeedAuth] = useState<"login" | "signup" | null>(null);
+  const base = { name: upgrading?.name || prefill?.name || account?.name || "", email: upgrading?.email || prefill?.email || account?.email || "", phone: upgrading?.phone || prefill?.phone || account?.phone || "" };
+  const [form, setForm] = useState({ ...base, partnerEmail: "", partnerPassword: "" });
+  const [signup, setSignup] = useState<PartnerSignupValue>(() => emptyPartnerSignup(base));
   const [agree, setAgree] = useState(false);
-  const [link, setLink] = useState({ memberId: "", accessKey: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [issued, setIssued] = useState<Issued | null>(null);
@@ -49,34 +54,35 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
         : { ...form, plan, cycle, agreeTerms: agree };
       const response = await fetch("/api/membership/apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json();
+      if (response.status === 401 && data.needLogin) { startAuth("login"); return; } // 로그인이 만료된 경우
       if (response.status === 409 && data.duplicate) { setPartnerMode("existing"); setForm((prev) => ({ ...prev, partnerEmail: signup.email })); }
       if (!response.ok) throw new Error(data.error || "신청을 저장하지 못했습니다.");
       setMembership(data.member as Membership);
       // 새 파트너면 이 브라우저의 파트너 센터도 바로 로그인된 상태로 만든다
       if (data.partner?.secret) localStorage.setItem(`chajwo_partner_manager_${plan}`, JSON.stringify({ id: data.partner.id, secret: data.partner.secret }));
-      const next = { memberId: data.memberId, accessKey: data.accessKey, payment: data.payment, partnerEmail: data.partner?.email || (partner ? form.partnerEmail : null), newPartner: Boolean(data.partner?.secret) };
+      const next = { payment: data.payment, partnerEmail: data.partner?.email || (partner ? form.partnerEmail : null), newPartner: Boolean(data.partner?.secret) };
       setIssued(next);
       if (online) await pay(next);
     } catch (e) { setError(e instanceof Error ? e.message : "신청을 저장하지 못했습니다."); }
     finally { setBusy(false); }
   }
 
-  // 결제창으로 넘어가도 결제 완료 화면에서 회원 ID·이용 키를 다시 보여 줄 수 있게 잠시 보관한다
   async function pay(target = issued) {
     if (!target) return;
     setPayError(""); setBusy(true);
     try {
-      sessionStorage.setItem(ISSUED_STORAGE_KEY, JSON.stringify({ memberId: target.memberId, accessKey: target.accessKey }));
       await startCheckout(method, cycle);
     } catch (e) { setPayError(e instanceof Error ? e.message : "결제를 진행하지 못했습니다."); }
     finally { setBusy(false); }
   }
 
-  async function connect(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError("");
-    try { await linkMembership(link.memberId.trim(), link.accessKey.trim()); onClose(); }
-    catch (e) { setError(e instanceof Error ? e.message : "연결하지 못했습니다."); }
-    finally { setBusy(false); }
+  // 로그인하지 않았으면 가입·로그인부터: 끝나면 이 요금제 신청 창이 자동으로 다시 열린다
+  function startAuth(kind: "login" | "signup") {
+    savePendingPlan(plan, cycle);
+    setNeedAuth(kind);
+  }
+  if (needAuth) {
+    return <UnifiedAuthModal isOpen initialMode={needAuth} initialRole={plan} onClose={() => { setNeedAuth(null); onClose(); }} />;
   }
 
   const input = "w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white placeholder:text-slate-500";
@@ -87,9 +93,9 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-bold text-amber-300">{price.label}</p>
-            <h2 className="mt-1 text-xl font-black">{issued ? "가입 신청이 접수됐습니다" : mode === "link" ? "기존 멤버십 연결" : partner ? `${PLAN_NAME[plan]} 파트너 가입` : "구독 신청"}</h2>
-            {!issued && mode === "apply" && prefill && <p className="mt-1 text-xs text-emerald-300">회원가입이 끝났어요. 이어서 {PLAN_NAME[plan]} 신청{partner ? "·파트너 인증" : ""}과 결제를 진행해요.</p>}
-            {!issued && mode === "apply" && partner && !prefill && <p className="mt-1 text-xs text-slate-400">요금제 결제 신청과 파트너 자격 검수를 한 번에 접수해요.</p>}
+            <h2 className="mt-1 text-xl font-black">{issued ? "가입 신청이 접수됐습니다" : !account ? "로그인하고 신청하기" : partner ? `${PLAN_NAME[plan]} 파트너 가입` : "구독 신청"}</h2>
+            {!issued && account && prefill && <p className="mt-1 text-xs text-emerald-300">회원가입이 끝났어요. 이어서 {PLAN_NAME[plan]} 신청{partner ? "·파트너 인증" : ""}과 결제를 진행해요.</p>}
+            {!issued && account && partner && !prefill && <p className="mt-1 text-xs text-slate-400">요금제 결제 신청과 파트너 자격 검수를 한 번에 접수해요.</p>}
           </div>
           <button type="button" onClick={onClose} className="rounded-full bg-slate-800 px-3 py-1.5 text-sm" aria-label="닫기">✕</button>
         </div>
@@ -108,12 +114,9 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
               </div>
             ) : (
               <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
-                <p className="font-black text-amber-200">① 결제 안내</p>
+                <p className="font-black text-amber-200">① 결제</p>
                 <p className="mt-2">금액: <b>₩{issued.payment.amount.toLocaleString()}</b> ({cycle === "yearly" ? "연간" : "월간"})</p>
-                {issued.payment.account
-                  ? <p className="mt-1">입금 계좌: <b>{issued.payment.account}</b></p>
-                  : <p className="mt-1 text-slate-300">결제 방법은 운영자가 입력하신 연락처로 안내합니다.</p>}
-                <p className="mt-1">입금자명: <b>{issued.payment.depositor}</b> (확인용으로 그대로 써 주세요)</p>
+                <p className="mt-1 text-slate-300">온라인 결제(카드·휴대폰·가상계좌·계좌이체)를 여는 중이에요. 준비되면 마이페이지의 &lsquo;결제하기&rsquo;에서 바로 결제할 수 있어요. 신청 내역은 계정에 저장돼 있어요.</p>
               </div>
             )}
             {partner && (
@@ -124,17 +127,18 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
                 <Link href={centerHref} onClick={onClose} className="mt-3 inline-flex rounded-xl bg-sky-400 px-4 py-2 font-black text-slate-950">파트너 센터에서 진행 상황 보기 →</Link>
               </div>
             )}
-            <details className="rounded-2xl border border-slate-700 bg-slate-900 p-4" open={!partner}>
-              <summary className="cursor-pointer font-black">{partner ? "회원 ID·이용 키 (파트너 센터 로그인으로 대신할 수 있어요)" : "다른 기기에서 쓰려면 꼭 보관하세요"}</summary>
-              <p className="mt-2 break-all font-mono text-xs">회원 ID: {issued.memberId}</p>
-              <p className="mt-1 break-all font-mono text-xs">이용 키: {issued.accessKey}</p>
-              <p className="mt-2 text-xs text-rose-300">이용 키는 다시 보여드릴 수 없습니다.{partner ? " 파트너 센터에 로그인하면 요금제도 자동으로 연결돼요." : ""}</p>
-              <button type="button" className="mt-3 rounded-lg bg-slate-700 px-3 py-1.5 text-xs font-bold"
-                onClick={() => navigator.clipboard?.writeText(`회원 ID: ${issued.memberId}\n이용 키: ${issued.accessKey}`)}>복사</button>
-            </details>
             <button type="button" onClick={onClose} className="w-full rounded-xl bg-amber-400 py-3 font-black text-slate-950">확인</button>
           </div>
-        ) : mode === "apply" ? (
+        ) : !account ? (
+          <div className="mt-5 space-y-3 text-sm">
+            <p className="rounded-2xl border border-slate-700 bg-slate-900 p-4 leading-relaxed text-slate-200">
+              유료 멤버십은 <b>찾아줘 계정</b>에 연결돼요. 로그인만 하면 휴대폰·PC 어디서나 그대로 이어지고, 따로 기억할 번호는 없어요.
+              <br />가입하거나 로그인하면 이 신청 화면이 바로 다시 열려요.
+            </p>
+            <button type="button" onClick={() => startAuth("signup")} className="w-full rounded-xl bg-amber-400 py-3 font-black text-slate-950">회원가입하고 신청하기</button>
+            <button type="button" onClick={() => startAuth("login")} className="w-full rounded-xl border border-slate-600 py-3 font-bold text-white">이미 계정이 있어요 · 로그인</button>
+          </div>
+        ) : (
           <form onSubmit={apply} className="mt-5 space-y-3 text-sm">
             {upgrading && (
               <p className="rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-3 text-emerald-100">
@@ -191,15 +195,6 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
             <button disabled={busy || !agree} className="w-full rounded-xl bg-amber-400 py-3 font-black text-slate-950 shadow-[0_4px_0_0_#b45309] transition active:translate-y-1 active:shadow-none disabled:opacity-50">
               {busy ? "접수 중…" : online ? `${newPartner ? "파트너 가입 신청하고 " : "신청하고 "}₩${price[cycle].toLocaleString()} 결제하기` : newPartner ? "파트너 가입 신청하고 결제 안내 받기" : "신청하고 결제 안내 받기"}
             </button>
-            {!partner && <button type="button" onClick={() => { setMode("link"); setError(""); }} className="w-full text-xs text-slate-400 underline">이미 신청했어요 · 회원 ID로 연결</button>}
-          </form>
-        ) : (
-          <form onSubmit={connect} className="mt-5 space-y-3 text-sm">
-            <input className={input} placeholder="회원 ID" value={link.memberId} onChange={(e) => setLink({ ...link, memberId: e.target.value })} required />
-            <input className={input} placeholder="이용 키" value={link.accessKey} onChange={(e) => setLink({ ...link, accessKey: e.target.value })} required />
-            {error && <p role="alert" className="rounded-xl bg-rose-500/15 p-3 text-rose-200">{error}</p>}
-            <button disabled={busy} className="w-full rounded-xl bg-amber-400 py-3 font-black text-slate-950 disabled:opacity-50">{busy ? "확인 중…" : "이 브라우저에 연결"}</button>
-            <button type="button" onClick={() => { setMode("apply"); setError(""); }} className="w-full text-xs text-slate-400 underline">새로 신청하기</button>
           </form>
         )}
       </div>

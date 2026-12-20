@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PLAN_PRICES } from "@/lib/entitlements";
-import { getMember, MEMBER_COOKIE, memberIdFromToken, memberStatus, memberStoreConfigured, saveMember } from "@/lib/memberStore";
+import { accountFromRequest } from "@/lib/accountStore";
+import { getMember, getMemberForAccount, MEMBER_COOKIE, memberIdFromToken, memberStatus, memberStoreConfigured, saveMember } from "@/lib/memberStore";
 import { isCheckoutMethod, newOrderId, tossClientKey, tossConfigured } from "@/lib/tossPayments";
 
 // 결제창을 열 수 있는지 (토스 키가 설정됐는지). 신청 창이 결제 수단 선택을 보여 줄지 정할 때 쓴다.
@@ -15,8 +16,13 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { /* 빈 요청이면 기본값 */ }
   if (!isCheckoutMethod(body.method)) return NextResponse.json({ error: "결제 수단을 선택해 주세요." }, { status: 400 });
 
+  // 이 브라우저에서 방금 신청한 멤버십, 없으면 로그인한 계정에 연결된 멤버십 (다른 기기에서 결제할 때)
   const memberId = await memberIdFromToken(request.cookies.get(MEMBER_COOKIE)?.value).catch(() => null);
-  const record = memberId ? await getMember(memberId).catch(() => null) : null;
+  let record = memberId ? await getMember(memberId).catch(() => null) : null;
+  if (!record) {
+    const account = await accountFromRequest(request).catch(() => null);
+    record = account ? await getMemberForAccount(account.id).catch(() => null) : null;
+  }
   if (!record) return NextResponse.json({ error: "멤버십 신청 정보를 찾지 못했습니다. 다시 신청해 주세요." }, { status: 401 });
   if (memberStatus(record) === "suspended") return NextResponse.json({ error: "이용이 정지된 멤버십입니다. 고객센터로 문의해 주세요." }, { status: 403 });
 

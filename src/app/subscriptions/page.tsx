@@ -716,6 +716,25 @@ function SubscriptionsContent() {
       </>
       )}
 
+      {/* 5-1. 나에게 맞는 청약 진단 */}
+      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 pb-10">
+        <Link
+          href="/subscriptions/diagnosis"
+          className="group flex flex-col gap-4 rounded-3xl bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white shadow-sm transition-shadow hover:shadow-lg sm:flex-row sm:items-center sm:justify-between sm:p-8"
+        >
+          <div>
+            <p className="text-xs font-extrabold tracking-widest text-indigo-200">청약 진단</p>
+            <h2 className="mt-1 text-xl font-black sm:text-2xl">나에게 딱 맞는 청약 확인하기</h2>
+            <p className="mt-2 text-sm leading-relaxed text-indigo-100">
+              10가지 조건만 입력하면 청약 가점, 민간·공공분양 1순위 여부, 특별공급 가능성을 3분 만에 알려드려요.
+            </p>
+          </div>
+          <span className="shrink-0 rounded-2xl bg-white px-5 py-3 text-center text-sm font-black text-indigo-700 transition-transform group-hover:translate-x-0.5">
+            3분 진단 시작 →
+          </span>
+        </Link>
+      </section>
+
       {/* 6. 상세 모달 */}
       <SubscriptionDetailModal
         notice={selectedNotice}

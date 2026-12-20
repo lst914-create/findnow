@@ -21,6 +21,9 @@ const NAV_ITEMS: NavItem[] = [
 export default function MobileBottomNav() {
   const pathname = usePathname();
 
+  // 청약 진단은 하단에 자체 버튼(이전/다음)이 있는 전체 화면 흐름이라 탭바를 숨긴다
+  if (pathname.startsWith("/subscriptions/diagnosis")) return null;
+
   return (
     <nav
       className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] pb-safe"

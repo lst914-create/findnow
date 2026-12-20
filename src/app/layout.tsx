@@ -105,6 +105,7 @@ import SiteFooter from "@/components/SiteFooter";
 import MembershipBootstrap from "@/components/MembershipBootstrap";
 import VisitTracker from "@/components/VisitTracker";
 import AuthSessionSync from "@/components/AuthSessionSync";
+import PendingPlanResume from "@/components/PendingPlanResume";
 import Script from "next/script";
 import CanonicalLink from "@/components/CanonicalLink";
 
@@ -128,6 +129,7 @@ export default function RootLayout({
         <MembershipBootstrap />
         <VisitTracker />
         <AuthSessionSync />
+        <PendingPlanResume />
         <main className="flex-1 flex flex-col">{children}</main>
         <SiteFooter />
         <MobileBottomNav />

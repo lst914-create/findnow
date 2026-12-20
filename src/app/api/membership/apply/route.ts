@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
-import { createMemberToken, getMember, hashAccessKey, MEMBER_COOKIE, MEMBER_SESSION_DAYS, memberIdFromToken, memberStoreConfigured, memberStatus, newAccessKey, publicMember, saveMember, type MemberRecord } from "@/lib/memberStore";
+import { accountFromRequest } from "@/lib/accountStore";
+import { createMemberToken, getMember, getMemberForAccount, hashAccessKey, linkMemberToAccount, MEMBER_COOKIE, MEMBER_SESSION_DAYS, memberIdFromToken, memberStoreConfigured, memberStatus, newAccessKey, publicMember, saveMember, type MemberRecord } from "@/lib/memberStore";
 import { buildPartnerApplication, duplicatePartnerMessage, findDuplicatePartner, getPartnerProfile, listPartnerProfiles, partnerSecretMatches, claimLegacyPartners, savePartnerProfile, verifyPartnerPassword, type PartnerProfile } from "@/lib/partnerStore";
 
 // 유료 요금제 신청: 결제 전 '신청' 기록을 만들고 본인 확인용 이용 키를 한 번만 돌려준다.
@@ -66,6 +67,12 @@ export async function POST(request: NextRequest) {
   };
   try {
     if (newPartner) await savePartnerProfile(newPartner.profile);
+    // 로그인한 계정이 있으면 멤버십을 계정에 연결한다 (이미 이용 중인 멤버십이 연결돼 있으면 그대로 둔다)
+    const account = await accountFromRequest(request).catch(() => null);
+    if (account) {
+      const linked = await getMemberForAccount(account.id).catch(() => null);
+      if (!linked || !["active", "grace"].includes(memberStatus(linked))) await linkMemberToAccount(record, account.id);
+    }
     await saveMember(record);
     if (newPartner) await claimLegacyPartners(newPartner.profile).catch(() => undefined);
     const response = NextResponse.json({

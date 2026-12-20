@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { UserRole, UserProfile } from "@/types/auth";
 import { saveStoredUser, DEMO_ACCOUNTS, DEMO_PREVIEW_ENABLED, getCachedProviders, isRealAccount, startSocialLogin, syncServerSession, type AuthProviders } from "@/lib/authStore";
 import { refreshMembership } from "@/lib/membershipClient";
+import { clearPendingPlan, resumePendingPlan, savePendingPlan } from "@/lib/pendingPlan";
 import PricingSection from "./PricingSection";
 
 interface UnifiedAuthModalProps {
@@ -24,7 +25,7 @@ export default function UnifiedAuthModal({
   // 모드: "login" (로그인), "signup" (회원가입), "pricing" (요금제 선택)
   const [mode, setMode] = useState<"login" | "signup" | "pricing">(initialMode);
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole);
-  const [, setBillingCycle] = useState<"monthly" | "yearly">("yearly");
+  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("yearly");
 
   // 로그인 폼 State
   const [loginEmail, setLoginEmail] = useState("");
@@ -103,6 +104,9 @@ export default function UnifiedAuthModal({
       return;
     }
     setLoading(true);
+    // 회원가입 탭에서 유료 유형을 골랐다면, 돌아온 뒤 바로 신청·결제 창을 이어서 연다
+    if (mode === "signup" && selectedRole !== "general") savePendingPlan(selectedRole, billingCycle);
+    else clearPendingPlan();
     startSocialLogin(provider);
   };
 
@@ -130,12 +134,17 @@ export default function UnifiedAuthModal({
     }
     const user = await postEmail({ mode: "signup", email, password, name, phone });
     if (!user) return;
-    finishLogin(
-      user,
-      selectedRole === "general"
-        ? `🎉 가입이 완료되었습니다. ${user.name}님, 환영합니다!`
-        : `🎉 가입 완료! ${getRoleBadgeName(selectedRole)} 이용은 요금제에서 신청하면 결제 확인 후 열립니다.`
-    );
+    if (selectedRole === "general") {
+      finishLogin(user, `🎉 가입이 완료되었습니다. ${user.name}님, 환영합니다!`);
+      return;
+    }
+    // 유료 유형: 가입이 끝나면 이 창을 닫고 같은 정보로 멤버십 신청·결제 창을 바로 연다
+    saveStoredUser(user);
+    void refreshMembership().then(() => syncServerSession()).catch(() => undefined);
+    if (onAuthSuccess) onAuthSuccess(user);
+    savePendingPlan(selectedRole, billingCycle);
+    onClose();
+    resumePendingPlan();
   };
 
   function getRoleBadgeName(role: UserRole) {
@@ -492,7 +501,7 @@ export default function UnifiedAuthModal({
                 </button>
                 {selectedRole !== "general" && (
                   <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                    가입은 일반 회원으로 먼저 만들어집니다. {getRoleBadgeName(selectedRole)} 기능은 가입 후 요금제에서 신청하면 결제·인증 확인 뒤 열립니다.
+                    가입이 끝나면 바로 {getRoleBadgeName(selectedRole)} 신청{selectedRole === "premium" ? "" : "·파트너 인증"}과 결제로 이어져요. 결제가 끝나면 바로 이용할 수 있어요.
                   </p>
                 )}
               </div>
@@ -572,7 +581,7 @@ export default function UnifiedAuthModal({
                   disabled={loading}
                   className="w-full mt-3 mb-2 py-3.5 rounded-2xl font-black text-sm bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white shadow-lg shadow-indigo-500/25 transition-all cursor-pointer disabled:opacity-50"
                 >
-                  {loading ? "가입 처리 중..." : selectedRole === "general" ? "이메일로 가입하기" : "일반 회원으로 가입 후 신청하기"}
+                  {loading ? "가입 처리 중..." : selectedRole === "general" ? "이메일로 가입하기" : "가입하고 결제하기"}
                 </button>
                 <div className="h-4 sm:h-0" />
               </form>

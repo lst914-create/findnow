@@ -7,12 +7,12 @@ import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
 import { linkMembership, setMembership, useMembership, type Membership } from "@/lib/membershipClient";
 import { checkoutEnabled, ISSUED_STORAGE_KEY, MethodPicker, startCheckout, type CheckoutMethod } from "@/lib/tossCheckout";
 
-type Props = { plan: PaidPlan; cycle: "monthly" | "yearly"; open: boolean; onClose: () => void };
+type Props = { plan: PaidPlan; cycle: "monthly" | "yearly"; open: boolean; onClose: () => void; /** 방금 가입한 계정 정보로 신청서를 채운다 */ prefill?: { name?: string; email?: string; phone?: string } };
 type Issued = { memberId: string; accessKey: string; payment: { amount: number; account: string | null; depositor: string }; partnerEmail: string | null; newPartner: boolean };
 
 const PLAN_NAME: Record<PaidPlan, string> = { premium: "프리미엄", realtor: "공인중개사", business: "로컬 비즈니스" };
 
-export default function MembershipApplyModal({ plan, cycle: initialCycle, open, onClose }: Props) {
+export default function MembershipApplyModal({ plan, cycle: initialCycle, open, onClose, prefill }: Props) {
   const { member } = useMembership();
   const partner = plan !== "premium";
   // 이미 유료 회원이면 이름·이메일·연락처를 이어받는다 (일반 → 파트너 전환)
@@ -20,8 +20,8 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
   const [mode, setMode] = useState<"apply" | "link">("apply");
   const [partnerMode, setPartnerMode] = useState<"new" | "existing">("new");
   const [cycle, setCycle] = useState(initialCycle);
-  const [form, setForm] = useState({ name: upgrading?.name || "", email: upgrading?.email || "", phone: upgrading?.phone || "", partnerEmail: "", partnerPassword: "" });
-  const [signup, setSignup] = useState<PartnerSignupValue>(() => emptyPartnerSignup({ name: upgrading?.name, email: upgrading?.email, phone: upgrading?.phone }));
+  const [form, setForm] = useState({ name: upgrading?.name || prefill?.name || "", email: upgrading?.email || prefill?.email || "", phone: upgrading?.phone || prefill?.phone || "", partnerEmail: "", partnerPassword: "" });
+  const [signup, setSignup] = useState<PartnerSignupValue>(() => emptyPartnerSignup({ name: upgrading?.name || prefill?.name, email: upgrading?.email || prefill?.email, phone: upgrading?.phone || prefill?.phone }));
   const [agree, setAgree] = useState(false);
   const [link, setLink] = useState({ memberId: "", accessKey: "" });
   const [busy, setBusy] = useState(false);
@@ -88,7 +88,8 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
           <div>
             <p className="text-xs font-bold text-amber-300">{price.label}</p>
             <h2 className="mt-1 text-xl font-black">{issued ? "가입 신청이 접수됐습니다" : mode === "link" ? "기존 멤버십 연결" : partner ? `${PLAN_NAME[plan]} 파트너 가입` : "구독 신청"}</h2>
-            {!issued && mode === "apply" && partner && <p className="mt-1 text-xs text-slate-400">요금제 결제 신청과 파트너 자격 검수를 한 번에 접수해요.</p>}
+            {!issued && mode === "apply" && prefill && <p className="mt-1 text-xs text-emerald-300">회원가입이 끝났어요. 이어서 {PLAN_NAME[plan]} 신청{partner ? "·파트너 인증" : ""}과 결제를 진행해요.</p>}
+            {!issued && mode === "apply" && partner && !prefill && <p className="mt-1 text-xs text-slate-400">요금제 결제 신청과 파트너 자격 검수를 한 번에 접수해요.</p>}
           </div>
           <button type="button" onClick={onClose} className="rounded-full bg-slate-800 px-3 py-1.5 text-sm" aria-label="닫기">✕</button>
         </div>

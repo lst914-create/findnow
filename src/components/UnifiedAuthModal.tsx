@@ -43,6 +43,17 @@ export default function UnifiedAuthModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [providers, setProviders] = useState<AuthProviders | null>(() => getCachedProviders());
 
+  // 카카오·네이버로 이동하려고 켠 '처리 중' 표시가 남지 않게 한다:
+  // 창을 다시 열 때, 그리고 뒤로 가기로 이 페이지가 캐시에서 되살아날 때 풀어 준다.
+  useEffect(() => {
+    if (isOpen) setLoading(false);
+  }, [isOpen]);
+  useEffect(() => {
+    const onPageShow = () => setLoading(false);
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
   useEffect(() => {
     if (!isOpen || providers) return;
     syncServerSession().then((data) => setProviders(data.providers)).catch(() => undefined);
@@ -104,6 +115,8 @@ export default function UnifiedAuthModal({
       return;
     }
     setLoading(true);
+    // 이동이 막히거나 늦어도 버튼이 계속 잠기지 않게
+    window.setTimeout(() => setLoading(false), 8000);
     // 회원가입 탭에서 유료 유형을 골랐다면, 돌아온 뒤 바로 신청·결제 창을 이어서 연다
     if (mode === "signup" && selectedRole !== "general") savePendingPlan(selectedRole, billingCycle);
     else clearPendingPlan();
@@ -126,6 +139,10 @@ export default function UnifiedAuthModal({
     e.preventDefault();
     if (!name || !email || !password) {
       setErrorMsg("이름, 이메일, 비밀번호를 모두 입력해 주세요.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrorMsg("이메일 주소를 정확히 입력해 주세요. (예: name@example.com)");
       return;
     }
     if (password.length < 8) {
@@ -576,6 +593,9 @@ export default function UnifiedAuthModal({
                 </div>
 
                 {/* 제출 버튼 */}
+                {errorMsg && (
+                  <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">{errorMsg}</p>
+                )}
                 <button
                   type="submit"
                   disabled={loading}

@@ -346,3 +346,13 @@ export async function getNewsPageData(requestedDate?: string): Promise<NewsPageD
     return { digest: null, archiveDates: [], error: "뉴스를 불러오지 못했습니다." };
   }
 }
+
+/** RSS용: 저장된 최근 다이제스트들 (새로 만들지는 않는다). */
+export async function getRecentDigests(limit = 14): Promise<NewsDigest[]> {
+  if (!isR2TransactionArchiveConfigured()) return [];
+  const index = await cached("index", () => getR2JsonObject<NewsIndex>(R2_INDEX_KEY, { dates: [] }));
+  const digests = await Promise.all(
+    index.dates.slice(0, limit).map((date) => cached(`digest:${date}`, () => getR2JsonObject<NewsDigest | null>(r2DigestKey(date), null))),
+  );
+  return digests.filter((digest): digest is NewsDigest => Boolean(digest?.items?.length));
+}

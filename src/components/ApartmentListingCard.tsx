@@ -15,12 +15,15 @@ interface ApartmentListingCardProps {
   priceError: boolean;
 }
 
-function amountLabel(trade: R2MarkerTrade | null | undefined, priceResolved: boolean, loading: boolean, error: boolean) {
+/** 최신 실거래를 받기 전(검색엔진이 읽는 초기 HTML 포함)에 보여 줄 문구 */
+const PENDING_LABEL = "단지에서 보기";
+
+function amountLabel(trade: R2MarkerTrade | null | undefined, priceResolved: boolean, loading: boolean, error: boolean, fallback?: string) {
   if (trade?.amount) return formatPriceToUk(trade.amount);
   if (priceResolved) return "실거래가 없음";
-  if (loading) return "확인 중…";
-  if (error) return "불러오지 못함";
-  return "확인 중…";
+  if (error && !loading) return fallback || "불러오지 못함";
+  // 받아오는 동안에는 단지 자료에 있는 대표 실거래가(있으면)나 안내 문구를 둔다
+  return fallback || PENDING_LABEL;
 }
 
 function areaLabel(apt: Apartment) {
@@ -40,9 +43,8 @@ function monthlyRentLabel(trade: R2MarkerTrade | null | undefined, priceResolved
     return `보증금 ${formatPriceToUk(trade.amount)} / 월 ${trade.monthlyRent.toLocaleString()}만`;
   }
   if (priceResolved) return "실거래가 없음";
-  if (loading) return "확인 중…";
-  if (error) return "불러오지 못함";
-  return "확인 중…";
+  if (error && !loading) return "불러오지 못함";
+  return PENDING_LABEL;
 }
 
 export default function ApartmentListingCard({ apt, price, loadingPrices, priceError }: ApartmentListingCardProps) {
@@ -61,7 +63,9 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
     ? Number((apt.parking_total / apt.household_count).toFixed(2))
     : undefined);
   const priceResolved = price !== undefined;
-  const saleLabel = isRentalOnly ? "임대전용" : amountLabel(price?.sale, priceResolved, loadingPrices, priceError);
+  // 단지 자료의 대표 실거래가 (최신 실거래 기준) — 실시간 값을 받기 전 초기 화면에 쓴다
+  const staticSale = (apt.is_real_price || apt.isRealPrice) && Number(apt.avgPrice) > 0 ? formatPriceToUk(Number(apt.avgPrice)) : undefined;
+  const saleLabel = isRentalOnly ? "임대전용" : amountLabel(price?.sale, priceResolved, loadingPrices, priceError, staticSale);
   const jeonseLabel = amountLabel(price?.jeonse, priceResolved, loadingPrices, priceError);
   const jeonseRatio = price?.sale?.amount && price?.jeonse?.amount
     ? Math.round((price.jeonse.amount / price.sale.amount) * 100)

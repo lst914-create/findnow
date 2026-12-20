@@ -192,7 +192,7 @@ const AptMap = dynamic(() => import("@/components/AptMap"), {
   ssr: false,
   loading: () => (
     <div className="h-[480px] bg-slate-100 rounded-3xl animate-pulse flex items-center justify-center text-slate-400 text-sm">
-      🗺️ 실거래 지도를 불러오는 중입니다...
+      지도에서 단지를 누르면 최근 실거래가를 볼 수 있어요
     </div>
   ),
 });
@@ -853,9 +853,12 @@ export default function ApartmentSearchPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-          <div className="text-center space-y-3">
-            <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-sm font-bold text-slate-600">아파트 검색 페이지를 불러오는 중입니다...</p>
+          {/* 검색 화면은 브라우저에서 그려지므로, 초기 HTML에는 로딩 문구 대신 페이지 소개를 둔다 */}
+          <div className="max-w-md space-y-2 px-6 text-center">
+            <h1 className="text-xl font-black text-slate-900">아파트 찾기 — 전국 아파트 실거래가 검색</h1>
+            <p className="text-sm leading-relaxed text-slate-600">
+              지역·역·단지 이름이나 &quot;잠실역 5억대&quot;, &quot;마포 30평대 10억 이하&quot;처럼 조건을 입력하면 전국 아파트의 매매·전세·월세 실거래가와 학군·교통 정보를 함께 비교해 드립니다.
+            </p>
           </div>
         </div>
       }

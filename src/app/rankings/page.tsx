@@ -145,7 +145,7 @@ export default function RankingsPage() {
           <p className="text-xs font-bold text-blue-300">국토교통부 실거래 신고 · 매일 갱신</p>
           <h2 className="mt-1 text-2xl font-black sm:text-3xl">실거래가 · 신고가 · 거래량 순위</h2>
           <p className="mt-2 text-sm text-slate-300">
-            {data ? <>계약일 기준 {period === "1d" ? `전일(${yesterday.slice(5).replace("-", ".")})` : periodLabel(period)} · 최근 계약 {data.latestDealDate.replaceAll("-", ".")} · {new Date(data.generatedAt).toLocaleDateString("ko-KR")} 집계</> : "순위를 불러오는 중…"}
+            {data ? <>계약일 기준 {period === "1d" ? `전일(${yesterday.slice(5).replace("-", ".")})` : periodLabel(period)} · 최근 계약 {data.latestDealDate.replaceAll("-", ".")} · {new Date(data.generatedAt).toLocaleDateString("ko-KR")} 집계</> : "국토교통부 실거래 신고를 매일 모아 지역·기간별 순위를 보여 드립니다."}
           </p>
           {current && (
             <div className="mt-5 grid grid-cols-2 gap-3">

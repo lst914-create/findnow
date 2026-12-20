@@ -33,7 +33,7 @@ const AptDetailMap = dynamic(() => import("@/components/AptDetailMap"), {
   ssr: false,
   loading: () => (
     <div className="h-[380px] bg-slate-100 animate-pulse rounded-2xl flex items-center justify-center text-slate-400 text-sm">
-      🗺️ 실거래 지도를 불러오는 중...
+      주변 단지 실거래 지도
     </div>
   ),
 });
@@ -2352,7 +2352,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     />
                   </div>
                   {activeLocation === item.key && (
-                    <div className="mt-1.5 text-[10px] font-semibold text-slate-400 text-right">▶ 세부 정보 확인 중</div>
+                    <div className="mt-1.5 text-[10px] font-semibold text-slate-400 text-right">▼ 아래에서 세부 정보 보기</div>
                   )}
                 </button>
               ))}

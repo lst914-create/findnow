@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { SITE_ALT_NAME, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -13,7 +14,35 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://findnow.co.kr";
+// 검색엔진이 사이트 이름(찾아줘 / FindNow)과 운영 주체를 알아보도록 넣는 구조화 데이터
+const SITE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      alternateName: [SITE_ALT_NAME, "찾아줘 부동산"],
+      url: `${SITE_URL}/`,
+      description: SITE_DESCRIPTION,
+      inLanguage: "ko-KR",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      alternateName: SITE_ALT_NAME,
+      url: `${SITE_URL}/`,
+      logo: `${SITE_URL}/opengraph-image`,
+    },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -21,8 +50,12 @@ export const metadata: Metadata = {
     default: "찾아줘 — 전국 아파트 실거래가·재개발 지도·청약 캘린더",
     template: "%s | 찾아줘",
   },
-  description:
-    "전국 22,000+ 아파트 실거래가 비교 및 전월세 시세, 전국 재개발 구역 단계별 분석, 청약홈 분양 캘린더를 한 곳에서 직관적으로 찾아보세요.",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  // 네이버 서치어드바이저 등이 RSS를 찾도록 모든 페이지 <head>에 알린다
+  alternates: {
+    types: { "application/rss+xml": [{ url: "/rss.xml", title: "찾아줘 부동산 가이드·뉴스" }] },
+  },
   keywords: [
     "부동산",
     "아파트 실거래가",
@@ -73,6 +106,7 @@ import MembershipBootstrap from "@/components/MembershipBootstrap";
 import VisitTracker from "@/components/VisitTracker";
 import AuthSessionSync from "@/components/AuthSessionSync";
 import Script from "next/script";
+import CanonicalLink from "@/components/CanonicalLink";
 
 export default function RootLayout({
   children,
@@ -87,6 +121,8 @@ export default function RootLayout({
           src={`//dapi.kakao.com/v2/maps/sdk.js?appkey=${process.env.NEXT_PUBLIC_KAKAO_JS_KEY || process.env.NEXT_PUBLIC_KAKAO_MAP_KEY || "99678f56cdcf668879cad358db1939be"}&autoload=false&libraries=services,clusterer`}
           strategy="beforeInteractive"
         />
+        <CanonicalLink />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD).replace(/</g, "\\u003c") }} />
       </head>
       <body className="min-h-full flex flex-col font-sans pb-16 md:pb-0">
         <MembershipBootstrap />

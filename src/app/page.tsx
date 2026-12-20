@@ -19,9 +19,10 @@ const AptMap = dynamic(() => import("@/components/AptMap"), {
   loading: () => (
     <div className="w-full h-[480px] sm:h-[600px] bg-slate-100 rounded-2xl sm:rounded-3xl relative overflow-hidden flex items-center justify-center">
       <div className="absolute inset-0 opacity-40 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px]" />
-      <div className="relative z-10 flex items-center gap-2 bg-white/90 backdrop-blur-xs px-4 py-2 rounded-full shadow-sm border border-slate-200">
-        <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs font-bold text-slate-700">대치동 실거래 지도 연결 중...</span>
+      {/* 지도는 브라우저에서만 그려지므로, 검색엔진이 읽는 초기 HTML에는 로딩 문구 대신 지도 안내를 둔다 */}
+      <div className="relative z-10 max-w-sm rounded-2xl border border-slate-200 bg-white/90 px-5 py-4 text-center shadow-sm backdrop-blur-xs">
+        <p className="text-sm font-black text-slate-800">전국 아파트 실거래가 지도</p>
+        <p className="mt-1 text-xs leading-relaxed text-slate-500">지도에서 단지를 누르면 최근 매매·전세·월세 실거래가와 시세 흐름을 바로 볼 수 있어요.</p>
       </div>
     </div>
   ),

@@ -255,9 +255,29 @@ export function parseUnifiedQuery(rawQuery: string): ParsedUnifiedIntent {
   };
 }
 
+/** 주소에서 시·도·시군구 부분만 (예: "서울특별시 영등포구 양평동5가 1" → "서울특별시 영등포구") */
+function adminAreaOf(address: string): string {
+  const tokens = String(address || "").split(/\s+/);
+  const out: string[] = [];
+  for (const token of tokens) {
+    if (/(특별시|광역시|특별자치시|특별자치도|도|시|군|구)$/.test(token)) out.push(token);
+    else if (out.length > 0) break;
+  }
+  return out.join(" ");
+}
+
 export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSearchOutput> {
   const intent = parseUnifiedQuery(rawQuery);
-  const { regionKeyword, stationName, maxWalkMinutes, priceMaxManwon, priceMinManwon, cleanKeywords } = intent;
+  const { regionKeyword, stationName, maxWalkMinutes, priceMaxManwon, priceMinManwon } = intent;
+  // 지역명은 위치 조건으로 따로 쓰므로 단지명 키워드에서는 뺀다 ("양평 우방아이유쉘" → 키워드 "우방아이유쉘")
+  const cleanKeywords = intent.cleanKeywords.filter((k) => k !== regionKeyword);
+  // "양평"처럼 시·군·구 이름이면 시·군·구로만 찾는다. 같은 이름의 동(서울 영등포구 양평동)은 섞지 않는다.
+  // 시·군·구 이름이 아닌 생활권 이름(잠실·여의도·목동 등)만 동 이름으로 찾는다.
+  const regionIsAdmin = Boolean(regionKeyword) && (APARTMENTS_DATA || []).some((apt) => apt.region.includes(regionKeyword!));
+  const inRegion = (adminArea: string, dong: string) => {
+    if (!regionKeyword) return true;
+    return regionIsAdmin ? adminArea.includes(regionKeyword) : dong.startsWith(regionKeyword);
+  };
 
   // 1. 🏢 아파트 검색
   // 위치(역·장소 반경 또는 지역명) → 가격(대표 실거래가) 순서로 좁히고, 각 단계의 개수를 설명에 남긴다.
@@ -282,21 +302,35 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
     return rows.sort((a, b) => (a.walk_minutes || 99) - (b.walk_minutes || 99));
   };
   const locateByRegion = (): Apartment[] => aptPool.filter((apt) => {
-    if (regionKeyword && !(apt.region.includes(regionKeyword) || apt.district.includes(regionKeyword))) return false;
+    if (!inRegion(apt.region, apt.district)) return false;
     if (maxWalkMinutes && (apt.walk_minutes || 99) > maxWalkMinutes) return false;
-    if (cleanKeywords.length > 0) {
-      const text = `${apt.name} ${apt.region} ${apt.district} ${apt.tags?.join(" ") || ""}`.toLowerCase();
-      return cleanKeywords.some((k) => text.includes(k.toLowerCase()));
-    }
     return true;
   }).sort((a, b) => ((b.traffic_score ?? 0) + (b.school_score ?? 0)) - ((a.traffic_score ?? 0) + (a.school_score ?? 0)));
+
+  // 키워드 처리
+  // - 지역이 있으면: 키워드가 그 지역 단지 이름에 들어 있을 때만 그 단지로 좁힌다 ("양평 우방아이유쉘").
+  //   이름에 맞는 단지가 없으면(예: "해운대 84 대단지") 지역 전체를 그대로 둔다.
+  // - 지역이 없으면: 예전처럼 단지명·지역·태그에 키워드가 들어간 단지만 남긴다.
+  const narrowByKeyword = (rows: Apartment[]): Apartment[] => {
+    if (cleanKeywords.length === 0) return rows;
+    const keys = cleanKeywords.map((k) => k.toLowerCase().replace(/\s+/g, ""));
+    const squash = (text: string) => text.toLowerCase().replace(/\s+/g, "");
+    if (regionKeyword) {
+      const byName = rows.filter((a) => keys.some((k) => squash(a.name).includes(k)));
+      return byName.length > 0 ? byName : rows;
+    }
+    return rows.filter((a) => {
+      const text = squash(`${a.name} ${a.region} ${a.district} ${a.tags?.join(" ") || ""}`);
+      return keys.some((k) => text.includes(k));
+    });
+  };
 
   let radius = baseRadius;
   let radiusExpanded = false;
   let located = placeLoc ? locateNear(radius) : [];
   if (placeLoc && located.length < 3) { radius = 2500; radiusExpanded = true; located = locateNear(radius); }
   const usedPlace = located.length > 0;
-  if (!usedPlace) located = locateByRegion();
+  if (!usedPlace) located = narrowByKeyword(locateByRegion());
 
   let matchedApts: Apartment[] = located;
   let priceChecked = 0, withPrice = 0;
@@ -351,11 +385,9 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
   const matchedRedev = redevPool.filter((zone) => {
     // 1) 지역 매칭
     if (regionKeyword) {
-      const rMatch =
-        zone.region.includes(regionKeyword) ||
-        zone.district.includes(regionKeyword) ||
-        zone.address.includes(regionKeyword) ||
-        zone.name.includes(regionKeyword);
+      const rMatch = regionIsAdmin
+        ? `${zone.region} ${zone.district} ${adminAreaOf(zone.address)}`.includes(regionKeyword)
+        : zone.address.includes(regionKeyword) || zone.name.includes(regionKeyword);
       if (!rMatch) return false;
     }
 
@@ -398,10 +430,9 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
   const matchedSubs = subPool.filter((notice) => {
     // 1) 지역 매칭
     if (regionKeyword) {
-      const rMatch =
-        notice.region.includes(regionKeyword) ||
-        notice.address.includes(regionKeyword) ||
-        notice.name.includes(regionKeyword);
+      const rMatch = regionIsAdmin
+        ? `${notice.region} ${adminAreaOf(notice.address)}`.includes(regionKeyword)
+        : notice.address.includes(regionKeyword) || notice.name.includes(regionKeyword);
       if (!rMatch) return false;
     }
 

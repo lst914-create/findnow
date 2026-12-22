@@ -30,7 +30,7 @@ export interface UserProfile {
 
   // 학원 및 식당/상가 회원 전용 정보
   businessInfo?: {
-    category: "학원/교육" | "식당/카페" | "병원/약국" | "생활/편의";
+    category: "학원/교육" | "식당/카페" | "병원/약국" | "생활/편의" | "이사/청소" | "설치/수리" | "인테리어";
     businessName: string;
     businessNumber: string;
     location: string;

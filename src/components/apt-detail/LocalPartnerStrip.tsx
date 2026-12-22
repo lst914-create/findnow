@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import PartnerInquiryModal from "@/components/PartnerInquiryModal";
+import { HOME_CARE_CATEGORIES } from "@/components/apt-detail/HomeCareSection";
 
 type Partner = { id: string; display_name: string; category?: string | null; region: string; address?: string | null; tagline: string; verified: boolean; phone: string; lat?: number | null; lng?: number | null; pin_title?: string | null };
 type Banner = { id: string; partner_id: string; partner_name: string; category?: string | null; verified: boolean; phone: string; title: string; body: string; contact_url?: string | null; ends_at?: string | null };
@@ -25,6 +26,7 @@ export default function LocalPartnerStrip({ aptId, aptName, lat, lng, dong }: { 
       if (!alive) return;
       const dongKey = (dong || "").replace(/(동|읍|면)$/, "");
       const rows = ((d.partners || []) as Partner[]).map((p) => ({ ...p, distance: lat && lng && p.lat && p.lng ? meters({ lat, lng }, { lat: p.lat, lng: p.lng }) : null }))
+        .filter((p) => !HOME_CARE_CATEGORIES.some((c) => c.key === p.category))
         .filter((p) => (p.distance !== null ? p.distance <= 2000 : Boolean(dongKey) && `${p.region} ${p.address || ""}`.includes(dongKey)))
         .sort((a, b) => Number(b.verified) - Number(a.verified) || (a.distance ?? 9e9) - (b.distance ?? 9e9)).slice(0, 6);
       setPartners(rows);

@@ -29,8 +29,10 @@ export default function LocalPartnerDirectory() {
   const [mapState, setMapState] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("region") || "";
-    const timer = window.setTimeout(() => setRegion(q), 0);
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("region") || "";
+    const c = params.get("category") || "";
+    const timer = window.setTimeout(() => { setRegion(q); setCategory(c); }, 0);
     fetch("/api/partners?role=business", { cache: "no-store" }).then((r) => r.json())
       .then((data) => { setPartners(data.partners || []); setPosts(data.posts || []); })
       .catch(() => undefined).finally(() => setLoading(false));
@@ -72,7 +74,7 @@ export default function LocalPartnerDirectory() {
     if (qna[id]) return;
     fetch(`/api/partner-threads?partnerId=${id}&public=qna`).then((r) => r.json()).then((data) => setQna((old) => ({ ...old, [id]: data.qna || [] }))).catch(() => undefined);
   };
-  const categories = [...new Set(partners.map((p) => p.category).filter(Boolean))] as string[];
+  const categories = [...new Set([...partners.map((p) => p.category), category].filter(Boolean))] as string[];
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8"><div className="mx-auto max-w-6xl">

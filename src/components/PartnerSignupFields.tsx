@@ -51,7 +51,7 @@ export default function PartnerSignupFields({ role, value, onChange }: { role: P
         : <input required placeholder="사업자등록번호" value={value.businessNumber} onChange={(e) => set({ businessNumber: e.target.value })} className={field} />}
       {role === "business" && (
         <select value={value.category} onChange={(e) => set({ category: e.target.value })} className={`${field} sm:col-span-2`}>
-          <option>학원/교육</option><option>식당/카페</option><option>병원/약국</option><option>생활/편의</option>
+          <option>학원/교육</option><option>식당/카페</option><option>병원/약국</option><option>생활/편의</option><option>이사/청소</option><option>설치/수리</option><option>인테리어</option>
         </select>
       )}
       <div className="space-y-2 sm:col-span-2">

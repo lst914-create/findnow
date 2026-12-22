@@ -29,6 +29,7 @@ import LocalPartnerStrip from "@/components/apt-detail/LocalPartnerStrip";
 import ProReportPreviewSection from "@/components/apt-detail/ProReportPreviewSection";
 import NearbyLocationSummaryCard from "@/components/apt-detail/NearbyLocationSummaryCard";
 import RealEstateCalculator from "@/components/apt-detail/RealEstateCalculator";
+import HomeCareSection from "@/components/apt-detail/HomeCareSection";
 import { getCachedApartmentMarkerPrice, loadApartmentTransactions, type CachedMarkerPrice } from "@/lib/apartmentTransactionsClient";
 
 const AptDetailMap = dynamic(() => import("@/components/AptDetailMap"), {
@@ -2941,6 +2942,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           rents={apiRents || []}
           defaultAreaSqm={Number(apt.area_sqm) || undefined}
         />
+
+        {/* ===== 홈케어: 계산기(중개보수·취득세) 다음 단계인 이사·입주 준비 업체 ===== */}
+        <HomeCareSection aptId={apt.id} aptName={apt.name} lat={Number(apt.lat) || undefined} lng={Number(apt.lng) || undefined} dong={String(apt.umd_nm || apt.district || "").split(" ").pop()} />
 
       </div>
     </div>

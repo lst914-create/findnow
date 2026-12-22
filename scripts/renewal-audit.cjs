@@ -17,6 +17,11 @@ async function save(path,data){
  const geometry=new Map([...polygons.map(b=>[b.key,b]),...plans.map(b=>[b.id,b])]);
  const published=await get(db.geometryKey,null);
  assert(published&&db.geometryKey.endsWith(hash(published)+'.json.gz'));
+ for(const row of published.rows)if(row.key.startsWith('lhzone:')){
+   const source=db.lhzone?.[row.key.slice('lhzone:'.length)];
+   assert(source&&!source.withdrawn&&hash(source.geometry)===hash(row.geometry),'lhzone source '+row.key);
+   geometry.set(row.key,row);
+ }
  for(const row of published.rows)if(row.key.startsWith('landuse:')){
    const source=db.landuse?.shapes?.[row.key.slice('landuse:'.length)];
    assert(source&&hash(source.geometry)===hash(row.geometry),'landuse source '+row.key);

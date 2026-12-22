@@ -307,6 +307,55 @@ test('land-use manageNo merges the same zone registered twice and frees outlines
  assert.equal(canonicalize(d3,{registry:{kC:{uid:'other'}},markers:[],sites:{}},{...e,links:{},candidates:{}},{},[{id:'sae',owner:'other',key:'kC'}]),0);
 });
 
+test('zones rebuilt and occupied are found from apartment approval dates',()=>{
+ const {completed}=require('./renewal-completed.cjs');
+ const sq={type:'Polygon',coordinates:[[[127,37],[127.01,37],[127.01,37.01],[127,37.01],[127,37]]]};
+ const inside={lat:37.005,lng:127.005},outside={lat:37.02,lng:127.02};
+ const apt=(id,name,year,households=500,at=inside)=>({id,name,built_year:year,approval_date:year+'.06.30',household_count:households,...at});
+ const run=(t,complexes,dyear='2010')=>{
+   const projects={a:{id:'a',name:'가람1구역',stage:'',boundaries:['k'],...t}};
+   completed({projects,registry:{k:{uid:'a'}},features:[{key:'k',geometry:sq,attributes:{dyear}}],complexes});
+   return projects.a.completed;
+ };
+ // 지정 뒤 3년 넘게 지나 들어선 단지가 있고 예전 단지가 없으면 입주 완료.
+ assert.deepEqual(run({},[apt('n','래미안가람',2016)]),{date:'2016-06-30',designated:2010,complexes:[{id:'n',name:'래미안가람',year:2016,households:500}]});
+ assert.equal(run({},[apt('n','래미안가람',2016,500,outside)]),undefined);      // 구역 밖
+ assert.equal(run({},[apt('n','래미안가람',2012)]),undefined);                  // 지정 직후(3년 미만)
+ assert.equal(run({},[apt('n','가람빌라',2016,40)]),undefined);                 // 작은 건물
+ assert.equal(run({},[apt('n','래미안가람',2016),apt('o','가람주공',1985)]),undefined); // 예전 단지가 남아 있음
+ assert.equal(run({},[apt('n','가람1단지아파트',2016)]),undefined);             // 대상 단지 자체(연도 오류)
+ assert.equal(run({},[apt('n','래미안가람',2016)],''),undefined);              // 지정 연도 모름
+ assert.equal(run({stage:'조합설립인가'},[apt('n','래미안가람',2016)]),undefined); // 날짜 없는 착공 전 단계
+ assert.equal(run({stage:'조합설립인가',stageDate:'2021-03-01'},[apt('n','래미안가람',2016)]),undefined); // 단지 뒤의 새 사업
+ assert.ok(run({stage:'착공'},[apt('n','래미안가람',2016)]));
+});
+
+test('LH urban public housing districts become projects with their own outline',async()=>{
+ const {importRun,apply,TYPE}=require('./renewal-lhzone.cjs');
+ const {materialize}=require('./renewal-geometry.cjs');
+ const sq={type:'Polygon',coordinates:[[[127,37],[127.01,37],[127.01,37.01],[127,37.01],[127,37]]]};
+ const row={id:'11560LH2021001',name:'신길2 도심공공주택복합지구',province:'서울특별시',district:'영등포구',stage:'실시계획승인',designated:2021,geometry:sq,areaM2:60000,point:{lat:37.005,lng:127.005},date:'2026-12-22'};
+ const state=importRun({},{rows:[row]},{day:'2026-12-22'});
+ assert.throws(()=>importRun({},{rows:[{...row,date:'2027-01-01'}]},{day:'2026-12-22'}));
+ assert.throws(()=>importRun({},{rows:[{...row,id:'bad'}]},{day:'2026-12-22'}));
+ // 이번 수집에 빠진 지구는 지우지 않고 withdrawn으로 남긴다.
+ assert.equal(importRun(state,{rows:[{...row,id:'11560LH2024001'}]},{day:'2026-12-22'})['11560LH2021001'].withdrawn,true);
+ const projects={},ids={};
+ const add=(source,p)=>{const id=ids[source]??='p1';return projects[id]??={id,...p,sources:[source],boundaries:[]}};
+ const rows=apply({state,add}).map(r=>({...r,projectId:ids['lhzone:'+r.id]}));
+ assert.equal(projects.p1.type,TYPE);
+ assert.equal(require('../src/lib/renewalTypes.ts').renewalType(TYPE),'도심공공주택복합');
+ // 인천 재개발 후보지·재정비촉진구역은 재개발로 분류해 지도에 나온다.
+ for(const s of ['후보지1차','후보지2차','재정비촉진','재개발(재정비촉진)'])assert.equal(require('../src/lib/renewalTypes.ts').renewalType(s),'재개발');
+ const view={registry:{},markers:[{id:'p1'}]};
+ await materialize({features:[],plans:[],projects,view,lhzone:rows});
+ assert.equal(view.registry['lhzone:11560LH2021001'].uid,'p1');
+ assert.deepEqual(projects.p1.boundaries,['lhzone:11560LH2021001']);
+ assert.equal(view.markers.length,0);
+ assert.deepEqual(require('../src/lib/renewalStage.ts').normalizeRenewalStage('실시계획승인'),{status:'사업시행인가',closed:false});
+ assert.deepEqual(require('../src/lib/renewalStage.ts').normalizeRenewalStage('지구지정'),{status:'정비구역지정',closed:false});
+});
+
 test('scope district spellings, preserve competing phases, and keep public aliases outside the source identity map',()=>{
  const {reconcileCatalog}=require('./renewal-gap.cjs');
  const projects={a:{id:'a',name:'능곡2구역',district:'고양덕양구',province:'경기도',aliases:[],sources:[],boundaries:['k']}};

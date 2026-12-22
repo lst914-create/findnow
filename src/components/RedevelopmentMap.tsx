@@ -413,7 +413,7 @@ export default function RedevelopmentMap({
           const project = !matchedZone ? props.__project : null;
           const officialPlan = project?.url === "https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do";
           const category=renewalType(matchedZone?.type||project?.type);
-          if (!renewalTypes.slice(0,8).some(t=>t===category)||(typeFilter!=="전체"&&category!==typeFilter)) return;
+          if (!renewalTypes.slice(0,9).some(t=>t===category)||(typeFilter!=="전체"&&category!==typeFilter)) return;
           const color = project?.early ? "#6366f1" : "#0f766e";
           const polygons: number[][][][] =
             geom.type === "Polygon"

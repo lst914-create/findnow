@@ -24,6 +24,8 @@ function clean(s=''){
 }
 const {renewalType,renewalTypes}=require('../src/lib/renewalTypes.ts');
 function kind(s=''){const k=renewalType(s||'');return renewalTypes.slice(0,8).includes(k)?k:undefined}
+// 인천 월간 정비사업 현황은 사업유형 칸에 '후보지1차'·'재정비촉진'을 적는다: 둘 다 재개발 사업이다.
+function localType(s=''){return /^후보지\d+차$/.test(s)?'재개발':/^재정비촉진$/.test(s)?'재개발(재정비촉진)':s}
 function jurisdiction(n){
  return n.issuer.split(/\s+/).slice(1).filter(s=>/[시군구]$/.test(s)).at(-1)||'';
 }
@@ -152,7 +154,7 @@ async function main(){
  const original=new Map(base.projects.map(p=>[p.id,p]));
  const publicRows=[
    ...national.records.map(n=>({id:'national:'+n.id,province:n.province,district:n.municipality,name:n.zoneName,type:n.projectType,stage:n.stage.replace(/^\d+\)/,''),address:n.sourceRow?.소재지||n.sourceRow?.위치||n.sourceRow?.사업위치})),
-   ...local.records.filter(n=>n.sourceId!=='seoul-upis-notices'&&n.projectName).map(n=>({id:n.sourceId+':'+n.id,province:n.province,district:n.municipality,name:n.projectName,type:n.projectType,stage:n.stage,address:n.location}))
+   ...local.records.filter(n=>n.sourceId!=='seoul-upis-notices'&&n.projectName).map(n=>({id:n.sourceId+':'+n.id,province:n.province,district:n.municipality,name:n.projectName,type:localType(n.projectType),stage:n.stage,address:n.location}))
  ];
  const numbers=new Map(national.records.map(n=>['national:'+n.id,n.sourceRow?.사업관리번호]));
  restoreIds(publicRows,old,ids,archive,redirects);
@@ -173,6 +175,10 @@ async function main(){
    }
  }
  const busanSites=require('./renewal-busan.cjs').applyBusan({projects,ids,add,old,rows:load('renewal-busan',{}),day});
+ // 도심 공공주택 복합지구 (scripts/renewal-lhzone.py → --import-lhzone)
+ let lhzone=old.lhzone||{};
+ if(process.argv.includes('--import-lhzone'))lhzone=require('./renewal-lhzone.cjs').importRun(lhzone,load('lhzone-geometry'),{day});
+ const lhzoneRows=require('./renewal-lhzone.cjs').apply({state:lhzone,add}).map(r=>({...r,projectId:ids['lhzone:'+r.id]}));
  const currentKeys=new Set(features.map(f=>f.key));
  const byNumber=new Map();
  for(const b of base.boundaries)if(active.registry[b.key]){
@@ -266,7 +272,7 @@ async function main(){
      t.stage=stage;t.stageDate=n.date;
    }
  }
- const sites={},hidden=[];
+ const sites={},hidden=[],completedKeys=new Set();
  for(const t of Object.values(projects)){
    const prev=old.projects[t.id];
    if(prev?.stageDate&&(!t.stageDate||prev.stageDate>t.stageDate)&&
@@ -296,6 +302,9 @@ async function main(){
  }
  const landuseLinks=require('./renewal-landuse.cjs').link({projects,registry,features,markers,state:landuse});
  const landuseShapes=require('./renewal-landuse.cjs').shapes({projects,state:landuse});
+ // 구역 지정 뒤 사용승인된 단지가 들어선 구역(이미 입주) — 지도에서 숨긴다 (scripts/renewal-completed.cjs)
+ const completedIds=require('./renewal-completed.cjs').completed({projects,registry,features,
+   complexes:require('../src/lib/apartments-master.json').filter(a=>a.id.startsWith('kapt-'))});
  for(const c of Object.values(evidence.candidates))if(c.matches.length===1){
    const t=projects[c.matches[0]];
    c.status=t.boundaries.length?'boundary':t.point?'point':'unlocated';
@@ -312,6 +321,8 @@ async function main(){
    for(const k of t.boundaries){
      if(registry[k]?.uid!==t.id)continue;
      if(['해제','준공','청산','해산','이전고시'].includes(t.stage)&&(t.stageDate||t.reportedStage)){hidden.push(k);delete registry[k];continue}
+     // 입주가 끝난 구역은 중복 사업 합치기(같은 경계 공유)가 끝난 뒤에 숨긴다.
+     if(t.completed)completedKeys.add(k);
      Object.assign(registry[k],{stage:t.spatialEvidence==='planned-parcel-area'?'예정구역':t.stage||registry[k].stage,latest:latest[0]});
    }
  }
@@ -332,15 +343,19 @@ async function main(){
      municipal[row.id]=row;
    }
  }
- await require('./renewal-geometry.cjs').materialize({view,features,revisions,plans,edition:plan.edition,verified,publish,projects,municipal:Object.values(municipal).filter(r=>!r.withdrawn&&projects[r.id]),landuse:landuseShapes});
+ await require('./renewal-geometry.cjs').materialize({view,features,revisions,plans,edition:plan.edition,verified,publish,projects,municipal:Object.values(municipal).filter(r=>!r.withdrawn&&projects[r.id]),landuse:landuseShapes,lhzone:lhzoneRows});
  summary.boundaries=Object.keys(view.registry).length;
+ summary.completed=completedIds.length;
+ summary.lhzone=lhzoneRows.length;
  summary.landuse={links:landuseLinks.linked.length,moved:landuseLinks.moved.length,sameZone:landuseLinks.sameZone.length,conflicts:landuseLinks.conflicts.length,shapes:landuseShapes.length};
- const data={municipal,landuse,geometryKey:view.geometryKey,evidenceKey,busanSites,identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
+ const data={municipal,landuse,lhzone,geometryKey:view.geometryKey,evidenceKey,busanSites,identities:ids,archive,redirects,anchors,addressIds,locations,inventory,projects,notices,events,conflicts,summary,spatial:active.key,geometry:snapshot.key,plan:plan.key,previous:prior?.key};
  // Retain source rows for deterministic re-import and rollback, separate from the public ID index.
  const raw=structuredClone(data);
  delete raw.evidenceKey;
  data.sourceKey=dir+'sources/'+hash(raw)+'.json.gz';
  require('./renewal-canonical.cjs').canonicalize(data,view,evidence,published.redirects,landuseLinks.sameZone);
+ for(const k of completedKeys)if(view.registry[k]){hidden.push(k);delete view.registry[k]}
+ summary.boundaries=Object.keys(view.registry).length;
  view.catalog=Object.values(projects).map(t=>({id:t.id,site:t.site,name:t.name,region:[t.province,t.district].join(' '),type:t.type,stage:t.stage}));
  view.redirects=redirects;
  data.evidenceKey=evidenceKey=dir+'evidence/'+hash(evidence)+'.json.gz';

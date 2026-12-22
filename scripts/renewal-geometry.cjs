@@ -1,7 +1,7 @@
 const {buildGeometry,prefix}=require('../src/lib/renewalGeometry.ts');
 const {hash}=require('./zone-spatial.cjs');
 const assert=require('node:assert/strict');
-async function materialize({view,features,plans,edition,verified,publish,projects,municipal=[],landuse=[],revisions=new Map()}){
+async function materialize({view,features,plans,edition,verified,publish,projects,municipal=[],landuse=[],lhzone=[],revisions=new Map()}){
  const rows=features.map(({key,geometry,attributes,featureId})=>({key,geometry,attributes,featureId,source:'VWorld',edition:attributes.dyear,...revisions.get(key)}));
  for(const {id,geometry,early} of plans)rows.push({key:id,geometry,early,source:'서울플랜+',edition,url:'https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do'});
  for(const {id,geometry,url,date} of municipal){
@@ -29,6 +29,17 @@ async function materialize({view,features,plans,edition,verified,publish,project
    p.boundaries.push(key);
    view.registry[key]={uid:id,name:p.name,type:p.type,stage:p.stage,site:p.site};
    view.markers=view.markers.filter(t=>t.id!==id);
+ }
+ // LH 사업지구경계도의 도심 공공주택 복합지구 (scripts/renewal-lhzone.py).
+ for(const {id,projectId,geometry,stage,date,designated} of lhzone){
+   const p=projects[projectId];
+   if(!p||/해제|취소|폐지|철회|준공|해산|청산/.test(p.stage))continue;
+   const key='lhzone:'+id;
+   assert(!view.registry[key]&&/^\d{4}-\d{2}-\d{2}$/.test(date));
+   rows.push({key,geometry,source:'LH 사업지구경계',edition:date,attributes:{zonecode:id,stage,designated:String(designated)}});
+   p.boundaries.push(key);
+   view.registry[key]={uid:p.id,name:p.name,type:p.type,stage:p.stage,site:p.site};
+   view.markers=view.markers.filter(t=>t.id!==p.id);
  }
  const db=buildGeometry(rows),keys=new Set(rows.map(r=>r.key));
  for(const k of Object.keys(view.registry))assert(keys.has(k),'Missing geometry '+k);

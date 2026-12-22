@@ -445,7 +445,7 @@ export default function RedevelopmentPage() {
                   className="w-full min-w-0 px-1.5 sm:px-2 py-2 border border-slate-200 rounded-xl bg-slate-50 font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 text-[11px] sm:text-xs truncate cursor-pointer"
                 >
                   <option value="전체">유형: 전체</option>
-                  {renewalTypes.slice(0,8).map(type=><option key={type} value={type}>{type}</option>)}
+                  {renewalTypes.slice(0,9).map(type=><option key={type} value={type}>{type}</option>)}
                 </select>
 
                 {/* 지역 필터: 아파트 검색과 동일한 시·도 → 시·군·구 2단계 선택 */}

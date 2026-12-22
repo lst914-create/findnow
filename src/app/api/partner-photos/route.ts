@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
  * 메타데이터(촬영 위치 등)는 다시 인코딩하면서 빠진다.
  */
 export async function POST(request: NextRequest) {
-  if (!partnerStoreConfigured()) return fail("Cloudflare R2 저장소 설정이 없습니다.", 503);
+  if (!partnerStoreConfigured()) return fail("지금은 저장소에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.", 503);
   const partner = await authenticatePartner(request.headers.get("x-partner-id"), request.headers.get("x-partner-secret"));
   if (!partner) return fail("파트너 관리 인증을 확인해 주세요.", 401);
   if (partner.status !== "approved") return fail("프로필 승인 후 사진을 올릴 수 있습니다.", 403);

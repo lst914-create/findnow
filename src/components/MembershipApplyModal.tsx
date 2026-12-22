@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import PartnerSignupFields, { emptyPartnerSignup, partnerSignupPayload, partnerSignupProblem, type PartnerSignupValue } from "@/components/PartnerSignupFields";
-import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
+import { PLAN_PRICES, yearlyDiscountPct, type PaidPlan } from "@/lib/entitlements";
 import UnifiedAuthModal from "@/components/UnifiedAuthModal";
 import { getStoredUser, isRealAccount } from "@/lib/authStore";
 import { setMembership, useMembership, type Membership } from "@/lib/membershipClient";
@@ -149,7 +149,7 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
               {(["yearly", "monthly"] as const).map((value) => (
                 <button key={value} type="button" onClick={() => setCycle(value)}
                   className={`rounded-xl border px-3 py-2.5 text-left ${cycle === value ? "border-amber-400 bg-amber-400/10" : "border-slate-700"}`}>
-                  <span className="block text-xs text-slate-400">{value === "yearly" ? "연간 (23% 할인)" : "월간"}</span>
+                  <span className="block text-xs text-slate-400">{value === "yearly" ? `연간 (${yearlyDiscountPct(price.monthly, price.yearly)}% 할인)` : "월간"}</span>
                   <b>₩{price[value].toLocaleString()}</b>
                 </button>
               ))}

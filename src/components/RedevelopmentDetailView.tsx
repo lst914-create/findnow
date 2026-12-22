@@ -351,7 +351,7 @@ export default function RedevelopmentDetailView({
             <div>
               <span className="text-slate-500">일반분양 </span>
               <strong className="text-blue-600 font-bold">
-                {zone.generalUnits.toLocaleString()}세대 ({zone.generalRatio}%)
+                {zone.generalUnits ? `${zone.generalUnits.toLocaleString()}세대 (${zone.generalRatio}%)` : "미정"}
               </strong>
             </div>
             <span className="text-blue-200">│</span>

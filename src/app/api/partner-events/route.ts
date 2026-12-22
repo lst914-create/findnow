@@ -4,7 +4,7 @@ import { getPartnerProfile, getPartnerPost, partnerStoreConfigured, savePartnerE
 
 const VISITOR_COOKIE = "findnow_partner_visitor";
 export async function POST(request: NextRequest) {
-  if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
+  if (!partnerStoreConfigured()) return NextResponse.json({ error: "지금은 저장소에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." }, { status: 503 });
   const origin = request.headers.get("origin");
   if (origin) {
     try { if (new URL(origin).host !== request.nextUrl.host) return NextResponse.json({ error: "요청 출처를 확인해 주세요." }, { status: 403 }); }

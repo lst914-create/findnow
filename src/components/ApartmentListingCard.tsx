@@ -121,7 +121,7 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
           <div className="text-[11px] font-semibold text-white/80 drop-shadow">{apt.region} {apt.district}</div>
           <h3 className="truncate text-base font-extrabold leading-tight drop-shadow-md">{apt.name}</h3>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 text-[11px] font-semibold text-white/80">
-            <span>🏢 {(apt.household_count || 0).toLocaleString()}세대</span>
+            {apt.household_count ? <span>🏢 {apt.household_count.toLocaleString()}세대</span> : null}
             {year ? <span>📅 {year}년 ({currentYear - year}년차)</span> : null}
             <span>📐 {price?.sale?.pyeong || price?.jeonse?.pyeong || apt.area_pyeong || "-"}평</span>
           </div>

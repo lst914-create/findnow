@@ -48,13 +48,11 @@ export async function getOrComputeNearbySummary(
   let redevCount = 0;
   let redevPlannedUnits = 0;
 
-  for (const zone of (masterZonesRaw as any[])) {
-    if (!zone.lat || !zone.lng) continue;
-    const dist = calculateDistanceMeters(center, { lat: zone.lat, lng: zone.lng });
-    if (dist <= radiusM) {
-      redevCount++;
-      redevPlannedUnits += zone.totalUnits || zone.plannedUnits || 0;
-    }
+  // 상세 화면 '주변 정비사업 목록'과 같은 자료로 센다 (핵심 구역 + 지도에 게시된 전국 사업)
+  const { nearbyRenewalZones } = await import("@/lib/nearbyRenewalZones");
+  for (const zone of await nearbyRenewalZones(apt.lat, apt.lng, radiusM, apartmentId)) {
+    redevCount++;
+    redevPlannedUnits += zone.plannedUnits || 0;
   }
 
   // 4. 반경 내 입주 예정 물량 집계 (한국부동산원 청약홈 분양공고 + 마스터 신축 + 반경 내 공공주택·정비사업 공급계획)

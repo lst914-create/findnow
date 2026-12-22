@@ -7,7 +7,7 @@ import { listingPriceLabel, parseListingDetail, type ListingDetail } from "@/lib
 import { getPartnerProfile, getPartnerPost, partnerSecretMatches, partnerStoreConfigured, savePartnerPost, partnerMembershipLive, isPartnerPhotoRef, PARTNER_PHOTO_LIMIT } from "@/lib/partnerStore";
 
 export async function POST(request: NextRequest) {
-  if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
+  if (!partnerStoreConfigured()) return NextResponse.json({ error: "지금은 저장소에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." }, { status: 503 });
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
   const partnerId = typeof body.partnerId === "string" ? body.partnerId : "";
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
+  if (!partnerStoreConfigured()) return NextResponse.json({ error: "지금은 저장소에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." }, { status: 503 });
   let body: { partnerId?: string; postId?: string; status?: string };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
   const secret = request.headers.get("x-partner-secret") || "";

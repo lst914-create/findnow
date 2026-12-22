@@ -661,7 +661,7 @@ export default function RedevelopmentRecommendPage() {
                               </>
                             ) : (
                               <>
-                                일반분양 비율 <strong className="text-slate-900">{topZone.generalRatio || 25}%</strong>와{" "}
+                                {topZone.generalRatio ? <>일반분양 비율 <strong className="text-slate-900">{topZone.generalRatio}%</strong>와{" "}</> : null}
                                 {houseCount} 조건을 반영해 사업성·추진 속도를 균형 있게 선정했습니다.
                               </>
                             )}

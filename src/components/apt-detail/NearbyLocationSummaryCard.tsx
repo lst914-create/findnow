@@ -34,25 +34,33 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
 
     const radiusM = radiusKm * 1000;
 
-    // 캐시된 apartment_nearby_summary 엔드포인트 단일 호출
-    fetch(`/api/apartment/nearby-summary?aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
+    // 상가는 요약 API에서, 정비사업·입주 물량은 아래 상세 섹션과 같은 API에서 가져와 숫자를 맞춘다.
+    const getJson = (url: string) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    Promise.all([
+      getJson(`/api/apartment/nearby-summary?aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`),
+      getJson(`/api/redevelopment/nearby?aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`),
+      getJson(`/api/supply-volume?aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`),
+    ])
+      .then(([json, redev, supply]) => {
         if (cancelled) return;
         const summary = json?.data;
         if (summary) {
           const topCat = summary.top_categories?.[0];
+          const zones: { stage: string; plannedUnits?: number }[] = Array.isArray(redev?.zones) ? redev.zones : [];
+          const bucket = Array.isArray(supply?.byRadius) ? supply.byRadius.find((b: { radiusM: number }) => b.radiusM === radiusM) : null;
+          const supplyUnits = bucket ? Number(bucket.totalUnits) || 0 : summary.supply_units;
+          const unitsInRadius: { name?: string; totalUnits?: number; distanceM?: number }[] = Array.isArray(supply?.units)
+            ? supply.units.filter((u: { distanceM?: number }) => (u.distanceM ?? Infinity) <= radiusM)
+            : [];
+          const topUnit = unitsInRadius.sort((x, y) => (y.totalUnits || 0) - (x.totalUnits || 0))[0];
+          const stageOrder = ["구역지정", "조합설립", "사업시행인가", "관리처분인가", "착공"];
+          const topStage = zones.reduce((best, z) => (stageOrder.indexOf(z.stage) > stageOrder.indexOf(best) ? z.stage : best), "");
           setData({
-            redevCount: summary.redev_count,
-            redevTotalUnits: summary.redev_planned_units,
-            redevActiveStage: summary.redev_count > 0 ? "인가·착공 등" : "-",
-            supplyUnits: summary.supply_units,
-            topSupplyProject:
-              summary.supply_units >= 2000
-                ? "왕숙2 공공주택지구 등"
-                : summary.supply_units > 0
-                ? "인근 분양·입주 예정 단지"
-                : undefined,
+            redevCount: redev ? zones.length : summary.redev_count,
+            redevTotalUnits: redev ? zones.reduce((sum, z) => sum + (z.plannedUnits || 0), 0) : summary.redev_planned_units,
+            redevActiveStage: topStage ? `최고 ${topStage}` : "-",
+            supplyUnits,
+            topSupplyProject: supplyUnits > 0 ? (topUnit?.name ? `${topUnit.name} 등` : "인근 분양·입주 예정 단지") : undefined,
             storeCount: summary.store_count,
             topCategory:
               topCat?.code === "Q"
@@ -135,7 +143,9 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
             </div>
             <p className="text-xs text-slate-300 mt-1.5">
               {data && data.redevCount > 0
-                ? `계획 세대수 합계 약 ${data.redevTotalUnits.toLocaleString()}세대`
+                ? data.redevTotalUnits > 0
+                  ? `계획 세대수 합계 약 ${data.redevTotalUnits.toLocaleString()}세대`
+                  : `진행 단계 ${data.redevActiveStage}`
                 : "인근 추진 중인 정비사업 없음"}
             </p>
           </div>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { PRICING_PLANS, UserRole } from "@/types/auth";
 import MembershipApplyModal from "@/components/MembershipApplyModal";
-import type { PaidPlan } from "@/lib/entitlements";
+import { yearlyDiscountPct, type PaidPlan } from "@/lib/entitlements";
 import { STATUS_LABEL, useMembership } from "@/lib/membershipClient";
 
 interface PricingSectionProps {
@@ -79,7 +79,7 @@ export default function PricingSection({
           >
             <span>매년 결제</span>
             <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-emerald-500 text-white font-extrabold leading-none">
-              월간 대비 23% 할인
+              최대 {Math.max(...PRICING_PLANS.filter((p) => p.monthlyPrice > 0).map((p) => yearlyDiscountPct(p.monthlyPrice, p.yearlyTotal)))}% 할인
             </span>
           </button>
         </div>
@@ -206,7 +206,7 @@ export default function PricingSection({
                             onChange={() => setBillingCycle("yearly")}
                             className="accent-amber-400 cursor-pointer"
                           />
-                        <span>연간 요금 · 월 환산 23% 할인</span>
+                        <span>연간 요금 · 월 환산 {yearlyDiscountPct(plan.monthlyPrice, plan.yearlyTotal)}% 할인</span>
                         </div>
                         <span className="text-[11px]">₩{plan.yearlyPricePerMonth.toLocaleString()}/월 · 연 ₩{plan.yearlyTotal.toLocaleString()}</span>
                       </label>

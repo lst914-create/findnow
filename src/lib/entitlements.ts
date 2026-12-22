@@ -62,6 +62,11 @@ export const PLAN_PRICES: Record<PaidPlan, { monthly: number; yearly: number; la
   business: { monthly: 29000, yearly: 276000, label: "학원 및 식당 회원" },
 };
 
+/** 연간 결제가 월간 12개월보다 싼 비율(%). 요금제마다 다르다 (PRO 23%, 중개사 20%, 로컬 21%). */
+export function yearlyDiscountPct(monthly: number, yearly: number): number {
+  return monthly > 0 ? Math.round((1 - yearly / (monthly * 12)) * 100) : 0;
+}
+
 /** 요금제가 실제로 열어 주는 기능 (출시된 것만). */
 export function planFeatures(plan: PlanId): FeatureKey[] {
   return FEATURES.filter((feature) => feature.status === "live" && feature.plans.includes(plan)).map((feature) => feature.key);

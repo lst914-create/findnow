@@ -14,7 +14,7 @@ function tooMany(key: string) {
 
 /** 파트너 로그인: 신청 때 쓴 이메일 + 비밀번호 → 이 기기용 열쇠를 새로 발급 */
 export async function POST(request: NextRequest) {
-  if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
+  if (!partnerStoreConfigured()) return NextResponse.json({ error: "지금은 저장소에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." }, { status: 503 });
   let body: { email?: unknown; password?: unknown; role?: unknown };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";

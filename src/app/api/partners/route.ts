@@ -3,7 +3,7 @@ import { fetchKakaoCoordinate } from "@/lib/kakaoLocalApi";
 import { authenticatePartner, buildPartnerApplication, duplicatePartnerMessage, findDuplicatePartner, getPartnerProfile, hashPartnerPassword, verifyPartnerPassword, partnerPasswordProblem, partnerSecretMatches, listPartnerEventsSince, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, claimLegacyPartners, safePartnerOwnerProfile, safePartnerProfile, savePartnerProfile, partnerMembershipLive } from "@/lib/partnerStore";
 
 export async function GET(request: NextRequest) {
-  if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
+  if (!partnerStoreConfigured()) return NextResponse.json({ error: "지금은 저장소에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." }, { status: 503 });
   const id = request.nextUrl.searchParams.get("id");
   const secret = request.headers.get("x-partner-secret");
   try {
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
+  if (!partnerStoreConfigured()) return NextResponse.json({ error: "지금은 저장소에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." }, { status: 503 });
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
   const built = buildPartnerApplication(body, body.role);

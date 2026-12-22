@@ -1920,20 +1920,20 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
                       {/* 세부 정보 바 */}
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 mb-2">
-                        {a.household_count && (
+                        {a.household_count ? (
                           <span>🏠 {a.household_count.toLocaleString()}세대</span>
-                        )}
-                        {parkingStr && (
+                        ) : null}
+                        {parkingStr ? (
                           <span>🚗 {parkingStr}</span>
-                        )}
-                        {a.built_year && (
+                        ) : null}
+                        {a.built_year ? (
                           <span>📅 {a.built_year}년</span>
-                        )}
-                        {(a.school_score || a.traffic_score) && (
+                        ) : null}
+                        {a.school_score && a.traffic_score ? (
                           <span>
                             🏫 학군{a.school_score}·교통{a.traffic_score}
                           </span>
-                        )}
+                        ) : null}
                       </div>
 
                       {/* 특징 태그 */}

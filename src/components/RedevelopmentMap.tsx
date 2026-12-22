@@ -652,7 +652,7 @@ export default function RedevelopmentMap({
           ? Math.round(zone.avgLandPricePerPyeongManwon).toLocaleString() + "만/평"
           : zone.recentTradePriceDisplay
       }`;
-      let subLine = `${zone.totalUnits.toLocaleString()}세대 · ${zone.generalRatio}% 분양`;
+      let subLine = `${zone.totalUnits.toLocaleString()}세대${zone.generalRatio ? ` · ${zone.generalRatio}% 분양` : ""}`;
 
       if (markerMode === "asks") {
         mainPriceLine = "등록 매물 "+(zone.approvedListingCount==null?"조회 대기":zone.approvedListingCount+"건");

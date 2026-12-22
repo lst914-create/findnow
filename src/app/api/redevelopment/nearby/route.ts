@@ -12,24 +12,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { APARTMENTS_DATA } from "@/lib/apartments";
+import { nearbyRenewalZones } from "@/lib/nearbyRenewalZones";
 import { makeDataSourceMeta } from "@/types/dataSource";
 import type {
   NearbyRedevelopmentZone,
   NearbyRedevelopmentResponse,
 } from "@/types/redevelopmentNearby";
-
-/** 직선 거리(m) 계산 (Haversine) */
-function haversineM(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6371000;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLng = ((lng2 - lng1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 
 async function handleGet(req: NextRequest) {
   const { searchParams } = req.nextUrl;
@@ -57,39 +45,8 @@ async function handleGet(req: NextRequest) {
     }
   }
 
-  // 2. 정비사업 마스터 데이터 로드 (lib/redevelopment-master.json)
-  // TODO: Supabase 연동 시 이 부분을 DB 쿼리로 교체
-  let redevelopmentMaster: any[] = [];
-  try {
-    const raw = await import("@/lib/redevelopment-master.json");
-    redevelopmentMaster = Array.isArray(raw.default) ? raw.default : [];
-  } catch {
-    // 마스터 없으면 빈 배열 반환 (정상 케이스, 점진 구현)
-  }
-
-  // 3. 반경 필터링 및 거리 계산
-  const zones: NearbyRedevelopmentZone[] = redevelopmentMaster
-    .map((zone: any) => {
-      const distM = haversineM(baseLat, baseLng, zone.lat ?? 0, zone.lng ?? 0);
-      return {
-        id: zone.id ?? zone.zone_id ?? "",
-        name: zone.name ?? zone.zone_name ?? "정비구역",
-        type: zone.type ?? zone.biz_type ?? "재개발",
-        stage: zone.status ?? zone.stage ?? zone.progress_step ?? "미정",
-        address: zone.address ?? "",
-        bjdCode: zone.bjd_code,
-        lat: zone.lat ?? 0,
-        lng: zone.lng ?? 0,
-        distanceM: Math.round(distM),
-        plannedUnits: zone.totalUnits ?? zone.planned_units ?? zone.household_count,
-        areaM2: zone.zoneAreaM2 ?? zone.area_m2,
-        executor: zone.builder ?? zone.executor,
-        includesTargetApt: aptId ? zone.apt_ids?.includes(aptId) : false,
-        detailUrl: zone.detailUrl ?? `/redevelopment?zone=${zone.id}`,
-      } satisfies NearbyRedevelopmentZone;
-    })
-    .filter((z) => z.distanceM <= radiusM)
-    .sort((a, b) => a.distanceM - b.distanceM);
+  // 2. 핵심 구역 + 재개발 지도에 게시된 전국 사업(고시 마커·공식 경계)
+  const zones: NearbyRedevelopmentZone[] = await nearbyRenewalZones(baseLat, baseLng, Math.min(Math.max(radiusM || 1000, 100), 5000), aptId ?? undefined);
 
   const response: NearbyRedevelopmentResponse = {
     aptId: aptId ?? "",

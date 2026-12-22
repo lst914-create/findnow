@@ -388,6 +388,14 @@ export async function searchApartmentsWithNlp(
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score)
       .map((item) => item.apt);
+    // 지역명과 단지명이 함께 들어온 검색("잠실 엘스", "양평 우방아이유쉘")은 둘 다 맞는 단지로 좁힌다.
+    // 예전에는 키워드 중 하나만 맞아도 통과해 잠실 단지 40곳 + 다른 지역의 '씨엘스톤'까지 섞였다.
+    const nameWords = keywords.filter((kw) => !regionWords.includes(kw) && kw.length >= 2);
+    if (regionWords.length && nameWords.length) {
+      const inPlace = (apt: Apartment, kw: string) => Boolean(apt.region?.includes(kw) || apt.district?.includes(kw) || apt.name.includes(kw));
+      const narrowed = located.filter((apt) => regionWords.some((kw) => inPlace(apt, kw)) && nameWords.some((kw) => apt.name.includes(kw)));
+      if (narrowed.length) located = narrowed;
+    }
   } else {
     located = allApartments;
   }

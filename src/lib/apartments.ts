@@ -140,7 +140,9 @@ function normalizeApartment(raw: Record<string, unknown>): Apartment {
     school_score: (raw.school_score as number) || 0,
     traffic_score: (raw.traffic_score as number) || 0,
     nature_score: (raw.nature_score as number) || 0,
-    tags: (raw.tags as string[]) || undefined,
+    // '신축'은 준공 5년 이내만. 원본 태그에는 1990년대 단지에도 '신축'이 붙은 곳이 2천여 곳 있다.
+    tags: ((raw.tags as string[]) || undefined)?.filter((tag) =>
+      tag !== "신축" || (typeof raw.built_year === "number" && raw.built_year >= new Date().getFullYear() - 5)),
     image_url: (raw.image_url as string) || undefined,
     station: (raw.station as string) || undefined,
     station_dist: (raw.station_dist as string) || undefined,

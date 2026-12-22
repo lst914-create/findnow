@@ -135,6 +135,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("[API /api/transactions/marker-prices] R2 lookup failed:", error);
-    return NextResponse.json({ error: "R2 실거래 마커 가격 조회에 실패했습니다." }, { status: 500 });
+    return NextResponse.json({ error: "실거래 가격을 불러오지 못했습니다." }, { status: 500 });
   }
 }

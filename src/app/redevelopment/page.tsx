@@ -564,10 +564,12 @@ export default function RedevelopmentPage() {
                       {/* 세대수 & 일반분양 비율 & 시공사 */}
                       <div className="text-xs text-slate-600 font-medium flex items-center gap-2 mb-2 whitespace-nowrap overflow-hidden">
                         <span className="shrink-0">{zone.totalUnits.toLocaleString()}세대</span>
+                        {zone.generalRatio ? <>
                         <span className="text-slate-300 shrink-0">•</span>
                         <span className="text-blue-600 font-semibold shrink-0">
                           일반분양 {zone.generalRatio}%
                         </span>
+                        </> : null}
                         <span className="text-slate-300 shrink-0">•</span>
                         <span className="text-slate-500 truncate">{zone.builder}</span>
                       </div>

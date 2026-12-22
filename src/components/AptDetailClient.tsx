@@ -1379,8 +1379,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 <div>
                   <p className="text-4xl font-black text-slate-900 tracking-tight leading-none">-</p>
                   <p className="text-sm font-bold text-slate-500 mt-1.5">
-                    {isRentalOnly ? "임대전용 (실거래 없음)" : "실거래가 없음"}
+                    {isRentalOnly ? "임대전용 (실거래 없음)" : "최근 매매 신고 없음"}
                   </p>
+                  {!isRentalOnly && (
+                    <p className="mt-1 text-xs text-slate-400">임대 단지이거나 거래가 드문 단지일 수 있어요.</p>
+                  )}
                 </div>
               ) : (
                 <p className="text-4xl font-black text-slate-900 tracking-tight">

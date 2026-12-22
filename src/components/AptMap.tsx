@@ -2315,7 +2315,7 @@ export default function AptMap({
                 <div className="font-extrabold mb-1 text-slate-700">📊 최근 매매 거래 내역 없음</div>
                 <div className="text-slate-500 leading-relaxed">
                   국토교통부 실거래 신고 기준, 최근 거래 내역이 없는 단지입니다.<br />
-                  단지 상세 분석에서 과거 거래 이력을 확인하세요.
+                  임대 단지이거나 거래가 드문 단지일 수 있어요. 과거 거래 이력은 단지 상세에서 확인하세요.
                 </div>
               </div>
               ) : (

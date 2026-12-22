@@ -98,6 +98,16 @@ function normalizeLegalDong(value: unknown) {
   return String(value || "").normalize("NFKC").replace(/[\s()（）]/g, "");
 }
 
+/**
+ * 단지↔거래 매칭용 법정동 키. 국토부는 읍·면 지역을 "화도읍 창현리"로 주는데 단지 목록은 "창현리"만
+ * 가진 경우가 많아(카카오·K-apt 출처 차이) 읍·면 접두어를 떼고 비교한다. 출처 ID(sourceApartmentIdentity)는
+ * 바꾸지 않도록 normalizeLegalDong과 따로 둔다. 같은 리 이름이라도 지번·단지명까지 맞아야 연결된다.
+ */
+function dongKey(value: unknown) {
+  const text = String(value || "").normalize("NFKC").trim().replace(/^\S+[읍면]\s+(\S+리)$/, "$1");
+  return normalizeLegalDong(text);
+}
+
 function normalizeJibun(raw: string): string {
   if (!raw) return "";
   let value = raw.trim().replace(/\s+/g, "");
@@ -116,6 +126,13 @@ function canonicalName(value: string) {
   return normalizeAptName(value).replace(/(아파트|apt)$/i, "");
 }
 
+/** The catalog still lists some complexes twice: a K-apt entry and a Kakao-map copy at
+ * the same parcel. When both match, the K-apt entry is the real one. */
+function preferOfficial(ids: string[]): string[] {
+  const unique = [...new Set(ids)];
+  return unique.some((id) => id.startsWith("kapt-")) ? unique.filter((id) => !id.startsWith("kakao-")) : unique;
+}
+
 const candidatesByDongCache = new WeakMap<MasterApartment[], Map<string, MasterApartment[]>>();
 
 function candidatesInLegalDong(candidates: MasterApartment[], legalDong: string): MasterApartment[] {
@@ -124,7 +141,7 @@ function candidatesInLegalDong(candidates: MasterApartment[], legalDong: string)
   if (!index) {
     index = new Map<string, MasterApartment[]>();
     for (const apartment of candidates) {
-      const dong = normalizeLegalDong(apartment.umd_nm || apartment.district || "");
+      const dong = dongKey(apartment.umd_nm || apartment.district || "");
       if (!dong) continue;
       const rows = index.get(dong) || [];
       rows.push(apartment);
@@ -139,12 +156,12 @@ function findStrongApartmentMatch(transaction: any, candidates: MasterApartment[
   const txName = canonicalName(transaction._match?.aptName || transaction.apt_name_raw);
   const txJibunRaw = transaction._match?.jibun ?? transaction.jibun_raw;
   const txJibun = normalizeJibun(txJibunRaw);
-  const txDong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
+  const txDong = dongKey(transaction._match?.umdName || transaction.umd_name);
   if (!txName || !txJibun || !txDong) return { apartmentId: null as string | null, candidateIds: [] as string[] };
 
   const exactCandidates = candidatesInLegalDong(candidates, txDong).filter((apt) => {
     if (!validAptIds.has(apt.id)) return false;
-    const aptDong = normalizeLegalDong(apt.umd_nm || apt.district || "");
+    const aptDong = dongKey(apt.umd_nm || apt.district || "");
     const sameParcel = normalizeJibun(apt.jibun || "") === txJibun;
     const aptName = canonicalName(apt.name);
     const sameName = aptName === txName || matchesApartmentTransactionName(
@@ -153,7 +170,7 @@ function findStrongApartmentMatch(transaction: any, candidates: MasterApartment[
     );
     return aptDong === txDong && sameParcel && sameName;
   });
-  const ids = [...new Set(exactCandidates.map((apt) => apt.id))];
+  const ids = preferOfficial(exactCandidates.map((apt) => apt.id));
   return { apartmentId: ids.length === 1 ? ids[0] : null, candidateIds: ids };
 }
 
@@ -165,18 +182,18 @@ function findStrongApartmentMatch(transaction: any, candidates: MasterApartment[
 function findUniqueApartmentParcelMatch(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>) {
   const sourceName = transaction._match?.aptName || transaction.apt_name_raw;
   const txJibun = normalizeJibun(transaction._match?.jibun ?? transaction.jibun_raw);
-  const txDong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
+  const txDong = dongKey(transaction._match?.umdName || transaction.umd_name);
   if (!txJibun || !txDong) return { apartmentId: null as string | null, candidateIds: [] as string[] };
 
   const inDong = candidatesInLegalDong(candidates, txDong).filter((apt) =>
-    validAptIds.has(apt.id) && normalizeLegalDong(apt.umd_nm || apt.district || "") === txDong
+    validAptIds.has(apt.id) && dongKey(apt.umd_nm || apt.district || "") === txDong
   );
-  const parcelMatches = inDong.filter((apt) => normalizeJibun(apt.jibun || "") === txJibun);
-  const parcelIds = [...new Set(parcelMatches.map((apt) => apt.id))];
+  const parcelIds = preferOfficial(inDong.filter((apt) => normalizeJibun(apt.jibun || "") === txJibun).map((apt) => apt.id));
+  const parcelMatches = inDong.filter((apt) => apt.id === parcelIds[0]);
   if (parcelIds.length !== 1) return { apartmentId: null as string | null, candidateIds: parcelIds };
 
   const nameMatches = inDong.filter((apt) => matchesApartmentTransactionName(sourceName, apt));
-  const nameIds = [...new Set(nameMatches.map((apt) => apt.id))];
+  const nameIds = preferOfficial(nameMatches.map((apt) => apt.id));
   if (nameIds.length && (nameIds.length !== 1 || nameIds[0] !== parcelIds[0])) {
     return { apartmentId: null as string | null, candidateIds: [...new Set([...parcelIds, ...nameIds])] };
   }
@@ -194,24 +211,21 @@ function findUniqueApartmentParcelMatch(transaction: any, candidates: MasterApar
 }
 
 /** Match an exact official apartment name within a legal dong only when the catalog
- * has one candidate. Parcel can be absent or inconsistent in source/catalog; if both
- * sides have a construction year, a difference greater than one year blocks fallback.
+ * has one candidate. Parcel can be absent or inconsistent in source/catalog. The
+ * catalog's built_year is not used: most catalog years are placeholders (e.g. every
+ * Kakao-sourced complex is 2015), so a year check only blocked correct matches.
  */
 function findUniqueApartmentNameDongMatch(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>) {
   const sourceName = transaction._match?.aptName || transaction.apt_name_raw;
   const txName = canonicalName(sourceName);
-  const txDong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
+  const txDong = dongKey(transaction._match?.umdName || transaction.umd_name);
   if (txName.length < 2 || !txDong) return { apartmentId: null as string | null, candidateIds: [] as string[] };
 
   const exactCandidates = candidatesInLegalDong(candidates, txDong).filter((apt) => {
     if (!validAptIds.has(apt.id)) return false;
-    const exactName = canonicalName(apt.name) === txName || matchesApartmentTransactionName(sourceName, apt);
-    if (!exactName) return false;
-    const sourceYear = Number(transaction._match?.buildYear || transaction.build_year || 0);
-    const catalogYear = Number(apt.built_year || 0);
-    return !(sourceYear && catalogYear && Math.abs(sourceYear - catalogYear) > 1);
+    return canonicalName(apt.name) === txName || matchesApartmentTransactionName(sourceName, apt);
   });
-  const ids = [...new Set(exactCandidates.map((apt) => apt.id))];
+  const ids = preferOfficial(exactCandidates.map((apt) => apt.id));
   return { apartmentId: ids.length === 1 ? ids[0] : null, candidateIds: ids };
 }
 
@@ -223,13 +237,14 @@ function findCatalogRowhouseMatch(transaction: any, candidates: MasterApartment[
   const sourceName = transaction._match?.aptName || transaction.apt_name_raw;
   const txName = canonicalName(sourceName);
   const txJibun = normalizeJibun(transaction._match?.jibun ?? transaction.jibun_raw);
-  const txDong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
+  const txDong = dongKey(transaction._match?.umdName || transaction.umd_name);
   if (txName.length < 2 || !txJibun || !txDong) return null;
   const parcel = candidatesInLegalDong(candidates, txDong).filter((apt) =>
     validAptIds.has(apt.id) && normalizeJibun(apt.jibun || "") === txJibun
   );
-  if (new Set(parcel.map((apt) => apt.id)).size !== 1) return null;
-  const apt = parcel[0];
+  const parcelIds = preferOfficial(parcel.map((apt) => apt.id));
+  if (parcelIds.length !== 1) return null;
+  const apt = parcel.find((row) => row.id === parcelIds[0])!;
   const aptName = canonicalName(apt.name);
   const named = matchesApartmentTransactionName(sourceName, apt)
     || (aptName.length >= 2 && (aptName.includes(txName) || txName.includes(aptName)));
@@ -238,7 +253,7 @@ function findCatalogRowhouseMatch(transaction: any, candidates: MasterApartment[
 
 function findReviewCandidates(transaction: any, candidates: MasterApartment[], validAptIds: Set<string>): string[] {
   const name = transaction._match?.aptName || transaction.apt_name_raw;
-  const dong = normalizeLegalDong(transaction._match?.umdName || transaction.umd_name);
+  const dong = dongKey(transaction._match?.umdName || transaction.umd_name);
   const jibun = normalizeJibun(transaction._match?.jibun ?? transaction.jibun_raw);
   return [...new Set(candidatesInLegalDong(candidates, dong).filter((apt) => {
     if (!validAptIds.has(apt.id)) return false;
@@ -956,8 +971,13 @@ async function main() {
   if (failures.length > 0) throw new Error(`${failures.length}개 지역 실패. --resume로 재실행하세요.`);
 }
 
-main().catch((error) => {
-  console.error("R2 거래 아카이브 동기화 실패:", error.message || error);
-  process.exitCode = 1;
-});
+export { findStrongApartmentMatch, findUniqueApartmentParcelMatch, findUniqueApartmentNameDongMatch, parseSourceItem };
+
+// SYNC_TRANSACTIONS_NO_MAIN=1 lets a test import the matchers without running the sync.
+if (!process.env.SYNC_TRANSACTIONS_NO_MAIN) {
+  main().catch((error) => {
+    console.error("R2 거래 아카이브 동기화 실패:", error.message || error);
+    process.exitCode = 1;
+  });
+}
 

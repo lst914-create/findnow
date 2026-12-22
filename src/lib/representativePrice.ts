@@ -159,7 +159,7 @@ export function excludeLowPriceOutliers<T>(trades: T[], getAmount: (trade: T) =>
 }
 
 export const RENTAL_ONLY_REGEX =
-  /청년주택|청년안심주택|역세권청년|행복주택|국민임대|영구임대|공공임대|장기전세|매입임대|임대주택|임대아파트|임대전용|따복하우스/;
+  /청년주택|청년안심주택|역세권청년|행복주택|국민임대|영구임대|공공임대|장기전세|매입임대|임대주택|임대아파트|임대전용|따복하우스|사택|관사|기숙사/;
 
 export function isRentalOnlyApt(apt: any): boolean {
   if (!apt) return false;

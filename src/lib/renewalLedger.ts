@@ -3,7 +3,7 @@ import {applyOfficialToLedger} from "./renewalOfficial";
 
 export type LedgerNotice={id:string;date:string;issuer:string;title:string;url:string;number?:string;parcel?:string;attachments?:string[]};
 export type LedgerProject={id:string;name:string;aliases:string[];province:string;district:string;address?:string;stageDate?:string;stage:string;type:string;notices:string[];boundaries:string[];point?:{lat:number;lng:number};
-  nameHistory?:{source:string;day:string;name:string}[];reports?:{source:string;name:string;stage:string;date?:string;link:string}[]};
+  sources?:string[];nameHistory?:{source:string;day:string;name:string}[];reports?:{source:string;name:string;stage:string;date?:string;link:string}[]};
 export type Ledger={archive?:Record<string,LedgerProject>;redirects?:Record<string,string>;projects:Record<string,LedgerProject>;notices:Record<string,LedgerNotice>;events:{day:string;id:string;name:string;to:string;boundaries:string[]}[]};
 
 export const reportLabels:Record<string,string>={seoulPlan:"서울플랜+",seoulStats:"서울시 정비사업 통계",seoulCleanup:"정비사업 정보몽땅",busanSite:"부산시 사업지",ggStreet:"경기도 가로주택",ggDistrict:"경기도청",icSmall:"인천 소규모주택","busan-maintenance-api":"부산시 정비사업","incheon-maintenance-monthly":"인천시 정비사업",national:"국토교통부",site:"찾아줘",seoul:"서울시 공간정보"};

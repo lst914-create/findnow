@@ -451,12 +451,6 @@
    "stage": "사업시행인가",
    "source": "정비사업 정보몽땅"
   },
-  "project:345a19ff3c3b09bc1839cd9ac1339b00": {
-   "name": "방배5",
-   "from": "착공",
-   "stage": "부분준공인가",
-   "source": "정비사업 정보몽땅"
-  },
   "project:364f58d0be3bfd36b4bc6e6ac0f7e495": {
    "name": "방배13",
    "from": "관리처분인가",
@@ -1103,18 +1097,6 @@
    "name": "홍제4구역",
    "from": "추진위구성",
    "stage": "조합설립인가",
-   "source": "정비사업 정보몽땅"
-  },
-  "project:1ad2d670012a433cd9b79bb572365345": {
-   "name": "반포아파트(3주구)",
-   "from": "착공",
-   "stage": "부분준공인가",
-   "source": "정비사업 정보몽땅"
-  },
-  "project:d9f11bd43385d84c69b727e57a6a7fda": {
-   "name": "행당7구역",
-   "from": "착공",
-   "stage": "부분준공인가",
    "source": "정비사업 정보몽땅"
   },
   "project:cd3eb385390f62fc384c784779f2ec5e": {

@@ -122,6 +122,9 @@ export default function RankingsPage() {
     [allScopes, sido],
   );
   const yesterday = data ? new Date(Date.parse(`${data.today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10) : "";
+  // 전일: 신고 기준(어제 새로 공개된 매매)이면 reported, 신고 시점 기록이 쌓이기 전이면 어제 계약 기준
+  const reportedBasis = data?.oneDayBasis === "reported";
+  const weekday = yesterday ? "일월화수목금토"[new Date(`${yesterday}T00:00:00Z`).getUTCDay()] : "";
   const periodLabel = (p: RankingPeriod) => PERIOD_LABELS[p];
   const loadingScope = !!data && data.scope !== scope;
   const current = loadingScope ? undefined : data?.periods[period] ?? undefined;
@@ -146,11 +149,11 @@ export default function RankingsPage() {
           <p className="text-xs font-bold text-blue-300">국토교통부 실거래 신고 · 매일 갱신</p>
           <h2 className="mt-1 text-2xl font-black sm:text-3xl">실거래가 · 신고가 · 거래량 순위</h2>
           <p className="mt-2 text-sm text-slate-300">
-            {data ? <>계약일 기준 {period === "1d" ? `전일(${yesterday.slice(5).replace("-", ".")})` : periodLabel(period)} · 최근 계약 {data.latestDealDate.replaceAll("-", ".")} · {new Date(data.generatedAt).toLocaleDateString("ko-KR")} 집계</> : "국토교통부 실거래 신고를 매일 모아 지역·기간별 순위를 보여 드립니다."}
+            {data ? <>{period === "1d" ? (reportedBasis ? `신고 기준 전일(${yesterday.slice(5).replace("-", ".")} 공개분)` : `계약일 기준 전일(${yesterday.slice(5).replace("-", ".")} ${weekday})`) : `계약일 기준 ${periodLabel(period)}`} · 최근 계약 {data.latestDealDate.replaceAll("-", ".")} · {new Date(data.generatedAt).toLocaleDateString("ko-KR")} 집계</> : "국토교통부 실거래 신고를 매일 모아 지역·기간별 순위를 보여 드립니다."}
           </p>
           {current && (
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-white/10 p-4"><p className="text-xs text-slate-300">{scope} 매매 계약</p><p className="mt-1 text-2xl font-black">{current.tradeCount.toLocaleString()}<span className="text-sm font-bold">건</span></p></div>
+              <div className="rounded-2xl bg-white/10 p-4"><p className="text-xs text-slate-300">{scope} 매매 {period === "1d" && reportedBasis ? "신고" : "계약"}</p><p className="mt-1 text-2xl font-black">{current.tradeCount.toLocaleString()}<span className="text-sm font-bold">건</span></p></div>
               <div className="rounded-2xl bg-white/10 p-4"><p className="text-xs text-slate-300">신고가 거래</p><p className="mt-1 text-2xl font-black text-rose-300">{current.newHighCount.toLocaleString()}<span className="text-sm font-bold text-white">건</span></p></div>
             </div>
           )}
@@ -165,7 +168,11 @@ export default function RankingsPage() {
             ))}
           </div>
           {period === "1d" && (
-            <p className="text-xs leading-relaxed text-slate-500">전일은 어제({yesterday.slice(5).replace("-", ".")}) 계약된 거래입니다. 실거래 신고는 계약 후 30일 안에 하므로, 며칠 동안 건수가 계속 늘어날 수 있어요.</p>
+            <p className="text-xs leading-relaxed text-slate-500">
+              {reportedBasis
+                ? "전일은 어제 국토교통부에 새로 공개된 매매 신고입니다. 실거래는 계약 후 30일 안에 신고하므로 계약일은 최근 며칠~몇 주 전일 수 있어요."
+                : `전일은 어제(${yesterday.slice(5).replace("-", ".")} ${weekday}요일) 계약된 거래입니다. 실거래 신고는 계약 후 30일 안에 하므로 전날 계약은 아직 대부분 신고 전이에요${/[토일]/.test(weekday) ? ". 주말은 계약 자체도 적어요" : ""}. 며칠 동안 건수가 계속 늘어나니 최근 7일·30일도 함께 보세요.`}
+            </p>
           )}
           <div>
             <p className="mb-1.5 text-xs font-bold text-slate-500">📍 지역 선택 (시·도 / 시·군·구)</p>

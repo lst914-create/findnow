@@ -314,10 +314,28 @@ function stripInternalFields(row: TransactionRow): TransactionRow {
   return stored as TransactionRow;
 }
 
+/** 수집 날짜(KST). 처음 들어온 거래에 seen_at으로 남겨 '어제 새로 신고된 거래'를 셀 수 있게 한다. */
+const kstDate = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+
+/**
+ * 같은 거래를 다시 쓸 때 처음 수집한 날짜(seen_at)를 유지한다.
+ * 이미 있던 거래에 seen_at이 없으면(기능 도입 전 수집분) 그대로 비워 둔다.
+ */
+function withSeenAt(row: TransactionRow, prior: TransactionRow | undefined, today: string): TransactionRow {
+  const stored = stripInternalFields(row) as TransactionRow & { seen_at?: string };
+  const seenAt = (prior as (TransactionRow & { seen_at?: string }) | undefined)?.seen_at
+    || stored.seen_at
+    || (prior ? undefined : today);
+  if (seenAt) stored.seen_at = seenAt;
+  else delete stored.seen_at;
+  return stored;
+}
+
 async function mergeRows(key: string, updates: TransactionRow[]): Promise<void> {
   const existing = await readJsonObject<TransactionRow[]>(key, []);
   const merged = new Map(existing.map((row) => [rowIdentity(row), row]));
-  for (const row of updates) merged.set(rowIdentity(row), stripInternalFields(row));
+  const today = kstDate();
+  for (const row of updates) merged.set(rowIdentity(row), withSeenAt(row, merged.get(rowIdentity(row)), today));
   const sorted = [...merged.values()].sort((a, b) =>
     String(b.deal_date).localeCompare(String(a.deal_date)) || String(a.id).localeCompare(String(b.id))
   );
@@ -369,7 +387,8 @@ export async function upsertTransactionsToR2(rows: TransactionRow[]): Promise<nu
     const existing = await readJsonObject<TransactionRow[]>(objectKey, []);
     const resolvedIds = matchedIdsByLawdYear.get(groupKey) || new Set<string>();
     const merged = new Map(existing.filter((row) => !resolvedIds.has(rowIdentity(row))).map((row) => [rowIdentity(row), row]));
-    for (const row of unmatched.get(groupKey) || []) merged.set(rowIdentity(row), stripInternalFields(row));
+    const today = kstDate();
+    for (const row of unmatched.get(groupKey) || []) merged.set(rowIdentity(row), withSeenAt(row, merged.get(rowIdentity(row)), today));
     const records = [...merged.values()].sort((a, b) =>
       String(b.deal_date).localeCompare(String(a.deal_date)) || String(a.id).localeCompare(String(b.id))
     );

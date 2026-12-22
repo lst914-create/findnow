@@ -54,6 +54,12 @@ export type TradeRankings = {
   /** 기간의 끝(오늘, KST)과 데이터에 있는 가장 최근 계약일 */
   today: string;
   latestDealDate: string;
+  /**
+   * '전일'(1d)의 기준.
+   * - reported: 오늘 갱신에서 새로 들어온(국토부에 어제까지 새로 공개된) 매매 신고. 계약일은 최근 60일 안.
+   * - contract: 어제 계약된 매매 (신고 시점 기록이 쌓이기 전의 예전 방식)
+   */
+  oneDayBasis?: "reported" | "contract";
   /** 키: "전국", 시·도("서울"), 시·군·구("서울 강남구") */
   periods: Record<RankingPeriod, Record<string, RankingScope>>;
 };
@@ -63,6 +69,7 @@ export type RankingSlice = {
   generatedAt: string;
   today: string;
   latestDealDate: string;
+  oneDayBasis?: "reported" | "contract";
   scope: string;
   /** 순위가 있는 모든 지역 키 (드롭다운용) */
   scopes: string[];
@@ -122,8 +129,10 @@ export class TradeRankingCollector {
   private today = kstToday();
   private latestDealDate = "";
   private buckets = new Map<string, Bucket>();
+  /** 오늘 새로 수집된(seen_at = 오늘) 매매가 하나라도 있으면 '전일'을 신고 기준으로 보여준다 */
+  private reportedToday = 0;
 
-  private bucket(period: RankingPeriod, scope: string) {
+  private bucket(period: RankingPeriod | "1d-contract", scope: string) {
     const key = `${period}|${scope}`;
     let b = this.buckets.get(key);
     if (!b) { b = emptyBucket(); this.buckets.set(key, b); }
@@ -174,19 +183,28 @@ export class TradeRankingCollector {
       }
     }
 
-    for (const days of RANKING_PERIODS) {
-      const period = `${days}d` as RankingPeriod;
-      // 전일은 어제 하루만, 나머지는 오늘을 포함한 최근 N일
-      const from = days === 1 ? daysBefore(this.today, 1) : daysBefore(this.today, days - 1);
-      const to = days === 1 ? from : this.today;
-      const inWindow = sales.filter((r) => String(r.deal_date) >= from && String(r.deal_date) <= to);
+    // 신고 기준 전일: 오늘 갱신에서 처음 들어온 거래 (계약은 최근 60일 안)
+    const recentFrom = daysBefore(this.today, 60);
+    const reported = sales.filter((r) => r.seen_at === this.today && String(r.deal_date) >= recentFrom);
+    this.reportedToday += reported.length;
+
+    const windows: { period: RankingPeriod | "1d-contract"; from: string; to: string; rows?: Record<string, any>[] }[] = [
+      { period: "1d", from: recentFrom, to: this.today, rows: reported },
+      // 신고 시점 기록이 아직 없을 때를 위한 예전 방식: 어제 계약
+      { period: "1d-contract", from: daysBefore(this.today, 1), to: daysBefore(this.today, 1) },
+      ...RANKING_PERIODS.filter((days) => days !== 1).map((days) => ({ period: `${days}d` as RankingPeriod, from: daysBefore(this.today, days - 1), to: this.today })),
+    ];
+    for (const { period, from, to, rows: picked } of windows) {
+      const inWindow = picked ?? sales.filter((r) => String(r.deal_date) >= from && String(r.deal_date) <= to);
       if (!inWindow.length) continue;
       const latest = inWindow[inWindow.length - 1];
       const trade = (row: Record<string, any>): RankedTrade => ({
         ...base, areaSqm: Number(row.area_sqm), floor: row.floor == null ? null : Number(row.floor), price: Number(row.price), dealDate: String(row.deal_date),
       });
       const top = inWindow.reduce((a, b) => (Number(b.price) > Number(a.price) ? b : a));
-      const highs = marked.filter(({ row }) => String(row.deal_date) >= from && String(row.deal_date) <= to);
+      const highs = picked
+        ? marked.filter(({ row }) => picked.includes(row))
+        : marked.filter(({ row }) => String(row.deal_date) >= from && String(row.deal_date) <= to);
       const bestHigh = highs.reduce<(typeof highs)[number] | null>((a, b) => (!a || Number(b.row.price) > Number(a.row.price) ? b : a), null);
       const volume: RankedVolume = {
         ...base, count: inWindow.length, latestPrice: Number(latest.price), latestAreaSqm: Number(latest.area_sqm), latestDate: String(latest.deal_date),
@@ -208,12 +226,15 @@ export class TradeRankingCollector {
 
   result(): TradeRankings {
     const periods = {} as TradeRankings["periods"];
+    const oneDayBasis = this.reportedToday > 0 ? "reported" : "contract";
     for (const days of RANKING_PERIODS) {
       const period = `${days}d` as RankingPeriod;
+      // 전일은 신고 기준 기록이 있으면 그것을, 없으면 어제 계약 기준을 쓴다
+      const source = period === "1d" && oneDayBasis === "contract" ? "1d-contract" : period;
       periods[period] = {};
       for (const [key, b] of this.buckets) {
-        if (!key.startsWith(`${period}|`)) continue;
-        const scope = key.slice(period.length + 1);
+        if (!key.startsWith(`${source}|`)) continue;
+        const scope = key.slice(source.length + 1);
         periods[period][scope] = {
           tradeCount: b.tradeCount,
           newHighCount: b.newHighCount,
@@ -224,6 +245,6 @@ export class TradeRankingCollector {
         };
       }
     }
-    return { version: 1, generatedAt: new Date().toISOString(), today: this.today, latestDealDate: this.latestDealDate, periods };
+    return { version: 1, generatedAt: new Date().toISOString(), today: this.today, latestDealDate: this.latestDealDate, oneDayBasis, periods };
   }
 }

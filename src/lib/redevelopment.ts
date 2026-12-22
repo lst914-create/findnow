@@ -1,5 +1,4 @@
 import { NATIONWIDE_REDEVELOPMENT_DATA } from "./nationwideZones";
-import { NATIONWIDE_EXTRA_DATA } from "./nationwideZonesExtra";
 import masterZonesRaw from "./redevelopment-master.json";
 
 export interface RedevelopmentStage {
@@ -1754,7 +1753,8 @@ const BASE_REDEVELOPMENT_DATA: RedevelopmentZone[] = [
     ],
   },
   ...NATIONWIDE_REDEVELOPMENT_DATA,
-  ...NATIONWIDE_EXTRA_DATA,
+  // nationwideZonesExtra.ts(151곳)는 뺐다: 실제 자료 없이 세대수·면적·시공사를 돌려 쓴 생성 데이터였다
+  // (2026-12-22 재개발닷컴 대조, redevelopment-audit-2026-12-22.md). 이 구역들은 지도에서 공식 경계·고시로 보인다.
 ];
 
 // masterZonesRaw(redevelopment-master.json)와의 완전 병합 (재개발 지도와 아파트 상세의 100% 동기화)
@@ -1821,6 +1821,79 @@ for (const mz of (masterZonesRaw as any[])) {
         },
       } as RedevelopmentZone);
     }
+  }
+}
+
+// 2026-12-22 재개발닷컴 구역 페이지와 대조해 늦거나 틀린 값을 바로잡는다 (redevelopment-audit-2026-12-22.md 표 A).
+// date 가 없으면 단계 일자를 모르는 것: 화면에는 일자를 빼고 보여 준다.
+type ZoneCorrection = Partial<Pick<RedevelopmentZone, "status" | "statusDate" | "totalUnits" | "generalUnits" | "generalRatio" | "builder">> & { stageNote?: string };
+export const ZONE_CORRECTIONS: Record<string, ZoneCorrection> = {
+  "hannam-3": { status: "착공", statusDate: "2026.11.26", totalUnits: 5970, generalUnits: 1063, generalRatio: 18 },
+  "hannam-4": { statusDate: "2025.11.14", builder: "삼성물산", generalUnits: 774, generalRatio: 33 },
+  "hannam-5": { statusDate: "2026.04.30", totalUnits: 2592, builder: "DL이앤씨", generalUnits: 640, generalRatio: 25 },
+  "hannam-2": { totalUnits: 1311, generalUnits: 185, generalRatio: 14 },
+  "noryangjin-1": { status: "관리처분인가", statusDate: "2026.04.23", totalUnits: 3103, generalUnits: 1494, generalRatio: 48 },
+  "noryangjin-3": { totalUnits: 1250, generalUnits: 449, generalRatio: 36 },
+  "bukahyeon-2": { status: "관리처분인가", statusDate: "2026.04.23", generalUnits: 692, generalRatio: 30 },
+  "bukahyeon-3": { totalUnits: 3633, generalUnits: 479, generalRatio: 13 },
+  "sangbong-7": { totalUnits: 511, generalUnits: 243, generalRatio: 48 },
+  "myeonmok-7": { status: "건축심의", statusDate: "2026.09.03", totalUnits: 1515, builder: "SK에코플랜트 · 현대건설", generalUnits: 579, generalRatio: 38, stageNote: "신속통합기획 통합심의 통과" },
+  "imun-4": { status: "관리처분인가", statusDate: "2024.04.01", totalUnits: 3488, builder: "현대건설 · 롯데건설", generalUnits: 1203, generalRatio: 34 },
+  "cheongnyangni-6": { stageNote: "관리처분계획 공람 중 (2026.04.29)" },
+  "jangwi-10": { status: "착공", statusDate: "2025.12.31", totalUnits: 1931, generalUnits: 940, generalRatio: 49 },
+  "jangwi-14": { totalUnits: 2846, generalUnits: 880, generalRatio: 31 },
+  "galhyeon-1": { status: "착공", statusDate: "" },
+  // 2023.09.15 / 10.15 / 11.15 로 몰려 있던 일자는 실제 고시일이 아니었다
+  "gwangmyeong-12": { statusDate: "" },
+  "suwon-paldal-3": { statusDate: "" },
+  "junghwa-1": { statusDate: "" },
+  "seongsu-2": { statusDate: "" },
+  "daejeon-doma-3": { statusDate: "" },
+};
+
+const STAGE_ORDER = ["기본계획수립", "정비구역지정", "추진위원회승인", "조합설립인가", "건축심의", "사업시행인가", "관리처분인가", "이주철거", "착공", "일반분양", "준공"];
+
+/** 바뀐 현재 단계에 맞춰 진행 단계 목록의 완료·현재 표시를 다시 매긴다. 목록에 없는 단계면 순서에 맞게 끼워 넣는다. */
+function restage(stages: RedevelopmentStage[] | undefined, status: string, date: string, note?: string): RedevelopmentStage[] {
+  const rank = (name: string) => STAGE_ORDER.indexOf(name);
+  const target = rank(status);
+  let list = (stages ?? []).map((s) => ({ ...s }));
+  if (!list.some((s) => s.name === status)) {
+    const at = list.findIndex((s) => rank(s.name) > target);
+    const row: RedevelopmentStage = { name: status, isCompleted: true, isCurrent: true };
+    list = at < 0 ? [...list, row] : [...list.slice(0, at), row, ...list.slice(at)];
+  }
+  return list.map((s) => {
+    const r = rank(s.name);
+    if (s.name === status) {
+      const { description: _old, ...rest } = s;
+      void _old;
+      return { ...rest, isCompleted: true, isCurrent: true, ...(date ? { date } : {}), ...(note ? { description: note } : {}) };
+    }
+    const done = r >= 0 && target >= 0 ? r < target : s.isCompleted;
+    // 지난 단계의 "예정" 안내는 더 이상 맞지 않는다
+    const description = done && /예정|준비 중/.test(s.description ?? "") ? undefined : s.description;
+    return { ...s, isCompleted: done, isCurrent: false, description };
+  });
+}
+
+for (const [id, fix] of Object.entries(ZONE_CORRECTIONS)) {
+  const zone = zoneMap.get(id);
+  if (!zone) continue;
+  const { stageNote, ...values } = fix;
+  const next = { ...zone, ...values } as RedevelopmentZone;
+  if (fix.status || stageNote) next.stages = restage(zone.stages, next.status, fix.status ? next.statusDate : "", stageNote);
+  zoneMap.set(id, next);
+}
+
+// 서로 다른 구역 다섯 곳 이상이 같은 단계를 같은 날 거쳤다는 기록은 틀에서 복사된 값이다
+// (정비구역지정 2018.06.10·조합설립인가 2020.11.25 가 19곳에 들어가 있었다). 그런 일자는 비운다.
+{
+  const seen = new Map<string, number>();
+  for (const zone of zoneMap.values()) for (const s of zone.stages ?? []) if (s.date) seen.set(`${s.name}@${s.date}`, (seen.get(`${s.name}@${s.date}`) ?? 0) + 1);
+  for (const [id, zone] of zoneMap) {
+    if (!zone.stages?.some((s) => s.date && (seen.get(`${s.name}@${s.date}`) ?? 0) >= 5)) continue;
+    zoneMap.set(id, { ...zone, stages: zone.stages.map((s) => (s.date && (seen.get(`${s.name}@${s.date}`) ?? 0) >= 5 ? { ...s, date: undefined } : s)) });
   }
 }
 

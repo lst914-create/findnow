@@ -316,7 +316,7 @@ export default function RedevelopmentDetailView({
           {/* 핵심 메타 라인: 단계, 세대수, 시공사 */}
           <div className="flex flex-wrap items-center gap-2 text-xs py-2 px-3 bg-slate-50 rounded-xl text-slate-700 font-semibold border border-slate-100 whitespace-nowrap">
             <span className="text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-md font-bold shrink-0">
-              {registry?.closed ? registry.stageLabel : zone.status} ({zone.statusDate})
+              {registry?.closed ? registry.stageLabel : zone.status}{zone.statusDate ? ` (${zone.statusDate})` : ""}
             </span>
             {registry ? (
               registry.stageLabel !== zone.status && !registry.closed && (
@@ -685,7 +685,7 @@ export default function RedevelopmentDetailView({
               </span>
             </h3>
             <span className="text-xs text-slate-400 font-medium">
-              고시일: {zone.statusDate}
+              고시일: {zone.statusDate || "미확인"}
             </span>
           </div>
 
@@ -700,7 +700,7 @@ export default function RedevelopmentDetailView({
               <div className="text-right">
                 <span className="text-xs text-slate-500 font-medium">최근 결정/고시</span>
                 <div className="text-sm font-bold text-emerald-600 mt-0.5">
-                  {zone.statusDate}
+                  {zone.statusDate || "일자 미확인"}
                 </div>
               </div>
             </div>

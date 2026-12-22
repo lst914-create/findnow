@@ -3,6 +3,7 @@
 // 2) 재개발 지도에 게시된 전국 사업: 고시 마커와 공식 경계 (renewalView, 사업 5천여 건)
 // 예전에는 1)만 봐서 잠실엘스 옆 잠실우성1·2·3차 같은 구역이 "주변 정비사업 없음"으로 나왔다.
 import masterZonesRaw from "./redevelopment-master.json";
+import { ZONE_CORRECTIONS } from "./redevelopment";
 import { renewalView } from "./renewalView";
 import { queryGeometry, readGeometry } from "./renewalGeometry";
 import type { NearbyRedevelopmentZone, RedevelopmentStage, RedevelopmentType } from "@/types/redevelopmentNearby";
@@ -33,7 +34,9 @@ export async function nearbyRenewalZones(lat: number, lng: number, radiusM: numb
   const zones: NearbyRedevelopmentZone[] = [];
   const curated = new Set<string>();
 
-  for (const zone of masterZonesRaw as any[]) {
+  for (const raw of masterZonesRaw as any[]) {
+    // 재개발 페이지와 같은 보정값(단계·세대수·시공사)을 쓴다
+    const zone = raw?.id && ZONE_CORRECTIONS[raw.id] ? { ...raw, ...ZONE_CORRECTIONS[raw.id] } : raw;
     if (zone.id) curated.add(String(zone.id));
     if (!zone.lat || !zone.lng) continue;
     const stage = toNearbyStage(zone.status ?? zone.stage);

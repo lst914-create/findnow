@@ -9,6 +9,7 @@
 import { ApartmentNearbySummary } from "@/types/domainSchema";
 import { APARTMENTS_DATA } from "@/lib/apartments";
 import masterZonesRaw from "./redevelopment-master.json";
+import { ZONE_CORRECTIONS } from "./redevelopment";
 import { calculateDistanceMeters } from "@/types/commonLocation";
 import { getCommercialDistrictSummary } from "@/lib/commercialStoreStore";
 
@@ -79,7 +80,8 @@ export async function getOrComputeNearbySummary(
   }
 
   // 반경 내 공공주택지구/분양예정 블록(왕숙2지구 등) 및 착공·사업승인 물량 집계
-  for (const zone of (masterZonesRaw as any[])) {
+  for (const raw of (masterZonesRaw as any[])) {
+    const zone = raw?.id && ZONE_CORRECTIONS[raw.id] ? { ...raw, ...ZONE_CORRECTIONS[raw.id] } : raw;
     if (!zone.lat || !zone.lng) continue;
     const dist = calculateDistanceMeters(center, { lat: zone.lat, lng: zone.lng });
     if (dist <= radiusM && (zone.type === "공공주택" || zone.status === "착공" || zone.status === "사업승인" || zone.status === "사전청약")) {

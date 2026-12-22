@@ -50,6 +50,8 @@ export interface RealTradeRecord {
   dongName?: string;
   /** 지번 */
   jibun?: string;
+  /** 아파트 단지명 (아파트 거래만) */
+  aptName?: string;
   /** 취소여부 */
   isCanceled?: boolean;
 }
@@ -361,6 +363,8 @@ export class PublicRedevelopmentApiService {
         for (const item of this.parseItems(xml)) {
           const dealAmountStr = this.getVal(item, "dealAmount").replace(/,/g, "");
           if (!dealAmountStr) continue;
+          // 해제(취소)된 거래는 시세에서 뺀다
+          if (this.getVal(item, "cdealType").trim() === "O") continue;
 
           const dealYear = this.getVal(item, "dealYear");
           const dealMonth = this.getVal(item, "dealMonth").padStart(2, "0");
@@ -379,6 +383,8 @@ export class PublicRedevelopmentApiService {
             tradePriceManwon: parseInt(dealAmountStr, 10),
             exclusiveAreaM2: parseFloat(this.getVal(item, "excluUseAr") || "0"),
             dongName: this.getVal(item, "umdNm"),
+            jibun: jibun || undefined,
+            aptName: aptNm || undefined,
           });
         }
       } catch (err) {

@@ -15,6 +15,10 @@ export interface R2MarkerTrade {
   pyeong: number;
   dealDate: string;
   floor: number | null;
+  /** 일반 매매가 없어 입주권·분양권 거래로 대신한 값 */
+  rightsOnly?: boolean;
+  /** 연립다세대 등 아파트가 아닌 유형으로 신고된 거래 */
+  houseType?: string;
 }
 
 export interface R2MarkerPrices {

@@ -26,6 +26,23 @@ function amountLabel(trade: R2MarkerTrade | null | undefined, priceResolved: boo
   return fallback || PENDING_LABEL;
 }
 
+/** 실제 거래 면적이 있으면 그것을 쓴다 (단지 자료의 대표 면적은 84㎡ 기본값인 경우가 많다) */
+function tradeAreaLabel(trade: R2MarkerTrade | null | undefined) {
+  const sqm = Number(trade?.areaSqm || 0);
+  if (!(sqm > 0)) return null;
+  return `${Number((Math.round(sqm * 10) / 10).toFixed(1))}㎡ (${trade?.pyeong || Math.round(sqm * 0.3025 / 0.76)}평형)`;
+}
+
+/** 1년보다 오래된 거래는 최신 시세처럼 보이지 않게 거래 월을 붙인다 */
+function staleNote(trade: R2MarkerTrade | null | undefined) {
+  const date = String(trade?.dealDate || "");
+  if (!/^\d{4}-\d{2}/.test(date)) return "";
+  const dealt = new Date(`${date.slice(0, 7)}-01T00:00:00+09:00`);
+  const oneYearAgo = new Date();
+  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+  return dealt < oneYearAgo ? `${date.slice(2, 4)}.${date.slice(5, 7)} 거래` : "";
+}
+
 function areaLabel(apt: Apartment) {
   const sqm = Number(apt.area_sqm || 0);
   const pyeong = Number(apt.area_pyeong || 34);
@@ -67,9 +84,16 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
   const staticSale = (apt.is_real_price || apt.isRealPrice) && Number(apt.avgPrice) > 0 ? formatPriceToUk(Number(apt.avgPrice)) : undefined;
   const saleLabel = isRentalOnly ? "임대전용" : amountLabel(price?.sale, priceResolved, loadingPrices, priceError, staticSale);
   const jeonseLabel = amountLabel(price?.jeonse, priceResolved, loadingPrices, priceError);
-  const jeonseRatio = price?.sale?.amount && price?.jeonse?.amount
+  // 전세가율은 같은 평형·비슷한 시기(1년 안) 거래끼리만 비교한다. 평형이 다르면 전세가 매매보다 높아 보일 수 있다.
+  const sameSize = price?.sale && price?.jeonse && Math.abs(Number(price.sale.areaSqm) - Number(price.jeonse.areaSqm)) <= 3;
+  const closeInTime = price?.sale && price?.jeonse
+    && Math.abs(new Date(price.sale.dealDate).getTime() - new Date(price.jeonse.dealDate).getTime()) <= 365 * 86400000;
+  const jeonseRatio = price?.sale?.amount && price?.jeonse?.amount && !price.sale.rightsOnly && sameSize && closeInTime
     ? Math.round((price.jeonse.amount / price.sale.amount) * 100)
     : null;
+  const saleNote = [price?.sale?.rightsOnly ? "입주권·분양권" : "", staleNote(price?.sale)].filter(Boolean).join(" · ");
+  const jeonseNote = staleNote(price?.jeonse);
+  const tradeArea = tradeAreaLabel(price?.sale) || tradeAreaLabel(price?.jeonse);
 
   return (
     <Link
@@ -99,7 +123,7 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
           <div className="mt-1 flex flex-wrap items-center gap-x-3 text-[11px] font-semibold text-white/80">
             <span>🏢 {(apt.household_count || 0).toLocaleString()}세대</span>
             {year ? <span>📅 {year}년 ({currentYear - year}년차)</span> : null}
-            <span>📐 {apt.area_pyeong || "-"}평</span>
+            <span>📐 {price?.sale?.pyeong || price?.jeonse?.pyeong || apt.area_pyeong || "-"}평</span>
           </div>
         </div>
         {feature && (
@@ -113,11 +137,15 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
         <div className="space-y-2 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-rose-600">● 매매 실거래</span>
-            <span className="text-right text-sm font-extrabold text-rose-600">{saleLabel}</span>
+            <span className="text-right text-sm font-extrabold text-rose-600">
+              {saleNote && <span className="mr-1.5 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-500">{saleNote}</span>}
+              {saleLabel}
+            </span>
           </div>
           <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
             <span className="text-xs font-bold text-blue-600">● 전세 실거래</span>
             <span className="flex items-center gap-1.5 text-right text-xs font-bold text-blue-700">
+              {jeonseNote && <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-500">{jeonseNote}</span>}
               {jeonseLabel}
               {jeonseRatio !== null && <span className="rounded border border-blue-100 bg-blue-50 px-1.5 py-0.5 text-[10px]">{jeonseRatio}%</span>}
             </span>
@@ -129,7 +157,7 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
           <div className="space-y-1 border-t border-slate-200/70 pt-2 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="text-slate-400">전용면적</span>
-              <span className="font-semibold text-slate-800">{areaLabel(apt)} ({apt.area_pyeong || "-"}평형)</span>
+              <span className="font-semibold text-slate-800">{tradeArea || `${areaLabel(apt)} (${apt.area_pyeong || "-"}평형)`}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-slate-400">주차 / 규모</span>

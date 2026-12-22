@@ -184,6 +184,8 @@ const APT_BY_ID = new Map<string, Apartment>(APARTMENTS_DATA.map((a) => [a.id, a
 interface AptMapProps {
   highlightId?: string;
   height?: number;
+  /** 부모 높이를 가득 채우는 전체 화면 지도 (필터는 상단 띠, 지도는 나머지 전부) */
+  fill?: boolean;
   initialZoom?: number;
   center?: { lat: number; lng: number };
   onVisibleApartmentsChange?: (apts: Apartment[], regionSummary?: string) => void;
@@ -227,6 +229,7 @@ const INITIAL_FILTERS: FilterState = {
 export default function AptMap({
   highlightId,
   height,
+  fill = false,
   initialZoom = 14,
   center,
   onVisibleApartmentsChange,
@@ -369,6 +372,14 @@ export default function AptMap({
   const computedHeight = height
     ? (isMobile ? (isFiltersExpanded ? 340 : Math.max(height, 460)) : (isFiltersExpanded ? height : height + 60))
     : (isMobile ? (isFiltersExpanded ? 340 : 480) : (isFiltersExpanded ? 540 : 600));
+
+  // 전체 화면 모드: 창 크기·필터 띠 높이가 바뀌어 지도 영역이 달라지면 카카오맵을 다시 맞춘다
+  useEffect(() => {
+    if (!fill || !containerRef.current || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => mapRef.current?.relayout());
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, [fill]);
 
   // 높이 변화나 필터 토글 시 카카오맵 relayout 재계산
   useEffect(() => {
@@ -1366,9 +1377,9 @@ export default function AptMap({
   };
 
   return (
-    <div className="space-y-3 select-none">
+    <div className={fill ? "flex flex-col h-full select-none" : "space-y-3 select-none"}>
       {/* ── 필터 툴바 ────────────────────────────────────────── */}
-      <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-2.5 sm:p-3 space-y-2.5">
+      <div className={fill ? "relative z-30 shrink-0 bg-white border-b border-slate-200 px-2.5 py-2 sm:px-3 space-y-2" : "bg-white rounded-3xl shadow-sm border border-slate-200 p-2.5 sm:p-3 space-y-2.5"}>
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             {/* 필터 모달 열기 버튼 */}
@@ -1949,7 +1960,7 @@ export default function AptMap({
       </div>
 
       {/* ── 지도 뷰포트 ──────────────────────────────────────── */}
-      <div className="relative rounded-3xl overflow-hidden shadow-xl border border-slate-200">
+      <div className={fill ? "relative flex-1 min-h-0 overflow-hidden" : "relative rounded-3xl overflow-hidden shadow-xl border border-slate-200"}>
         {/* 상단 좌측 현재 화면 지역 및 단지수 실시간 안내 배지 */}
         <div className="absolute top-4 left-4 z-[20] pointer-events-none">
           <div className="bg-slate-900/85 backdrop-blur-md text-white px-3.5 py-1.5 rounded-full shadow-lg border border-slate-700/60 flex items-center gap-2 text-xs font-bold animate-fade-in">
@@ -2035,7 +2046,7 @@ export default function AptMap({
         </div>
 
         {/* 카카오 지도 컨테이너 */}
-        <div ref={containerRef} style={{ height: computedHeight }} className="w-full bg-slate-100 transition-[height] duration-200" />
+        <div ref={containerRef} style={{ height: fill ? "100%" : computedHeight }} className="w-full bg-slate-100 transition-[height] duration-200" />
 
         {/* geolocation 로딩 중 비차단형 플로팅 배지 (대치동 지도는 100% 즉시 노출 유지) */}
         {isGeoLoading && (

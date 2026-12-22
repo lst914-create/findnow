@@ -191,7 +191,7 @@ const REGION_CENTERS: Record<string, { lat: number; lng: number }> = {
 const AptMap = dynamic(() => import("@/components/AptMap"), {
   ssr: false,
   loading: () => (
-    <div className="h-[480px] bg-slate-100 rounded-3xl animate-pulse flex items-center justify-center text-slate-400 text-sm">
+    <div className="h-full min-h-[320px] bg-slate-100 animate-pulse flex items-center justify-center text-slate-400 text-sm">
       지도에서 단지를 누르면 최근 실거래가를 볼 수 있어요
     </div>
   ),
@@ -238,6 +238,8 @@ function ApartmentSearchContent() {
       ),
     [rawVisibleCardApartments, cardPrices]
   );
+  // 휴대폰에서 목록/지도 중 어느 쪽을 보여 줄지 (PC는 둘 다 나란히)
+  const [mobileView, setMobileView] = useState<"map" | "list">("map");
   // 지도 중심 좌표 State
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | undefined>(undefined);
 
@@ -459,10 +461,10 @@ function ApartmentSearchContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-24 w-full">
-      {/* Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm w-full">
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between">
+    <div className="flex flex-col h-[calc(100dvh-4rem)] md:h-[100dvh] overflow-hidden bg-slate-50 text-slate-900 font-sans w-full">
+      {/* Header — 지도 화면을 넓게 쓰도록 얇은 한 줄 메뉴 */}
+      <header className="h-14 md:h-16 shrink-0 z-40 bg-white border-b border-slate-200 shadow-sm w-full">
+        <div className="h-full px-3 md:px-5 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2 group shrink-0">
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center shadow-lg shadow-brand-500/25 group-hover:shadow-brand-500/40 transition-shadow">
               <span className="text-white text-base sm:text-lg font-bold">F</span>
@@ -470,380 +472,386 @@ function ApartmentSearchContent() {
             <span className="text-lg sm:text-xl font-bold gradient-text">찾아줘</span>
           </Link>
 
-          <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm font-semibold text-slate-600 shrink-0">
-            <Link href="/" className="hover:text-indigo-600 transition-colors">홈</Link>
+          <nav className="flex items-center gap-3 lg:gap-4 text-xs sm:text-sm font-semibold text-slate-600 min-w-0 overflow-x-auto">
+            <Link href="/" className="hover:text-indigo-600 transition-colors whitespace-nowrap">홈</Link>
             <span className="text-indigo-600 font-bold border-b-2 border-indigo-600 pb-0.5 whitespace-nowrap">🏢 아파트 찾기</span>
-            <Link href="/redevelopment" className="hover:text-indigo-600 transition-colors hidden sm:inline">🔨 재개발</Link>
-            <Link href="/redevelopment/recommend" className="hover:text-indigo-600 transition-colors hidden sm:inline">🎯 구역추천</Link>
-            <Link href="/subscriptions" className="hover:text-indigo-600 transition-colors hidden sm:inline">🏗️ 분양</Link>
-            <Link href="/regional" className="hover:text-indigo-600 transition-colors hidden sm:inline">📍 지역정보</Link>
-            <Link href="/community" className="hover:text-indigo-600 transition-colors hidden sm:inline font-bold">💬 커뮤니티</Link>
-            <Link href="/pricing" className="hover:text-indigo-600 transition-colors hidden sm:inline font-bold text-amber-600">💎 요금제</Link>
-          </div>
+            <Link href="/redevelopment" className="hover:text-indigo-600 transition-colors whitespace-nowrap hidden md:inline">🔨 재개발</Link>
+            <Link href="/redevelopment/recommend" className="hover:text-indigo-600 transition-colors whitespace-nowrap hidden lg:inline">🎯 구역추천</Link>
+            <Link href="/subscriptions" className="hover:text-indigo-600 transition-colors whitespace-nowrap hidden md:inline">🏗️ 분양</Link>
+            <Link href="/regional" className="hover:text-indigo-600 transition-colors whitespace-nowrap hidden lg:inline">📍 지역정보</Link>
+            <Link href="/community" className="hover:text-indigo-600 transition-colors whitespace-nowrap hidden md:inline font-bold">💬 커뮤니티</Link>
+            <Link href="/pricing" className="hover:text-indigo-600 transition-colors whitespace-nowrap hidden md:inline font-bold text-amber-600">💎 요금제</Link>
+          </nav>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-6 sm:py-8 space-y-6">
-        {/* Title Banner */}
-        <div className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white rounded-3xl p-5 sm:p-8 shadow-xl relative overflow-hidden">
-          <div className="relative z-10 space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/30 text-indigo-200 text-xs font-bold backdrop-blur-sm border border-indigo-400/20">
-              <span>⚡</span> 전국 24,000+ 아파트 단지 정보
-            </div>
-            <h1 className="text-xl sm:text-4xl font-extrabold tracking-tight">
-              원하는 조건의 아파트를 찾아보세요
-            </h1>
-            <p className="text-indigo-200 text-xs sm:text-sm max-w-xl">
-              검색어를 자연스럽게 조합하여 입력하거나, 세부 조건을 직접 선택하여 나에게 딱 맞는 최적의 단지를 찾아보세요.
-            </p>
-          </div>
-          <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
-        </div>
-
-        {/* 🌟 2가지 검색 방식 선택 탭 바 (스마트 조합 검색 VS 상세 조건 설정) */}
-        <div className="flex items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 bg-slate-200/70 rounded-2xl max-w-xl mx-auto sm:mx-0 shadow-inner w-full sm:w-fit">
-          <button
-            type="button"
-            onClick={() => setSearchMode("nlp")}
-            className={`flex-1 sm:flex-initial py-2 sm:py-2.5 px-3 sm:px-5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center cursor-pointer min-w-0 ${searchMode === "nlp"
-                ? "bg-white text-indigo-700 shadow-md shadow-slate-300 scale-[1.01]"
-                : "text-slate-600 hover:text-slate-900"
-              }`}
-          >
-            <span className="sm:hidden whitespace-nowrap">스마트 검색</span>
-            <span className="hidden sm:inline whitespace-nowrap">검색어 직접 입력 (스마트 조합)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSearchMode("filter")}
-            className={`flex-1 sm:flex-initial py-2 sm:py-2.5 px-3 sm:px-5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center cursor-pointer min-w-0 ${searchMode === "filter"
-                ? "bg-white text-indigo-700 shadow-md shadow-slate-300 scale-[1.01]"
-                : "text-slate-600 hover:text-slate-900"
-              }`}
-          >
-            <span className="sm:hidden whitespace-nowrap">조건 필터 검색</span>
-            <span className="hidden sm:inline whitespace-nowrap">상세 조건 설정 (필터 검색)</span>
-          </button>
-        </div>
-
-        {/* ===== 방식 1: 검색어 조합 스마트 입력 UI (두번째 첨부 이미지 스타일) ===== */}
-        {searchMode === "nlp" && (
-          <div className="bg-gradient-to-br from-indigo-50/80 via-white to-blue-50/60 rounded-3xl border border-indigo-100 shadow-sm p-4 sm:p-10 text-center space-y-4 w-full">
-            <h2 className="text-lg sm:text-3xl font-extrabold text-slate-900 leading-snug break-keep">
-              내가 찾는 부동산 정보,<br className="sm:hidden" />
-              <span className="text-indigo-600 ml-1">한 눈에 직관적으로 비교해줘</span>
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto break-keep font-medium">
-              원하는 지역이나 단지명을 검색하세요.<br />
-              시세, 세대수, 준공년도, 학군 및 역세권 점수까지 확인하세요.
-            </p>
-
-            {/* 통합 검색창 */}
-            <form onSubmit={handleNlpFormSubmit} className="max-w-2xl mx-auto pt-2 w-full">
-              <div className="relative flex items-center bg-white rounded-2xl border-2 border-indigo-200/90 hover:border-indigo-500 focus-within:border-indigo-600 focus-within:ring-4 focus-within:ring-indigo-100 shadow-md p-1 sm:p-2 transition-all w-full">
-                <div className="pl-2.5 sm:pl-3.5 text-slate-400 shrink-0">
-                  <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
-                </div>
-                <input
-                  type="text"
-                  value={nlpQuery}
-                  onChange={(e) => setNlpQuery(e.target.value)}
-                  placeholder="예: 잠실역 5억대 / 구리 토평동 25평"
-                  className="flex-1 min-w-0 px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-base bg-transparent outline-none text-slate-900 placeholder:text-slate-400 font-medium"
-                />
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="shrink-0 px-3.5 sm:px-8 py-2 sm:py-3 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-500/30 transition-all cursor-pointer flex items-center justify-center gap-1 disabled:opacity-80 text-xs sm:text-base whitespace-nowrap"
-                >
-                  {loading ? (
-                    <>
-                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>검색중</span>
-                    </>
-                  ) : (
-                    <span>찾아줘</span>
-                  )}
-                </button>
-              </div>
-            </form>
-
-            {/* 추천 검색어 칩 */}
-            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-2 max-w-full">
-              <span className="text-xs text-slate-400 font-semibold mr-1 shrink-0">💡 추천 키워드:</span>
-              {[
-                "잠실역 5억대 아파트",
-                "구리 토평동 25평",
-                "마포 30평대 10억 이하",
-                "분당 신축 역세권",
-                "해운대 84 대단지",
-                "송도 6억대"
-              ].map((keyword) => (
-                <button
-                  key={keyword}
-                  type="button"
-                  onClick={() => triggerQuickSearch(keyword)}
-                  className="text-[11px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50/60 transition-all shadow-2xs cursor-pointer break-keep"
-                >
-                  #{keyword}
-                </button>
-              ))}
+      {/* 본문 — 왼쪽: 검색·결과 목록 / 오른쪽: 화면을 가득 채우는 지도 (네이버부동산·호갱노노 방식) */}
+      <div className="flex-1 flex overflow-hidden relative">
+        <aside
+          className={`${mobileView === "map" ? "hidden md:flex" : "flex"} w-full md:w-[400px] lg:w-[440px] shrink-0 flex-col bg-white md:border-r border-slate-200 z-20`}
+        >
+          <div className="flex-1 overflow-y-auto overscroll-contain px-3 sm:px-4 pt-4 pb-28 md:pb-6 space-y-4">
+            <div className="space-y-1">
+              <h1 className="text-lg font-extrabold tracking-tight text-slate-900">원하는 조건의 아파트 찾기</h1>
+              <p className="text-xs text-slate-500 break-keep">전국 24,000여 단지의 실거래가·세대수·연식·학군을 지도와 함께 비교하세요.</p>
             </div>
 
-            {/* 검색 결과 설명: 읽은 조건 · 단계별로 좁힌 결과 · 눈여겨볼 단지 · 다시 찾기 */}
-            {nlpExplanation ? (
-              <div className="w-full text-left animate-fadeIn">
-                <SearchInsightPanel explanation={nlpExplanation} onSearch={triggerQuickSearch} />
-              </div>
-            ) : nlpSummary && (
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 border border-indigo-200/80 rounded-2xl text-indigo-900 text-xs sm:text-sm font-semibold shadow-2xs animate-fadeIn max-w-full">
-                <span>🎯</span>
-                <span className="break-keep">{nlpSummary}</span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ===== 방식 2: 상세 조건 설정 UI (첫번째 첨부 이미지 스타일) ===== */}
-        {searchMode === "filter" && (
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <span>⚙️</span> 아파트 검색 조건 설정
-              </h2>
+            {/* 🌟 2가지 검색 방식 선택 탭 바 (스마트 조합 검색 VS 상세 조건 설정) */}
+            <div className="flex items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 bg-slate-200/70 rounded-2xl shadow-inner w-full">
               <button
-                onClick={handleReset}
-                className="text-xs font-semibold text-slate-500 hover:text-indigo-600 flex items-center gap-1 cursor-pointer transition-colors"
+                type="button"
+                onClick={() => setSearchMode("nlp")}
+                className={`flex-1 py-2 sm:py-2.5 px-3 sm:px-5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center cursor-pointer min-w-0 ${searchMode === "nlp"
+                    ? "bg-white text-indigo-700 shadow-md shadow-slate-300 scale-[1.01]"
+                    : "text-slate-600 hover:text-slate-900"
+                  }`}
               >
-                <span>🔄</span> 필터 초기화
+                <span className="whitespace-nowrap">스마트 검색</span>
+            
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchMode("filter")}
+                className={`flex-1 py-2 sm:py-2.5 px-3 sm:px-5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center cursor-pointer min-w-0 ${searchMode === "filter"
+                    ? "bg-white text-indigo-700 shadow-md shadow-slate-300 scale-[1.01]"
+                    : "text-slate-600 hover:text-slate-900"
+                  }`}
+              >
+                <span className="whitespace-nowrap">조건 필터 검색</span>
+            
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {/* 1. 지역 선택 (시/도 먼저 -> 시/군/구 2단계) */}
-              <div className="space-y-2 col-span-1 md:col-span-2 lg:col-span-1">
-                <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <span>📍</span> 지역 선택 (시·도 / 시·군·구)
-                  </span>
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <select
-                    value={sido}
-                    onChange={(e) => handleSidoChange(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-3 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
-                  >
-                    <option value="전체">전국 전체</option>
-                    {Object.keys(NATIONWIDE_REGIONS).map((s) => (
-                      <option key={s} value={s}>
-                        {s} ({NATIONWIDE_REGIONS[s].fullName})
-                      </option>
-                    ))}
-                  </select>
+            {/* ===== 방식 1: 검색어 조합 스마트 입력 UI (두번째 첨부 이미지 스타일) ===== */}
+            {searchMode === "nlp" && (
+              <div className="bg-gradient-to-br from-indigo-50/80 via-white to-blue-50/60 rounded-3xl border border-indigo-100 shadow-sm p-4 text-center space-y-3 w-full">
 
-                  <select
-                    value={sigungu}
-                    onChange={(e) => setSigungu(e.target.value)}
-                    disabled={sido === "전체"}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-3 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <option value="전체">시·군·구 전체</option>
-                    {sido !== "전체" &&
-                      NATIONWIDE_REGIONS[sido]?.sigungus.map((sg) => (
-                        <option key={sg} value={sg}>
-                          {sg}
-                        </option>
-                      ))}
-                  </select>
+                {/* 통합 검색창 */}
+                <form onSubmit={handleNlpFormSubmit} className="max-w-2xl mx-auto pt-2 w-full">
+                  <div className="relative flex items-center bg-white rounded-2xl border-2 border-indigo-200/90 hover:border-indigo-500 focus-within:border-indigo-600 focus-within:ring-4 focus-within:ring-indigo-100 shadow-md p-1 sm:p-2 transition-all w-full">
+                    <div className="pl-2.5 sm:pl-3.5 text-slate-400 shrink-0">
+                      <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      </svg>
+                    </div>
+                    <input
+                      type="text"
+                      value={nlpQuery}
+                      onChange={(e) => setNlpQuery(e.target.value)}
+                      placeholder="예: 잠실역 5억대 / 구리 토평동 25평"
+                      className="flex-1 min-w-0 px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-base bg-transparent outline-none text-slate-900 placeholder:text-slate-400 font-medium"
+                    />
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="shrink-0 px-3.5 sm:px-8 py-2 sm:py-3 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-500/30 transition-all cursor-pointer flex items-center justify-center gap-1 disabled:opacity-80 text-xs sm:text-base whitespace-nowrap"
+                    >
+                      {loading ? (
+                        <>
+                          <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>검색중</span>
+                        </>
+                      ) : (
+                        <span>찾아줘</span>
+                      )}
+                    </button>
+                  </div>
+                </form>
+
+                {/* 추천 검색어 칩 */}
+                <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-2 max-w-full">
+                  <span className="text-xs text-slate-400 font-semibold mr-1 shrink-0">💡 추천 키워드:</span>
+                  {[
+                    "잠실역 5억대 아파트",
+                    "구리 토평동 25평",
+                    "마포 30평대 10억 이하",
+                    "분당 신축 역세권",
+                    "해운대 84 대단지",
+                    "송도 6억대"
+                  ].map((keyword) => (
+                    <button
+                      key={keyword}
+                      type="button"
+                      onClick={() => triggerQuickSearch(keyword)}
+                      className="text-[11px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50/60 transition-all shadow-2xs cursor-pointer break-keep"
+                    >
+                      #{keyword}
+                    </button>
+                  ))}
                 </div>
-              </div>
 
-              {/* 2. 입주년도 (연식) */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <span>🏗️</span> 입주년도 (연식)
-                </label>
-                <select
-                  value={builtYearOption}
-                  onChange={(e) => setBuiltYearOption(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
-                >
-                  <option value="전체">전체 (연식 무관)</option>
-                  <option value="5년 이내">✨ 5년 이내 (신축, 2021년~)</option>
-                  <option value="10년 이내">🏢 10년 이내 (준신축, 2016년~)</option>
-                  <option value="15년 이내">🏡 15년 이내 (2011년~)</option>
-                  <option value="20년 이상">🧱 20년 이상 (구축/재건축 대상)</option>
-                </select>
-              </div>
-
-              {/* 3. 단지 세대수 */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <span>🏘️</span> 단지 세대수
-                </label>
-                <select
-                  value={householdOption}
-                  onChange={(e) => setHouseholdOption(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
-                >
-                  <option value="전체">전체 (세대수 무관)</option>
-                  <option value="500세대 이상">500세대 이상 (중대단지)</option>
-                  <option value="1000세대 이상">1,000세대 이상 (대단지)</option>
-                  <option value="3000세대 이상">3,000세대 이상 (초대형 랜드마크)</option>
-                </select>
-              </div>
-
-              {/* 4. 전용 평형 */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <span>📐</span> 전용 평형
-                </label>
-                <select
-                  value={pyeongOption}
-                  onChange={(e) => setPyeongOption(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
-                >
-                  <option value="전체">전체 (평형 무관)</option>
-                  <option value="20평대">20평대 (전용 59㎡ 내외)</option>
-                  <option value="30평대">30평대 (전용 84㎡ 국민평형)</option>
-                  <option value="40평대 이상">40평대 이상 (대형 평형)</option>
-                </select>
-              </div>
-
-              {/* 5. 매매 가격대 */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <span>💰</span> 매매 가격대
-                </label>
-                <select
-                  value={priceOption}
-                  onChange={(e) => setPriceOption(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
-                >
-                  <option value="전체">전체 (가격 무관)</option>
-                  <option value="10억 이하">10.0억 이하 (가성비·실속)</option>
-                  <option value="10억~15억">10.0억 ~ 15.0억 (중상위)</option>
-                  <option value="15억~20억">15.0억 ~ 20.0억 (상위권)</option>
-                  <option value="20억~30억">20.0억 ~ 30.0억 (하이엔드)</option>
-                  <option value="30억 이상">30.0억 이상 (초고가 랜드마크)</option>
-                </select>
-              </div>
-
-              {/* 6. 역세권 도보 거리 */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <span>🚇</span> 역세권 (도보 거리)
-                </label>
-                <select
-                  value={trafficOption}
-                  onChange={(e) => setTrafficOption(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
-                >
-                  <option value="전체">전체 (거리 무관)</option>
-                  <option value="초역세권(도보 3분)">⚡ 초역세권 (도보 3분 이내)</option>
-                  <option value="역세권(도보 5분)">🚶 역세권 (도보 5분 이내)</option>
-                  <option value="일반(도보 10분)">🚶‍♂️ 도보 10분 이내</option>
-                </select>
-              </div>
-            </div>
-
-            {/* 검색 실행 버튼 */}
-            <div className="pt-2">
-              <button
-                onClick={handleFilterSearch}
-                disabled={loading}
-                className="w-full py-4 bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-700 hover:from-indigo-700 hover:to-blue-800 text-white font-extrabold text-base rounded-2xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-[1.005] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <>
-                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>검색 진행 중...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>🔍</span>
-                    <span>조건에 맞는 아파트 검색하기</span>
-                  </>
+                {/* 검색 결과 설명: 읽은 조건 · 단계별로 좁힌 결과 · 눈여겨볼 단지 · 다시 찾기 */}
+                {nlpExplanation ? (
+                  <div className="w-full text-left animate-fadeIn">
+                    <SearchInsightPanel explanation={nlpExplanation} onSearch={triggerQuickSearch} />
+                  </div>
+                ) : nlpSummary && (
+                  <div className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 border border-indigo-200/80 rounded-2xl text-indigo-900 text-xs sm:text-sm font-semibold shadow-2xs animate-fadeIn max-w-full">
+                    <span>🎯</span>
+                    <span className="break-keep">{nlpSummary}</span>
+                  </div>
                 )}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ===== 검색 결과 지도 뷰 ===== */}
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
-            <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2 whitespace-nowrap">
-              <span>🗺️</span> 아파트 실거래가 지도
-            </h2>
-            {isSearched && (
-              <span className="text-xs font-semibold text-slate-500 break-keep">
-                지도에서 단지 마커를 클릭하면 상세 시세를 확인할 수 있습니다.
-              </span>
-            )}
-          </div>
-          <AptMap
-            height={460}
-            initialZoom={mapCenter ? 12 : 13}
-            center={mapCenter}
-          />
-        </div>
-
-        {/* ===== 검색 결과 리스트 ===== */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-              <span>🏢</span> 검색 결과 단지 목록
-            </h2>
-            <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100">
-              총 {results.length}개 단지 발견
-            </span>
-          </div>
-
-          {results.length === 0 ? (
-            <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-sm space-y-3">
-              <p className="text-3xl">🔍</p>
-              <p className="text-slate-700 text-base font-bold">선택하신 조건에 해당하는 아파트 단지가 없습니다.</p>
-              <p className="text-slate-400 text-xs">검색 조건을 조금 더 넓히거나 다른 검색어로 찾아보세요.</p>
-              <button
-                onClick={handleReset}
-                className="mt-2 px-5 py-2.5 bg-indigo-600 text-white font-bold rounded-2xl text-xs shadow-md hover:bg-indigo-700 transition-colors cursor-pointer"
-              >
-                필터 조건 전체 초기화
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {visibleCardApartments.map((apt) => (
-                  <ApartmentListingCard
-                    key={apt.id}
-                    apt={apt}
-                    price={cardPrices[apt.id]}
-                    loadingPrices={cardPricesLoading}
-                    priceError={cardPricesError}
-                  />
-                ))}
               </div>
+            )}
 
-              {/* 더보기 버튼 */}
-              {visibleCount < results.length && (
-                <div className="pt-6 text-center">
+            {/* ===== 방식 2: 상세 조건 설정 UI (첫번째 첨부 이미지 스타일) ===== */}
+            {searchMode === "filter" && (
+              <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-5">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <span>⚙️</span> 아파트 검색 조건 설정
+                  </h2>
                   <button
-                    onClick={() => setVisibleCount((prev) => prev + 24)}
-                    className="px-8 py-3.5 bg-white border border-slate-200 hover:border-indigo-400 text-slate-700 hover:text-indigo-600 font-bold text-sm rounded-2xl shadow-sm hover:shadow-md transition-all cursor-pointer"
+                    onClick={handleReset}
+                    className="text-xs font-semibold text-slate-500 hover:text-indigo-600 flex items-center gap-1 cursor-pointer transition-colors"
                   >
-                    아파트 단지 더보기 ({visibleCount} / {results.length})
+                    <span>🔄</span> 필터 초기화
                   </button>
                 </div>
+
+                <div className="grid grid-cols-1 gap-6">
+                  {/* 1. 지역 선택 (시/도 먼저 -> 시/군/구 2단계) */}
+                  <div className="space-y-2 col-span-1 md:col-span-2 lg:col-span-1">
+                    <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <span>📍</span> 지역 선택 (시·도 / 시·군·구)
+                      </span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        value={sido}
+                        onChange={(e) => handleSidoChange(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-3 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
+                      >
+                        <option value="전체">전국 전체</option>
+                        {Object.keys(NATIONWIDE_REGIONS).map((s) => (
+                          <option key={s} value={s}>
+                            {s} ({NATIONWIDE_REGIONS[s].fullName})
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        value={sigungu}
+                        onChange={(e) => setSigungu(e.target.value)}
+                        disabled={sido === "전체"}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-3 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <option value="전체">시·군·구 전체</option>
+                        {sido !== "전체" &&
+                          NATIONWIDE_REGIONS[sido]?.sigungus.map((sg) => (
+                            <option key={sg} value={sg}>
+                              {sg}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* 2. 입주년도 (연식) */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                      <span>🏗️</span> 입주년도 (연식)
+                    </label>
+                    <select
+                      value={builtYearOption}
+                      onChange={(e) => setBuiltYearOption(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
+                    >
+                      <option value="전체">전체 (연식 무관)</option>
+                      <option value="5년 이내">✨ 5년 이내 (신축, 2021년~)</option>
+                      <option value="10년 이내">🏢 10년 이내 (준신축, 2016년~)</option>
+                      <option value="15년 이내">🏡 15년 이내 (2011년~)</option>
+                      <option value="20년 이상">🧱 20년 이상 (구축/재건축 대상)</option>
+                    </select>
+                  </div>
+
+                  {/* 3. 단지 세대수 */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                      <span>🏘️</span> 단지 세대수
+                    </label>
+                    <select
+                      value={householdOption}
+                      onChange={(e) => setHouseholdOption(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
+                    >
+                      <option value="전체">전체 (세대수 무관)</option>
+                      <option value="500세대 이상">500세대 이상 (중대단지)</option>
+                      <option value="1000세대 이상">1,000세대 이상 (대단지)</option>
+                      <option value="3000세대 이상">3,000세대 이상 (초대형 랜드마크)</option>
+                    </select>
+                  </div>
+
+                  {/* 4. 전용 평형 */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                      <span>📐</span> 전용 평형
+                    </label>
+                    <select
+                      value={pyeongOption}
+                      onChange={(e) => setPyeongOption(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
+                    >
+                      <option value="전체">전체 (평형 무관)</option>
+                      <option value="20평대">20평대 (전용 59㎡ 내외)</option>
+                      <option value="30평대">30평대 (전용 84㎡ 국민평형)</option>
+                      <option value="40평대 이상">40평대 이상 (대형 평형)</option>
+                    </select>
+                  </div>
+
+                  {/* 5. 매매 가격대 */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                      <span>💰</span> 매매 가격대
+                    </label>
+                    <select
+                      value={priceOption}
+                      onChange={(e) => setPriceOption(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
+                    >
+                      <option value="전체">전체 (가격 무관)</option>
+                      <option value="10억 이하">10.0억 이하 (가성비·실속)</option>
+                      <option value="10억~15억">10.0억 ~ 15.0억 (중상위)</option>
+                      <option value="15억~20억">15.0억 ~ 20.0억 (상위권)</option>
+                      <option value="20억~30억">20.0억 ~ 30.0억 (하이엔드)</option>
+                      <option value="30억 이상">30.0억 이상 (초고가 랜드마크)</option>
+                    </select>
+                  </div>
+
+                  {/* 6. 역세권 도보 거리 */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                      <span>🚇</span> 역세권 (도보 거리)
+                    </label>
+                    <select
+                      value={trafficOption}
+                      onChange={(e) => setTrafficOption(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer"
+                    >
+                      <option value="전체">전체 (거리 무관)</option>
+                      <option value="초역세권(도보 3분)">⚡ 초역세권 (도보 3분 이내)</option>
+                      <option value="역세권(도보 5분)">🚶 역세권 (도보 5분 이내)</option>
+                      <option value="일반(도보 10분)">🚶‍♂️ 도보 10분 이내</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* 검색 실행 버튼 */}
+                <div className="pt-2">
+                  <button
+                    onClick={handleFilterSearch}
+                    disabled={loading}
+                    className="w-full py-4 bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-700 hover:from-indigo-700 hover:to-blue-800 text-white font-extrabold text-base rounded-2xl shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-[1.005] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    {loading ? (
+                      <>
+                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <span>검색 진행 중...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>🔍</span>
+                        <span>조건에 맞는 아파트 검색하기</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* ===== 검색 결과 리스트 ===== */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <span>🏢</span> 검색 결과 단지 목록
+                </h2>
+                <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100">
+                  총 {results.length}개 단지 발견
+                </span>
+              </div>
+
+              {results.length === 0 ? (
+                <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-sm space-y-3">
+                  <p className="text-3xl">🔍</p>
+                  <p className="text-slate-700 text-base font-bold">선택하신 조건에 해당하는 아파트 단지가 없습니다.</p>
+                  <p className="text-slate-400 text-xs">검색 조건을 조금 더 넓히거나 다른 검색어로 찾아보세요.</p>
+                  <button
+                    onClick={handleReset}
+                    className="mt-2 px-5 py-2.5 bg-indigo-600 text-white font-bold rounded-2xl text-xs shadow-md hover:bg-indigo-700 transition-colors cursor-pointer"
+                  >
+                    필터 조건 전체 초기화
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 gap-4">
+                    {visibleCardApartments.map((apt) => (
+                      <ApartmentListingCard
+                        key={apt.id}
+                        apt={apt}
+                        price={cardPrices[apt.id]}
+                        loadingPrices={cardPricesLoading}
+                        priceError={cardPricesError}
+                      />
+                    ))}
+                  </div>
+
+                  {/* 더보기 버튼 */}
+                  {visibleCount < results.length && (
+                    <div className="pt-6 text-center">
+                      <button
+                        onClick={() => setVisibleCount((prev) => prev + 24)}
+                        className="px-8 py-3.5 bg-white border border-slate-200 hover:border-indigo-400 text-slate-700 hover:text-indigo-600 font-bold text-sm rounded-2xl shadow-sm hover:shadow-md transition-all cursor-pointer"
+                      >
+                        아파트 단지 더보기 ({visibleCount} / {results.length})
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
-            </>
-          )}
-        </div>
-      </main>
+            </div>
+          </div>
+        </aside>
+
+        <section className={`${mobileView === "list" ? "hidden md:flex" : "flex"} flex-1 min-w-0 flex-col`}>
+          {/* 휴대폰 지도 화면: 지도 위 검색창 (누르면 목록·검색 화면으로) */}
+          <button
+            type="button"
+            onClick={() => setMobileView("list")}
+            className="md:hidden shrink-0 m-2 mb-0 flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm text-slate-500 shadow-sm"
+          >
+            <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <span className="truncate">{nlpQuery || "지역·단지명·조건으로 검색"}</span>
+          </button>
+          <div className="flex-1 min-h-0">
+            <AptMap fill initialZoom={mapCenter ? 12 : 13} center={mapCenter} />
+          </div>
+        </section>
+      </div>
+
+      {/* 휴대폰: 목록 / 지도 전환 (하단 메뉴 위) */}
+      <div className="md:hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 backdrop-blur-md text-white rounded-full shadow-2xl px-5 py-2.5 flex items-center gap-4 text-xs font-bold border border-slate-700/60 whitespace-nowrap">
+        <button
+          type="button"
+          onClick={() => setMobileView("list")}
+          className={`flex items-center gap-1.5 whitespace-nowrap transition-colors ${mobileView === "list" ? "text-blue-400 font-extrabold" : "text-slate-400"}`}
+        >
+          <span>📋</span>
+          <span>목록 {results.length.toLocaleString()}</span>
+        </button>
+        <span className="text-slate-600">|</span>
+        <button
+          type="button"
+          onClick={() => setMobileView("map")}
+          className={`flex items-center gap-1.5 whitespace-nowrap transition-colors ${mobileView === "map" ? "text-blue-400 font-extrabold" : "text-slate-400"}`}
+        >
+          <span>🗺️</span>
+          <span>지도 보기</span>
+        </button>
+      </div>
     </div>
   );
 }

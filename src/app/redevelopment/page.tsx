@@ -261,11 +261,11 @@ export default function RedevelopmentPage() {
   }, [zones, searchQuery, stageFilter, typeFilter, regionFilter, districtFilter, quickMenuFilter]);
 
   return (
-    <div className="flex flex-col h-[100dvh] bg-slate-50 overflow-hidden font-sans">
+    <div className="flex flex-col h-[calc(100dvh-4rem)] md:h-[100dvh] bg-slate-50 overflow-hidden font-sans">
       {/* 1. 글로벌 헤더 (GNB) */}
       <header className="h-14 md:h-16 bg-white border-b border-slate-200 px-3 md:px-5 flex items-center justify-between shrink-0 z-30 shadow-sm">
-        <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2 group">
+        <div className="flex items-center gap-3 lg:gap-6 min-w-0">
+          <Link href="/" className="flex items-center gap-2 group shrink-0">
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center shadow-lg shadow-brand-500/25 group-hover:shadow-brand-500/40 transition-shadow">
               <span className="text-white text-base sm:text-lg font-bold">F</span>
             </div>
@@ -273,22 +273,22 @@ export default function RedevelopmentPage() {
           </Link>
 
           {/* GNB 링크들 */}
-          <nav className="hidden md:flex items-center gap-1 text-sm font-semibold">
+          <nav className="hidden md:flex items-center gap-0.5 lg:gap-1 text-sm font-semibold whitespace-nowrap">
             <Link
               href="/search"
-              className="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              className="px-2 lg:px-3 py-1.5 rounded-lg whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
             >
               🏢 아파트 찾기
             </Link>
             <Link
               href="/redevelopment"
-              className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 font-bold border border-blue-200"
+              className="px-2 lg:px-3 py-1.5 rounded-lg whitespace-nowrap bg-blue-50 text-blue-700 font-bold border border-blue-200"
             >
-              🔨 재개발·정비사업
+              🔨 재개발
             </Link>
             <Link
               href="/redevelopment/recommend"
-              className="px-3 py-1.5 rounded-lg text-slate-600 hover:text-blue-700 hover:bg-blue-50 transition-colors flex items-center gap-1.5 font-bold"
+              className="px-2 lg:px-3 py-1.5 rounded-lg whitespace-nowrap text-slate-600 hover:text-blue-700 hover:bg-blue-50 transition-colors hidden xl:flex items-center gap-1.5 font-bold"
             >
               <span>🎯 맞춤 구역추천</span>
               <span className="text-[10px] bg-rose-500 text-white font-extrabold px-1.5 py-0.2 rounded-full animate-pulse">
@@ -297,19 +297,19 @@ export default function RedevelopmentPage() {
             </Link>
             <Link
               href="/subscriptions"
-              className="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              className="px-2 lg:px-3 py-1.5 rounded-lg whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
             >
               🏗️ 분양
             </Link>
             <Link
               href="/regional"
-              className="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              className="hidden xl:inline px-2 lg:px-3 py-1.5 rounded-lg whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
             >
               📍 지역정보
             </Link>
             <Link
               href="/community"
-              className="px-3 py-1.5 rounded-lg text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1 font-bold"
+              className="px-2 lg:px-3 py-1.5 rounded-lg whitespace-nowrap text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1 font-bold"
             >
               <span>💬 커뮤니티</span>
               <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
@@ -320,7 +320,7 @@ export default function RedevelopmentPage() {
         {/* 우측 도구모음: 통합 구역 검색창 */}
         <div className="flex items-center gap-2">
           {/* 통합 구역 검색창 */}
-          <div className="relative w-44 sm:w-56 md:w-72">
+          <div className="relative w-44 sm:w-56 md:w-48 lg:w-60 xl:w-72">
             <input
               type="text"
               placeholder="구역명, 지역, 시공사 검색"

@@ -8,7 +8,8 @@ import SupportChat from "@/components/SupportChat";
 export default function SiteFooter() {
   const pathname = usePathname();
   const [supportOpen, setSupportOpen] = useState(false);
-  if (pathname === "/redevelopment") return null;
+  // 전체 화면 지도 페이지에는 푸터를 두지 않는다 (지도 아래로 페이지가 늘어나지 않게)
+  if (pathname === "/redevelopment" || pathname === "/search") return null;
 
   return (
     <footer className="border-t border-slate-200 bg-white py-8 text-slate-600 md:py-10">

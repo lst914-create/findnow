@@ -1,4 +1,5 @@
 import {getR2JsonObject as read} from "./r2TransactionArchive";
+import {applyOfficialToLedger} from "./renewalOfficial";
 
 export type LedgerNotice={id:string;date:string;issuer:string;title:string;url:string;number?:string;parcel?:string;attachments?:string[]};
 export type LedgerProject={id:string;name:string;aliases:string[];province:string;district:string;address?:string;stageDate?:string;stage:string;type:string;notices:string[];boundaries:string[];point?:{lat:number;lng:number};
@@ -13,7 +14,9 @@ export async function ledger(){
   const meta=await read<{key:string}|null>(prefix+"current.json.gz",null);
   if(!meta?.key.startsWith(prefix))return null;
   if(cache?.key===meta.key)return cache.value;
-  const value=await read<Ledger|null>(meta.key,null);
+  const raw=await read<Ledger|null>(meta.key,null);
+  // 공식 사업 목록 기준 단계·종료·누락 보정 (renewalOfficial.ts)
+  const value=raw?applyOfficialToLedger(raw):null;
   if(value)cache={key:meta.key,value};
   return value;
 }

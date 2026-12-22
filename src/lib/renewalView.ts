@@ -2,6 +2,7 @@ import {getR2JsonObject,isR2TransactionArchiveConfigured} from "./r2TransactionA
 import type {RedevelopmentZone, RedevelopmentNotice} from "./redevelopment";
 import {STAGE_PROGRESSION_ORDER as order} from "./redevelopmentStageValidator";
 import {normalizeRenewalStage} from "./renewalStage";
+import {applyOfficialToView} from "./renewalOfficial";
 type News={id:string;issuer:string;date:string;title:string;url:string};
 type Details={stage:string;date?:string;latest:News[]};
 type View={
@@ -20,6 +21,7 @@ export function renewalView(){
   if(cache&&Date.now()<cache.expires)return cache.data;
   const data=getR2JsonObject<{viewKey:string}|null>(prefix+"current.json.gz",null)
     .then(m=>m?.viewKey.startsWith(prefix+"views/")?getR2JsonObject<View|null>(m.viewKey,null):null)
+    .then(v=>v?applyOfficialToView(v):null)
     .catch(()=>{cache=undefined;return null});
   cache={expires:Date.now()+180000,data};
   return data;

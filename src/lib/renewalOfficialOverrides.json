@@ -1,0 +1,1265 @@
+{
+ "asOf": "2026-12-15",
+ "note": "정비몽땅·경기도청 등 공식 사업 목록 기준 보정 (redevelopment-coverage-2026-12-22.md)",
+ "closed": {
+  "project:03447b97d1a32aabb9fce596900053ba": {
+   "name": "주안4구역",
+   "stage": "준공",
+   "source": "인천시 정비사업"
+  },
+  "project:18849540ca00e22c7a2c42a384be5d05": {
+   "name": "계양1구역",
+   "stage": "준공",
+   "source": "인천시 정비사업"
+  },
+  "project:6ae9b0d14bac13eb9c474ab0083aaa5e": {
+   "name": "대야3(시흥영남2차아파트)",
+   "stage": "준공",
+   "source": "경기도청"
+  },
+  "project:eef2cb44214b12e270ffc24f7757014c": {
+   "name": "철산주공10,11단지",
+   "stage": "준공",
+   "source": "경기도청"
+  },
+  "project:413731e2b684b6aec18ed5ceebd68215": {
+   "name": "철산주공8,9단지",
+   "stage": "준공",
+   "source": "경기도청"
+  },
+  "project:84476e09880772217cced87040f0dad4": {
+   "name": "내손라구역",
+   "stage": "준공",
+   "source": "경기도청"
+  },
+  "project:6cca6662a50baf6bace2f573bf286e5a": {
+   "name": "내손다구역",
+   "stage": "준공",
+   "source": "경기도청"
+  },
+  "project:95e520f388e7b3b828567737321e4576": {
+   "name": "오전나구역",
+   "stage": "준공",
+   "source": "경기도청"
+  },
+  "project:9c19c058f2c8b2a658d4cc9f02d32e04": {
+   "name": "도봉제2구역",
+   "stage": "준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:bc21a292d3dd53e3eeb60089d720ede6": {
+   "name": "청량리제7",
+   "stage": "준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:77a817bc0be14d70672dc503ceecba68": {
+   "name": "홍은제13",
+   "stage": "준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:b425e569e687dba5b175e95ab34afa0b": {
+   "name": "가재울8재정비촉진",
+   "stage": "준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:87709f2cdcc03f9deda0afbba374dc17": {
+   "name": "신반포18차337동",
+   "stage": "준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:cc2cd290031e191582b8faa4f70968d1": {
+   "name": "숭의3",
+   "stage": "준공",
+   "source": "인천시 정비사업"
+  },
+  "project:e4340d5b2c33fb38819e77fd126edf5f": {
+   "name": "방배6",
+   "stage": "이전고시",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:617096c68a746153888c95986df161cc": {
+   "name": "도곡삼호",
+   "stage": "준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:122c3c99446f8dbac98b0e0ba4fbd0cd": {
+   "name": "서강빌라 소규모주택재건축사업",
+   "stage": "조합해산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:594398c4a91e2089f0b16eb0ca58cf97": {
+   "name": "개포시영아파트",
+   "stage": "조합해산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:155de62f5fb15a66d1fa951516c02dc8": {
+   "name": "길동신동아1·2차아파트",
+   "stage": "이전고시",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:a1b3c1fb0495b0aee8aae30ec9088ed7": {
+   "name": "덕수연립 가로주택정비사업",
+   "stage": "조합해산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:c0e45a2e40ef1c8a31624cbd5ce0bbf6": {
+   "name": "봉천12-2",
+   "stage": "조합청산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:20815a1e9f5f1360cf7230703955fd95": {
+   "name": "자양재개발",
+   "stage": "이전고시",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:099200f3c10059edf4b2f6b1bbabf240": {
+   "name": "상계4구역",
+   "stage": "조합해산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:9b32c92bf7f57c3248db9920955b3bee": {
+   "name": "월계2구역",
+   "stage": "조합해산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:e6a55243e630548c510c091580c56fc9": {
+   "name": "월계4",
+   "stage": "조합청산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:aeb581943422690951549ad7786f0950": {
+   "name": "답십리17",
+   "stage": "이전고시",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:76c300bf98231f2ee4e5d379581ffe7c": {
+   "name": "용두6지구",
+   "stage": "조합해산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:cb1a999b0a277311b01bdfcd1879de61": {
+   "name": "이문1구역 (래미안 라그란데)",
+   "stage": "준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:319ba2a8e5ea4ad3cc9c7565c70ac62f": {
+   "name": "전농11",
+   "stage": "조합청산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:5c680658ea5161e0b8064fae1e1f8e8f": {
+   "name": "청량리7구역 (청량리 롯데캐슬 하이루체)",
+   "stage": "준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:9f4f7da7689b950fdfac9395357bafb3": {
+   "name": "휘경3구역 (휘경자이 디센시아)",
+   "stage": "준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:f5fce582f6cbfa128932c92276d48bc0": {
+   "name": "사당2",
+   "stage": "조합해산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:64ca415e7119dddee2b4990bee61b600": {
+   "name": "아현3구역",
+   "stage": "조합해산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:dcdbb52742b7b43bc70aff8a0e95f641": {
+   "name": "홍은1",
+   "stage": "이전고시",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:b17be08b1df1bb37b4fae6047f9780c2": {
+   "name": "신반포21차",
+   "stage": "준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:0c712b1dbd3a00b00f04df390ec8d95c": {
+   "name": "금호15",
+   "stage": "조합청산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:854141e0d4883123fef3c286bd7737ac": {
+   "name": "옥수13",
+   "stage": "조합해산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:24f496831a5f77c689f870cd29e83ca3": {
+   "name": "가락현대5차 소규모재건축사업",
+   "stage": "준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:7c4f6c67655892fff6d969e16694b5af": {
+   "name": "신길제5",
+   "stage": "조합해산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:f66ca50f0affc9ebebf002819a5997cf": {
+   "name": "신길7구역",
+   "stage": "조합청산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:a5df71fa7861eeeff8cad0824b4e6a71": {
+   "name": "효창6",
+   "stage": "조합해산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:ad67a421edca07737cc89ec9e40d37b0": {
+   "name": "응암1구역",
+   "stage": "조합청산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:e146da10cd7780fb5dee736608fd4b99": {
+   "name": "응암2구역",
+   "stage": "조합청산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:30fac7f34bd998695ef2fa046973a740": {
+   "name": "응암3",
+   "stage": "조합해산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:293b73cacf8c01f37fa56a65a0723824": {
+   "name": "면목1구역",
+   "stage": "조합청산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:aaaeb39a3be3250cd94b624b91e99328": {
+   "name": "묵1구역",
+   "stage": "조합청산",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:289fc059aea5b77122eb4160a1b11821": {
+   "name": "중화1구역 (리버센SK뷰롯데캐슬)",
+   "stage": "준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:d909f2c23c445996a5a8f55204ec52c5": {
+   "name": "111-1구역",
+   "stage": "준공",
+   "source": "경기도청"
+  },
+  "project:6fb5dc0ece594fc24d774bbdb8f2baf9": {
+   "name": "115-8(팔달8)구역",
+   "stage": "해산",
+   "source": "경기도청"
+  },
+  "project:5b748ef177d58156ea8388f16157b50e": {
+   "name": "신흥",
+   "stage": "해산",
+   "source": "경기도청"
+  },
+  "project:8dcb9958fa9fde54703babdf9ddeb625": {
+   "name": "고잔연립9",
+   "stage": "준공",
+   "source": "경기도청"
+  },
+  "project:8570ec7a97313e106ef9a9bb6b9d29ed": {
+   "name": "산호연립",
+   "stage": "준공",
+   "source": "경기도청"
+  },
+  "project:c01cca4bef9e658445c46684b3192b0f": {
+   "name": "융창아파트주변지구",
+   "stage": "준공",
+   "source": "경기도청"
+  },
+  "project:b4bce179ca9795158327fa978c9217a9": {
+   "name": "비산2동주민자치센터주변지구",
+   "stage": "준공",
+   "source": "경기도청"
+  },
+  "project:333732f504a98c2ad8cab58239209687": {
+   "name": "예술공원입구주변지구",
+   "stage": "해산",
+   "source": "경기도청"
+  },
+  "project:0d5b5a91124e9dbfead0c0300c10934e": {
+   "name": "호원초등학교주변지구",
+   "stage": "해산",
+   "source": "경기도청"
+  },
+  "project:c72583a75d0cc054f5c92ad36007f1c7": {
+   "name": "호계주공아파트주변지구(단독주택)",
+   "stage": "청산",
+   "source": "경기도청"
+  }
+ },
+ "stage": {
+  "project:ecbe69ca0aa164a363ff127a32e1e8fd": {
+   "name": "퇴계원1",
+   "from": "정비구역지정",
+   "stage": "추진위원회",
+   "source": "경기도청"
+  },
+  "project:a4bc384c9673d79549e484dd3bc57e21": {
+   "name": "포동1",
+   "from": "정비구역지정",
+   "stage": "추진위원회",
+   "source": "경기도청"
+  },
+  "project:b26c27a9166afc613670063bf6b7918c": {
+   "name": "문산3리지구",
+   "from": "관리처분인가",
+   "stage": "착공",
+   "source": "경기도청"
+  },
+  "project:28cd3202476f035abbb20529fc4b4c60": {
+   "name": "장암5구역",
+   "from": "사업시행인가",
+   "stage": "관리처분",
+   "source": "경기도청"
+  },
+  "project:9397e2178b6d000591236fc041419069": {
+   "name": "궐동",
+   "from": "정비구역지정",
+   "stage": "추진위원회",
+   "source": "경기도청"
+  },
+  "project:0f848b67e1e55e9ca8a1872f128801ef": {
+   "name": "부곡가구역",
+   "from": "관리처분인가",
+   "stage": "착공",
+   "source": "경기도청"
+  },
+  "project:d9a1cdb7f8f598959bcc564ca623013a": {
+   "name": "금곡7",
+   "from": "정비구역지정",
+   "stage": "추진위원회",
+   "source": "경기도청"
+  },
+  "project:d3bfdb7aee809ec56615e4f5df392095": {
+   "name": "철산주공12단지",
+   "from": "추진위구성",
+   "stage": "조합설립",
+   "source": "경기도청"
+  },
+  "project:cb14f15ca27238fc90d543e06ec83c24": {
+   "name": "철산주공13단지",
+   "from": "추진위구성",
+   "stage": "조합설립",
+   "source": "경기도청"
+  },
+  "project:d85f7066dfe59169c8dc407532f4a4a7": {
+   "name": "산본1동3구역",
+   "from": "정비구역지정",
+   "stage": "조합설립",
+   "source": "경기도청"
+  },
+  "project:50a351d8e9efcf42da66e02c7ba592a8": {
+   "name": "장암2구역",
+   "from": "추진위구성",
+   "stage": "조합설립",
+   "source": "경기도청"
+  },
+  "project:9e3035ceb5039d20295fdf62a71f7e25": {
+   "name": "가능8구역",
+   "from": "추진위구성",
+   "stage": "조합설립",
+   "source": "경기도청"
+  },
+  "project:356b6154aebba9437932361ce2f172c1": {
+   "name": "하안주공5단지",
+   "from": "정비구역지정",
+   "stage": "조합설립",
+   "source": "경기도청"
+  },
+  "project:338f952a8716389a871e796056cfc89d": {
+   "name": "중앙1구역",
+   "from": "추진위구성",
+   "stage": "조합설립",
+   "source": "경기도청"
+  },
+  "project:8e431a23771cef16e75160bb8ddb2ac3": {
+   "name": "하안주공9단지",
+   "from": "정비구역지정",
+   "stage": "조합설립",
+   "source": "경기도청"
+  },
+  "project:451c5c198a9f48da0118de59973f3799": {
+   "name": "하안주공10·11단지",
+   "from": "정비구역지정",
+   "stage": "조합설립",
+   "source": "경기도청"
+  },
+  "project:b2d45cc997466aa59c96b2c70dd18fd3": {
+   "name": "하안주공12단지",
+   "from": "정비구역지정",
+   "stage": "조합설립",
+   "source": "경기도청"
+  },
+  "project:de83aded0f3c875732de0984abf9b342": {
+   "name": "개포주공6,7단지",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:d14748aad314e25b15c377de4a11240f": {
+   "name": "신안빌라",
+   "from": "조합설립인가",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:7ed73b843dedf66cc66f4af80810b269": {
+   "name": "봉천제4-1-3",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:685225c1aab5034b455ef53927c82a79": {
+   "name": "보광아파트",
+   "from": "사업시행인가",
+   "stage": "관리처분",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:b4aac0925a556b20079a04375cb1443c": {
+   "name": "상계2재정비촉진",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:cf7184353053e1f524f351dd04eb84fa": {
+   "name": "제기제4",
+   "from": "관리처분인가",
+   "stage": "철거",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:d3802b3e74e3124e39aa6cb10db3dd74": {
+   "name": "가재울뉴타운7",
+   "from": "조합설립인가",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:b9336b74de8ada85fc2ed78ca861b4ff": {
+   "name": "북아현2재정비촉진",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:9c4f9d4f199fdbe9fa6859895c07cc72": {
+   "name": "북가좌제6",
+   "from": "조합설립인가",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:dbb5135ecc6919380ad5b4e4c5e1fa9f": {
+   "name": "홍은동 제5주택재건축정비사업",
+   "from": "조합설립인가",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:345a19ff3c3b09bc1839cd9ac1339b00": {
+   "name": "방배5",
+   "from": "착공",
+   "stage": "부분준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:364f58d0be3bfd36b4bc6e6ac0f7e495": {
+   "name": "방배13",
+   "from": "관리처분인가",
+   "stage": "철거",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:3f11fd0d06549856f2a04ae10f047664": {
+   "name": "방배14",
+   "from": "관리처분인가",
+   "stage": "착공",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:106bb0936cd13ab249194f5b5f988184": {
+   "name": "동선제2",
+   "from": "관리처분인가",
+   "stage": "착공",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:6bf4ff188c2aefc20bc67eac1b241049": {
+   "name": "가락극동아파트",
+   "from": "조합설립인가",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:91cb6f8e6b69468e841d81795a3aa7e5": {
+   "name": "한양3차아파트",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:c200bac9adc722481cf91370c5335a61": {
+   "name": "양평제14",
+   "from": "정비구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:bd9cfb18c3f607635da5d43e38440de7": {
+   "name": "여의도수정아파트",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:4e6e910e663837489b95f6a50dc59156": {
+   "name": "산호아파트",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:c20f9f91c1ae6ae366f9f7e96471db17": {
+   "name": "불광제5",
+   "from": "관리처분인가",
+   "stage": "철거",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:4e6867539f0ab9db81611766acdde22d": {
+   "name": "신영제1",
+   "from": "관리처분인가",
+   "stage": "철거",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:fd5a5d0f83db5c387139c96384700694": {
+   "name": "사직2",
+   "from": "정비구역지정",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:9113920525e0ca9fc1eeff1ed3d9bd99": {
+   "name": "자양한양아파트",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:254a2fb6104cc904f4b22a95f06edbce": {
+   "name": "방배15",
+   "from": "조합설립인가",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:80971cc61f735add00a651be8a16f2e7": {
+   "name": "방배신동아아파트",
+   "from": "관리처분인가",
+   "stage": "착공",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:8022308992078f957ccd71cd4aa2a6d6": {
+   "name": "마포로4-1",
+   "from": "정비구역지정",
+   "stage": "건축심의",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:6fd008e4b29aaa642c5bf31862f3db05": {
+   "name": "신대방역세권",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:678ea11dec1a1ac0afceebfcef05f652": {
+   "name": "연신내구역",
+   "from": "관리처분인가",
+   "stage": "착공",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:6fc9de6d11557ffbcf1ba4db9aa958e6": {
+   "name": "여의도한양아파트",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:e785326f238f81e453f31fac980b0493": {
+   "name": "여의도공작아파트",
+   "from": "조합설립인가",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:ea26e6ce3bb58c59698c9a30a69a3fab": {
+   "name": "신향빌라",
+   "from": "정비구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:1e8f6c3c65ba505929657563e9402e7b": {
+   "name": "고척동253번지일대",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:e7902882076c6b555221977e2eaf5340": {
+   "name": "가리봉1구역",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:1dbe678bd3cbafe3f23b6bcdebe3cbcb": {
+   "name": "서울가든빌라",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:31ae29841343d83e0051f952eb5adc33": {
+   "name": "구로우성아파트",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:000ca6f1ff7981484af4e21e7360586c": {
+   "name": "석관4",
+   "from": "구역지정",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:fd3eb5a5756c20634b19a55413f7c61a": {
+   "name": "자양4동A구역",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:b04854a8054a8a39c285ee57c60687b1": {
+   "name": "방학제3구역",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:834a5ad1d2bce425c0134ec6a098db39": {
+   "name": "청파2",
+   "from": "구역지정",
+   "stage": "조합설립",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:0101c988e7d3405192d76088d8c6970e": {
+   "name": "신림7",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:ddb947ad313d0614475fca2850293a4e": {
+   "name": "마천2재정비촉진",
+   "from": "정비구역지정",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:0f61614dc25966325979f0f0f901c83b": {
+   "name": "응암동700번지일대",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:2aa414fa474163d66fd73769078469ee": {
+   "name": "홍제역역세권활성화사업",
+   "from": "조합설립인가",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:0b15abe6143118e3de1f03723a9e9427": {
+   "name": "독바위역세권",
+   "from": "정비구역지정",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:80312d058b410823e4b0c316e1aaa0a9": {
+   "name": "도림1",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:0ff5530273ae5e7f13722bc4f5345722": {
+   "name": "신림8",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:68c67d7dac5bf3c9a99252fb93220f18": {
+   "name": "사당17구역",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:f1c22243d140c12d135ed5de98857e9c": {
+   "name": "대치미도아파트",
+   "from": "정비구역지정",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:ce99c41ff7188aa4a27258c6b02cb34c": {
+   "name": "당감1 재건축",
+   "from": "추진위원회 구성",
+   "stage": "조합설립인가",
+   "source": "부산시 정비사업"
+  },
+  "project:e53ed8885f8ed38f1eb4a20e500b1e96": {
+   "name": "길음5",
+   "from": "건축심의",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:f865fbc4570405b22260207d40fbb281": {
+   "name": "이촌1",
+   "from": "",
+   "stage": "추진위",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:cb2ac0a11f987abb2deaa04e23e0368d": {
+   "name": "응봉1",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:629f301c867a3624d82b2e53f2acd046": {
+   "name": "망우1(염광아파트)",
+   "from": "",
+   "stage": "조합설립",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:7bab240007e337d4948e375b58d75517": {
+   "name": "창신4-1",
+   "from": "",
+   "stage": "추진위",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:6f3460917880e3f6fd5f824f698a73d7": {
+   "name": "미아4(재촉)",
+   "from": "",
+   "stage": "관리처분",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:9c8a4d56e2686b2bca4368625a2b01ee": {
+   "name": "월계동신아파트",
+   "from": "",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:94a9cdd99a22b044479bc92adb324b49": {
+   "name": "수색8",
+   "from": "관리처분인가",
+   "stage": "철거",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:ad469c05e9cdc61a39a702c6c0bc4985": {
+   "name": "증산5",
+   "from": "관리처분인가",
+   "stage": "철거",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:236d6ad076a6c16efbacb90e6b99621e": {
+   "name": "홍제2",
+   "from": "",
+   "stage": "조합설립",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:c49372d6bdbb08872b6afa9249633235": {
+   "name": "방화3",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:626c7af0b8bbb832e01f98cf9d316c58": {
+   "name": "신길13",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:3800bd60f6c3521ab01162d9c388e633": {
+   "name": "남대문-7-1",
+   "from": "사업시행인가",
+   "stage": "관리처분",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:10b8241b8e739db7b2ac97ce91370d5b": {
+   "name": "양동-11,12",
+   "from": "관리처분계획인가",
+   "stage": "착공",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:bd9b87aa80a3d5da955e935ca126fb5f": {
+   "name": "신반포2차",
+   "from": "건축심의",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:8383580d9116fc1003c1d960f346ac4b": {
+   "name": "여의도삼부아파트",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:1f6146b7e438155a188d7f06f9d3489b": {
+   "name": "천호8",
+   "from": "건축심의",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:380cd49e664e29e27c2391a3f194c3bd": {
+   "name": "한남3구역",
+   "from": "관리처분계획인가",
+   "stage": "철거",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:66daaa30ec657e17ce8a4853a7a9c268": {
+   "name": "관수동일반정비8",
+   "from": "사업시행인가",
+   "stage": "관리처분",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:65e247ed455c73e819c6f27a58049617": {
+   "name": "관수동일반정비3",
+   "from": "사업시행인가",
+   "stage": "관리처분",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:8073ef8870884587288868cb92e42908": {
+   "name": "목동8단지",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:e09314572dcf7119cb9c22b67caa28b2": {
+   "name": "목동4단지",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:fafcf3a72d480626f20e006333432ed9": {
+   "name": "목동7단지",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:b1b94fadd6f89594b7de174caac70ce1": {
+   "name": "창신동23-606번지일원",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:535e60b997b03f6abd23f9d532e56e0f": {
+   "name": "방학신동아1단지아파트",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:8d736b6b36d4616443e778eddcf476f3": {
+   "name": "목동1단지",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:78c5773eedf3e8ead30cec9d6bbcc8b7": {
+   "name": "목동2단지",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:69d01498e9da0b3d4a9b5354986645e7": {
+   "name": "상록수아파트",
+   "from": "구역지정",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:337dffce5fdfd34c67a9785d4a331333": {
+   "name": "가락우창",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:f09b1b0ded7d0cbfac28d2c0916aa8f1": {
+   "name": "명일신동아",
+   "from": "구역지정",
+   "stage": "추진위",
+   "source": "서울시 정비사업 통계"
+  },
+  "project:6a5590f477d10d731677ea7583276784": {
+   "name": "가락현대6차아파트 가로주택정비사업",
+   "from": "조합설립인가",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:28780425f155126d0d22b0f39c8e9673": {
+   "name": "면목역2구역 가로주택정비사업",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:43c711ce76b23a4e8de51f364d931b39": {
+   "name": "궁동 한양빌라 가로주택정비사업",
+   "from": "건축심의",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:e637f1721c527b19edee37c0707524a3": {
+   "name": "면목동 194번지 일대 가로주택정비사업",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:ae6efc6f034d1bb62054907e735f7b56": {
+   "name": "망원동 459번지 일대 가로주택정비사업",
+   "from": "건축심의",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:20a094d58fbb2bb5fb11c6187218a3fe": {
+   "name": "홍은동 355번지 일대 가로주택정비사업",
+   "from": "사업시행인가",
+   "stage": "철거",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:2af0745a10b77103ed78086a1c0a7e2e": {
+   "name": "대명삼보연립 가로주택정비사업",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:740821cb2e2ccebb19d82e33dc4d85e2": {
+   "name": "종암동 개운산마을",
+   "from": "사업시행인가",
+   "stage": "착공",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:aa726a9d074f2032bc4557660e0dc015": {
+   "name": "대광연립소규모주택재건축정비사업",
+   "from": "사업시행계획인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:a3276118d91a0e5574cdbbf5a0c97fd3": {
+   "name": "공덕현대아파트 소규모재건축사업",
+   "from": "건축심의",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:2de9e12dd86e6685ee0047cce7b3d44a": {
+   "name": "당산현대2차아파트 소규모재건축사업",
+   "from": "사업시행계획인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:7b1829e992486064722d5c73713b5822": {
+   "name": "공릉동 240-143 일원 소규모재건축정비사업",
+   "from": "조합설립인가",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:49d30ce15912598752bbf1b30a951649": {
+   "name": "태릉우성아파트",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:07340cfe1634dba95b730336bcf0688d": {
+   "name": "아현1",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:aba1dca7a6d7184dacb51cee3e592c04": {
+   "name": "자양3동 A구역 주택재개발사업",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:8b1301441a5f77627ce91f112c424c3a": {
+   "name": "고덕주공9",
+   "from": "대상지선정(추진중)",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:ccff6c10382831d8475f0d688f9e4e31": {
+   "name": "미아동 75",
+   "from": "기획완료",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:a2318dba1257cb35e87c9d717dabed97": {
+   "name": "미아동 130 일대",
+   "from": "기획완료",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:b480b13fac2c80384fa433c4ded4cecc": {
+   "name": "미아동 258",
+   "from": "대상지선정(추진중)",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:a13742d380d7b0a89f82a14360d4ea48": {
+   "name": "삼양사거리역세권장기전세주택",
+   "from": "정비구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:47e1c44fd1dee6f13723e3229a2b9715": {
+   "name": "미아동 791-2882 일대",
+   "from": "기획완료",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:5ac139497036d52b7888054fc4bbcdf3": {
+   "name": "방화5구역",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:6f83229205eaccd34d0e816772654bb7": {
+   "name": "신림10구역",
+   "from": "대상지선정(추진중)",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:6ec8282b0a0486dc7914141892051fc2": {
+   "name": "구의2동 A구역 주택재개발사업",
+   "from": "",
+   "stage": "정비계획 수립",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:87a8a5ea7e531ea49c5453013403ba9d": {
+   "name": "자양3동 A구역 주택재개발사업",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:8591f8ac18075ac31c3dab671e5b8dc0": {
+   "name": "구로동 719",
+   "from": "대상지선정(추진중)",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:d3b5dd643cbb2cd834a6bf171083fb8d": {
+   "name": "우신빌라",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:c38b4a38af9d53d0f4b3ea6ceea408f6": {
+   "name": "대흥,성원,동진빌라",
+   "from": "",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:b5446d661599634eae12a350c35aa773": {
+   "name": "독산2구역재개발구역",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:325124cd800c53933c3df7862e9275b9": {
+   "name": "상계동154-3일대",
+   "from": "정비구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:8b250d8e9950a4eaaa5a3b49fe092a3c": {
+   "name": "상계2구역",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:ecaff38815bf2cf925b00334fd8c4a11": {
+   "name": "상계1구역",
+   "from": "조합설립인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:791c3c597905227d286dc32b099bf54e": {
+   "name": "도봉동 625-80 일대 가로주택정비사업",
+   "from": "건축심의",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:255320075295315b23b3da5908760555": {
+   "name": "용두동39-361",
+   "from": "정비구역지정",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:e837140bb1d17dbba6a7ea952a3badbb": {
+   "name": "휘경제5",
+   "from": "정비구역지정",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:6993ce0cdee0d4d5a1c92a7e2a4dd00f": {
+   "name": "노량진2구역",
+   "from": "사업시행인가",
+   "stage": "착공",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:729dd549a66bfc49724bcc8486e135a3": {
+   "name": "흑석11구역",
+   "from": "관리처분인가",
+   "stage": "철거",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:84dbb8cd7669cee1fde91657f2525b5a": {
+   "name": "염리동488-14번지일대",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:90d78ac78d8b64657fff963fe09b2263": {
+   "name": "북아현4",
+   "from": "구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:c1a037eeae484e2ffcd2865874937f29": {
+   "name": "홍제4구역",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:1ad2d670012a433cd9b79bb572365345": {
+   "name": "반포아파트(3주구)",
+   "from": "착공",
+   "stage": "부분준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:d9f11bd43385d84c69b727e57a6a7fda": {
+   "name": "행당7구역",
+   "from": "착공",
+   "stage": "부분준공인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:cd3eb385390f62fc384c784779f2ec5e": {
+   "name": "정릉동 226-1",
+   "from": "관리지역고시",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:9ad3ec962397ad26f9869d4f16f624df": {
+   "name": "정릉2",
+   "from": "대상지선정(추진중)",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:db13ea4014848f75a8e12679e9fad319": {
+   "name": "가락우창아파트재건축정비구역",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:d3b72b4d3de0755daacd5ca0a515202d": {
+   "name": "목2동232번지일대",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:647711302ac6be2d25fd5191675a0228": {
+   "name": "신월5동 72 일대",
+   "from": "대상지선정(추진중)",
+   "stage": "정비구역지정",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:2b07fa06d7c23a3c6ae5564b3a98d193": {
+   "name": "신정동1152번지일대",
+   "from": "조합설립인가",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:7283deb5b65608d4b8fa123dd3c6ce41": {
+   "name": "대림1구역",
+   "from": "추진위구성",
+   "stage": "사업시행인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:f2a23aca68b4a8733b57eed205569b6e": {
+   "name": "신길우성4차",
+   "from": "대상지선정(추진중)",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:c5d10d8fe84f73741defcef3853e9190": {
+   "name": "신길13구역",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:604d3f23788f6b1676e7a2a49243515b": {
+   "name": "신길동 4377번지 일대 가로주택정비사업",
+   "from": "사업시행인가",
+   "stage": "관리처분인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:bfa5a866db2147ec0ba61042fafd1115": {
+   "name": "여의도진주아파트",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:7e504e71541fc805a53f508689795b48": {
+   "name": "서계통합구역",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:f48d9e548657bad328e0aeb7d3c25fbb": {
+   "name": "한강로1가(삼각맨션일대)",
+   "from": "구역지정",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:333b8f56644dc3e166a567a0baf9a393": {
+   "name": "신사1구역",
+   "from": "조합설립인가",
+   "stage": "착공",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:6d734e13f02311098ef1f9c81441909b": {
+   "name": "역촌1구역",
+   "from": "사업시행인가",
+   "stage": "분양",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:03a5d292d1b7042edf2739860bc530ca": {
+   "name": "응암동 675",
+   "from": "기획완료",
+   "stage": "추진위원회승인",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:9edd3e21284f5b5c0a30a66a626a57a1": {
+   "name": "응암동755번지일대",
+   "from": "정비구역지정",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:a0fee9e7347ae6fb6134958a5705e4c3": {
+   "name": "상봉13구역",
+   "from": "추진위구성",
+   "stage": "조합설립인가",
+   "source": "정비사업 정보몽땅"
+  },
+  "project:862a8ac2d64ed949563de75863c188dc": {
+   "name": "권선1구역",
+   "from": "사업시행인가",
+   "stage": "관리처분",
+   "source": "경기도청"
+  },
+  "project:0c01398999d248805b467207f36840de": {
+   "name": "영통1구역",
+   "from": "정비구역지정",
+   "stage": "관리처분",
+   "source": "경기도청"
+  },
+  "project:b756025eb6673a30f9e89fda1bb6ceb8": {
+   "name": "상록지구",
+   "from": "",
+   "stage": "착공",
+   "source": "경기도청"
+  },
+  "project:4a8e5d25538e2f98007a87bf7a6b2bb3": {
+   "name": "뉴타운맨션삼호아파트지구",
+   "from": "",
+   "stage": "착공",
+   "source": "경기도청"
+  },
+  "project:c7a326458c625deb83ac533df34a2236": {
+   "name": "하안주공3,4단지",
+   "from": "정비구역지정",
+   "stage": "조합설립",
+   "source": "경기도청"
+  },
+  "project:c3bbb57d6a8f7d5d8bcb098765d8c459": {
+   "name": "하안주공6,7단지",
+   "from": "정비구역지정",
+   "stage": "조합설립",
+   "source": "경기도청"
+  }
+ }
+}

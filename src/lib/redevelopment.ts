@@ -1762,6 +1762,11 @@ const BASE_REDEVELOPMENT_DATA: RedevelopmentZone[] = [
 const COMPLETED_ZONE_IDS = new Set<string>([
   "gangdong-dunchon", // 둔촌주공 (올림픽파크포레온 입주 완료)
   "seongdong-wangsimni", // 왕십리 뉴타운 (텐즈힐·센트라스 입주 완료)
+  // 정비몽땅 준공인가 (2026-12-22 공식 목록 대조)
+  "imun-1", // 이문1 래미안 라그란데
+  "cheongnyangni-7", // 청량리7 롯데캐슬 하이루체
+  "hwigyeong-3", // 휘경3 휘경자이 디센시아
+  "junghwa-1", // 중화1 리버센SK뷰롯데캐슬
 ]);
 
 const isCompletedZone = (z: { id?: string; status?: string }) =>
@@ -1843,10 +1848,18 @@ export const ZONE_CORRECTIONS: Record<string, ZoneCorrection> = {
   "jangwi-10": { status: "착공", statusDate: "2025.12.31", totalUnits: 1931, generalUnits: 940, generalRatio: 49 },
   "jangwi-14": { totalUnits: 2846, generalUnits: 880, generalRatio: 31 },
   "galhyeon-1": { status: "착공", statusDate: "" },
+  // 정비몽땅 단계 (2026-12-22 공식 목록 대조)
+  // 준공 구역은 위 COMPLETED_ZONE_IDS 로 목록에서 빠진다. 아파트 상세의 주변 정비사업도 같은 값을 쓰도록 단계를 준공으로 둔다.
+  "imun-1": { status: "준공", statusDate: "" },
+  "cheongnyangni-7": { status: "준공", statusDate: "" },
+  "hwigyeong-3": { status: "준공", statusDate: "" },
+  "junghwa-1": { status: "준공", statusDate: "" },
+  "imun-3": { stageNote: "부분 준공인가 (정비사업 정보몽땅)" },
+  "yeongcheon-1": { status: "착공", statusDate: "" },
+  "chungjeongro-1": { status: "조합설립인가", statusDate: "" },
   // 2023.09.15 / 10.15 / 11.15 로 몰려 있던 일자는 실제 고시일이 아니었다
   "gwangmyeong-12": { statusDate: "" },
   "suwon-paldal-3": { statusDate: "" },
-  "junghwa-1": { statusDate: "" },
   "seongsu-2": { statusDate: "" },
   "daejeon-doma-3": { statusDate: "" },
 };

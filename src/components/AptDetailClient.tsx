@@ -28,6 +28,7 @@ import RealtorAdSection from "@/components/apt-detail/RealtorAdSection";
 import LocalPartnerStrip from "@/components/apt-detail/LocalPartnerStrip";
 import ProReportPreviewSection from "@/components/apt-detail/ProReportPreviewSection";
 import NearbyLocationSummaryCard from "@/components/apt-detail/NearbyLocationSummaryCard";
+import RealEstateCalculator from "@/components/apt-detail/RealEstateCalculator";
 import { getCachedApartmentMarkerPrice, loadApartmentTransactions, type CachedMarkerPrice } from "@/lib/apartmentTransactionsClient";
 
 const AptDetailMap = dynamic(() => import("@/components/AptDetailMap"), {
@@ -2928,6 +2929,14 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           region={apt.region}
           trafficScore={apt.traffic_score}
           schoolScore={computedSchoolScore ?? undefined}
+        />
+
+        {/* ===== 부동산 계산기 (상세정보 맨 끝): 최근 실거래가 기준 중개보수·취득세·등기비용 ===== */}
+        <RealEstateCalculator
+          aptName={apt.name}
+          trades={ordinaryTrades || []}
+          rents={apiRents || []}
+          defaultAreaSqm={Number(apt.area_sqm) || undefined}
         />
 
       </div>

@@ -12,10 +12,11 @@ import type { RankedVolume, RankingSlice } from "@/lib/tradeRankings";
 export const HOME_SHORTCUTS = [
   { href: "/search", icon: "🏢", label: "아파트 찾기" },
   { href: "/rankings", icon: "📈", label: "실거래 순위", hot: true },
-  { href: "/commute", icon: "🚇", label: "직장 근처" , hot: true },
+  { href: "/commute", icon: "🚇", label: "직장 근처", hot: true },
   { href: "/redevelopment", icon: "🔨", label: "재개발 지도" },
   { href: "/redevelopment/recommend", icon: "🎯", label: "구역 추천", hot: true },
   { href: "/subscriptions", icon: "🏗️", label: "분양·청약" },
+  { href: "/land-permits", icon: "📑", label: "토허제 현황", hot: true },
   { href: "/regional", icon: "📍", label: "지역정보" },
   { href: "/lost-found", icon: "🔎", label: "분실물 찾기" },
   { href: "/community", icon: "💬", label: "커뮤니티" },
@@ -163,12 +164,12 @@ function TodayNews() {
 export default function HomeSidePanel() {
   return (
     <div className="space-y-6">
-      <nav aria-label="바로가기" className="grid grid-cols-3 gap-1.5">
+      <nav aria-label="바로가기" className="grid grid-cols-5 gap-1.5">
         {HOME_SHORTCUTS.map((item) => (
           <Link
             key={item.href}
             href={item.href}
-            className="relative flex flex-col items-center gap-1 rounded-xl border border-slate-100 bg-slate-50 py-2.5 text-[11px] font-bold text-slate-700 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+            className="relative flex flex-col items-center gap-1 rounded-xl border border-slate-100 bg-slate-50 py-2 text-[10px] font-bold tracking-tight text-slate-700 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 transition-colors"
           >
             <span className="text-lg" aria-hidden>{item.icon}</span>
             <span className="whitespace-nowrap">{item.label}</span>

@@ -78,6 +78,9 @@ async function handleGet(req: NextRequest) {
       );
     }
 
+    // 기본·상세 중 하나만 받은 경우(하루 호출 한도·일시 장애). 빈 값이 하루 동안 굳지 않도록 오래 캐시하지 않는다.
+    const partial = !baseItem || !dtlItem;
+
     // 주차 대수 정밀 계산
     const parkingGround = Number(dtlItem?.kaptdPcnt) || 0;
     const parkingUnderground = Number(dtlItem?.kaptdPcntu) || 0;
@@ -199,7 +202,8 @@ async function handleGet(req: NextRequest) {
       parking_ground: parkingGround,
       parking_underground: parkingUnderground,
       parkingRatio: parkingRatio,
-      ev_total: evTotal,
+      // 상세정보를 못 받았으면 0대(없음)가 아니라 모르는 것이다
+      ev_total: dtlItem ? evTotal : null,
       ev_ground: evGround,
       ev_underground: evUnderground,
       facilities: facilities,
@@ -213,16 +217,18 @@ async function handleGet(req: NextRequest) {
     };
 
     // 캐시 저장
-    kaptCache.set(kaptCode, {
-      data: enrichedData,
-      expiry: Date.now() + CACHE_TTL_MS,
-    });
+    if (!partial) {
+      kaptCache.set(kaptCode, {
+        data: enrichedData,
+        expiry: Date.now() + CACHE_TTL_MS,
+      });
+    }
 
     return NextResponse.json({
       success: true,
       data: enrichedData,
       source: "api.data.go.kr",
-    });
+    }, partial ? { headers: { "Cache-Control": "public, max-age=60, s-maxage=600" } } : undefined);
   } catch (error: any) {
     console.error("K-apt API fetch error:", error);
     return NextResponse.json(

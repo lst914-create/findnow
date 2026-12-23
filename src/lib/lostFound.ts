@@ -160,8 +160,8 @@ const LOST112_AREA: Record<string, string> = Object.fromEntries([
   ["광주·전남", "LCG000"],
 ]);
 
-/** 전국 시·도를 돌며 모은다. 한 곳이라도 끝내 못 받으면 오류를 내서 이전 자료를 그대로 쓰게 한다. */
-async function collectLost112(path: string, areaParam: string, days: number, read: (xml: string, sido: string) => LostFoundItem | null): Promise<LostFoundItem[]> {
+/** 전국 시·도를 돌며 모은다. 끝내 못 받은 시·도는 이전 자료를 그대로 쓰고, 모두 실패하면 오류를 낸다. */
+async function collectLost112(path: string, areaParam: string, days: number, read: (xml: string, sido: string) => LostFoundItem | null, previous: LostFoundItem[]): Promise<LostFoundItem[]> {
   const key = (process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY)?.trim();
   if (!key) throw new Error("DATA_GO_KR_API_KEY 없음");
   const serviceKey = /%[0-9A-F]{2}/i.test(key) ? key : encodeURIComponent(key);
@@ -169,8 +169,8 @@ async function collectLost112(path: string, areaParam: string, days: number, rea
   const from = ymd(new Date(now.getTime() - days * 86400_000)), to = ymd(now);
   const load = async (area: string, page: number) => {
     let reason = "";
-    for (let attempt = 0; attempt < 3; attempt++) {
-      if (attempt) await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (attempt) await new Promise((resolve) => setTimeout(resolve, 3000 * attempt));
       try {
         const res = await fetch(`${LOST112}/${path}?serviceKey=${serviceKey}&START_YMD=${from}&END_YMD=${to}&${areaParam}=${area}&pageNo=${page}&numOfRows=${LOST112_PAGE}`, { cache: "no-store", signal: AbortSignal.timeout(40_000) });
         const xml = await res.text();
@@ -184,25 +184,39 @@ async function collectLost112(path: string, areaParam: string, days: number, rea
     throw new Error(`${path.split("/")[0]} ${area} ${page}쪽: ${reason}`);
   };
   const items = new Map<string, LostFoundItem>();
+  const failed: string[] = [];
+  const oldest = new Date(now.getTime() - (days + 1) * 86400_000).toISOString().slice(0, 10);
   const queue = Object.entries(LOST112_AREA);
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
       const [sido, area] = next;
-      for (let page = 1, pages = 1; page <= pages; page++) {
-        const xml = await load(area, page);
-        pages = Math.min(20, Math.ceil((Number(tag(xml, "totalCount")) || 0) / LOST112_PAGE));
-        for (const x of xml.match(/<item>[\s\S]*?<\/item>/g) || []) {
-          const item = read(x, sido);
-          if (item) items.set(item.id, item);
+      try {
+        const found: LostFoundItem[] = [];
+        for (let page = 1, pages = 1; page <= pages; page++) {
+          const xml = await load(area, page);
+          pages = Math.min(20, Math.ceil((Number(tag(xml, "totalCount")) || 0) / LOST112_PAGE));
+          for (const x of xml.match(/<item>[\s\S]*?<\/item>/g) || []) {
+            const item = read(x, sido);
+            if (item) found.push(item);
+          }
         }
+        for (const item of found) items.set(item.id, item);
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        // 키가 승인되지 않은 API면 다른 지역도 마찬가지라 바로 그만둔다
+        if (/NOT_REGISTERED|ACCESS_DENIED/.test(reason)) throw error;
+        failed.push(reason);
+        for (const item of previous) if (item.sido === sido && item.date >= oldest) items.set(item.id, item);
       }
     }
   }));
+  if (failed.length === Object.keys(LOST112_AREA).length) throw new Error(failed[0]);
+  if (failed.length) console.warn(`[lost-found] ${failed.length}개 시·도는 이전 자료를 씁니다: ${failed.join(" / ")}`);
   return [...items.values()];
 }
 
 /** 지하철·버스회사·공항·매장 등이 맡아 둔 습득물 */
-export const collectPortal = () => collectLost112("LosPtfundInfoInqireService/getPtLosfundInfoAccToClAreaPd", "N_FD_LCT_CD", 14, (x, sido) => {
+export const collectPortal = (previous: LostFoundItem[] = []) => collectLost112("LosPtfundInfoInqireService/getPtLosfundInfoAccToClAreaPd", "N_FD_LCT_CD", 14, (x, sido) => {
   const name = cleanItemName(tag(x, "fdPrdtNm"));
   const keeper = tag(x, "depPlace");
   if (!name || !keeper) return null;
@@ -215,10 +229,10 @@ export const collectPortal = () => collectLost112("LosPtfundInfoInqireService/ge
     // 카드·신분증 사진에는 이름이나 번호가 찍혀 있을 수 있어 싣지 않는다
     image: img && !/no_img/.test(img) && kind !== "카드·신분증" ? img : undefined,
   };
-});
+}, previous);
 
 /** 잃어버린 사람이 낸 분실신고. 습득물과 섞지 않고 따로 보여 준다. */
-export const collectLostReports = () => collectLost112("LostGoodsInfoInqireService/getLostGoodsInfoAccToClAreaPd", "LST_LCT_CD", 7, (x, sido) => {
+export const collectLostReports = (previous: LostFoundItem[] = []) => collectLost112("LostGoodsInfoInqireService/getLostGoodsInfoAccToClAreaPd", "LST_LCT_CD", 7, (x, sido) => {
   const name = cleanItemName(tag(x, "lstPrdtNm"));
   if (!name || !tag(x, "atcId")) return null;
   return {
@@ -228,20 +242,20 @@ export const collectLostReports = () => collectLost112("LostGoodsInfoInqireServi
     date: tag(x, "lstYmd").slice(0, 10),
     status: "신고",
   };
-});
+}, previous);
 
 /** 공공 데이터를 새로 모아 R2에 저장한다. 한 출처가 실패해도 다른 출처는 남긴다. */
 export async function refreshLostFound(previous?: LostFoundSnapshot | null): Promise<LostFoundSnapshot> {
+  const keep = (source: LostFoundSource) => (previous?.items || []).filter((it) => it.source === source);
   const warn = (error: unknown) => { console.warn("[lost-found]", error instanceof Error ? error.message : error); return null; };
   const [seoul, police, portal, lost] = await Promise.all([
     collectSeoul().catch(warn),
     collectPolice().catch(() => null),
-    collectPortal().catch(warn),
-    collectLostReports().catch(warn),
+    collectPortal(keep("portal")).catch(warn),
+    collectLostReports(keep("lost")).catch(warn),
   ]);
   // 모두 못 받았으면 받아 둔 자료와 그 시각을 그대로 둔다
   if (!seoul && !portal && !lost && !police?.available && previous?.items.length) return previous;
-  const keep = (source: LostFoundSource) => (previous?.items || []).filter((it) => it.source === source);
   const items = [...(seoul ?? keep("seoul")), ...(police?.available ? police.items : keep("police")), ...(portal ?? keep("portal")), ...(lost ?? keep("lost"))]
     .filter((it) => it.date)
     .sort((a, b) => b.date.localeCompare(a.date));

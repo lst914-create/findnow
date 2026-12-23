@@ -17,6 +17,8 @@ const CACHE = path.join(CACHE_DIR, "kapt-basics.json");
 const CONCURRENCY = Number(process.env.KAPT_CONCURRENCY || 1);
 /** 공공데이터 키의 초당 호출 제한을 넘지 않도록 요청 사이에 쉬는 시간(ms) */
 const GAP_MS = Number(process.env.KAPT_GAP_MS || 1100);
+/** 사이트의 단지 상세(/api/kapt)도 같은 키의 하루 한도를 쓰므로, 한 번에 이만큼만 받고 나머지는 남겨 둔다 */
+const MAX_PER_RUN = Number(process.env.KAPT_MAX || 3000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function apiKey() {
@@ -68,7 +70,9 @@ async function fetchAll() {
   const master = JSON.parse(fs.readFileSync(MASTER, "utf8"));
   const cache = loadCache();
   const todo = master.filter((a) => String(a.id).startsWith("kapt-") && !cache[a.id]).map((a) => a.id);
-  console.log(`K-apt 기본정보: 받을 단지 ${todo.length}곳 (이미 받은 곳 ${Object.keys(cache).length})`);
+  const remaining = todo.length;
+  todo.length = Math.min(todo.length, MAX_PER_RUN);
+  console.log(`K-apt 기본정보: 남은 단지 ${remaining}곳 중 이번에 ${todo.length}곳 (이미 받은 곳 ${Object.keys(cache).length})`);
   let done = 0;
   let stop = false;
   let index = 0;

@@ -10,6 +10,8 @@ import type { NeighborPost } from "@/app/api/lost-found/route";
 type ListResponse = {
   updatedAt: string | null;
   policeAvailable: boolean;
+  portalAvailable: boolean;
+  lostAvailable: boolean;
   total: number;
   kept: number;
   kindCounts: Record<string, number>;
@@ -20,13 +22,14 @@ type ListResponse = {
 const KIND_ICON: Record<string, string> = {
   휴대폰: "📱", 지갑: "👛", 가방: "👜", "카드·신분증": "💳", "현금·상품권": "💵", 전자기기: "🎧", "의류·잡화": "🧥", "서류·책": "📄", 열쇠: "🔑", 기타: "📦",
 };
-const SOURCE_LABEL: Record<LostFoundItem["source"], string> = { seoul: "서울 버스·택시", police: "경찰서" };
+const SOURCE_LABEL: Record<LostFoundItem["source"], string> = { seoul: "서울 버스·택시", police: "경찰서", portal: "지하철·매장 등", lost: "경찰청 분실신고" };
 const STATUS_STYLE: Record<LostFoundItem["status"], string> = {
   보관: "bg-emerald-50 text-emerald-700",
   수령: "bg-slate-100 text-slate-500",
   이관: "bg-amber-50 text-amber-700",
+  신고: "bg-rose-50 text-rose-700",
 };
-const STATUS_LABEL: Record<LostFoundItem["status"], string> = { 보관: "보관 중", 수령: "주인이 찾아감", 이관: "경찰서로 넘김" };
+const STATUS_LABEL: Record<LostFoundItem["status"], string> = { 보관: "보관 중", 수령: "주인이 찾아감", 이관: "경찰서로 넘김", 신고: "주인이 찾는 중" };
 
 const dot = (d: string) => d.replaceAll("-", ".");
 function daysAgo(d: string) {
@@ -41,6 +44,19 @@ function HowToClaim({ item }: { item: LostFoundItem }) {
         "전화로 물건의 색·모양·안에 든 것을 말하고 내 물건이 맞는지 먼저 확인하세요.",
         "찾으러 갈 때는 신분증을 꼭 챙기세요. 본인 확인 후 돌려받을 수 있습니다.",
         "회사는 보통 7일 안에 경찰서로 넘깁니다. 오래됐다면 관할 경찰서에 문의하세요.",
+      ]
+    : item.source === "lost"
+    ? [
+        "잃어버린 사람이 경찰에 신고한 물건입니다. 이 물건을 주웠다면 가까운 경찰서나 지구대에 맡겨 주세요.",
+        "맡기는 곳을 모르겠다면 경찰 민원전화 182에 문의하세요.",
+        "보관 중인 물건이 아니므로 여기서 찾아갈 수는 없습니다.",
+      ]
+    : item.source === "portal"
+    ? [
+        `${item.keeper}에서 습득물로 등록했습니다. 방문 전에 그곳 대표번호로 아직 보관 중인지 확인하세요.`,
+        "전화로 물건의 색·모양·안에 든 것을 말하고 내 물건이 맞는지 확인하세요.",
+        "찾으러 갈 때는 신분증을 꼭 챙기세요.",
+        "시간이 지나면 경찰서로 넘어갈 수 있습니다. 보관처에 없다면 경찰 민원전화 182에 문의하세요.",
       ]
     : [
         `${item.keeper}에 보관 중입니다. 방문 전에 경찰서 대표번호(182)로 보관 여부를 확인하세요.`,
@@ -81,7 +97,7 @@ function ItemCard({ item, open, onToggle }: { item: LostFoundItem; open: boolean
             <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">{SOURCE_LABEL[item.source]}</span>
           </span>
           <span className="mt-1 block truncate text-[15px] font-black text-slate-900">{item.name}</span>
-          <span className="mt-0.5 block text-xs text-slate-500">{item.kind} · {dot(item.date)} 습득 ({daysAgo(item.date)})</span>
+          <span className="mt-0.5 block text-xs text-slate-500">{item.kind} · {dot(item.date)} {item.source === "lost" ? "분실" : "습득"} ({daysAgo(item.date)})</span>
           <span className="mt-0.5 block truncate text-xs font-semibold text-slate-600">📍 {item.keeper}{item.keeperPlace ? ` · ${item.keeperPlace}` : ""}</span>
         </span>
         <span className="shrink-0 text-slate-300">{open ? "▲" : "▼"}</span>
@@ -94,7 +110,7 @@ function ItemCard({ item, open, onToggle }: { item: LostFoundItem; open: boolean
               {copied ? "✓ 링크 복사됨" : "🔗 가족·친구에게 공유"}
             </button>
             <a href={`https://map.kakao.com/?q=${encodeURIComponent(item.keeper)}`} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
-              🗺️ 보관처 위치·전화번호
+              {item.source === "lost" ? "🗺️ 잃어버린 곳 위치" : "🗺️ 보관처 위치·전화번호"}
             </a>
           </div>
         </div>
@@ -112,6 +128,7 @@ export default function LostFoundClient() {
   const [district, setDistrict] = useState(params.get("district") || "전체");
   const [kind, setKind] = useState(params.get("kind") || "");
   const [all, setAll] = useState(false);
+  const [view, setView] = useState<"found" | "lost">(params.get("view") === "lost" ? "lost" : "found");
   const [data, setData] = useState<ListResponse | null>(null);
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState<string | null>(params.get("id"));
@@ -133,8 +150,9 @@ export default function LostFoundClient() {
     if (sido !== "전체") sp.set("sido", sido);
     if (sido !== "전체" && district !== "전체") sp.set("district", district);
     if (all) sp.set("all", "1");
+    if (view === "lost") sp.set("view", "lost");
     return `/api/lost-found?${sp}`;
-  }, [query, kind, sido, district, all]);
+  }, [query, kind, sido, district, all, view]);
 
   useEffect(() => {
     let active = true;
@@ -152,9 +170,10 @@ export default function LostFoundClient() {
     if (kind) sp.set("kind", kind);
     if (sido !== "전체") sp.set("sido", sido);
     if (sido !== "전체" && district !== "전체") sp.set("district", district);
+    if (view === "lost") sp.set("view", "lost");
     const next = sp.toString();
     if (next !== window.location.search.replace(/^\?/, "") && !params.get("id")) router.replace(next ? `/lost-found?${next}` : "/lost-found", { scroll: false });
-  }, [query, kind, sido, district, router, params]);
+  }, [query, kind, sido, district, view, router, params]);
 
   const regionLabel = sido === "전체" ? "전국" : district === "전체" ? sido : `${sido} ${district}`;
   const regionalQuery = sido === "전체" ? "" : `?region=${encodeURIComponent(district === "전체" ? sido : `${sido} ${district}`)}`;
@@ -175,7 +194,7 @@ export default function LostFoundClient() {
       <div className="mx-auto max-w-5xl space-y-5 px-4 pt-5">
         {/* 검색 */}
         <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 p-5 text-white sm:p-8">
-          <p className="text-xs font-bold text-emerald-300">버스·택시 분실센터 · 경찰서 습득물 · 이웃 제보</p>
+          <p className="text-xs font-bold text-emerald-300">버스·택시·지하철·매장 습득물 · 이웃 제보</p>
           <h2 className="mt-1 text-2xl font-black leading-tight sm:text-3xl">잃어버린 물건,<br className="sm:hidden" /> 여기서 먼저 찾아보세요</h2>
           <form
             onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}
@@ -191,13 +210,20 @@ export default function LostFoundClient() {
             <button type="submit" className="shrink-0 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white hover:bg-emerald-700">찾기</button>
           </form>
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-300">
-            {data && <span><b className="text-lg font-black text-white">{data.kept.toLocaleString()}</b>건 보관 중 ({regionLabel})</span>}
+            {data && <span><b className="text-lg font-black text-white">{data.kept.toLocaleString()}</b>건 {view === "lost" ? "찾는 중" : "보관 중"} ({regionLabel})</span>}
             {data?.updatedAt && <span className="self-end">{new Date(data.updatedAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 갱신 · 하루 여러 번 새로 모읍니다</span>}
           </div>
         </section>
 
         {/* 필터 */}
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+          {(data?.lostAvailable || view === "lost") && (
+            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 text-sm font-bold sm:max-w-md" role="tablist" aria-label="보기 선택">
+              {([["found", "주운 물건"], ["lost", "찾고 있는 물건"]] as const).map(([value, label]) => (
+                <button key={value} type="button" role="tab" aria-selected={view === value} onClick={() => setView(value)} className={`rounded-xl py-2.5 ${view === value ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>{label}</button>
+              ))}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2 sm:max-w-md">
             <select value={sido} onChange={(e) => { setSido(e.target.value); setDistrict("전체"); }} aria-label="시·도" className="w-full cursor-pointer rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
               {SIDO_LIST.map((s) => <option key={s.code} value={s.code}>{s.code === "전체" ? "전국 전체" : `${s.name} (${s.fullName})`}</option>)}
@@ -232,18 +258,25 @@ export default function LostFoundClient() {
               </div>
             )}
 
-            {data && !data.policeAvailable && (
+            {data && view === "found" && !data.policeAvailable && (
               <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
-                지금은 <b>서울 버스·택시 분실센터</b> 습득물을 먼저 보여드립니다. 전국 경찰서 습득물도 곧 함께 검색됩니다.
-                {sido !== "전체" && sido !== "서울" ? ` ${sido} 지역 습득물은 그때부터 나옵니다.` : ""}
+                {data.portalAvailable ? (
+                  <>전국 <b>지하철·버스회사·공항·매장</b> 등이 최근 14일 동안 등록한 습득물과 서울 버스·택시 습득물이에요. 경찰서가 직접 보관 중인 물건은 경찰 민원전화 182에 문의해 주세요. 시·군·구를 골라도 시·도 전체가 나와요.</>
+                ) : (
+                  <>지금은 <b>서울 버스·택시 분실센터</b> 습득물만 보여드려요. 다른 지역은 경찰 민원전화 182에 문의해 주세요.</>
+                )}
               </p>
+            )}
+
+            {view === "lost" && (
+              <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-800">최근 7일 동안 주인이 경찰에 <b>분실신고</b>한 물건이에요. 주웠다면 가까운 경찰서나 지구대에 맡겨 주세요.</p>
             )}
 
             <div className="flex items-end justify-between">
               <p className="text-sm font-bold text-slate-700">
                 {regionLabel}{kind ? ` · ${kind}` : ""}{query ? ` · "${query}"` : ""} <span className="text-emerald-700">{data ? `${data.total.toLocaleString()}건` : ""}</span>
               </p>
-              <p className="text-[11px] text-slate-400">최근 습득일 순</p>
+              <p className="text-[11px] text-slate-400">{view === "lost" ? "최근 분실일 순" : "최근 습득일 순"}</p>
             </div>
 
             {failed && <p className="rounded-2xl bg-white p-10 text-center text-sm text-slate-500">습득물을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
@@ -314,7 +347,7 @@ export default function LostFoundClient() {
         </div>
 
         <p className="px-1 text-[11px] leading-5 text-slate-400">
-          출처: 서울 열린데이터광장 서울시 유실물 정보, 경찰청 습득물 정보. 개인정보 보호를 위해 물품 이름에 적힌 이름·전화번호·메모는 지우고 보여드립니다.
+          출처: 서울 열린데이터광장 서울시 유실물 정보, 경찰청 유실물 정보. 개인정보 보호를 위해 물품 이름에 적힌 이름·전화번호·메모는 지우고 보여드립니다.
           실제 보관 여부는 보관처에 확인해 주세요.
         </p>
       </div>

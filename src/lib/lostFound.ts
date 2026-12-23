@@ -3,6 +3,8 @@
  *
  * 출처
  *  - 서울시 유실물(버스·택시 회사 분실센터): 서울 열린데이터광장 lostArticleInfo. 접수일이 최근인 1,000건.
+ *  - 포털기관 습득물(전국 지하철·버스회사·공항·매장 등): 공공데이터포털 LosPtfundInfoInqireService. 최근 14일, 시·도별.
+ *  - 분실신고(잃어버린 사람이 낸 신고): 공공데이터포털 LostGoodsInfoInqireService. 최근 7일, 시·도별.
  *  - 경찰청 습득물(전국 경찰서·지구대): 공공데이터포털 LosfundInfoInqireService. 최근 14일, 시·도별.
  *    서비스키가 이 API에 승인되지 않았으면 건너뛰고 policeAvailable=false 로 남긴다.
  *
@@ -149,21 +151,105 @@ async function collectPolice(): Promise<{ available: boolean; items: LostFoundIt
   return { available: true, items };
 }
 
+// ── 경찰청 유실물 포털: 포털기관 습득물·분실신고 ─────────────────
+const LOST112 = "https://apis.data.go.kr/1320000";
+const LOST112_PAGE = 1000;
+// 광주와 전남은 하나의 코드(LCG000)로 합쳐져 나온다. 예전 코드(LCQ000·LCL000)는 0건이다.
+const LOST112_AREA: Record<string, string> = Object.fromEntries([
+  ...Object.entries(POLICE_AREA).filter(([sido]) => sido !== "광주" && sido !== "전남"),
+  ["광주·전남", "LCG000"],
+]);
+
+/** 전국 시·도를 돌며 모은다. 한 곳이라도 끝내 못 받으면 오류를 내서 이전 자료를 그대로 쓰게 한다. */
+async function collectLost112(path: string, areaParam: string, days: number, read: (xml: string, sido: string) => LostFoundItem | null): Promise<LostFoundItem[]> {
+  const key = (process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY)?.trim();
+  if (!key) throw new Error("DATA_GO_KR_API_KEY 없음");
+  const serviceKey = /%[0-9A-F]{2}/i.test(key) ? key : encodeURIComponent(key);
+  const now = new Date();
+  const from = ymd(new Date(now.getTime() - days * 86400_000)), to = ymd(now);
+  const load = async (area: string, page: number) => {
+    let reason = "";
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+      try {
+        const res = await fetch(`${LOST112}/${path}?serviceKey=${serviceKey}&START_YMD=${from}&END_YMD=${to}&${areaParam}=${area}&pageNo=${page}&numOfRows=${LOST112_PAGE}`, { cache: "no-store", signal: AbortSignal.timeout(40_000) });
+        const xml = await res.text();
+        if (tag(xml, "resultCode") === "00") return xml;
+        reason = tag(xml, "errMsg") || tag(xml, "resultMsg") || `HTTP ${res.status}`;
+        if (/NOT_REGISTERED|ACCESS_DENIED/.test(reason)) break;
+      } catch (error) {
+        reason = error instanceof Error ? error.message : "연결 실패";
+      }
+    }
+    throw new Error(`${path.split("/")[0]} ${area} ${page}쪽: ${reason}`);
+  };
+  const items = new Map<string, LostFoundItem>();
+  const queue = Object.entries(LOST112_AREA);
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [sido, area] = next;
+      for (let page = 1, pages = 1; page <= pages; page++) {
+        const xml = await load(area, page);
+        pages = Math.min(20, Math.ceil((Number(tag(xml, "totalCount")) || 0) / LOST112_PAGE));
+        for (const x of xml.match(/<item>[\s\S]*?<\/item>/g) || []) {
+          const item = read(x, sido);
+          if (item) items.set(item.id, item);
+        }
+      }
+    }
+  }));
+  return [...items.values()];
+}
+
+/** 지하철·버스회사·공항·매장 등이 맡아 둔 습득물 */
+export const collectPortal = () => collectLost112("LosPtfundInfoInqireService/getPtLosfundInfoAccToClAreaPd", "N_FD_LCT_CD", 14, (x, sido) => {
+  const name = cleanItemName(tag(x, "fdPrdtNm"));
+  const keeper = tag(x, "depPlace");
+  if (!name || !keeper) return null;
+  const kind = normalizeKind(tag(x, "prdtClNm"), name);
+  const img = tag(x, "fdFilePathImg");
+  return {
+    id: `portal-${tag(x, "atcId")}-${tag(x, "fdSn")}`, source: "portal", name, keeper, sido, kind,
+    date: tag(x, "fdYmd").slice(0, 10),
+    status: "보관",
+    // 카드·신분증 사진에는 이름이나 번호가 찍혀 있을 수 있어 싣지 않는다
+    image: img && !/no_img/.test(img) && kind !== "카드·신분증" ? img : undefined,
+  };
+});
+
+/** 잃어버린 사람이 낸 분실신고. 습득물과 섞지 않고 따로 보여 준다. */
+export const collectLostReports = () => collectLost112("LostGoodsInfoInqireService/getLostGoodsInfoAccToClAreaPd", "LST_LCT_CD", 7, (x, sido) => {
+  const name = cleanItemName(tag(x, "lstPrdtNm"));
+  if (!name || !tag(x, "atcId")) return null;
+  return {
+    id: `lost-${tag(x, "atcId")}`, source: "lost", name, sido,
+    keeper: cleanItemName(tag(x, "lstPlace")) || "잃어버린 곳 미상",
+    kind: normalizeKind(tag(x, "prdtClNm"), name),
+    date: tag(x, "lstYmd").slice(0, 10),
+    status: "신고",
+  };
+});
+
 /** 공공 데이터를 새로 모아 R2에 저장한다. 한 출처가 실패해도 다른 출처는 남긴다. */
 export async function refreshLostFound(previous?: LostFoundSnapshot | null): Promise<LostFoundSnapshot> {
-  const [seoul, police] = await Promise.all([
-    collectSeoul().catch((error) => { console.warn("[lost-found]", error instanceof Error ? error.message : error); return null; }),
+  const warn = (error: unknown) => { console.warn("[lost-found]", error instanceof Error ? error.message : error); return null; };
+  const [seoul, police, portal, lost] = await Promise.all([
+    collectSeoul().catch(warn),
     collectPolice().catch(() => null),
+    collectPortal().catch(warn),
+    collectLostReports().catch(warn),
   ]);
-  // 둘 다 못 받았으면 받아 둔 자료와 그 시각을 그대로 둔다
-  if (!seoul && !police?.available && previous?.items.length) return previous;
+  // 모두 못 받았으면 받아 둔 자료와 그 시각을 그대로 둔다
+  if (!seoul && !portal && !lost && !police?.available && previous?.items.length) return previous;
   const keep = (source: LostFoundSource) => (previous?.items || []).filter((it) => it.source === source);
-  const items = [...(seoul ?? keep("seoul")), ...(police?.available ? police.items : keep("police"))]
+  const items = [...(seoul ?? keep("seoul")), ...(police?.available ? police.items : keep("police")), ...(portal ?? keep("portal")), ...(lost ?? keep("lost"))]
     .filter((it) => it.date)
     .sort((a, b) => b.date.localeCompare(a.date));
   const snapshot: LostFoundSnapshot = {
     updatedAt: new Date().toISOString(),
     policeAvailable: police?.available ?? previous?.policeAvailable ?? false,
+    portalAvailable: portal ? portal.length > 0 : previous?.portalAvailable ?? false,
+    lostAvailable: lost ? lost.length > 0 : previous?.lostAvailable ?? false,
     items,
   };
   await putR2JsonObject(LOST_FOUND_KEY, snapshot);

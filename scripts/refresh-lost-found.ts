@@ -5,8 +5,8 @@ import { LOST_FOUND_KEY, refreshLostFound, type LostFoundSnapshot } from "../src
 async function main() {
   const previous = await getR2JsonObject<LostFoundSnapshot | null>(LOST_FOUND_KEY, null);
   const result = await refreshLostFound(previous);
-  const seoul = result.items.filter((it) => it.source === "seoul").length;
-  console.log(`분실물 ${result.items.length}건 (서울 ${seoul}건, 경찰청 ${result.policeAvailable ? result.items.length - seoul + "건" : "미승인"})`);
+  const count = (source: string) => result.items.filter((it) => it.source === source).length;
+  console.log(`분실물 ${result.items.length}건 (서울 ${count("seoul")}건, 포털기관 ${count("portal")}건, 분실신고 ${result.lostAvailable ? count("lost") + "건" : "미승인"}, 경찰서 ${result.policeAvailable ? count("police") + "건" : "미승인"})`);
   if (!result.items.length) process.exitCode = 1;
 }
 main().catch((error) => { console.error(error instanceof Error ? error.message : error); process.exit(1); });

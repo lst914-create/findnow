@@ -746,7 +746,7 @@ export default function RegionalInfoPage() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-lg font-black text-slate-900">🔎 우리 동네 분실물 찾기</h2>
-              <p className="text-xs text-slate-500">버스·택시 분실센터와 경찰서에 맡겨진 습득물, 이웃이 올린 분실·발견 글을 한곳에서 찾아보세요.</p>
+              <p className="text-xs text-slate-500">버스·택시·지하철·매장에 맡겨진 습득물, 이웃이 올린 분실·발견 글을 한곳에서 찾아보세요.</p>
             </div>
             <Link href={`/lost-found?${lostFoundQuery}`} className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white hover:bg-emerald-700">
               분실물 찾기{found?.kept ? ` · ${found.kept.toLocaleString()}건 보관 중` : ""} →

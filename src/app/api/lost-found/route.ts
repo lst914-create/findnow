@@ -53,10 +53,12 @@ export async function GET(request: NextRequest) {
   const kind = sp.get("kind") || "";
   const sido = sp.get("sido") || "";
   const district = districtStem(sp.get("district") || "");
-  const includeClaimed = sp.get("all") === "1";
+  /** 잃어버린 사람이 낸 분실신고만 볼 때 */
+  const lostView = sp.get("view") === "lost";
+  const includeClaimed = lostView || sp.get("all") === "1";
   const limit = Math.min(200, Math.max(1, Number(sp.get("limit")) || 60));
 
-  const inRegion = (it: LostFoundItem) => (!sido || it.sido === sido) && (!district || it.source !== "police" || norm(it.keeper).includes(district));
+  const inRegion = (it: LostFoundItem) => (it.source === "lost") === lostView && (!sido || it.sido.split("·").includes(sido)) && (!district || it.source !== "police" || norm(it.keeper).includes(district));
   const regional = items.filter(inRegion);
   const filtered = regional.filter((it) =>
     (includeClaimed || it.status === "보관") &&
@@ -73,8 +75,10 @@ export async function GET(request: NextRequest) {
     {
       updatedAt: data?.updatedAt ?? null,
       policeAvailable: data?.policeAvailable ?? false,
+      portalAvailable: data?.portalAvailable ?? false,
+      lostAvailable: data?.lostAvailable ?? false,
       total: filtered.length,
-      kept: regional.filter((it) => it.status === "보관").length,
+      kept: regional.filter((it) => it.status === (lostView ? "신고" : "보관")).length,
       kindCounts,
       items: filtered.slice(0, limit),
       posts: posts.slice(0, 12),

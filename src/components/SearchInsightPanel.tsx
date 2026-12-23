@@ -17,22 +17,22 @@ export default function SearchInsightPanel({ explanation, onSearch }: { explanat
   const top = Math.max(1, ...funnel.map((f) => f.count));
 
   return (
-    <section aria-label="검색 결과 설명" className={`relative overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ${tone.ring}`}>
+    <section aria-label="검색 결과 설명" className={`@container relative overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ${tone.ring}`}>
       <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-gradient-to-br from-indigo-100 to-sky-50 blur-2xl" />
-      <div className="relative p-5 sm:p-7">
+      <div className="relative p-5 @2xl:p-7">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-[11px] font-black tracking-wide text-white">🧭 이렇게 찾았어요</span>
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${tone.chip}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />{tone.label}
           </span>
         </div>
-        <h3 className="mt-3 text-lg font-black tracking-tight text-slate-900 sm:text-xl">{verdict.title}</h3>
+        <h3 className="mt-3 text-lg font-black tracking-tight text-slate-900 @2xl:text-xl">{verdict.title}</h3>
         <p className="mt-1 max-w-3xl break-keep text-sm leading-relaxed text-slate-600">{verdict.message}</p>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="mt-5 grid gap-5 @5xl:grid-cols-[1.1fr_0.9fr]">
           <div>
             <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-slate-400">검색어에서 읽은 조건</p>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 @2xl:grid-cols-2">
               {focus.map((f) => (
                 <div key={f.key} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/80 p-3">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-lg shadow-sm">{f.icon}</span>
@@ -76,7 +76,7 @@ export default function SearchInsightPanel({ explanation, onSearch }: { explanat
         {highlights.length > 0 && (
           <div className="mt-5">
             <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-slate-400">결과에서 눈여겨볼 단지</p>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-2 @2xl:grid-cols-2 @5xl:grid-cols-4">
               {highlights.map((h) => (
                 <Link key={h.label} href={`/apt/${encodeURIComponent(h.id)}`}
                   className="group rounded-2xl border border-slate-100 bg-gradient-to-br from-white to-slate-50 p-3 transition hover:border-indigo-200 hover:shadow-sm">
@@ -90,7 +90,7 @@ export default function SearchInsightPanel({ explanation, onSearch }: { explanat
         )}
 
         {(suggestions.length > 0 || priceSource) && (
-          <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
             {suggestions.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-bold text-slate-500">이렇게 다시 찾아보세요</span>

@@ -6,6 +6,8 @@ import Link from "next/link";
 import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
 import { executeUnifiedSearch, UnifiedSearchOutput } from "@/lib/unifiedSearch";
 import UnifiedSearchResultsView from "@/components/UnifiedSearchResultsView";
+import HomeSidePanel from "@/components/HomeSidePanel";
+import SiteFooter from "@/components/SiteFooter";
 import UnifiedAuthModal from "@/components/UnifiedAuthModal";
 import MyProfileModal from "@/components/MyProfileModal";
 import ApartmentListingCard from "@/components/ApartmentListingCard";
@@ -347,6 +349,9 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [selectedTag, setSelectedTag] = useState("");
   const [scrolled, setScrolled] = useState(false);
+  // 휴대폰: 지도 / 왼쪽 패널(목록) 중 무엇을 보여 줄지, PC: 왼쪽 패널 접힘 여부
+  const [mobileView, setMobileView] = useState<"map" | "list">("map");
+  const [panelOpen, setPanelOpen] = useState(true);
   const [visibleCount, setVisibleCount] = useState(24);
   const rawVisibleApartments = useMemo(
     () => apartments.slice(0, visibleCount),
@@ -427,16 +432,11 @@ export default function Home() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // 검색하면 왼쪽 패널에 결과를 보여 준다 (휴대폰은 목록 화면으로 전환, 패널은 맨 위로)
   const scrollToResults = () => {
-    setTimeout(() => {
-      const target =
-        document.getElementById("unified-results-section") ||
-        document.getElementById("map-section") ||
-        document.getElementById("apt-list");
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    }, 150);
+    setPanelOpen(true);
+    setMobileView("list");
+    setTimeout(() => document.getElementById("home-panel-scroll")?.scrollTo({ top: 0, behavior: "smooth" }), 150);
   };
 
   const fetchApartments = async (keyword = searchQuery, tag = selectedTag) => {
@@ -690,7 +690,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-50 text-surface-900 font-sans pb-mobile-nav sm:pb-0">
+    <div className="flex flex-col h-[calc(100dvh-4rem)] md:h-[100dvh] overflow-hidden bg-surface-50 text-surface-900 font-sans">
       {/* Header */}
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-200 ${
@@ -849,15 +849,18 @@ export default function Home() {
         )}
       </header>
 
-      {/* 첫 화면: 지도 전체 화면 (네이버부동산·호갱노노 방식). 검색창·바로가기는 지도 위 얇은 띠로 */}
-      <section
+      {/* 홈: 네이버부동산 방식 — 지도가 화면 전체, 왼쪽에 정보 패널 (검색하면 같은 패널에 결과) */}
+      <div
         id="map-section"
-        className="flex flex-col h-[calc(100dvh-4rem)] md:h-[100dvh] pt-[calc(var(--safe-top,0px)+3.5rem)] sm:pt-[calc(var(--safe-top,0px)+4rem)]"
+        className="relative flex-1 min-h-0 flex pt-[calc(var(--safe-top,0px)+3.5rem)] sm:pt-[calc(var(--safe-top,0px)+4rem)]"
       >
         <h1 className="sr-only">찾아줘 — 내가 찾는 부동산 정보, 실거래·재개발·청약을 한눈에</h1>
-        <div className="shrink-0 z-20 bg-white border-b border-slate-200 px-2.5 sm:px-4 py-2 flex flex-col lg:flex-row lg:items-center gap-2">
+        <aside
+          className={`${mobileView === "map" ? "hidden md:flex" : "flex"} ${panelOpen ? "md:w-[380px] lg:w-[400px]" : "md:w-0 md:border-r-0"} w-full shrink-0 flex-col overflow-hidden bg-white md:border-r border-slate-200 z-20`}
+        >
+          <div className="shrink-0 border-b border-slate-100 p-3">
             {/* Search Input Form */}
-            <form onSubmit={handleSearch} className="w-full lg:max-w-xl shrink-0">
+            <form onSubmit={handleSearch} className="w-full">
               <div className="search-glow relative flex items-center bg-white rounded-2xl border border-gray-200 shadow-sm p-1">
                 <div className="pl-3 text-gray-400 shrink-0">
                   <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -888,339 +891,249 @@ export default function Home() {
                 </button>
               </div>
             </form>
-          {/* 핵심 서비스 바로가기 (한 줄, 넘치면 옆으로 넘김) */}
-          <nav aria-label="바로가기" className="flex gap-1.5 overflow-x-auto scrollbar-none min-w-0">
-              {[
-                { href: "/search", icon: "🏢", label: "아파트 검색" },
-                { href: "/rankings", icon: "📈", label: "실거래 순위", hot: true },
-                { href: "/commute", icon: "🏢", label: "직장 근처 찾기", hot: true },
-                { href: "/redevelopment", icon: "🔨", label: "재개발 지도" },
-                { href: "/redevelopment/recommend", icon: "🎯", label: "구역 추천", hot: true },
-                { href: "/subscriptions", icon: "🏗️", label: "분양·청약" },
-                { href: "/regional", icon: "📍", label: "지역정보" },
-                { href: "/lost-found", icon: "🔎", label: "분실물 찾기", hot: true },
-                { href: "/community", icon: "💬", label: "커뮤니티" },
-              ].map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="relative flex items-center gap-1 shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 transition-colors whitespace-nowrap"
-              >
-                <span aria-hidden>{item.icon}</span>
-                <span>{item.label}</span>
-                {item.hot && <span className="rounded bg-rose-500 px-1 py-0.5 text-[9px] font-extrabold leading-none text-white">NEW</span>}
-              </Link>
-            ))}
-          </nav>
-        </div>
-        <div className="relative flex-1 min-h-0">
-          <AptMap
-            fill
-            center={mapCenter}
-            onVisibleApartmentsChange={handleViewportApartmentsChange}
-          />
-        </div>
-      </section>
+          </div>
+          <div id="home-panel-scroll" className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-28 md:pb-6 space-y-5">
+            {unifiedResults || !isMapDriven || searchResultStats ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUnifiedResults(null);
+                    setSearchQuery("");
+                    setSelectedTag("");
+                    setIsMapDriven(true);
+                    isMapDrivenRef.current = true;
+                    setApartments(INITIAL_MOCK_APARTMENTS);
+                    setSearchResultStats(null);
+                  }}
+                  className="text-xs font-bold text-slate-500 hover:text-slate-800"
+                >
+                  ← 부동산 홈으로
+                </button>
+                {unifiedResults && (
+                  <div id="unified-results-section">
+                    <UnifiedSearchResultsView
+                      results={unifiedResults}
+                      onSearch={(nextQuery) => {
+                        setSearchQuery(nextQuery);
+                        void fetchApartments(nextQuery, selectedTag);
+                      }}
+                      onResetSearch={() => {
+                        setUnifiedResults(null);
+                        setSearchQuery("");
+                        setIsMapDriven(true);
+                        isMapDrivenRef.current = true;
+                        setApartments(INITIAL_MOCK_APARTMENTS);
+                        setSearchResultStats(null);
+                      }}
+                    />
+                  </div>
+                )}
+                {searchResultStats && !unifiedResults && (
+                  <div className="animate-[fadeIn_0.4s_ease]">
+                    <div className="glass rounded-2xl shadow-xl shadow-gray-200/30 p-4 bg-white/80 backdrop-blur-md border border-white">
+                      {/* 헤더 */}
+                      <div className="flex items-center gap-2 mb-4">
+                        <span className="text-sm font-bold text-brand-600 bg-brand-50 border border-brand-200 px-3 py-0.5 rounded-full">
+                          📊 &quot;{lastSearchLabel}&quot; 검색 결과 요약
+                        </span>
+                        <span className="text-xs text-gray-400 font-medium">총 {searchResultStats.count.toLocaleString()}개 단지 기준</span>
+                      </div>
+                      {/* 통계 그리드 */}
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="bg-rose-50 rounded-xl p-3.5 border border-rose-100">
+                          <div className="text-[11px] font-semibold text-rose-400 mb-1">🏢 해당 단지 수</div>
+                          <div className="text-2xl font-extrabold text-rose-600 tracking-tight">
+                            {searchResultStats.count.toLocaleString()}<span className="text-sm font-semibold text-rose-400 ml-1">개</span>
+                          </div>
+                          <div className="text-[11px] text-rose-400 mt-1">최다 지역: {searchResultStats.topRegion}</div>
+                        </div>
 
-      {/* 🌟 올인원 통합 검색 결과 뷰 (아파트, 재개발, 청약, 지역명소 종합 제시) */}
-      {unifiedResults && (
-        <section id="unified-results-section" className="relative py-8 z-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <UnifiedSearchResultsView
-              results={unifiedResults}
-              onSearch={(nextQuery) => {
-                setSearchQuery(nextQuery);
-                void fetchApartments(nextQuery, selectedTag);
-              }}
-              onResetSearch={() => {
-                setUnifiedResults(null);
-                setSearchQuery("");
-                setIsMapDriven(true);
-                isMapDrivenRef.current = true;
-                setApartments(INITIAL_MOCK_APARTMENTS);
-                setSearchResultStats(null);
-              }}
+                        <div className="bg-brand-50 rounded-xl p-3.5 border border-brand-100">
+                          <div className="text-[11px] font-semibold text-brand-400 mb-1">💰 평균 실거래가</div>
+                          <div className="text-2xl font-extrabold text-brand-700 tracking-tight">
+                            {formatPriceToKorean(searchResultStats.avgPrice)}
+                          </div>
+                          <div className="text-[11px] text-brand-400 mt-1">
+                            최저 {(searchResultStats.minPrice/10000).toFixed(1)}억 ~ 최고 {(searchResultStats.maxPrice/10000).toFixed(1)}억
+                          </div>
+                        </div>
+
+                        <div className="bg-blue-50 rounded-xl p-3.5 border border-blue-100">
+                          <div className="text-[11px] font-semibold text-blue-400 mb-1">🏠 평균 전세가</div>
+                          <div className="text-2xl font-extrabold text-blue-700 tracking-tight">
+                            {formatPriceToKorean(searchResultStats.avgRent)}
+                          </div>
+                          <div className="text-[11px] text-blue-400 mt-1">전세가율 평균 {searchResultStats.avgJeonseRatio}%</div>
+                        </div>
+
+                        <div className="bg-emerald-50 rounded-xl p-3.5 border border-emerald-100">
+                          <div className="text-[11px] font-semibold text-emerald-500 mb-1">👥 평균 세대수</div>
+                          <div className="text-2xl font-extrabold text-emerald-700 tracking-tight">
+                            {searchResultStats.avgHousehold.toLocaleString()}<span className="text-sm font-semibold text-emerald-400 ml-1">세대</span>
+                          </div>
+                          <div className="text-[11px] text-emerald-400 mt-1">단지 규모 평균</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {!isMapDriven && (
+                  <div id="apt-list">
+                    <div className="flex flex-col gap-3 mb-4">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <h2 className="text-lg font-bold text-surface-900 tracking-tight flex items-center gap-2">
+                          <span>{isMapDriven ? "🗺️" : "🏢"}</span>
+                          <span>
+                            {isMapDriven
+                              ? `${mapRegionSummary} 일대 시세`
+                              : searchQuery
+                              ? `'${searchQuery}' 검색 결과`
+                              : "아파트 단지 목록"}
+                          </span>
+                        </h2>
+                        <span className="text-xs sm:text-sm font-bold text-brand-600 bg-brand-50 border border-brand-200/80 px-3 py-1 rounded-full">
+                          총 {apartments.length}개 단지
+                        </span>
+                      </div>
+
+                      {!isMapDriven && (
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {searchQuery && (
+                            <Link
+                              href={`/subscriptions?q=${encodeURIComponent(searchQuery)}`}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs border border-amber-200 transition-all cursor-pointer shadow-sm w-fit"
+                            >
+                              <span>🏗️</span>
+                              <span>&apos;{searchQuery}&apos; 분양·청약 공고 보기 →</span>
+                            </Link>
+                          )}
+                          <button
+                            onClick={() => {
+                              isMapDrivenRef.current = true;
+                              setIsMapDriven(true);
+                              setSearchQuery("");
+                              setSelectedTag("");
+                              setSearchResultStats(null);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200 transition-all cursor-pointer shadow-sm w-fit"
+                          >
+                            <span>🗺️</span>
+                            <span>지도 이동 지역 시세로 다시 보기</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {loading ? (
+                      <div className="grid grid-cols-1 gap-3">
+                        {[1, 2, 3, 4, 5, 6].map((i) => (
+                          <div key={i} className="bg-white rounded-2xl h-72 animate-pulse border border-gray-100" />
+                        ))}
+                      </div>
+                    ) : apartments.length === 0 ? (
+                      <div className="bg-white rounded-2xl p-12 text-center border border-gray-200 shadow-sm">
+                        <p className="text-gray-500 text-lg font-medium">검색 조건에 맞는 아파트가 없습니다.</p>
+                        <button
+                          onClick={() => {
+                            setSearchQuery("");
+                            setSelectedTag("");
+                            setApartments(INITIAL_MOCK_APARTMENTS);
+                          }}
+                          className="mt-4 px-4 py-2 bg-brand-50 text-brand-600 font-semibold rounded-xl text-sm cursor-pointer"
+                        >
+                          전체 목록 다시 보기
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-1 gap-3">
+                          {visibleApartments.map((apt) => (
+                            <ApartmentListingCard
+                              key={apt.id}
+                              apt={apt}
+                              price={cardPrices[apt.id]}
+                              loadingPrices={cardPricesLoading}
+                              priceError={cardPricesError}
+                            />
+                          ))}
+                        </div>
+
+                        {apartments.length > visibleCount && (
+                          <div className="mt-10 text-center">
+                            <button
+                              onClick={() => setVisibleCount((prev) => prev + 24)}
+                              className="inline-flex items-center gap-2 px-8 py-3.5 bg-white border-2 border-brand-500 text-brand-600 hover:bg-brand-50 hover:border-brand-600 font-bold rounded-2xl shadow-sm transition-all text-sm cursor-pointer"
+                            >
+                              <span>단지 더보기 (+24개)</span>
+                              <span className="text-xs text-gray-400">
+                                ({Math.min(visibleCount, apartments.length)} / {apartments.length.toLocaleString()})
+                              </span>
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <HomeSidePanel />
+            )}
+            <SiteFooter compact />
+          </div>
+        </aside>
+
+        {/* PC: 왼쪽 패널 접기/펼치기 (패널 오른쪽 끝, 접으면 화면 왼쪽 끝) */}
+        <button
+          type="button"
+          onClick={() => setPanelOpen((v) => !v)}
+          className={`hidden md:flex absolute top-1/2 z-30 -translate-y-1/2 h-14 w-5 items-center justify-center rounded-r-lg border border-l-0 border-slate-200 bg-white text-slate-400 shadow-sm hover:text-slate-700 ${panelOpen ? "md:left-[380px] lg:left-[400px]" : "left-0"}`}
+          aria-label={panelOpen ? "왼쪽 패널 접기" : "왼쪽 패널 펼치기"}
+        >
+          {panelOpen ? "‹" : "›"}
+        </button>
+
+        <div className={`${mobileView === "list" ? "hidden md:flex" : "flex"} relative flex-1 min-w-0 flex-col`}>
+          {/* 휴대폰 지도 화면: 검색은 패널에 있으므로 누르면 패널로 전환 */}
+          <button
+            type="button"
+            onClick={() => setMobileView("list")}
+            className="md:hidden shrink-0 flex items-center gap-2 bg-white border-b border-slate-200 px-3 py-2.5 text-left text-sm text-slate-400"
+          >
+            <span aria-hidden>🔍</span>
+            <span className="truncate">{searchQuery || "아파트·지역·역 이름으로 검색"}</span>
+          </button>
+          <div className="relative flex-1 min-h-0">
+            <AptMap
+              fill
+              center={mapCenter}
+              onVisibleApartmentsChange={handleViewportApartmentsChange}
             />
           </div>
-        </section>
-      )}
-
-      {/* 검색 결과 통계 카드 (아파트 검색 시 보조 표시) */}
-      {searchResultStats && !unifiedResults && (
-        <section className="relative py-6 z-20 animate-[fadeIn_0.4s_ease]">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="glass rounded-2xl shadow-xl shadow-gray-200/30 p-5 bg-white/80 backdrop-blur-md border border-white">
-              {/* 헤더 */}
-              <div className="flex items-center gap-2 mb-4">
-                <span className="text-sm font-bold text-brand-600 bg-brand-50 border border-brand-200 px-3 py-0.5 rounded-full">
-                  📊 &quot;{lastSearchLabel}&quot; 검색 결과 요약
-                </span>
-                <span className="text-xs text-gray-400 font-medium">총 {searchResultStats.count.toLocaleString()}개 단지 기준</span>
-              </div>
-              {/* 통계 그리드 */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-rose-50 rounded-xl p-3.5 border border-rose-100">
-                  <div className="text-[11px] font-semibold text-rose-400 mb-1">🏢 해당 단지 수</div>
-                  <div className="text-2xl font-extrabold text-rose-600 tracking-tight">
-                    {searchResultStats.count.toLocaleString()}<span className="text-sm font-semibold text-rose-400 ml-1">개</span>
-                  </div>
-                  <div className="text-[11px] text-rose-400 mt-1">최다 지역: {searchResultStats.topRegion}</div>
-                </div>
-
-                <div className="bg-brand-50 rounded-xl p-3.5 border border-brand-100">
-                  <div className="text-[11px] font-semibold text-brand-400 mb-1">💰 평균 실거래가</div>
-                  <div className="text-2xl font-extrabold text-brand-700 tracking-tight">
-                    {formatPriceToKorean(searchResultStats.avgPrice)}
-                  </div>
-                  <div className="text-[11px] text-brand-400 mt-1">
-                    최저 {(searchResultStats.minPrice/10000).toFixed(1)}억 ~ 최고 {(searchResultStats.maxPrice/10000).toFixed(1)}억
-                  </div>
-                </div>
-
-                <div className="bg-blue-50 rounded-xl p-3.5 border border-blue-100">
-                  <div className="text-[11px] font-semibold text-blue-400 mb-1">🏠 평균 전세가</div>
-                  <div className="text-2xl font-extrabold text-blue-700 tracking-tight">
-                    {formatPriceToKorean(searchResultStats.avgRent)}
-                  </div>
-                  <div className="text-[11px] text-blue-400 mt-1">전세가율 평균 {searchResultStats.avgJeonseRatio}%</div>
-                </div>
-
-                <div className="bg-emerald-50 rounded-xl p-3.5 border border-emerald-100">
-                  <div className="text-[11px] font-semibold text-emerald-500 mb-1">👥 평균 세대수</div>
-                  <div className="text-2xl font-extrabold text-emerald-700 tracking-tight">
-                    {searchResultStats.avgHousehold.toLocaleString()}<span className="text-sm font-semibold text-emerald-400 ml-1">세대</span>
-                  </div>
-                  <div className="text-[11px] text-emerald-400 mt-1">단지 규모 평균</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Apartment Grid */}
-      <section id="apt-list" className="py-4 sm:py-8 pb-6 sm:pb-16 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h2 className="text-2xl sm:text-3xl font-bold text-surface-900 tracking-tight flex items-center gap-2">
-              <span>{isMapDriven ? "🗺️" : "🏢"}</span>
-              <span>
-                {isMapDriven
-                  ? `${mapRegionSummary} 일대 시세`
-                  : searchQuery
-                  ? `'${searchQuery}' 검색 결과`
-                  : "아파트 단지 목록"}
-              </span>
-            </h2>
-            <span className="text-xs sm:text-sm font-bold text-brand-600 bg-brand-50 border border-brand-200/80 px-3 py-1 rounded-full">
-              총 {apartments.length}개 단지
-            </span>
-          </div>
-
-          {!isMapDriven && (
-            <div className="flex items-center gap-2 flex-wrap">
-              {searchQuery && (
-                <Link
-                  href={`/subscriptions?q=${encodeURIComponent(searchQuery)}`}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs border border-amber-200 transition-all cursor-pointer shadow-sm w-fit"
-                >
-                  <span>🏗️</span>
-                  <span>&apos;{searchQuery}&apos; 분양·청약 공고 보기 →</span>
-                </Link>
-              )}
-              <button
-                onClick={() => {
-                  isMapDrivenRef.current = true;
-                  setIsMapDriven(true);
-                  setSearchQuery("");
-                  setSelectedTag("");
-                  setSearchResultStats(null);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200 transition-all cursor-pointer shadow-sm w-fit"
-              >
-                <span>🗺️</span>
-                <span>지도 이동 지역 시세로 다시 보기</span>
-              </button>
-            </div>
-          )}
         </div>
+      </div>
 
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="bg-white rounded-2xl h-72 sm:h-96 animate-pulse border border-gray-100" />
-            ))}
-          </div>
-        ) : apartments.length === 0 ? (
-          <div className="bg-white rounded-2xl p-12 text-center border border-gray-200 shadow-sm">
-            <p className="text-gray-500 text-lg font-medium">검색 조건에 맞는 아파트가 없습니다.</p>
-            <button
-              onClick={() => {
-                setSearchQuery("");
-                setSelectedTag("");
-                setApartments(INITIAL_MOCK_APARTMENTS);
-              }}
-              className="mt-4 px-4 py-2 bg-brand-50 text-brand-600 font-semibold rounded-xl text-sm cursor-pointer"
-            >
-              전체 목록 다시 보기
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-              {visibleApartments.map((apt) => (
-                <ApartmentListingCard
-                  key={apt.id}
-                  apt={apt}
-                  price={cardPrices[apt.id]}
-                  loadingPrices={cardPricesLoading}
-                  priceError={cardPricesError}
-                />
-              ))}
-            </div>
-
-            {apartments.length > visibleCount && (
-              <div className="mt-10 text-center">
-                <button
-                  onClick={() => setVisibleCount((prev) => prev + 24)}
-                  className="inline-flex items-center gap-2 px-8 py-3.5 bg-white border-2 border-brand-500 text-brand-600 hover:bg-brand-50 hover:border-brand-600 font-bold rounded-2xl shadow-sm transition-all text-sm cursor-pointer"
-                >
-                  <span>단지 더보기 (+24개)</span>
-                  <span className="text-xs text-gray-400">
-                    ({Math.min(visibleCount, apartments.length)} / {apartments.length.toLocaleString()})
-                  </span>
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </section>
-
-      {/* 커뮤니티 소개 섹션 */}
-      <section className="py-12 bg-linear-to-b from-slate-50 to-indigo-50/40 border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                커뮤니티 미리보기 💬
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                지역별 임장 후기, 재개발 소식, 청약·학군 이야기를 함께 나눠보세요.
-              </p>
-            </div>
-            <Link
-              href="/community"
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-sm hover:shadow-md shrink-0 cursor-pointer"
-            >
-              <span>전체 커뮤니티 보기</span>
-              <span>→</span>
-            </Link>
-          </div>
-
-          {/* 4대 카테고리 대표 토크 카드 그리드 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* 1. 아파트 찾기 */}
-            <Link
-              href="/community"
-              className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-blue-300 hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 font-bold text-[11px]">
-                    🏢 아파트 찾기
-                  </span>
-                  <span className="text-slate-400 text-[10px]">1시간 전</span>
-                </div>
-                <h3 className="font-bold text-sm text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-2 mb-1.5">
-                  마래푸 vs 헬리오시티 34평 18억대 갈아타기 실거주 비교 임장기
-                </h3>
-                <p className="text-xs text-slate-500 line-clamp-2">
-                  직장 광화문/여의도 접근성과 대단지 평지 인프라, 초품아 학군 비교...
-                </p>
-              </div>
-              <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                <span className="font-medium text-slate-600">여의도금융맨</span>
-                <span className="text-indigo-600 font-semibold">투표 943명 참여 🔥</span>
-              </div>
-            </Link>
-
-            {/* 2. 재개발·정비 */}
-            <Link
-              href="/community"
-              className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-amber-300 hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 font-bold text-[11px]">
-                    🔨 재개발·정비
-                  </span>
-                  <span className="text-slate-400 text-[10px]">35분 전</span>
-                </div>
-                <h3 className="font-bold text-sm text-slate-900 group-hover:text-amber-600 transition-colors line-clamp-2 mb-1.5">
-                  성수전략정비구역 4지구 77층 초고층 설계 변경안 주민 설명회 후기
-                </h3>
-                <p className="text-xs text-slate-500 line-clamp-2">
-                  한강 영구조망 비율 대폭 상향, 현대 디에이치 vs 삼물 래미안 수주전...
-                </p>
-              </div>
-              <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                <span className="font-medium text-slate-600">성수한강러 (조합원)</span>
-                <span className="text-amber-600 font-semibold">추천 154</span>
-              </div>
-            </Link>
-
-            {/* 3. 분양·청약 */}
-            <Link
-              href="/community"
-              className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-emerald-300 hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 font-bold text-[11px]">
-                    🏗️ 분양·청약톡
-                  </span>
-                  <span className="text-slate-400 text-[10px]">10분 전</span>
-                </div>
-                <h3 className="font-bold text-sm text-slate-900 group-hover:text-emerald-600 transition-colors line-clamp-2 mb-1.5">
-                  동탄역 대방 엘리움 무순위 잔여 2가구 공고! 시세차익 4억?
-                </h3>
-                <p className="text-xs text-slate-500 line-clamp-2">
-                  분양가 6억 초반대 그대로 나와 로또 줍줍 예상, 화성시 무주택 세대주 조건...
-                </p>
-              </div>
-              <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                <span className="font-medium text-slate-600">동탄출퇴근러</span>
-                <span className="text-emerald-600 font-semibold">댓글 19개</span>
-              </div>
-            </Link>
-
-            {/* 4. 지역·상권 */}
-            <Link
-              href="/community"
-              className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-purple-300 hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 font-bold text-[11px]">
-                    📍 지역·상권·학군
-                  </span>
-                  <span className="text-slate-400 text-[10px]">2시간 전</span>
-                </div>
-                <h3 className="font-bold text-sm text-slate-900 group-hover:text-purple-600 transition-colors line-clamp-2 mb-1.5">
-                  GTX-A 수서-동탄 개통 6개월차, 주변 아파트 체감 교통과 상권 변화
-                </h3>
-                <p className="text-xs text-slate-500 line-clamp-2">
-                  17분만에 수서 도착 혁명 맞음. 수서역 환승 팁 및 롯백 상권 유동인구 솔직 정리...
-                </p>
-              </div>
-              <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                <span className="font-medium text-slate-600">동탄수서통근</span>
-                <span className="text-purple-600 font-semibold">추천 92</span>
-              </div>
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* 휴대폰: 정보 / 지도 전환 (하단 메뉴 위) */}
+      <div className="md:hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 backdrop-blur-md text-white rounded-full shadow-2xl px-5 py-2.5 flex items-center gap-4 text-xs font-bold border border-slate-700/60 whitespace-nowrap">
+        <button
+          type="button"
+          onClick={() => setMobileView("list")}
+          className={`flex items-center gap-1.5 transition-colors ${mobileView === "list" ? "text-blue-400 font-extrabold" : "text-slate-400"}`}
+        >
+          <span>📋</span>
+          <span>{unifiedResults || !isMapDriven ? "검색 결과" : "부동산 홈"}</span>
+        </button>
+        <span className="text-slate-600">|</span>
+        <button
+          type="button"
+          onClick={() => setMobileView("map")}
+          className={`flex items-center gap-1.5 transition-colors ${mobileView === "map" ? "text-blue-400 font-extrabold" : "text-slate-400"}`}
+        >
+          <span>🗺️</span>
+          <span>지도 보기</span>
+        </button>
+      </div>
 
       {/* 로그인, 회원가입 & 요금제 통합 모달 */}
       <UnifiedAuthModal

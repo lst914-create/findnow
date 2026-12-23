@@ -5,15 +5,16 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import SupportChat from "@/components/SupportChat";
 
-export default function SiteFooter() {
+/** compact: 홈 지도 화면 왼쪽 패널 아래에 넣는 한 줄 폭 버전 (전역 푸터 대신) */
+export default function SiteFooter({ compact = false }: { compact?: boolean } = {}) {
   const pathname = usePathname();
   const [supportOpen, setSupportOpen] = useState(false);
   // 전체 화면 지도 페이지에는 푸터를 두지 않는다 (지도 아래로 페이지가 늘어나지 않게)
-  if (pathname === "/redevelopment" || pathname === "/search") return null;
+  if (!compact && (pathname === "/" || pathname === "/redevelopment" || pathname === "/search")) return null;
 
   return (
-    <footer className="border-t border-slate-200 bg-white py-8 text-slate-600 md:py-10">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:gap-4 lg:px-8">
+    <footer className={compact ? "border-t border-slate-200 pt-5 text-slate-600" : "border-t border-slate-200 bg-white py-8 text-slate-600 md:py-10"}>
+      <div className={compact ? "grid grid-cols-1 gap-4" : "mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:gap-4 lg:px-8"}>
         <div>
           <Link href="/" className="text-lg font-black tracking-tight text-slate-900">찾아줘</Link>
           <nav aria-label="정책 및 데이터 안내" className="mt-3">
@@ -28,7 +29,7 @@ export default function SiteFooter() {
             </ul>
           </nav>
         </div>
-        <section aria-labelledby="footer-business-info" className="lg:col-span-3">
+        <section aria-labelledby="footer-business-info" className={compact ? "" : "lg:col-span-3"}>
           <h2 id="footer-business-info" className="text-xs font-extrabold text-slate-900">사업자 정보</h2>
           <dl className="mt-3 space-y-1 text-xs leading-5 text-slate-500">
             <div className="flex flex-wrap gap-x-3 gap-y-0.5">

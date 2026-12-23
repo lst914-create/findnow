@@ -81,10 +81,10 @@ export default function UnifiedSearchResultsView({
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="@container space-y-6 animate-in fade-in duration-300">
       {/* 1. 상단 종합 검색 결과 헤더 */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-indigo-900/40 relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 @2xl:p-8 shadow-xl border border-indigo-900/40 relative overflow-hidden">
+        <div className="flex flex-col @3xl:flex-row @3xl:items-center justify-between gap-4 relative z-10">
           <div>
             <div className="flex items-center gap-2 mb-2">
               <span className="px-3 py-1 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 text-xs font-bold">
@@ -94,10 +94,10 @@ export default function UnifiedSearchResultsView({
                 질의: &quot;{intent.rawQuery}&quot;
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            <h2 className="text-xl @2xl:text-2xl font-black text-white tracking-tight">
               {summaryTitle}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs @2xl:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
               {explanation.focus.filter((f) => f.key !== "type").map((f) => `${f.label} ${f.value}`).join(" · ") || "아파트 실거래, 재개발 정비사업 구역, 청약홈 분양 공고, 지역 명소 데이터를 통합해 찾았어요."}
             </p>
           </div>
@@ -126,7 +126,7 @@ export default function UnifiedSearchResultsView({
           <button
             type="button"
             onClick={() => setActiveTab("all")}
-            className={`px-4 py-2 rounded-xl font-black text-xs sm:text-sm transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${activeTab === "all"
+            className={`px-4 py-2 rounded-xl font-black text-xs @2xl:text-sm transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${activeTab === "all"
                 ? "bg-white text-indigo-950 shadow-md scale-[1.02]"
                 : "bg-white/10 text-slate-300 hover:text-white hover:bg-white/15"
               }`}
@@ -140,7 +140,7 @@ export default function UnifiedSearchResultsView({
           <button
             type="button"
             onClick={() => setActiveTab("apt")}
-            className={`px-4 py-2 rounded-xl font-black text-xs sm:text-sm transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${activeTab === "apt"
+            className={`px-4 py-2 rounded-xl font-black text-xs @2xl:text-sm transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${activeTab === "apt"
                 ? "bg-white text-indigo-950 shadow-md scale-[1.02]"
                 : "bg-white/10 text-slate-300 hover:text-white hover:bg-white/15"
               }`}
@@ -154,7 +154,7 @@ export default function UnifiedSearchResultsView({
           <button
             type="button"
             onClick={() => setActiveTab("redev")}
-            className={`px-4 py-2 rounded-xl font-black text-xs sm:text-sm transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${activeTab === "redev"
+            className={`px-4 py-2 rounded-xl font-black text-xs @2xl:text-sm transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${activeTab === "redev"
                 ? "bg-white text-indigo-950 shadow-md scale-[1.02]"
                 : "bg-white/10 text-slate-300 hover:text-white hover:bg-white/15"
               }`}
@@ -168,7 +168,7 @@ export default function UnifiedSearchResultsView({
           <button
             type="button"
             onClick={() => setActiveTab("subscription")}
-            className={`px-4 py-2 rounded-xl font-black text-xs sm:text-sm transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${activeTab === "subscription"
+            className={`px-4 py-2 rounded-xl font-black text-xs @2xl:text-sm transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${activeTab === "subscription"
                 ? "bg-white text-indigo-950 shadow-md scale-[1.02]"
                 : "bg-white/10 text-slate-300 hover:text-white hover:bg-white/15"
               }`}
@@ -182,7 +182,7 @@ export default function UnifiedSearchResultsView({
           <button
             type="button"
             onClick={() => setActiveTab("regional")}
-            className={`px-4 py-2 rounded-xl font-black text-xs sm:text-sm transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${activeTab === "regional"
+            className={`px-4 py-2 rounded-xl font-black text-xs @2xl:text-sm transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${activeTab === "regional"
                 ? "bg-white text-indigo-950 shadow-md scale-[1.02]"
                 : "bg-white/10 text-slate-300 hover:text-white hover:bg-white/15"
               }`}
@@ -222,7 +222,7 @@ export default function UnifiedSearchResultsView({
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 @5xl:grid-cols-3 gap-4">
             {redevZones.slice(0, activeTab === "all" ? 6 : 18).map((zone) => (
               <Link
                 key={zone.id}
@@ -296,7 +296,7 @@ export default function UnifiedSearchResultsView({
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 @5xl:grid-cols-3 gap-4">
             {subscriptions.slice(0, activeTab === "all" ? 6 : 18).map((notice) => (
               <div
                 key={`${notice.id}_${notice.pblancNo}`}
@@ -381,7 +381,7 @@ export default function UnifiedSearchResultsView({
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 @5xl:grid-cols-4 gap-4">
             {regionalPlaces.slice(0, activeTab === "all" ? 4 : 16).map((place) => (
               <a
                 key={place.id}
@@ -424,10 +424,10 @@ export default function UnifiedSearchResultsView({
       {/* 5. 아파트 실거래 섹션 (apt 탭이거나 all 탭에서 결과가 있을 때) */}
       {(activeTab === "all" || activeTab === "apt") && apartments.length > 0 && (
         <section className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xl shrink-0">🏢</span>
-              <h3 className="text-base sm:text-lg font-black text-slate-900 break-keep">
+              <h3 className="text-base @2xl:text-lg font-black text-slate-900 break-keep">
                 아파트 실거래 추천 단지 <span className="text-indigo-600">({apartments.length - alternativeIds.size > 0 ? `${apartments.length - alternativeIds.size}단지` : "일치 0"}{alternativeIds.size ? ` · 대안 ${alternativeIds.size}` : ""})</span>
               </h3>
               {intent.stationName && (
@@ -438,14 +438,14 @@ export default function UnifiedSearchResultsView({
             </div>
             <Link
               href="/search"
-              className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 shrink-0 whitespace-nowrap self-end sm:self-auto"
+              className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 shrink-0 whitespace-nowrap self-end @2xl:self-auto"
             >
               <span>아파트 조건 검색 전체보기</span>
               <span>&gt;</span>
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 @5xl:grid-cols-3 gap-5">
             {visibleApartments.map((apt, index) => {
               const alternative = alternativeIds.has(apt.id);
               const firstAlternative = alternative && !alternativeIds.has(visibleApartments[index - 1]?.id);

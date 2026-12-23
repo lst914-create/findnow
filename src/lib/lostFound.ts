@@ -2,7 +2,7 @@
  * 우리 동네 분실물 찾기 — 공공 습득물 데이터를 모아 R2에 한 파일로 둔다.
  *
  * 출처
- *  - 서울시 유실물(버스·택시 회사 분실센터): 서울 열린데이터광장 lostArticleInfo. 최근 1,000건.
+ *  - 서울시 유실물(버스·택시 회사 분실센터): 서울 열린데이터광장 lostArticleInfo. 접수일이 최근인 1,000건.
  *  - 경찰청 습득물(전국 경찰서·지구대): 공공데이터포털 LosfundInfoInqireService. 최근 14일, 시·도별.
  *    서비스키가 이 API에 승인되지 않았으면 건너뛰고 policeAvailable=false 로 남긴다.
  *
@@ -51,13 +51,27 @@ export function normalizeKind(...texts: string[]): string {
 type SeoulRow = { LOST_MNG_NO: string; LOST_STTS: string; REG_YMD: string; RCV_YMD: string; CSTD_PLC: string; LOST_NM: string; LOST_KND: string; RCPL: string; INQ_CNT: string };
 
 async function seoulRows(start: number, end: number, key: string) {
-  const res = await fetch(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/lostArticleInfo/${start}/${end}/`, { cache: "no-store" });
-  const json = await res.json() as { lostArticleInfo?: { list_total_count: number; row: SeoulRow[] } };
-  return json.lostArticleInfo;
+  let reason = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+    try {
+      const res = await fetch(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/lostArticleInfo/${start}/${end}/`, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
+      const text = await res.text();
+      if (text.trimStart().startsWith("{")) {
+        const json = JSON.parse(text) as { lostArticleInfo?: { list_total_count: number; row: SeoulRow[] }; RESULT?: { CODE?: string; MESSAGE?: string } };
+        if (json.lostArticleInfo) return json.lostArticleInfo;
+        reason = `${json.RESULT?.CODE || ""} ${json.RESULT?.MESSAGE || ""}`;
+      } else reason = `HTTP ${res.status} ${text.slice(0, 160)}`;
+    } catch (error) {
+      const e = error as Error & { cause?: { code?: string } };
+      reason = `${e.message} ${e.cause?.code || ""}`;
+    }
+  }
+  throw new Error(`서울시 유실물 ${start}-${end}: ${reason.replaceAll(key, "***").trim()}`);
 }
 
-async function collectSeoul(): Promise<LostFoundItem[]> {
-  const key = process.env.SEOUL_OPENAPI_KEY;
+export async function collectSeoul(): Promise<LostFoundItem[]> {
+  const key = process.env.SEOUL_OPENAPI_KEY?.trim();
   if (!key) {
     console.warn("[lost-found] SEOUL_OPENAPI_KEY가 없어 서울 대중교통 습득물을 모으지 못했습니다.");
     throw new Error("SEOUL_OPENAPI_KEY 없음");
@@ -65,7 +79,13 @@ async function collectSeoul(): Promise<LostFoundItem[]> {
   const head = await seoulRows(1, 1, key);
   const total = head?.list_total_count || 0;
   if (!total) throw new Error("서울시 유실물 응답 없음");
-  const rows = (await seoulRows(Math.max(1, total - 999), total, key))?.row || [];
+  // 번호가 접수일 순서가 아니라서 뒤쪽 5,000건을 받아 접수일이 가장 가까운 1,000건을 고른다
+  const starts = [0, 1, 2, 3, 4].map((n) => total - 1000 * (n + 1) + 1).filter((start) => start > 0);
+  const day = (r: SeoulRow) => r.RCV_YMD || r.REG_YMD || "";
+  const rows = (await Promise.all(starts.map((start) => seoulRows(start, start + 999, key))))
+    .flatMap((page) => page.row || [])
+    .sort((a, b) => day(b).localeCompare(day(a)))
+    .slice(0, 1000);
   return rows.map((r): LostFoundItem => {
     const name = cleanItemName(r.LOST_NM) || r.LOST_KND || "습득물";
     return {
@@ -132,7 +152,7 @@ async function collectPolice(): Promise<{ available: boolean; items: LostFoundIt
 /** 공공 데이터를 새로 모아 R2에 저장한다. 한 출처가 실패해도 다른 출처는 남긴다. */
 export async function refreshLostFound(previous?: LostFoundSnapshot | null): Promise<LostFoundSnapshot> {
   const [seoul, police] = await Promise.all([
-    collectSeoul().catch(() => null),
+    collectSeoul().catch((error) => { console.warn("[lost-found]", error instanceof Error ? error.message : error); return null; }),
     collectPolice().catch(() => null),
   ]);
   // 둘 다 못 받았으면 받아 둔 자료와 그 시각을 그대로 둔다

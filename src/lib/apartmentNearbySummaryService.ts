@@ -8,9 +8,6 @@
 
 import { ApartmentNearbySummary } from "@/types/domainSchema";
 import { APARTMENTS_DATA } from "@/lib/apartments";
-import masterZonesRaw from "./redevelopment-master.json";
-import { ZONE_CORRECTIONS } from "./redevelopment";
-import { calculateDistanceMeters } from "@/types/commonLocation";
 import { getCommercialDistrictSummary } from "@/lib/commercialStoreStore";
 
 // 인메모리 캐시 맵 (apartment_id + radius_m 키)
@@ -43,7 +40,6 @@ export async function getOrComputeNearbySummary(
     return null;
   }
 
-  const center = { lat: apt.lat, lng: apt.lng };
 
   // 3. 반경 내 정비사업 집계 (ALL_NATIONWIDE_ZONES)
   let redevCount = 0;
@@ -56,37 +52,14 @@ export async function getOrComputeNearbySummary(
     redevPlannedUnits += zone.plannedUnits || 0;
   }
 
-  // 4. 반경 내 입주 예정 물량 집계 (한국부동산원 청약홈 분양공고 + 마스터 신축 + 반경 내 공공주택·정비사업 공급계획)
+  // 4. 반경 내 입주 예정 물량: 상세 화면 '연도별 물량'과 같은 계산(supply-volume)을 그대로 쓴다. 따로 세면 두 숫자가 어긋난다.
   let supplyUnits = 0;
   try {
-    const { getAllSubscriptionNotices } = await import("@/lib/applyhome");
-    const notices = await getAllSubscriptionNotices();
-    const targetSido = apt.region.split(" ")[0] || "";
-    for (const n of notices) {
-      if (targetSido && !n.region.includes(targetSido) && !n.address.includes(targetSido)) continue;
-      // 동일 읍면동 또는 인접 지역 매칭
-      if (n.address.includes(apt.district) || (apt.district && n.address.includes(apt.district.slice(0, 2)))) {
-        supplyUnits += n.totalUnits || 0;
-      }
-    }
-  } catch {}
-
-  for (const item of APARTMENTS_DATA) {
-    if (item.id === apartmentId) continue;
-    const dist = calculateDistanceMeters(center, { lat: item.lat ?? 0, lng: item.lng ?? 0 });
-    if (dist <= radiusM && (item.built_year ?? 0) >= 2024) {
-      supplyUnits += item.household_count || 0;
-    }
-  }
-
-  // 반경 내 공공주택지구/분양예정 블록(왕숙2지구 등) 및 착공·사업승인 물량 집계
-  for (const raw of (masterZonesRaw as any[])) {
-    const zone = raw?.id && ZONE_CORRECTIONS[raw.id] ? { ...raw, ...ZONE_CORRECTIONS[raw.id] } : raw;
-    if (!zone.lat || !zone.lng) continue;
-    const dist = calculateDistanceMeters(center, { lat: zone.lat, lng: zone.lng });
-    if (dist <= radiusM && (zone.type === "공공주택" || zone.status === "착공" || zone.status === "사업승인" || zone.status === "사전청약")) {
-      supplyUnits += zone.totalUnits || 0;
-    }
+    const { computeSupplyVolume } = await import("@/lib/supplyVolume");
+    const supply = await computeSupplyVolume({ aptId: apartmentId });
+    if (!("error" in supply)) supplyUnits = supply.byRadius.find((b) => b.radiusM === radiusM)?.totalUnits ?? 0;
+  } catch (e) {
+    console.warn("[NearbySummary] 입주 물량 계산 실패:", e);
   }
 
   // 5. 반경 내 상가·상권 집계 (카카오 로컬 실시간 API 수집 후 commercialStoreStore 연동)

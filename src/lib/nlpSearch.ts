@@ -1,5 +1,6 @@
 import { Apartment } from "./apartments";
 import { formatManwon, lookupDealPrices, type SearchExplanation } from "./unifiedSearch";
+import { filterByRegionWords, searchByName } from "./aptNameMatch";
 import { resolveStationOrPlace, getDistanceMeters, hasExplicitPlaceSignal, KNOWN_STATIONS } from "./searchGeoHelper";
 
 export interface ParsedSearchQuery {
@@ -356,7 +357,11 @@ export async function searchApartmentsWithNlp(
   const regionWords = keywords.filter((kw) =>
     allApartments.some((apt) => apt.region?.includes(kw) || apt.district?.includes(kw))
   );
-  const preferRegion = regionWords.length > 0 && !hasExplicitPlaceSignal(rawQuery);
+  // 단지 이름이 들어 있으면 이름이 맞는 단지를 가장 먼저 찾는다
+  const named = searchByName(rawQuery, allApartments);
+  const nameHits = named.matches?.length ? named.matches : null;
+  const missingName = named.matches && !named.matches.length && named.regionWords.length ? named.nameWords.join(" ") : "";
+  const preferRegion = Boolean(nameHits) || ((regionWords.length > 0 || named.regionWords.length > 0) && !hasExplicitPlaceSignal(rawQuery));
   const stationLoc = preferRegion ? null : await resolveStationOrPlace(rawQuery);
   const walkMinLimit = queryInfo.maxWalkMinutes || 15;
   const baseRadius = walkMinLimit * 80 + 200;
@@ -382,6 +387,11 @@ export async function searchApartmentsWithNlp(
     };
     located = near(radius);
     if (located.filter((a) => attributeCheck(a, queryInfo)).length < 3) { radius = 3000; radiusExpanded = true; located = near(radius); }
+  } else if (nameHits) {
+    located = nameHits;
+  } else if (named.regionWords.length) {
+    // 지역만 적은 검색: 같은 이름의 다른 지역 동은 빼고, 거래가 있는 큰 단지부터
+    located = [...filterByRegionWords(allApartments, named.regionWords)].sort((a, b) => Number((b.price_min || 0) > 0) - Number((a.price_min || 0) > 0) || (b.household_count || 0) - (a.household_count || 0));
   } else if (keywords.length > 0 || queryInfo.targetPriceManwon !== undefined) {
     located = allApartments
       .map((apt) => ({ apt, score: scoreApartment(apt, { ...noPrice, minPyeong: undefined, maxPyeong: undefined, isNewApartment: false, isLargeComplex: false, isSchoolZone: false }) }))
@@ -520,6 +530,8 @@ export async function searchApartmentsWithNlp(
   } else {
     verdict = { tone: "info", title: `${locationLabel}에서 ${matchCount}개 단지를 찾았어요`, message: `${hasAttr ? `${attrLabels.join("·")} 조건을 적용했어요. ` : ""}${placeName ? "역에서 가까운 순서로" : "검색어와 많이 일치하는 순서로"} 보여드려요. 가격을 함께 적으면(예: "5억 이하") 실거래가로 걸러 드려요.` };
   }
+
+  if (missingName) verdict = { ...verdict, tone: "relaxed", message: `"${missingName}" 이름의 단지는 찾지 못해 ${named.regionWords.join(" ")} 지역 단지를 보여드려요. ${verdict.message}` };
 
   // 눈여겨볼 단지: 가장 가까운 · 가장 저렴한 · 가장 새 · 가장 큰 단지
   const highlights: NonNullable<SearchExplanation["highlights"]> = [];

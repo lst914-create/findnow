@@ -3,7 +3,7 @@
  * K-apt 기본정보로 단지 목록(src/lib/apartments-master.json)의 세대수·사용승인연도·동 수·최고층을 바로잡는다.
  *
  *   node scripts/refresh-kapt-basics.cjs fetch   # K-apt에서 받아 scripts/data/kapt-basics.json에 쌓는다 (중단 후 다시 실행하면 이어서 받음)
- *   node scripts/refresh-kapt-basics.cjs apply   # 받은 값을 apartments-master.json에 반영한다
+ *   node scripts/refresh-kapt-basics.cjs apply   # 확인된 값만 src/lib/apartment-facts.json에 쓴다 (사이트는 이 값만 보여 준다)
  *
  * 키: .env.local 의 DATA_GO_KR_API_KEY (또는 NEXT_PUBLIC_DATA_GO_KR_API_KEY)
  */
@@ -46,7 +46,8 @@ async function fetchOne(key, code) {
       const item = json?.response?.body?.item;
       if (!item) return { missing: true };
       return {
-        hh: Number(item.kaptdaCnt) || Number(item.hoCnt) || 0,
+        // 세대수가 호수의 1.5배를 넘으면 평형 구간마다 중복 집계된 것이라 호수를 쓴다 (/api/kapt와 같은 규칙)
+        hh: Number(item.hoCnt) > 0 && (!Number(item.kaptdaCnt) || Number(item.kaptdaCnt) > Number(item.hoCnt) * 1.5) ? Number(item.hoCnt) : Number(item.kaptdaCnt) || 0,
         use: String(item.kaptUsedate || ""),
         dong: Number(item.kaptDongCnt) || 0,
         top: Number(item.kaptTopFloor) || 0,
@@ -93,35 +94,27 @@ async function fetchAll() {
   console.log(`완료: 저장된 단지 ${Object.keys(cache).length}곳`);
 }
 
+/**
+ * 사이트가 믿고 보여 줄 값만 { 단지ID: [사용승인일 또는 연도, 세대수, 동 수, 최고층] } 으로 쓴다. 0은 모름.
+ * K-apt에서 아직 못 받은 단지는 국토부 실거래에 적힌 건축연도(scripts/data/trade-build-years.json)만 쓴다.
+ */
 function apply() {
-  const master = JSON.parse(fs.readFileSync(MASTER, "utf8"));
   const cache = loadCache();
-  const stats = { household: 0, year: 0, dong: 0, floor: 0, region: 0 };
-  for (const apt of master) {
-    // 세종시는 구가 없어 "세종 null"로 들어간 지역명을 고친다
-    if (typeof apt.region === "string" && /\bnull\b/.test(apt.region)) {
-      apt.region = apt.region.replace(/\s*null\b/g, "").trim();
-      stats.region++;
-    }
-    // K-apt 단지명에 붙은 관리사무소 표기를 뗀다 (예: "서울아파트관리사무소" → "서울아파트")
-    if (typeof apt.name === "string" && /관리사무소$/.test(apt.name)) {
-      const cleaned = apt.name.replace(/\s*제?\d*\s*관리사무소$/, "").trim();
-      if (cleaned.length >= 2) { apt.name = cleaned; stats.name = (stats.name || 0) + 1; }
-    }
-    const k = cache[apt.id];
+  const yearsFile = path.join(CACHE_DIR, "trade-build-years.json");
+  const tradeYears = fs.existsSync(yearsFile) ? JSON.parse(fs.readFileSync(yearsFile, "utf8")) : {};
+  const facts = {};
+  for (const [id, year] of Object.entries(tradeYears)) facts[id] = [year, 0, 0, 0];
+  let verified = 0;
+  for (const [id, k] of Object.entries(cache)) {
     if (!k || k.missing) continue;
-    if (k.hh > 0 && apt.household_count !== k.hh) { apt.household_count = k.hh; stats.household++; }
     const year = /^\d{8}$/.test(k.use) ? Number(k.use.slice(0, 4)) : 0;
-    if (year >= 1950 && year <= new Date().getFullYear() + 3 && apt.built_year !== year) {
-      apt.built_year = year;
-      apt.approval_date = `${k.use.slice(0, 4)}-${k.use.slice(4, 6)}-${k.use.slice(6, 8)}`;
-      stats.year++;
-    }
-    if (k.dong > 0 && apt.dong_count !== k.dong) { apt.dong_count = k.dong; stats.dong++; }
-    if (k.top > 0 && apt.floor_top !== k.top) { apt.floor_top = k.top; stats.floor++; }
+    const ok = year >= 1950 && year <= new Date().getFullYear() + 3;
+    facts[id] = [ok ? Number(k.use) : facts[id]?.[0] || 0, k.hh || 0, k.dong || 0, k.top || 0];
+    verified++;
   }
-  fs.writeFileSync(MASTER, JSON.stringify(master));
-  console.log("반영:", stats);
+  const sorted = Object.fromEntries(Object.keys(facts).sort().map((id) => [id, facts[id]]));
+  fs.writeFileSync(path.join(ROOT, "src/lib/apartment-facts.json"), JSON.stringify(sorted));
+  console.log(`반영: K-apt 확인 ${verified}곳, 실거래 건축연도만 ${Object.keys(facts).length - verified}곳`);
 }
 
 const mode = process.argv[2];

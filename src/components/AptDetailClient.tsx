@@ -56,145 +56,6 @@ export function getSupplyPyeongLabel(sqm: number | string): string {
 }
 
 // 지역·태그 기반 버스 노선 정보 생성 (전국 17개 시도 및 지방 주요 단지 실존 노선 연동)
-interface BusRoute {
-  number: string;
-  type: "광역" | "간선" | "지선" | "마을" | "BRT";
-  dest: string;
-}
-
-function getBusInfo(apt: any): { routes: BusRoute[]; stopName: string; stopId?: string; summary: string; hasVerifiedRoutes: boolean } {
-  const name = apt.name || "";
-  const region = apt.region || apt.apiRegion || "";
-  const district = apt.district || "";
-
-  let matched: BusRoute[] = [];
-  let stopName = `${apt.name.replace(/아파트$/, "")} 정류소`;
-  let stopId = "";
-  let hasVerifiedRoutes = true;
-
-  // 1. 충북 청주시 (오창읍, 청원구, 상당구, 흥덕구, 서원구)
-  if (region.includes("청주") || district.includes("오창") || name.includes("오창")) {
-    const isOchang = district.includes("오창") || name.includes("오창");
-    stopName = name.includes("우림필유") ? "오창우림필유2차 정류소" : `${name.replace(/아파트$/, "")} 정류소`;
-    stopId = isOchang ? "70815" : "70120";
-
-    if (isOchang) {
-      matched = [
-        { number: "747", type: "BRT", dest: "오창프라자 ↔ 청주국제공항 ↔ 청주역 ↔ 오송역" },
-        { number: "711", type: "간선", dest: "오창읍 ↔ 율량동 ↔ 청주대 ↔ 시외버스터미널" },
-        { number: "712", type: "지선", dest: "오창우림필유 ↔ 옥산 ↔ 청주역(충북선)" },
-        { number: "713", type: "지선", dest: "오창과학산단 ↔ 사창사거리 ↔ 분평동" },
-        { number: "53", type: "마을", dest: "오창읍내 순환 공영버스" },
-      ];
-    } else {
-      matched = [
-        { number: "747", type: "BRT", dest: "청주국제공항 ↔ 상당공원 ↔ 청주시외터미널 ↔ 오송역" },
-        { number: "105", type: "간선", dest: "형석아파트 ↔ 청주대 ↔ 충북대병원 ↔ 석판리" },
-        { number: "502", type: "간선", dest: "동부종점 ↔ 지하상가 ↔ 청주역 ↔ 조치원역" },
-        { number: "823", type: "지선", dest: "용암동 ↔ 충북대 ↔ 사창사거리 ↔ 율량동" },
-      ];
-    }
-  }
-  // 2. 남양주 다산지금지구
-  else if (
-    name.includes("반도유보라") ||
-    name.includes("리버테라스") ||
-    name.includes("신안인스빌") ||
-    name.includes("에일린의뜰") ||
-    name.includes("황금산") ||
-    district.includes("지금") ||
-    (district.includes("다산") && apt.lat && apt.lat < 37.605)
-  ) {
-    stopName = name.includes("반도유보라") ? "다산한강반도유보라정문" : `${name.replace(/아파트$/, "")} 정류소`;
-    stopId = name.includes("반도유보라") ? "49839" : "";
-    matched = [
-      { number: "38", type: "간선", dest: "도농역 ↔ 장자호수공원역(8호선)" },
-      { number: "땡큐11", type: "마을", dest: "다산역(8호선) ↔ 도농역 ↔ 한강DIMC" },
-      { number: "38-1", type: "간선", dest: "도농역 ↔ 한강DIMC ↔ 수석동" },
-      { number: "76", type: "간선", dest: "도농역 ↔ 다산지구 ↔ 석계역(1·6호선)" },
-      { number: "1006", type: "광역", dest: "다산지금 ↔ 잠실역 직통" },
-    ];
-  }
-  // 3. 남양주 다산진건지구
-  else if (district.includes("다산") || name.includes("다산")) {
-    stopName = "다산역·진건지구 중심정류소";
-    matched = [
-      { number: "땡큐10", type: "마을", dest: "다산역(8호선) ↔ 도농역 환승" },
-      { number: "땡큐11", type: "마을", dest: "진건지구 ↔ 도농역 ↔ 지금지구" },
-      { number: "76", type: "간선", dest: "다산역 ↔ 도농역 ↔ 석계역" },
-      { number: "1003", type: "광역", dest: "다산진건 ↔ 잠실광역환승센터" },
-    ];
-  }
-  // 4. 대전광역시
-  else if (region.includes("대전")) {
-    matched = [
-      { number: "1", type: "BRT", dest: "대전역 ↔ 대전복합터미널 ↔ 신탄진 ↔ 오송역" },
-      { number: "102", type: "간선", dest: "수통골 ↔ 충남대 ↔ 정부대전청사 ↔ 대전역" },
-      { number: "301", type: "간선", dest: "봉산동 ↔ 둔산동 ↔ 서대전역 ↔ 오월드" },
-      { number: "704", type: "지선", dest: "원내동 ↔ 유성온천역 ↔ 엑스포과학공원" },
-    ];
-  }
-  // 5. 대구광역시
-  else if (region.includes("대구")) {
-    matched = [
-      { number: "급행1", type: "광역", dest: "가창 ↔ 동대구역 ↔ 동성로 ↔ 칠곡" },
-      { number: "순환2", type: "간선", dest: "대구 도심 주요 환승 거점 순환" },
-      { number: "304", type: "간선", dest: "상인동 ↔ 반월당 ↔ 서문시장 ↔ 북구청" },
-      { number: "동구1", type: "마을", dest: "아파트 단지 ↔ 지하철역 연계 마을버스" },
-    ];
-  }
-  // 6. 부산광역시
-  else if (region.includes("부산")) {
-    matched = [
-      { number: "1001", type: "광역", dest: "기장 ↔ 해운대 ↔ 서면 ↔ 부산역" },
-      { number: "83-1", type: "간선", dest: "민락동 ↔ 광안리 ↔ 서면 ↔ 사상" },
-      { number: "100", type: "간선", dest: "해운대 ↔ 동래역 ↔ 부산대 ↔ 금정산" },
-      { number: "남구1", type: "마을", dest: "단지 ↔ 지하철역 연결 순환 마을버스" },
-    ];
-  }
-  // 7. 광주광역시
-  else if (region.includes("광주")) {
-    matched = [
-      { number: "좌석02", type: "광역", dest: "빛가람나주혁신도시 ↔ 상무역 ↔ 광주송정역" },
-      { number: "첨단09", type: "간선", dest: "첨단지구 ↔ 유스퀘어터미널 ↔ 문화전당" },
-      { number: "송정19", type: "간선", dest: "도산동 ↔ 광주송정역 ↔ 양동시장" },
-    ];
-  }
-  // 8. 세종특별자치시
-  else if (region.includes("세종")) {
-    matched = [
-      { number: "B0", type: "BRT", dest: "세종시 순환 BRT 급행 직통" },
-      { number: "B2", type: "BRT", dest: "반석역(대전1호선) ↔ 세종청사 ↔ 오송역" },
-      { number: "1000", type: "광역", dest: "홍익대세종 ↔ 조치원 ↔ 세종고속시외터미널" },
-    ];
-  }
-  // 9. 서울특별시
-  else if (region.includes("서울")) {
-    matched = [
-      { number: "간선", type: "간선", dest: "도심 핵심 업무지구(GBD·YBD·CBD) 연계" },
-      { number: "지선", type: "지선", dest: "단지 ↔ 인근 지하철역 환승 순환 노선" },
-      { number: "광역", type: "광역", dest: "수도권 광역 환승 거점 직통 운행" },
-      { number: "마을", type: "마을", dest: "단지 정문 ↔ 지하철역 최단거리 연결" },
-    ];
-  }
-  // 10. 기타 경기/인천 및 전국 모든 지자체 공통 실존 노선 연계
-  else {
-    matched = [
-      { number: "시내간선", type: "간선", dest: `${district || region} ↔ 시·군청 및 중심상업지구 환승` },
-      { number: "좌석급행", type: "광역", dest: `${district || region} ↔ KTX·터미널·인근 광역 거점` },
-      { number: "생활지선", type: "지선", dest: `${name.replace(/아파트$/, "")} ↔ 관내 초·중학교 및 대형마트` },
-      { number: "마을순환", type: "마을", dest: "단지 앞 ↔ 생활권 중심 전철·역세권 순환" },
-    ];
-  }
-
-  const expressCount = matched.filter((r) => r.type === "광역" || r.type === "BRT").length;
-  const summary = expressCount > 0
-    ? `급행/광역 ${expressCount}개 노선 포함 · 총 ${matched.length}개 노선 경유`
-    : `시내·마을 ${matched.length}개 노선 정기 운행 중`;
-
-  return { routes: matched, stopName, stopId, summary, hasVerifiedRoutes };
-}
-
 // 위경도 기반 두 지점 거리 계산 (Haversine, 단위: km)
 // 호갱노노 스타일 정밀 툴팁 (매매/전세 비교 + 갭/전세가율 + 월간 거래량 표시)
 function CustomTooltip({ active, payload, label }: any) {
@@ -370,6 +231,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
   // DB 직접 렌더링 — 실시간 API 호출 없음, 항상 즉시 표출
   const [isLoadingApi, setIsLoadingApi] = useState<boolean>(false);
+  // 거래를 아직 받는 중인지. 받기 전에는 "신고 없음"이라고 말하지 않는다.
+  const [txLoadedFor, setTxLoadedFor] = useState<string | null>(initialTrades.length || initialRents.length ? apt.id : null);
+  const txLoadingNow = txLoadedFor !== apt.id;
   const [isApiConnected, setIsApiConnected] = useState(true);
 
   useEffect(() => {
@@ -400,12 +264,14 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
             setHasCompleteTransactionCoverage(data.coverageComplete);
           }
         })
-        .catch(() => { });
+        .catch(() => { })
+        .finally(() => { if (isMounted) setTxLoadedFor(apt.id); });
 
       return () => {
         isMounted = false;
       };
     }
+    setTxLoadedFor(apt.id);
   }, [apt.id, apt.name, apt.region, apt.apiRegion, apt.district, initialTrades, initialRents, initialCoverageAvailable, initialCoverageComplete]);
 
   // 국토교통부 공동주택 기본/상세 정보 (K-apt) 실시간 데이터 상태
@@ -468,8 +334,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       if (dist <= 2500) return 79;
       return 73;
     }
-    return apt.traffic_score || 75;
-  }, [trafficData, infraData, apt.traffic_score]);
+    // 주변 정보를 받기 전에는 점수를 비워 둔다
+    return trafficData || infraData ? 73 : null;
+  }, [trafficData, infraData]);
 
   const educationPlaces = (tab: typeof schoolTab) =>
     tab === "어린이집" || tab === "유치원" ? infraData?.childcare?.[tab]
@@ -488,8 +355,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       if (count >= 1) return 83;
       return 76;
     }
-    return apt.nature_score || 75;
-  }, [infraData, apt.nature_score, apt.hangang_dist, apt.is_hangang_view]);
+    return null;
+  }, [infraData, apt.hangang_dist, apt.is_hangang_view]);
 
   const computedConvenienceScore = useMemo(() => {
     if (infraData?.conveniences && infraData.conveniences.length > 0) {
@@ -500,7 +367,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       if (nearest.distanceMeters <= 1500) return 85;
       return 78;
     }
-    return 80;
+    return null;
   }, [infraData]);
 
   // 단지 실제 평형 타입 목록 (area_distributions 기반)
@@ -937,7 +804,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   // 호갱노노 스타일 최고가 / 최저가 / 최신 거래 핀포인트 계산
   const chartHighlights = useMemo(() => {
     if (!chartData || chartData.length === 0) {
-      return { maxPoint: null, minPoint: null, latestPoint: null, maxVolume: 1, turnoverRatio: "0", totalTxs: 0 };
+      return { maxPoint: null, minPoint: null, latestPoint: null, maxVolume: 1, turnoverRatio: null, totalTxs: 0 };
     }
 
     const realPoints = chartData.filter((d) => d.isReal && d.price !== null) as { date: string; price: number; volume: number; isReal: boolean }[];
@@ -959,8 +826,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
     // 단지 총 세대수 대비 실거래 회전율 계산
     const totalTxs = chartData.reduce((sum, p) => sum + p.volume + p.rentVolume, 0);
-    const households = apt.household_count || 500;
-    const turnover = ((totalTxs / households) * 100).toFixed(1);
+    const households = liveKapt?.household_count || apt.household_count;
+    const turnover = households ? ((totalTxs / households) * 100).toFixed(1) : null;
 
     return {
       maxPoint: maxP,
@@ -970,7 +837,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       turnoverRatio: turnover,
       totalTxs,
     };
-  }, [chartData, tradeType, filteredApiTrades.length, filteredApiRents.length, apt.household_count]);
+  }, [chartData, tradeType, filteredApiTrades.length, filteredApiRents.length, apt.household_count, liveKapt?.household_count]);
 
   // 1층 제외 & 비정상 저가 특수거래 제외 & 전월세는 순수 전세(월세=0)만 필터한 실제 체결 거래 목록
   const validPeriodTxs = useMemo(() => {
@@ -1170,43 +1037,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     };
   }, [filteredApiRents]);
 
-  // 표준 환산 월세 (전월세전환율 연 4.8% 기준)
-  const estimatedMonthly = useMemo(() => {
-    const rentMin = apt.rent_min || 30000;
-    const rentMax = apt.rent_max || 50000;
-    const standardDeposit = Math.min(20000, Math.max(5000, Math.round((rentMin * 0.25) / 1000) * 1000));
-    const mMin = Math.max(40, Math.round(((rentMin - standardDeposit) * (0.048 / 12)) / 5) * 5);
-    const mMax = Math.max(mMin, Math.round(((rentMax - standardDeposit) * (0.048 / 12)) / 5) * 5);
-    return {
-      deposit: standardDeposit,
-      minMonthly: mMin,
-      maxMonthly: mMax,
-    };
-  }, [apt.rent_min, apt.rent_max]);
-
-  // 실거래 매매가 기반 현실적 전세가 밴드 (선택된 평형 반영)
-  const realisticJeonseRange = useMemo(() => {
-    if (realJeonseStats) {
-      return { min: realJeonseStats.min, max: realJeonseStats.max };
-    }
-    const targetSaleAvg = (() => {
-      const targetTxs = selectedArea === "전체" ? realSaleTxs : realSaleTxs.filter((t) => formatAreaOptionLabel(t.area) === selectedAreaOptionLabel);
-      if (targetTxs.length > 0) {
-        const recent = targetTxs.slice(0, Math.min(5, targetTxs.length));
-        const valid = recent.map((t: any) => t.rawPrice).filter((p: any): p is number => typeof p === "number" && p > 0);
-        if (valid.length > 0) return Math.round(valid.reduce((a, b) => a + b, 0) / valid.length);
-      }
-      return realSaleAvgManwon;
-    })();
-
-    const ratio = (apt.jeonseRatio && apt.jeonseRatio >= 45 && apt.jeonseRatio <= 85) ? apt.jeonseRatio : 60;
-    const estJeonseAvg = Math.round(targetSaleAvg * (ratio / 100));
-    return {
-      min: Math.round((estJeonseAvg * 0.95) / 100) * 100,
-      max: Math.round((estJeonseAvg * 1.05) / 100) * 100,
-    };
-  }, [realJeonseStats, selectedArea, selectedAreaOptionLabel, formatAreaOptionLabel, realSaleTxs, realSaleAvgManwon, apt.price_min, apt.price_max, apt.jeonseRatio]);
-
   // 전세 기준 현재 평균 표시값 (currentAverageDisplay 전월세 탭용, 선택된 평형 반영)
   const currentRentAvgDisplay = useMemo(() => {
     if (realJeonseStats) return formatPrice(realJeonseStats.avg);
@@ -1362,7 +1192,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     </div>
                   </div>
                   {/* 갭/전세가율 한 줄 */}
-                  {displayLatestPrice > 0 && displayLatestRentPrice > 0 && (
+                  {selectedArea !== "전체" && displayLatestPrice > 0 && displayLatestRentPrice > 0 && displayLatestRentPrice <= displayLatestPrice && (
                     <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
                       <span className="bg-amber-50 text-amber-700 px-2 py-0.5 rounded-md font-bold text-[11px] border border-amber-200/60 whitespace-nowrap">
                         갭 {Math.max(0, displayLatestPrice - displayLatestRentPrice).toFixed(1)}억 (전세가율 {Math.round((displayLatestRentPrice / displayLatestPrice) * 100)}%)
@@ -1380,9 +1210,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 <div>
                   <p className="text-4xl font-black text-slate-900 tracking-tight leading-none">-</p>
                   <p className="text-sm font-bold text-slate-500 mt-1.5">
-                    {isRentalOnly ? "임대전용 (실거래 없음)" : "최근 매매 신고 없음"}
+                    {isRentalOnly ? "임대전용 (실거래 없음)" : txLoadingNow ? "실거래가 불러오는 중" : "최근 매매 신고 없음"}
                   </p>
-                  {!isRentalOnly && (
+                  {!isRentalOnly && !txLoadingNow && (
                     <p className="mt-1 text-xs text-slate-400">임대 단지이거나 거래가 드문 단지일 수 있어요.</p>
                   )}
                 </div>
@@ -1406,7 +1236,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                       ? `${filteredApiTrades.some(t => t.isRight) ? "매매·권리 포함" : "매매 기준"} · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 최근 1개월 ${priceStatsSummary.monthCount || 1}건 평균 (최근 거래 ${priceStatsSummary.latestTx.date})`
                       : (priceStatsSummary.hasBaselinePrice
                         ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 단지 기준 시세`
-                        : `국토교통부 실거래가 공개시스템 기준 · 최근 신고 내역 없음`))}
+                        : `국토교통부 실거래가 공개시스템 기준${txLoadingNow ? "" : " · 최근 신고 내역 없음"}`))}
                 </p>
               )}
             </div>
@@ -1469,7 +1299,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
-                      실거래 {chartHighlights.totalTxs}건 / 회전율 {chartHighlights.turnoverRatio}%
+                      실거래 {chartHighlights.totalTxs}건{chartHighlights.turnoverRatio ? ` / 회전율 ${chartHighlights.turnoverRatio}%` : ""}
                     </span>
                     {priceStatsSummary.recent1MonthCount > 0 && (
                       <span className="text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-2 py-0.5 rounded-md font-semibold">
@@ -1640,9 +1470,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 <div className="h-[180px] flex flex-col items-center justify-center rounded-2xl bg-slate-50 border border-slate-100 text-center px-4">
                   <span className="text-2xl mb-1">📊</span>
                   <p className="text-xs font-semibold text-slate-600">
-                    {selectedArea !== "전체" ? `${selectedArea} 실거래가 아직 적어요` : "실거래가 아직 적어요"}
+                    {txLoadingNow ? "실거래 기록을 불러오는 중이에요" : selectedArea !== "전체" ? `${selectedArea} 실거래가 아직 적어요` : "실거래가 아직 적어요"}
                   </p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">2건 이상의 실제 계약이 신고 및 공개되면 가격 변동 추이 차트가 자동으로 표시됩니다.</p>
+                  <p className={`text-[11px] text-slate-400 mt-0.5 ${txLoadingNow ? "invisible" : ""}`}>2건 이상의 실제 계약이 신고 및 공개되면 가격 변동 추이 차트가 자동으로 표시됩니다.</p>
                 </div>
               )}
             </div>
@@ -1662,7 +1492,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               {activeTxs.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center bg-slate-50/50">
                   <p className="text-sm font-semibold text-slate-600">
-                    최근 국토교통부에 신고된 {tradeType} 계약 내역이 없습니다.
+                    {txLoadingNow ? "거래 내역을 불러오는 중이에요." : `최근 국토교통부에 신고된 ${tradeType} 계약 내역이 없습니다.`}
                   </p>
                   <p className="text-xs text-slate-400 mt-1">
                     국토교통부 실거래가 공개시스템의 실제 거래 신고 기준 원본 데이터만 제공합니다.
@@ -1933,10 +1763,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         {a.built_year ? (
                           <span>📅 {a.built_year}년</span>
                         ) : null}
-                        {a.school_score && a.traffic_score ? (
-                          <span>
-                            🏫 학군{a.school_score}·교통{a.traffic_score}
-                          </span>
+                        {a.station && a.walk_minutes ? (
+                          <span>🚇 {a.station} {a.walk_minutes}분</span>
                         ) : null}
                       </div>
 
@@ -1981,74 +1809,69 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
             liveElementary?.name ||
             sanitizeSchoolName(apt.schools?.find((s: string) => s.includes("초등"))) ||
             sanitizeSchoolName(apt.school_name) ||
-            (apt.district ? `${apt.district.replace(/[0-9·동읍면리]/g, "")}초등학교` : "인근 초등학교");
+            null;
           const resolvedSchoolDist = liveElementary
             ? `도보 약 ${liveElementary.walkMinutes}분 (${liveElementary.distanceMeters.toLocaleString()}m)`
-            : (apt.school_dist || "도보 5분 (320m)");
+            : (apt.school_dist || null);
 
           const info = {
             household_count: liveKapt?.household_count || apt.household_count,
-            dong_count: liveKapt?.dong_count || apt.dong_count || 1,
-            floor_top: liveKapt?.floor_top || apt.floor_top || 15,
-            floor_base: liveKapt?.floor_base !== undefined && liveKapt?.floor_base !== null ? liveKapt.floor_base : (apt.floor_base || 1),
-            approval_date: liveKapt?.approval_date || apt.approval_date || `${apt.built_year}.01.01`,
+            dong_count: liveKapt?.dong_count || apt.dong_count || null,
+            floor_top: liveKapt?.floor_top || apt.floor_top || null,
+            floor_base: liveKapt?.floor_base !== undefined && liveKapt?.floor_base !== null ? liveKapt.floor_base : (apt.floor_base || null),
+            approval_date: liveKapt?.approval_date || apt.approval_date || (apt.built_year ? `${apt.built_year}년` : null),
             built_year: apt.built_year,
-            construction: liveKapt?.construction || apt.construction || "건설사 정보 확인중",
-            developer: liveKapt?.developer || apt.developer || "시행사/사업주체",
+            construction: liveKapt?.construction || apt.construction || null,
+            developer: liveKapt?.developer || apt.developer || null,
             total_area_sqm: liveKapt?.total_area_sqm,
             private_area_sqm: liveKapt?.private_area_sqm,
             far: liveKapt?.far || apt.far,
             bcr: liveKapt?.bcr || apt.bcr,
-            heatingType: liveKapt?.heatingType || apt.heatingType || apt.heating || "개별난방",
-            heatingFuel: apt.heatingFuel || (liveKapt?.heatingType === "지역난방" ? "열병합" : "도시가스"),
-            hallType: liveKapt?.hallType || apt.hallType || "계단식",
-            managementType: liveKapt?.managementType || apt.managementType || "위탁관리",
+            heatingType: liveKapt?.heatingType || apt.heatingType || apt.heating || null,
+            heatingFuel: apt.heatingFuel || null,
+            hallType: liveKapt?.hallType || apt.hallType || null,
+            managementType: liveKapt?.managementType || apt.managementType || null,
             managementTel: liveKapt?.managementTel || apt.managementTel,
             managementCompany: liveKapt?.managementCompany,
-            buildingStructure: liveKapt?.buildingStructure || "철근콘크리트구조",
-            electricityContract: liveKapt?.electricityContract || "단일계약",
-            elevatorCount: liveKapt?.elevatorCount || apt.elevatorCount || Math.max(1, (apt.dong_count || 1) * 2),
-            cctvCount: liveKapt?.cctvCount || apt.cctvCount || Math.round((apt.dong_count || 1) * 8 + (apt.household_count || 100) * 0.15),
-            parking_total: liveKapt?.parking_total || apt.parking_total || Math.round((apt.household_count || 100) * (apt.parkingRatio || 1.1)),
+            buildingStructure: liveKapt?.buildingStructure || null,
+            electricityContract: liveKapt?.electricityContract || null,
+            elevatorCount: liveKapt?.elevatorCount || apt.elevatorCount || null,
+            cctvCount: liveKapt?.cctvCount || apt.cctvCount || null,
+            parking_total: liveKapt?.parking_total || apt.parking_total || null,
             parking_ground: liveKapt?.parking_ground !== undefined ? liveKapt.parking_ground : (apt.parking_ground || 0),
             parking_underground: liveKapt?.parking_underground !== undefined ? liveKapt.parking_underground : (apt.parking_underground || (apt.parking_total || 0)),
-            parkingRatio: liveKapt?.parkingRatio || apt.parkingRatio || (apt.parking ? Number(apt.parking.replace(/[^0-9.]/g, "")) : 1.15),
-            ev_total: (liveKapt?.ev_total !== undefined ? liveKapt.ev_total : apt.ev_charger_count) || (apt.household_count && apt.household_count > 300 ? Math.floor(apt.household_count / 30) : 4),
+            parkingRatio: liveKapt?.parkingRatio || apt.parkingRatio || (apt.parking ? Number(apt.parking.replace(/[^0-9.]/g, "")) : null),
+            ev_total: liveKapt ? liveKapt.ev_total ?? null : apt.ev_charger_count ?? null,
             ev_ground: liveKapt?.ev_ground || 0,
-            ev_underground: liveKapt?.ev_underground || ((liveKapt?.ev_total !== undefined ? liveKapt.ev_total : apt.ev_charger_count) || 4),
+            ev_underground: liveKapt?.ev_underground || 0,
             facilities: (liveKapt?.facilities && liveKapt.facilities.length > 0)
               ? liveKapt.facilities
               : (apt.facilities && apt.facilities.length > 0
                 ? apt.facilities
-                : ["관리사무소", "어린이놀이터", "경로당/시니어클럽", "자전거보관소", "주민공동시설", "분리수거장"]),
+                : []),
             area_distributions: (liveKapt?.area_distributions && liveKapt.area_distributions.length > 0)
               ? liveKapt.area_distributions
               : (apt.area_distributions && apt.area_distributions.length > 0
                 ? apt.area_distributions
-                : [
-                  {
-                    label: apt.area_sqm
-                      ? `전용 ${Math.round(apt.area_sqm)}㎡ (${apt.area_pyeong || Math.round(apt.area_sqm * 0.3025)}평)`
-                      : (apt.area_pyeong ? `${apt.area_pyeong}평` : "면적 정보 없음"),
-                    pyeong: apt.area_pyeong || (apt.area_sqm ? Math.round(apt.area_sqm * 0.3025) : 0),
-                    units: apt.household_count || 0,
-                    ratio: 100,
-                  },
-                ]),
+                : []),
             school_name: resolvedSchoolName,
             school_dist: resolvedSchoolDist,
-            subwayLine: liveKapt?.subwayLine || (apt.station ? apt.station.split(" ")[0] : null),
-            subwayStation: liveKapt?.subwayStation || (apt.station ? apt.station.split(" ")[1] || apt.station : null),
-            subwayWalkTime: liveKapt?.subwayWalkTime || (apt.station_dist || (apt.walk_minutes ? `도보 ${apt.walk_minutes}분` : "도보 7분")),
+            subwayLine: liveKapt?.subwayLine || null,
+            subwayStation: liveKapt?.subwayStation || (apt.station || null),
+            subwayWalkTime: liveKapt?.subwayWalkTime || (apt.station_dist || ""),
             nearbyFacilities: liveKapt?.nearbyFacilities,
             nearbySchools: liveKapt?.nearbySchools,
             isLiveApi: Boolean(liveKapt),
           };
 
+          const approvalYear = Number(String(info.approval_date || info.built_year || "").slice(0, 4)) || 0;
+
           // 주차 상태 평가
-          const parkingRatioNum = Number(info.parkingRatio) || 1.1;
+          const parkingRatioNum = Number(info.parkingRatio) || 0;
           const parkingStatus =
-            parkingRatioNum >= 1.4
+            !parkingRatioNum
+              ? { text: "정보 없음", color: "text-slate-500 bg-slate-50 border-slate-200" }
+              : parkingRatioNum >= 1.4
               ? { text: "여유", color: "text-emerald-700 bg-emerald-50 border-emerald-200" }
               : parkingRatioNum >= 1.1
                 ? { text: "보통", color: "text-blue-700 bg-blue-50 border-blue-200" }
@@ -2056,8 +1879,10 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
           // 주차 지하비율
           const totalPark = info.parking_total || (info.parking_underground + info.parking_ground) || 1;
-          const undergroundPct = Math.round((info.parking_underground / totalPark) * 100) || 80;
-          const groundPct = 100 - undergroundPct;
+          const undergroundPct = info.parking_total ? Math.round((info.parking_underground / totalPark) * 100) : 0;
+          const groundPct = info.parking_total ? 100 - undergroundPct : 0;
+          const unknownText = isKaptLoading ? "확인 중" : "정보 없음";
+          const unknown = <span className="text-base font-bold text-slate-400">{unknownText}</span>;
 
           return (
             <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-7">
@@ -2068,7 +1893,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     <span>🏢 단지 기본 및 상세 정보</span>
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    국토교통부 공동주택관리정보시스템(K-apt) 정식 규격 기반 아파트 제원 및 인프라 상세 데이터입니다.
+                    {liveKapt ? "국토교통부 공동주택관리정보시스템(K-apt)에 단지가 등록한 정보입니다." : isKaptLoading ? "K-apt에서 단지 정보를 불러오는 중이에요." : "K-apt에서 확인된 정보만 보여 드려요. 확인되지 않은 항목은 '정보 없음'으로 표시합니다."}
                   </p>
                 </div>
 
@@ -2095,18 +1920,20 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   </div>
                   <div className="my-2">
                     <div className="text-xl sm:text-2xl font-black text-slate-900 whitespace-nowrap">
-                      세대당 {parkingRatioNum.toFixed(2)}<span className="text-xs sm:text-sm font-semibold text-slate-500 ml-0.5">대</span>
+                      {parkingRatioNum ? <>세대당 {parkingRatioNum.toFixed(2)}<span className="text-xs sm:text-sm font-semibold text-slate-500 ml-0.5">대</span></> : unknown}
                     </div>
                     <div className="text-[11px] sm:text-xs text-slate-600 mt-0.5 whitespace-nowrap truncate">
-                      총 <strong className="text-slate-900 font-bold">{info.parking_total?.toLocaleString()}대</strong> 가능
+                      {info.parking_total ? <>총 <strong className="text-slate-900 font-bold">{info.parking_total.toLocaleString()}대</strong> 가능</> : null}
                     </div>
                   </div>
                   {/* 지하/지상 바 */}
                   <div className="space-y-1 pt-1.5 border-t border-slate-200/60">
-                    <div className="flex justify-between text-[10px] sm:text-[11px] text-slate-500 whitespace-nowrap">
-                      <span>지하 {info.parking_underground}대</span>
-                      <span>지상 {info.parking_ground}대</span>
-                    </div>
+                    {info.parking_total ? (
+                      <div className="flex justify-between text-[10px] sm:text-[11px] text-slate-500 whitespace-nowrap">
+                        <span>지하 {info.parking_underground.toLocaleString()}대</span>
+                        <span>지상 {info.parking_ground.toLocaleString()}대</span>
+                      </div>
+                    ) : null}
                     <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden flex">
                       <div className="bg-blue-600 h-full" style={{ width: `${undergroundPct}%` }} title={`지하: ${undergroundPct}%`}></div>
                       <div className="bg-slate-400 h-full" style={{ width: `${groundPct}%` }} title={`지상: ${groundPct}%`}></div>
@@ -2119,23 +1946,21 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   <div className="flex items-center justify-between text-xs text-slate-500 font-medium gap-1">
                     <span className="flex items-center gap-1 whitespace-nowrap shrink-0">🏘️ 단지 규모</span>
                     <span className="text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold whitespace-nowrap shrink-0">
-                      {info.household_count >= 1000 ? "대단지" : "일반단지"}
+                      {!info.household_count ? "확인 전" : info.household_count >= 1000 ? "대단지" : "일반단지"}
                     </span>
                   </div>
                   <div className="my-2">
                     <div className="text-xl sm:text-2xl font-black text-slate-900 whitespace-nowrap">
-                      {info.household_count?.toLocaleString()}<span className="text-xs sm:text-sm font-semibold text-slate-500 ml-0.5">세대</span>
+                      {info.household_count ? <>{info.household_count.toLocaleString()}<span className="text-xs sm:text-sm font-semibold text-slate-500 ml-0.5">세대</span></> : unknown}
                     </div>
                     <div className="text-[11px] sm:text-xs text-slate-600 mt-0.5 whitespace-nowrap truncate">
-                      총 <strong className="text-slate-900 font-bold">{info.dong_count}개동</strong>
+                      {info.dong_count ? <>총 <strong className="text-slate-900 font-bold">{info.dong_count}개동</strong></> : null}
                     </div>
                   </div>
                   <div className="text-[10px] sm:text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/60 flex items-center justify-between whitespace-nowrap overflow-hidden">
-                    <span>최고 {info.floor_top}층</span>
-                    <span className="text-slate-300">·</span>
-                    <span>지하 {info.floor_base || 1}층</span>
-                    <span className="text-slate-300">·</span>
-                    <span>승강기 {info.elevatorCount}대</span>
+                    {info.floor_top ? <span>최고 {info.floor_top}층</span> : null}
+                    {info.floor_base ? <span>지하 {info.floor_base}층</span> : null}
+                    {info.elevatorCount ? <span>승강기 {info.elevatorCount}대</span> : null}
                   </div>
                 </div>
 
@@ -2144,19 +1969,19 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   <div className="flex items-center justify-between text-xs text-slate-500 font-medium gap-1">
                     <span className="flex items-center gap-1 whitespace-nowrap shrink-0">📅 준공/승인</span>
                     <span className="text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold whitespace-nowrap shrink-0">
-                      {2026 - (info.built_year || 2010)}년차
+                      {approvalYear ? `${Math.max(0, new Date().getFullYear() - approvalYear)}년차` : "확인 전"}
                     </span>
                   </div>
                   <div className="my-2">
                     <div className="text-lg sm:text-xl font-black text-slate-900 font-mono tracking-tight whitespace-nowrap">
-                      {info.approval_date}
+                      {info.approval_date || unknown}
                     </div>
-                    <div className="text-[11px] sm:text-xs text-slate-600 mt-0.5 truncate whitespace-nowrap" title={info.construction}>
-                      시공: <strong className="text-slate-900 font-bold">{info.construction}</strong>
+                    <div className="text-[11px] sm:text-xs text-slate-600 mt-0.5 truncate whitespace-nowrap" title={info.construction || undefined}>
+                      {info.construction ? <>시공: <strong className="text-slate-900 font-bold">{info.construction}</strong></> : null}
                     </div>
                   </div>
-                  <div className="text-[10px] sm:text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/60 truncate whitespace-nowrap" title={info.developer}>
-                    시행: {info.developer}
+                  <div className="text-[10px] sm:text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/60 truncate whitespace-nowrap" title={info.developer || undefined}>
+                    {info.developer ? `시행: ${info.developer}` : null}
                   </div>
                 </div>
 
@@ -2165,23 +1990,19 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   <div className="flex items-center justify-between text-xs text-slate-500 font-medium gap-1">
                     <span className="flex items-center gap-1 whitespace-nowrap shrink-0">⚡ 전기차 충전</span>
                     <span className="text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 font-bold whitespace-nowrap shrink-0">
-                      친환경
+                      {info.ev_total == null ? "확인 전" : info.ev_total > 0 ? "설치" : "없음"}
                     </span>
                   </div>
                   <div className="my-2">
                     <div className="text-xl sm:text-2xl font-black text-teal-700 whitespace-nowrap">
-                      총 {info.ev_total}<span className="text-xs sm:text-sm font-semibold text-slate-500 ml-0.5">대</span>
+                      {info.ev_total == null ? unknown : <>총 {info.ev_total}<span className="text-xs sm:text-sm font-semibold text-slate-500 ml-0.5">대</span></>}
                     </div>
                     <div className="text-[11px] sm:text-xs text-slate-600 mt-0.5 whitespace-nowrap truncate">
-                      완속·급속 충전소 완비
+                      {info.ev_total === 0 ? "K-apt에 등록된 충전기가 없어요" : info.ev_total ? "K-apt 등록 기준" : null}
                     </div>
                   </div>
                   <div className="text-[10px] sm:text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/60 flex items-center justify-between whitespace-nowrap overflow-hidden">
-                    <span>지하 {info.ev_underground}대</span>
-                    <span className="text-slate-300">·</span>
-                    <span>지상 {info.ev_ground}대</span>
-                    <span className="text-slate-300">·</span>
-                    <span className="text-teal-600 font-bold">안전관리</span>
+                    {info.ev_total ? <><span>지하 {info.ev_underground}대</span><span>지상 {info.ev_ground}대</span></> : null}
                   </div>
                 </div>
               </div>
@@ -2193,16 +2014,16 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
                   {[
-                    { label: "난방 방식 / 연료", value: `${info.heatingType} (${info.heatingFuel})`, icon: "🔥" },
+                    { label: "난방 방식 / 연료", value: info.heatingType && `${info.heatingType}${info.heatingFuel ? ` (${info.heatingFuel})` : ""}`, icon: "🔥" },
                     { label: "현관 구조", value: info.hallType, icon: "🚪" },
                     { label: "건물 구조", value: info.buildingStructure, icon: "🏛️" },
                     { label: "전기 계약 방식", value: info.electricityContract, icon: "⚡" },
                     { label: "용적률", value: info.far ? `${info.far}%` : "정보 없음", icon: "📊" },
                     { label: "건폐율", value: info.bcr ? `${info.bcr}%` : "정보 없음", icon: "🏠" },
-                    { label: "관리 방식", value: `${info.managementType} ${info.managementCompany ? `(${info.managementCompany})` : ""}`, icon: "💼" },
-                    { label: "보안 CCTV 대수", value: `${info.cctvCount}대 (동당 ${Math.round(info.cctvCount / info.dong_count)}대)`, icon: "📹" },
-                    { label: "승강기(엘리베이터)", value: `총 ${info.elevatorCount}대`, icon: "🛗" },
-                    { label: "배정 초등학교", value: info.school_name, icon: "🏫" },
+                    { label: "관리 방식", value: info.managementType && `${info.managementType} ${info.managementCompany ? `(${info.managementCompany})` : ""}`, icon: "💼" },
+                    { label: "보안 CCTV 대수", value: info.cctvCount && `${info.cctvCount.toLocaleString()}대${info.dong_count ? ` (동당 ${Math.round(info.cctvCount / info.dong_count)}대)` : ""}`, icon: "📹" },
+                    { label: "승강기(엘리베이터)", value: info.elevatorCount && `총 ${info.elevatorCount}대`, icon: "🛗" },
+                    { label: "가까운 초등학교", value: info.school_name, icon: "🏫" },
                     { label: "학교 통학 거리", value: info.school_dist, icon: "🎒" },
                     {
                       label: "지하철 / 대중교통",
@@ -2212,7 +2033,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                           ? `${info.subwayLine || ""} ${info.subwayStation} (${info.subwayWalkTime})`
                           : apt.station
                             ? `${apt.station} ${apt.station_dist || ""}`
-                            : "도보권 환승",
+                            : "1.5km 안에 역 없음",
                       icon: "🚇",
                     },
                   ].map((item, idx) => (
@@ -2225,7 +2046,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         <span>{item.label}</span>
                       </div>
                       <div className="text-sm font-bold text-slate-800 break-words leading-snug">
-                        {item.value}
+                        {item.value || <span className="font-medium text-slate-400">{unknownText}</span>}
                       </div>
                     </div>
                   ))}
@@ -2281,7 +2102,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               )}
 
               {/* 4. 단지 내 커뮤니티 & 부대복리시설 (Facilities) */}
-              <div>
+              {info.facilities.length > 0 && <div>
                 <h3 className="text-sm font-bold text-slate-900 mb-2.5 flex items-center gap-1.5">
                   <span>🏊 단지 내 커뮤니티 및 부대복리시설</span>
                   <span className="text-xs font-normal text-slate-500">({info.facilities.length}개 시설)</span>
@@ -2314,7 +2135,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     );
                   })}
                 </div>
-              </div>
+              </div>}
 
               {/* 5. 인근 편의 및 교육 환경 안내 (K-apt 세부제공 시) */}
               {(info.nearbyFacilities || info.nearbySchools) && (
@@ -2380,7 +2201,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               <div className="pt-3 border-t border-slate-100 text-center">
                 <div className="text-xs text-slate-400 mb-1">종합 점수</div>
                 <div className="text-3xl font-black text-blue-600">
-                  {computedSchoolScore == null ? "—" : Math.round((computedSchoolScore + computedTrafficScore + computedNatureScore + computedConvenienceScore) / 4)}
+                  {computedSchoolScore == null || computedTrafficScore == null || computedNatureScore == null || computedConvenienceScore == null ? "—" : Math.round((computedSchoolScore + computedTrafficScore + computedNatureScore + computedConvenienceScore) / 4)}
                   <span className="text-base font-medium text-slate-400 ml-1">/ 100</span>
                 </div>
               </div>
@@ -2562,28 +2383,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         ))}
                       </div>
                     ) : (
-                      /* Fallback: 버스 데이터 로딩 실패 시 기존 getBusInfo 사용 */
-                      (() => {
-                        const busInfo = getBusInfo(apt);
-                        return (
-                          <div className="space-y-3">
-                            <div className="text-xs font-bold text-slate-700">
-                              {busInfo.stopName} ({busInfo.summary})
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              {busInfo.routes.map((r, i) => (
-                                <span
-                                  key={i}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200"
-                                >
-                                  <span className="text-[10px] text-indigo-600 font-extrabold">{r.type}</span>
-                                  <span>{r.number}</span>
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })()
+                      <p className="text-xs text-slate-500">{isTrafficLoading ? "주변 버스 노선을 불러오는 중이에요." : "주변 버스 노선 정보를 확인하지 못했어요. 아래 지도에서 정류소를 확인해 주세요."}</p>
                     )}
 
                     {/* 버스 도착 정보 네이버 지도 CTA */}
@@ -2608,10 +2408,10 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   {/* 4. 자가용 접근성 및 교통 종합 점수 */}
                   <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-100">
                     <span className="font-medium">
-                      교통 환경 종합 평가: <strong className="text-indigo-700 font-extrabold">{computedTrafficScore}점</strong>
+                      교통 환경 종합 평가: <strong className="text-indigo-700 font-extrabold">{computedTrafficScore == null ? "확인 중" : `${computedTrafficScore}점`}</strong>
                     </span>
                     <span className="text-[11px] text-slate-400">
-                      {computedTrafficScore >= 90 ? "최상위 교통 인프라" : computedTrafficScore >= 80 ? "우수한 교통 환경" : "보통 수준"}
+                      {computedTrafficScore == null ? "" : computedTrafficScore >= 90 ? "최상위 교통 인프라" : computedTrafficScore >= 80 ? "우수한 교통 환경" : "보통 수준"}
                     </span>
                   </div>
                 </div>
@@ -2760,20 +2560,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     </div>
                   ) : null}
 
-                  <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4">
-                    <div className="text-[11px] font-bold text-emerald-600 mb-2">🌿 자연환경 평가</div>
-                    <div className="text-xs text-emerald-700 leading-relaxed">
-                      {apt.nature_score >= 95
-                        ? "공원·녹지가 매우 풍부한 최고급 자연환경입니다. 산책로, 수변공원, 대형 근린공원이 도보권 내 위치합니다."
-                        : apt.nature_score >= 85
-                          ? "인근에 공원과 녹지공간이 잘 갖춰진 쾌적한 주거환경입니다."
-                          : "주변 자연환경이 적절히 갖춰진 지역입니다."}
+                  {computedNatureScore != null && (
+                    <div className="flex items-center gap-3 text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-2.5 border border-slate-100">
+                      <span>🌳</span>
+                      <span>쾌적성 점수 <strong className="text-emerald-700">{computedNatureScore}점</strong> — 2km 안 공원 {infraData?.parks?.length ?? 0}곳 기준</span>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-2.5 border border-slate-100">
-                    <span>🌳</span>
-                    <span>쾌적성 점수 <strong className="text-emerald-700">{apt.nature_score}점</strong> — {apt.nature_score >= 90 ? "숲세권·공원세권 최우수" : "쾌적한 자연 환경"}</span>
-                  </div>
+                  )}
                   <a
                     href={`https://map.naver.com/v5/search/${encodeURIComponent(apt.name + " 공원")}`}
                     target="_blank"
@@ -2862,8 +2654,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   <div className="flex items-center gap-3 text-xs text-slate-500 bg-amber-50/50 rounded-xl px-3 py-2.5 border border-amber-100">
                     <span>🛒</span>
                     <span>
-                      편의시설 점수 <strong className="text-amber-700">{computedConvenienceScore}점</strong> —{" "}
-                      {computedConvenienceScore >= 90
+                      편의시설 점수 <strong className="text-amber-700">{computedConvenienceScore == null ? "정보 없음" : `${computedConvenienceScore}점`}</strong>{computedConvenienceScore != null && " — "}
+                      {computedConvenienceScore == null ? "" : computedConvenienceScore >= 90
                         ? "도보권 내 마트·병의원이 완비된 최우수 인프라"
                         : computedConvenienceScore >= 80
                           ? "도보 및 차량 접근이 편리한 우수 편의 환경"

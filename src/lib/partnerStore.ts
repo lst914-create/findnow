@@ -46,6 +46,10 @@ export function partnerMembershipLive(profile: Pick<PartnerProfile, "membership_
   if (profile.membership_status !== "active") return false;
   return !profile.membership_expires_at || Date.parse(profile.membership_expires_at) + 3 * 86400000 > now;
 }
+/** 방문자에게 보여 줄 파트너인지: 연락처를 공개했고, 시험용 번호(010-0000-0000)로 만든 계정이 아니어야 한다. */
+export function isPublicPartner(profile: Pick<PartnerProfile, "public_contact" | "phone">) {
+  return Boolean(profile.public_contact) && !/^010?0{7,8}$/.test(String(profile.phone || "").replace(/\D/g, ""));
+}
 export function partnerStoreConfigured() { return isR2TransactionArchiveConfigured(); }
 export function hashPartnerSecret(secret: string) { return createHash("sha256").update(secret).digest("hex"); }
 /** 기기 열쇠가 이 파트너 것인지 — 신청한 기기의 열쇠 또는 로그인으로 받은 열쇠 */

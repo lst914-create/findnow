@@ -470,12 +470,12 @@ export default function WatchlistComparePanel() {
                         {/* 준공연도 */}
                         <CompareRow
                           label="준공연도"
-                          values={compareApts.map((a) => `${a.built_year}년`)}
+                          values={compareApts.map((a) => (a.built_year ? `${a.built_year}년` : "-"))}
                         />
                         {/* 세대수 */}
                         <CompareRow
                           label="세대수"
-                          values={compareApts.map((a) => `${a.household_count?.toLocaleString() ?? "-"}세대`)}
+                          values={compareApts.map((a) => (a.household_count ? `${a.household_count.toLocaleString()}세대` : "-"))}
                         />
                         {/* 면적: 세대수가 가장 많은 평형을 대표값으로 고정 */}
                         <CompareRow

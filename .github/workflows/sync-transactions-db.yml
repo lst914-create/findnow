@@ -17,6 +17,8 @@ on:
   schedule:
     # 02:41 KST. 정각은 GitHub 예약 실행이 몰려 2~3시간씩 늦게 시작되곤 해서 어긋난 분을 쓴다.
     - cron: "41 17 * * *"
+    # 12:23 KST 보충 실행. 새벽에 못 받은 지역만 다시 받는다 (모두 받았으면 바로 끝난다).
+    - cron: "23 3 * * *"
 
 concurrency:
   group: nationwide-transaction-r2-sync
@@ -26,6 +28,8 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    outputs:
+      refreshed: ${{ steps.refresh.outputs.refreshed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,6 +47,7 @@ jobs:
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run sync:transactions-r2 -- --all --months=60 --resume --concurrency=2
       - name: Refresh latest two months
+        id: refresh
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'incremental')
         # 지역마다 마지막 최신화가 오래된 곳부터 처리한다. 3시간 안에 다 못 돌면 남은 지역은 다음 날 먼저 한다.
         # 이 단계가 끝나야 순위·지도 가격(marker-index)이 만들어지므로 길게 붙잡지 않는다.
@@ -53,7 +58,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-        run: npm run sync:transactions-r2 -- --all --months=2 --concurrency=4
+        run: npm run sync:transactions-r2 -- --all --months=2 --concurrency=4 ${{ github.event.schedule == '23 3 * * *' && '--stale-hours=16' || '' }}
       - name: Relink unmatched transactions
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rematch'
         env:
@@ -92,7 +97,7 @@ jobs:
   # 별도 작업으로 반드시 다시 만든다 (지금까지는 동기화가 매일 취소되어 인덱스가 만들어지지 않았다).
   marker-index:
     needs: sync
-    if: always() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'seed-identities')
+    if: always() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'seed-identities') && !(github.event.schedule == '23 3 * * *' && needs.sync.outputs.refreshed == '0')
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -114,7 +119,7 @@ jobs:
   # 이제 순위(marker-index)를 먼저 만든 뒤 따로 돌린다. 오늘 연결된 거래는 다음 날 순위에 반영된다.
   rematch:
     needs: marker-index
-    if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'incremental'))
+    if: always() && (github.event.schedule == '41 17 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'incremental'))
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:

@@ -121,7 +121,8 @@ export default function RankingsPage() {
     () => sido === "전국" || !allScopes ? [] : allScopes.filter((s) => s.startsWith(`${sido} `)).map((s) => s.slice(sido.length + 1)).sort((a, b) => a.localeCompare(b, "ko")),
     [allScopes, sido],
   );
-  const yesterday = data ? new Date(Date.parse(`${data.today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10) : "";
+  // 새 신고를 수집한 날(보통 오늘)의 전날. 수집이 쉬었으면 마지막으로 수집한 날을 기준으로 한다.
+  const yesterday = data ? new Date(Date.parse(`${(data.oneDayBasis === "reported" && data.reportedDay) || data.today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10) : "";
   // 전일: 신고 기준(어제 새로 공개된 매매)이면 reported, 신고 시점 기록이 쌓이기 전이면 어제 계약 기준
   const reportedBasis = data?.oneDayBasis === "reported";
   const weekday = yesterday ? "일월화수목금토"[new Date(`${yesterday}T00:00:00Z`).getUTCDay()] : "";
@@ -170,7 +171,7 @@ export default function RankingsPage() {
           {period === "1d" && (
             <p className="text-xs leading-relaxed text-slate-500">
               {reportedBasis
-                ? "전일은 어제 국토교통부에 새로 공개된 매매 신고입니다. 실거래는 계약 후 30일 안에 신고하므로 계약일은 최근 며칠~몇 주 전일 수 있어요."
+                ? "전일은 가장 최근에 국토교통부에 새로 공개된 매매 신고입니다. 실거래는 계약 후 30일 안에 신고하므로 계약일은 최근 며칠~몇 주 전일 수 있어요."
                 : `전일은 어제(${yesterday.slice(5).replace("-", ".")} ${weekday}요일) 계약된 거래입니다. 실거래 신고는 계약 후 30일 안에 하므로 전날 계약은 아직 대부분 신고 전이에요${/[토일]/.test(weekday) ? ". 주말은 계약 자체도 적어요" : ""}. 며칠 동안 건수가 계속 늘어나니 최근 7일·30일도 함께 보세요.`}
             </p>
           )}

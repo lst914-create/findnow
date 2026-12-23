@@ -60,6 +60,8 @@ export type TradeRankings = {
    * - contract: 어제 계약된 매매 (신고 시점 기록이 쌓이기 전의 예전 방식)
    */
   oneDayBasis?: "reported" | "contract";
+  /** 신고 기준일 때, 새 신고를 수집한 날짜. 수집이 하루 쉬면 오늘보다 이전일 수 있다. */
+  reportedDay?: string;
   /** 키: "전국", 시·도("서울"), 시·군·구("서울 강남구") */
   periods: Record<RankingPeriod, Record<string, RankingScope>>;
 };
@@ -70,6 +72,8 @@ export type RankingSlice = {
   today: string;
   latestDealDate: string;
   oneDayBasis?: "reported" | "contract";
+  /** 신고 기준일 때, 새 신고를 수집한 날짜. 수집이 하루 쉬면 오늘보다 이전일 수 있다. */
+  reportedDay?: string;
   scope: string;
   /** 순위가 있는 모든 지역 키 (드롭다운용) */
   scopes: string[];
@@ -103,6 +107,8 @@ export function mergeRankingScopes(a: RankingScope, b: RankingScope): RankingSco
 const TOP = 10;
 export const TRADES_TOP = 30;
 export const BULK_SAME_DAY = 10;
+/** 수집이 며칠 쉬어도 '전일'이 비지 않도록 거슬러 볼 날수 */
+const REPORT_LOOKBACK_DAYS = 5;
 const kstToday = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 const daysBefore = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) - days * 86400_000).toISOString().slice(0, 10);
 
@@ -129,10 +135,10 @@ export class TradeRankingCollector {
   private today = kstToday();
   private latestDealDate = "";
   private buckets = new Map<string, Bucket>();
-  /** 오늘 새로 수집된(seen_at = 오늘) 매매가 하나라도 있으면 '전일'을 신고 기준으로 보여준다 */
-  private reportedToday = 0;
+  /** 새 신고를 수집한 날짜별 건수. 오늘 수집이 실패했으면 가장 최근에 수집한 날을 '전일'로 보여준다. */
+  private reportedByDay = new Map<string, number>();
 
-  private bucket(period: RankingPeriod | "1d-contract", scope: string) {
+  private bucket(period: string, scope: string) {
     const key = `${period}|${scope}`;
     let b = this.buckets.get(key);
     if (!b) { b = emptyBucket(); this.buckets.set(key, b); }
@@ -185,11 +191,15 @@ export class TradeRankingCollector {
 
     // 신고 기준 전일: 오늘 갱신에서 처음 들어온 거래 (계약은 최근 60일 안)
     const recentFrom = daysBefore(this.today, 60);
-    const reported = sales.filter((r) => r.seen_at === this.today && String(r.deal_date) >= recentFrom);
-    this.reportedToday += reported.length;
+    const reportWindows = Array.from({ length: REPORT_LOOKBACK_DAYS }, (_, i) => daysBefore(this.today, i)).flatMap((day) => {
+      const rows = sales.filter((r) => r.seen_at === day && String(r.deal_date) >= recentFrom);
+      if (!rows.length) return [];
+      this.reportedByDay.set(day, (this.reportedByDay.get(day) || 0) + rows.length);
+      return [{ period: `1d@${day}`, from: recentFrom, to: this.today, rows }];
+    });
 
-    const windows: { period: RankingPeriod | "1d-contract"; from: string; to: string; rows?: Record<string, any>[] }[] = [
-      { period: "1d", from: recentFrom, to: this.today, rows: reported },
+    const windows: { period: string; from: string; to: string; rows?: Record<string, any>[] }[] = [
+      ...reportWindows,
       // 신고 시점 기록이 아직 없을 때를 위한 예전 방식: 어제 계약
       { period: "1d-contract", from: daysBefore(this.today, 1), to: daysBefore(this.today, 1) },
       ...RANKING_PERIODS.filter((days) => days !== 1).map((days) => ({ period: `${days}d` as RankingPeriod, from: daysBefore(this.today, days - 1), to: this.today })),
@@ -226,11 +236,12 @@ export class TradeRankingCollector {
 
   result(): TradeRankings {
     const periods = {} as TradeRankings["periods"];
-    const oneDayBasis = this.reportedToday > 0 ? "reported" : "contract";
+    const reportedDay = [...this.reportedByDay.keys()].sort().pop();
+    const oneDayBasis = reportedDay ? "reported" : "contract";
     for (const days of RANKING_PERIODS) {
       const period = `${days}d` as RankingPeriod;
       // 전일은 신고 기준 기록이 있으면 그것을, 없으면 어제 계약 기준을 쓴다
-      const source = period === "1d" && oneDayBasis === "contract" ? "1d-contract" : period;
+      const source = period !== "1d" ? period : reportedDay ? `1d@${reportedDay}` : "1d-contract";
       periods[period] = {};
       for (const [key, b] of this.buckets) {
         if (!key.startsWith(`${source}|`)) continue;
@@ -245,6 +256,6 @@ export class TradeRankingCollector {
         };
       }
     }
-    return { version: 1, generatedAt: new Date().toISOString(), today: this.today, latestDealDate: this.latestDealDate, oneDayBasis, periods };
+    return { version: 1, generatedAt: new Date().toISOString(), today: this.today, latestDealDate: this.latestDealDate, oneDayBasis, reportedDay, periods };
   }
 }

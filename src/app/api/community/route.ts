@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { getR2JsonObject, isR2TransactionArchiveConfigured, putR2JsonObject } from "@/lib/r2TransactionArchive";
+import { SAMPLE_POST_IDS } from "@/lib/community-data";
 import { getPartnerProfile, partnerSecretMatches, partnerMembershipLive } from "@/lib/partnerStore";
 
 // 배포 환경(Vercel)은 파일에 쓸 수 없어 글·댓글이 사라졌다. R2에 저장하고, 처음 한 번만 기존 파일을 옮겨 온다.
@@ -82,10 +83,13 @@ function loadSeedPosts(): CommunityItem[] {
   return [];
 }
 
+/** 코드에 넣어 두었던 예시 글은 저장소에 남아 있어도 내보내지 않는다. */
+const realPosts = (posts: CommunityItem[]) => posts.filter((p) => !SAMPLE_POST_IDS.has(p.id));
+
 async function loadPosts(): Promise<CommunityItem[]> {
-  if (!isR2TransactionArchiveConfigured()) return loadSeedPosts();
+  if (!isR2TransactionArchiveConfigured()) return realPosts(loadSeedPosts());
   const stored = await getR2JsonObject<{ posts: CommunityItem[] } | null>(R2_KEY, null);
-  return stored?.posts || loadSeedPosts();
+  return realPosts(stored?.posts || loadSeedPosts());
 }
 
 async function savePosts(posts: CommunityItem[]) {

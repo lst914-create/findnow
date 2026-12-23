@@ -1,6 +1,12 @@
 import Link from "next/link";
 import InfoPageLayout from "@/components/InfoPageLayout";
 
+export const metadata = {
+  title: "데이터 출처와 갱신 기준",
+  description: "찾아줘가 쓰는 실거래가, 공동주택, 청약, 주변 시설 데이터의 출처와 갱신 기준을 안내합니다.",
+  alternates: { canonical: "/data" },
+};
+
 const SOURCES = [
   { name: "아파트 매매·전월세 실거래", source: "국토교통부 실거래가 공개자료", href: "https://www.data.go.kr/" },
   { name: "공동주택 기본·관리 정보", source: "공동주택관리정보시스템(K-apt)", href: "https://www.k-apt.go.kr/" },

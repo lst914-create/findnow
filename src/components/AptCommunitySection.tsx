@@ -38,8 +38,6 @@ export default function AptCommunitySection({
 }: AptCommunitySectionProps) {
   const storageKey = `chajwo_apt_community_${aptId}`;
 
-  // 투표 상태 (단지별 개별 저장)
-  const [recommendVotes, setRecommendVotes] = useState({ up: 28, down: 3, userVote: null as "up" | "down" | null });
   // 피드 상태
   const [comments, setComments] = useState<AptComment[]>([]);
   const [filterCategory, setFilterCategory] = useState<string>("전체");
@@ -53,28 +51,6 @@ export default function AptCommunitySection({
   const [attachedImages, setAttachedImages] = useState<string[]>([]);
   const [isCompressing, setIsCompressing] = useState<boolean>(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
-
-  // 단지별 기본 맞춤 시드 생성기
-  const generateAptDefaultComments = (): AptComment[] => [
-    {
-      id: `seed-${aptId}-1`,
-      author: `${aptName.slice(0, 3)}입주민`,
-      badge: "입주민",
-      category: "실거주후기",
-      content: `${aptName} 실거주 중입니다. 주변 인프라와 단지 분위기가 조용해서 만족도가 높습니다. 층간소음이나 주차, 관리비 등 궁금한 점 있으시면 댓글 남겨주세요!`,
-      createdAt: "3시간 전",
-      likes: 14,
-    },
-    {
-      id: `seed-${aptId}-2`,
-      author: "주말임장러",
-      badge: "임장러",
-      category: "임장기",
-      content: `지난 주말 ${aptName} 현장 임장 다녀왔습니다. 인근 상권과 대중교통 접근성이 우수하고 동간 채광이 좋네요. 관심 있게 지켜보고 있습니다.`,
-      createdAt: "어제",
-      likes: 8,
-    },
-  ];
 
   // 단지별 데이터 불러오기 (서버 API 우선, 로컬스토리지 백업)
   useEffect(() => {
@@ -113,25 +89,13 @@ export default function AptCommunitySection({
         console.warn("API fetch error, falling back to localStorage", e);
       }
 
-      // 로컬스토리지 확인
+      // 서버 글이 없으면 이 브라우저에 남긴 글만 보여 준다 (예전에 넣어 둔 예시 글 seed-*는 지운다)
       try {
         const saved = localStorage.getItem(storageKey);
-        if (saved) {
-          if (isMounted) setComments(JSON.parse(saved));
-        } else {
-          const initial = generateAptDefaultComments();
-          if (isMounted) {
-            setComments(initial);
-            localStorage.setItem(storageKey, JSON.stringify(initial));
-          }
-        }
-
-        const savedVote = localStorage.getItem(`${storageKey}_vote`);
-        if (savedVote && isMounted) {
-          setRecommendVotes(JSON.parse(savedVote));
-        }
+        const own = saved ? (JSON.parse(saved) as AptComment[]).filter((c) => !String(c.id).startsWith("seed-") && !c.server) : [];
+        if (isMounted) setComments(own);
       } catch {
-        if (isMounted) setComments(generateAptDefaultComments());
+        if (isMounted) setComments([]);
       }
       if (isMounted) setIsLoading(false);
     }
@@ -142,22 +106,6 @@ export default function AptCommunitySection({
       isMounted = false;
     };
   }, [aptId, aptName]);
-
-  const handleVote = (type: "up" | "down") => {
-    const previousVote = recommendVotes.userVote;
-    const nextVote = previousVote === type ? null : type;
-    const updated = {
-      up: Math.max(0, recommendVotes.up + (previousVote === "up" ? -1 : 0) + (nextVote === "up" ? 1 : 0)),
-      down: Math.max(0, recommendVotes.down + (previousVote === "down" ? -1 : 0) + (nextVote === "down" ? 1 : 0)),
-      userVote: nextVote,
-    };
-    setRecommendVotes(updated);
-    try {
-      localStorage.setItem(`${storageKey}_vote`, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
-    }
-  };
 
   const handleToggleLike = async (id: string) => {
     const updated = comments.map((c) => {
@@ -275,9 +223,6 @@ export default function AptCommunitySection({
     return c.category === filterCategory;
   });
 
-  const totalVotes = recommendVotes.up + recommendVotes.down;
-  const upPercent = totalVotes > 0 ? Math.round((recommendVotes.up / totalVotes) * 100) : 90;
-
   return (
     <section className="mt-8 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
       {/* 1. 섹션 헤더 */}
@@ -299,62 +244,6 @@ export default function AptCommunitySection({
           <span>전체 커뮤니티 둘러보기</span>
           <span>→</span>
         </Link>
-      </div>
-
-      {/* 2. 실거주 추천 투표 위젯 (단지별 고유 투표) */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-linear-to-r from-blue-50/70 via-indigo-50/40 to-slate-50 border border-blue-100 flex flex-col md:flex-row items-center justify-between gap-5">
-        <div className="text-center md:text-left">
-          <div className="text-xs font-bold text-blue-800 flex items-center justify-center md:justify-start gap-1">
-            <span>📊</span>
-            <span>{aptName} 입주민 평가</span>
-          </div>
-          <div className="text-sm sm:text-base font-black text-slate-900 mt-0.5">
-            이 단지, 지인에게 실거주로 추천하시나요?
-          </div>
-          <div className="text-xs text-slate-500 mt-0.5">
-            총 {totalVotes}명이 평가에 참여했습니다.
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          {/* 추천해요 버튼 */}
-          <button
-            onClick={() => handleVote("up")}
-            className={`flex-1 md:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-              recommendVotes.userVote === "up"
-                ? "bg-blue-600 text-white shadow-sm ring-2 ring-blue-300"
-                : "bg-white hover:bg-blue-50 text-blue-700 border border-blue-200"
-            }`}
-          >
-            <span>👍 추천해요</span>
-            <span className="font-black">({recommendVotes.up})</span>
-          </button>
-
-          {/* 아쉬워요 버튼 */}
-          <button
-            onClick={() => handleVote("down")}
-            className={`flex-1 md:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-              recommendVotes.userVote === "down"
-                ? "bg-slate-700 text-white shadow-sm ring-2 ring-slate-300"
-                : "bg-white hover:bg-slate-50 text-slate-600 border border-slate-200"
-            }`}
-          >
-            <span>🤔 아쉬워요</span>
-            <span className="font-black">({recommendVotes.down})</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 추천율 프로그레스 바 */}
-      <div className="space-y-1">
-        <div className="flex justify-between text-xs font-semibold text-slate-600">
-          <span>실거주 만족 추천 비율: <strong className="text-blue-600">{upPercent}%</strong></span>
-          <span>{totalVotes}명 참여</span>
-        </div>
-        <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden flex">
-          <div className="bg-blue-600 h-full transition-all duration-500" style={{ width: `${upPercent}%` }} />
-          <div className="bg-slate-300 h-full transition-all duration-500" style={{ width: `${100 - upPercent}%` }} />
-        </div>
       </div>
 
       {/* 3. 소통글 필터 탭 */}

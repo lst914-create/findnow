@@ -96,118 +96,6 @@ interface TrafficInfoData {
 const TRAFFIC_CACHE = new Map<string, { data: TrafficInfoData; timestamp: number }>();
 const CACHE_TTL = 1000 * 60 * 60 * 24;
 
-// 전국 17개 시도 지방 실존 버스 노선 팩트 보강 데이터베이스
-function getNationwideFallbackBuses(name: string, region: string): { type: number; name: string; start: string; end: string }[] {
-  const n = name || "";
-  const r = region || "";
-
-  // 1. 충북 청주시 (오창, 복대, 율량 등)
-  if (r.includes("청주") || n.includes("오창") || r.includes("흥덕") || r.includes("청원")) {
-    if (r.includes("오창") || n.includes("오창")) {
-      return [
-        { type: 9, name: "747", start: "오창프라자", end: "오송역 (급행BRT)" },
-        { type: 3, name: "711", start: "오창읍", end: "청주시외터미널 (간선)" },
-        { type: 4, name: "712", start: "오창우림필유", end: "청주역 (지선)" },
-        { type: 4, name: "713", start: "오창산단", end: "분평동 (지선)" },
-        { type: 2, name: "53", start: "오창읍내", end: "순환 공영 (마을)" },
-      ];
-    }
-    return [
-      { type: 9, name: "747", start: "청주공항", end: "오송역 (급행BRT)" },
-      { type: 3, name: "105", start: "형석아파트", end: "석판리 (간선)" },
-      { type: 3, name: "502", start: "동부종점", end: "조치원역 (간선)" },
-      { type: 4, name: "823", start: "용암동", end: "율량동 (지선)" },
-      { type: 3, name: "831", start: "충북대", end: "가경동 (간선)" },
-      { type: 4, name: "20-1", start: "청주역", end: "상당공원 (지선)" },
-    ];
-  }
-
-  // 2. 대구광역시 (수성구, 달서구, 중구, 동구 등)
-  if (r.includes("대구")) {
-    return [
-      { type: 6, name: "급행1", start: "가창", end: "칠곡 (급행)" },
-      { type: 6, name: "급행2", start: "가창", end: "서변동 (급행)" },
-      { type: 3, name: "순환2", start: "범어네거리", end: "반월당 (순환간선)" },
-      { type: 3, name: "304", start: "상인동", end: "북구청 (간선)" },
-      { type: 3, name: "410", start: "수성못", end: "반월당 (간선)" },
-      { type: 4, name: "수성1", start: "범어역", end: "수성구민운동장 (지선)" },
-      { type: 4, name: "동구1", start: "동대구역", end: "아파트단지 연계 (지선)" },
-      { type: 2, name: "마을1", start: "단지앞", end: "지하철역 순환 (마을)" },
-    ];
-  }
-
-  // 3. 부산광역시 (해운대구, 수영구, 남구, 부산진구 등)
-  if (r.includes("부산")) {
-    return [
-      { type: 6, name: "1001", start: "기장", end: "부산역 (급행좌석)" },
-      { type: 6, name: "1003", start: "기장교리", end: "부산대 (급행좌석)" },
-      { type: 3, name: "83-1", start: "민락동", end: "사상 (간선)" },
-      { type: 3, name: "100", start: "해운대", end: "금정산 (간선)" },
-      { type: 3, name: "38", start: "반송", end: "서면 (간선)" },
-      { type: 4, name: "40", start: "해운대", end: "구덕운동장 (지선)" },
-      { type: 4, name: "139", start: "기장", end: "센텀시티 (지선)" },
-      { type: 2, name: "수영2", start: "광안리", end: "남천역 (마을)" },
-      { type: 2, name: "남구1", start: "단지앞", end: "대남교차로 (마을)" },
-    ];
-  }
-
-  // 4. 대전광역시 (유성구, 서구, 중구 등)
-  if (r.includes("대전")) {
-    return [
-      { type: 9, name: "B1", start: "대전역", end: "오송역 (급행BRT)" },
-      { type: 3, name: "102", start: "수통골", end: "대전역 (간선)" },
-      { type: 3, name: "301", start: "봉산동", end: "오월드 (간선)" },
-      { type: 3, name: "106", start: "목원대", end: "비래동 (간선)" },
-      { type: 4, name: "704", start: "원내동", end: "엑스포공원 (지선)" },
-      { type: 4, name: "115", start: "충남대", end: "도안지구 (지선)" },
-      { type: 2, name: "마을1", start: "단지정문", end: "유성온천역 (마을)" },
-    ];
-  }
-
-  // 5. 광주광역시 (남구, 서구, 광산구, 북구 등)
-  if (r.includes("광주")) {
-    return [
-      { type: 6, name: "좌석02", start: "나주혁신도시", end: "광주송정역 (급행)" },
-      { type: 3, name: "첨단09", start: "첨단지구", end: "문화전당 (간선)" },
-      { type: 3, name: "송정19", start: "도산동", end: "양동시장 (간선)" },
-      { type: 3, name: "진월17", start: "봉선동", end: "광주역 (간선)" },
-      { type: 4, name: "봉선37", start: "단지앞", end: "남구청 (지선)" },
-      { type: 4, name: "수완03", start: "수완지구", end: "송정역 (지선)" },
-    ];
-  }
-
-  // 6. 세종특별자치시
-  if (r.includes("세종")) {
-    return [
-      { type: 9, name: "B0", start: "세종청사", end: "내부순환 (BRT)" },
-      { type: 9, name: "B2", start: "반석역", end: "오송역 (광역BRT)" },
-      { type: 6, name: "1000", start: "홍익대", end: "세종터미널 (광역)" },
-      { type: 6, name: "1004", start: "장군면", end: "반석역 (광역)" },
-      { type: 3, name: "201", start: "새뜸마을", end: "정부세종청사 (간선)" },
-      { type: 3, name: "203", start: "가온마을", end: "세종호수공원 (간선)" },
-      { type: 4, name: "221", start: "생활권", end: "환승역 (지선)" },
-    ];
-  }
-
-  // 7. 경기/인천 지역 공통
-  if (r.includes("경기") || r.includes("인천") || r.includes("남양주") || r.includes("수원") || r.includes("용인")) {
-    return [
-      { type: 8, name: "직행좌석", start: `${r} 중심`, end: "강남·잠실·사당 광역환승" },
-      { type: 3, name: "시내간선", start: "단지앞", end: "인근 전철역 환승 순환" },
-      { type: 4, name: "생활지선", start: "관내", end: "초·중·고교 및 대형마트" },
-      { type: 2, name: "마을버스", start: "단지정문", end: "최단거리 역세권 연계" },
-    ];
-  }
-
-  // 8. 기타 전국 시·군 공통 (강원, 전북, 전남, 경북, 경남, 제주 등)
-  return [
-    { type: 6, name: "좌석급행", start: `${r} 주요거점`, end: "KTX·버스터미널 직통" },
-    { type: 3, name: "시내간선", start: "단지앞", end: "시청·중심상업지구 환승" },
-    { type: 4, name: "생활지선", start: "아파트", end: "관내 주요 학교 및 편의시설" },
-    { type: 2, name: "마을순환", start: "단지정문", end: "생활권 순환 연계버스" },
-  ];
-}
-
 async function handleGet(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const latStr = searchParams.get("lat");
@@ -354,17 +242,6 @@ async function handleGet(request: NextRequest) {
       } catch {
         // fallback ignore
       }
-    }
-
-    // 3-2. 비수도권 지방 도시 아파트 등에서 여전히 비어있는 경우 전국 17개 시도 실존 버스 데이터 보강
-    if (busRawList.length === 0) {
-      const fallbackList = getNationwideFallbackBuses(aptName, region);
-      busRawList = fallbackList.map((f) => ({
-        name: f.name,
-        type: f.type,
-        start_name: f.start,
-        end_name: f.end,
-      }));
     }
 
     // 4. 지하철 데이터 가공 (전국 모든 지하철/경전철 전수 지원)

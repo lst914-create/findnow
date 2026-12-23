@@ -78,6 +78,8 @@ export interface Apartment {
 
 import masterApartments from "./apartments-master.json";
 import apartmentOverrides from "./apartment-overrides.json";
+import apartmentFacts from "./apartment-facts.json";
+import nearbyPoints from "./nearby-points.json";
 import {siteAliases as apartmentIdAliases, transactionSites as molitSourceApartments} from "./transactionSites";
 
 export const APARTMENT_ID_ALIASES: Record<string, string> = {
@@ -99,6 +101,34 @@ export function getCanonicalApartmentId(apartmentId: string): string {
 export function getApartmentIdsForCanonicalId(apartmentId: string): string[] {
   const canonicalId = getCanonicalApartmentId(apartmentId);
   return [canonicalId, ...(APARTMENT_IDS_BY_CANONICAL_ID[canonicalId] || [])];
+}
+
+/** K-apt에서 확인한 값만 담는다: [사용승인일(YYYYMMDD) 또는 연도, 세대수, 동 수, 최고층]. 0은 모름. */
+const VERIFIED_FACTS = apartmentFacts as unknown as Record<string, [number, number, number, number]>;
+
+/**
+ * 단지 목록(apartments-master.json)의 세대수·준공연도·주차·시공사·점수·태그 등은 대부분 임의로 채운 값이라
+ * (K-apt 대조: 세대수 일치 4,614곳 중 26곳) 확인된 값만 남기고 비운다. 모르는 값은 화면에서 숨긴다.
+ */
+function keepVerified(raw: Record<string, unknown>): Record<string, unknown> {
+  if (!/^(kapt|kakao)-/.test(String(raw.id || ""))) return raw;
+  const [use, households, dongs, top] = VERIFIED_FACTS[String(raw.id)] || [0, 0, 0, 0];
+  const day = use > 9999 ? String(use) : "";
+  return {
+    ...raw,
+    built_year: use ? Number(String(use).slice(0, 4)) : null,
+    approval_date: day ? `${day.slice(0, 4)}.${day.slice(4, 6)}.${day.slice(6, 8)}` : undefined,
+    household_count: households,
+    dong_count: dongs || undefined,
+    floor_top: top || undefined,
+    tags: ["공동주택", ...(households >= 1000 ? ["대단지"] : [])],
+    floor_base: undefined, construction: undefined, developer: undefined, far: undefined, bcr: undefined, floor_area_ratio: undefined,
+    parking: undefined, parkingRatio: undefined, parking_ratio: undefined, parking_total: undefined, parking_ground: undefined, parking_underground: undefined,
+    ev_charger_count: undefined, heating: undefined, heatingType: undefined, heatingFuel: undefined, hallType: undefined,
+    managementType: undefined, cctvCount: undefined, elevatorCount: undefined, facilities: undefined, area_distributions: undefined,
+    walk_minutes: undefined, station: undefined, station_dist: undefined, schools: undefined, school_name: undefined, school_dist: undefined,
+    school_score: 0, traffic_score: 0, nature_score: 0, description: undefined,
+  };
 }
 
 // 단지 데이터 정규화: optional 필드에 안전한 기본값 보장
@@ -191,7 +221,7 @@ const RAW_COMBINED_APARTMENTS: Apartment[] = [
   ...(molitSourceApartments as unknown as Record<string, unknown>[]),
 ]
   .filter((apartment) => !APARTMENT_ID_ALIASES[String(apartment.id || "")])
-  .map(normalizeApartment);
+  .map((apartment) => normalizeApartment(keepVerified(apartment)));
 
 function normalizeDuplicateComplexName(name: string): string {
   let s = (name || "").trim();
@@ -223,6 +253,51 @@ function approxDistanceMeters(a: Apartment, b: Apartment): number {
       Math.cos((b.lat * Math.PI) / 180) *
       Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+
+/** 가장 가까운 지하철역·초등학교까지의 직선거리로 역세권·초품아·도보 시간을 채운다 (분당 80m). */
+type Point = [string, number, number];
+const GRID = 0.02;
+function gridOf(points: Point[]) {
+  const grid = new Map<string, Point[]>();
+  for (const p of points) {
+    const key = `${Math.floor(p[1] / GRID)},${Math.floor(p[2] / GRID)}`;
+    const cell = grid.get(key);
+    if (cell) cell.push(p); else grid.set(key, [p]);
+  }
+  return grid;
+}
+const STATION_GRID = gridOf(nearbyPoints.stations as unknown as Point[]);
+const SCHOOL_GRID = gridOf(nearbyPoints.elementary as unknown as Point[]);
+function nearestPoint(grid: Map<string, Point[]>, lat: number, lng: number, maxM: number): { name: string; m: number } | null {
+  const y = Math.floor(lat / GRID), x = Math.floor(lng / GRID), kx = 111320 * Math.cos((lat * Math.PI) / 180);
+  let best: { name: string; m: number } | null = null;
+  for (let i = y - 1; i <= y + 1; i++) for (let j = x - 1; j <= x + 1; j++) {
+    for (const p of grid.get(`${i},${j}`) || []) {
+      const m = Math.round(Math.hypot((p[1] - lat) * 111320, (p[2] - lng) * kx));
+      if (m <= maxM && (!best || m < best.m)) best = { name: p[0], m };
+    }
+  }
+  return best;
+}
+const walkMinutesOf = (m: number) => Math.max(1, Math.round(m / 80));
+for (const apt of RAW_COMBINED_APARTMENTS) {
+  if (!apt.lat || !apt.lng) continue;
+  const tags = (apt.tags || []).filter((tag) => tag !== "역세권" && tag !== "초품아");
+  const station = nearestPoint(STATION_GRID, apt.lat, apt.lng, 1500);
+  if (station) {
+    apt.station = station.name;
+    apt.walk_minutes = walkMinutesOf(station.m);
+    apt.station_dist = `도보 약 ${apt.walk_minutes}분 (${station.m.toLocaleString()}m)`;
+    if (station.m <= 640) tags.push("역세권");
+  }
+  const school = nearestPoint(SCHOOL_GRID, apt.lat, apt.lng, 1500);
+  if (school) {
+    apt.school_name = school.name;
+    apt.school_dist = `도보 약 ${walkMinutesOf(school.m)}분 (${school.m.toLocaleString()}m)`;
+    if (school.m <= 300) tags.push("초품아");
+  }
+  apt.tags = tags;
 }
 
 // 1. 지번만 표기된 무명 항목(예: "(640-25)")은 마커에서 제외
@@ -350,7 +425,7 @@ export function getApartmentHighlightFeature(apt: Apartment): AptHighlightFeatur
     return {
       icon: "🏫",
       label: `${schoolName} 품은 단지`,
-      badge: "초품아 인증",
+      badge: "초품아",
       theme: "emerald",
     };
   }
@@ -366,7 +441,7 @@ export function getApartmentHighlightFeature(apt: Apartment): AptHighlightFeatur
   }
 
   // 6. 입주 2년 이내의 진짜 신축
-  const age = apt.built_year ? 2026 - apt.built_year : 99;
+  const age = apt.built_year ? new Date().getFullYear() - apt.built_year : 99;
   if (age <= 2 && age >= 0) {
     return {
       icon: "✨",

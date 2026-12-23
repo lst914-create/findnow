@@ -21,6 +21,8 @@ const PRICE_LOOKUP_LIMIT = 360;
  * 지도 마커와 같은 R2 대표 실거래가(최근 5년)로 단지별 가격을 가져온다. 브라우저에서만 동작하고,
  * 실패하면 null을 돌려 호출부가 단지 정보의 가격으로 대신 판단하게 한다.
  */
+import { filterByRegionWords, searchByName } from "./aptNameMatch";
+
 export async function lookupDealPrices(apts: Apartment[], dealType: DealType): Promise<Record<string, number> | null> {
   if (typeof window === "undefined" || !apts.length) return null;
   try {
@@ -180,6 +182,9 @@ const MAJOR_REGIONS = [
   "다산", "별내", "진접", "위례", "광교", "운정", "미사", "마곡"
 ];
 
+/** MAJOR_REGIONS 앞쪽 17개는 시·도 */
+const SIDO_COUNT = 17;
+
 export function parseUnifiedQuery(rawQuery: string): ParsedUnifiedIntent {
   const q = rawQuery.trim();
   const detectedDomains: SearchDomain[] = [];
@@ -205,12 +210,9 @@ export function parseUnifiedQuery(rawQuery: string): ParsedUnifiedIntent {
 
   // 지역명 감지
   let regionKeyword: string | undefined;
-  for (const reg of MAJOR_REGIONS) {
-    if (q.includes(reg)) {
-      regionKeyword = reg;
-      break;
-    }
-  }
+  // "경기도 양평"처럼 시·도와 시·군·구가 함께 있으면 더 좁은 쪽(양평)을 쓴다
+  const regionHits = MAJOR_REGIONS.filter((reg) => q.includes(reg));
+  regionKeyword = regionHits.find((reg) => MAJOR_REGIONS.indexOf(reg) >= SIDO_COUNT) || regionHits[0];
 
   // 역 이름 감지
   let stationName: string | undefined;
@@ -234,7 +236,8 @@ export function parseUnifiedQuery(rawQuery: string): ParsedUnifiedIntent {
     .replace(/(?:\d+)\s*분/g, " ")
     .replace(/(아파트|재개발|청약|분양|분양정보|물건|지역정보|추천해줘|추천|찾아줘|있는|곳들|곳|어디)/g, " ")
     .split(/\s+/)
-    .map((w) => w.replace(/(에서|으로|이랑|하고|에게|부터|까지|에는|에|이|가|은|는|을|를|의|로|인)$/, "").trim())
+    // 한 글자 조사는 떼지 않는다 ("자이"의 "이", "더샵센텀파크로"의 "로"처럼 단지 이름을 망가뜨린다)
+    .map((w) => w.replace(/(에서|으로|이랑|하고|에게|부터|까지|에는)$/, "").trim())
     .filter((w) => w.length >= 2);
 
   return {
@@ -284,7 +287,11 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
   const aptPool = APARTMENTS_DATA.length > 0 ? APARTMENTS_DATA : [];
   const hasPrice = Boolean(priceMaxManwon || priceMinManwon);
   // 지역명만 있으면(예: "해운대 84 대단지") 지점 반경이 아니라 그 지역 전체에서 찾는다.
-  const preferRegion = Boolean(regionKeyword) && !stationName && !hasExplicitPlaceSignal(rawQuery);
+  // 단지 이름이 들어 있으면 이름이 맞는 단지를 가장 먼저 찾는다
+  const named = searchByName(rawQuery, aptPool);
+  const nameHits = named.matches?.length ? named.matches : null;
+  const missingName = named.matches && !named.matches.length && named.regionWords.length ? named.nameWords.join(" ") : "";
+  const preferRegion = Boolean(nameHits) || Boolean(regionKeyword || named.regionWords.length) && !stationName && !hasExplicitPlaceSignal(rawQuery);
   const placeLoc = preferRegion ? null : await resolveStationOrPlace(stationName || rawQuery);
   const walkLimit = maxWalkMinutes || 15;
   const baseRadius = walkLimit * 80 + 200; // 기본 15분 기준 1,400m
@@ -301,21 +308,24 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
     }
     return rows.sort((a, b) => (a.walk_minutes || 99) - (b.walk_minutes || 99));
   };
-  const locateByRegion = (): Apartment[] => aptPool.filter((apt) => {
-    if (!inRegion(apt.region, apt.district)) return false;
+  const locateByRegion = (): Apartment[] => (named.regionWords.length ? filterByRegionWords(aptPool, named.regionWords) : aptPool).filter((apt) => {
+    if (!named.regionWords.length && !inRegion(apt.region, apt.district)) return false;
     if (maxWalkMinutes && (apt.walk_minutes || 99) > maxWalkMinutes) return false;
     return true;
-  }).sort((a, b) => ((b.traffic_score ?? 0) + (b.school_score ?? 0)) - ((a.traffic_score ?? 0) + (a.school_score ?? 0)));
+  }).filter((apt) => !/초품아/.test(rawQuery) || apt.tags?.includes("초품아"))
+    // 거래가 있는 단지, 큰 단지부터
+    .sort((a, b) => Number((b.price_min || 0) > 0) - Number((a.price_min || 0) > 0) || (b.household_count || 0) - (a.household_count || 0));
 
   // 키워드 처리
   // - 지역이 있으면: 키워드가 그 지역 단지 이름에 들어 있을 때만 그 단지로 좁힌다 ("양평 우방아이유쉘").
   //   이름에 맞는 단지가 없으면(예: "해운대 84 대단지") 지역 전체를 그대로 둔다.
   // - 지역이 없으면: 예전처럼 단지명·지역·태그에 키워드가 들어간 단지만 남긴다.
   const narrowByKeyword = (rows: Apartment[]): Apartment[] => {
-    if (cleanKeywords.length === 0) return rows;
+    // 지역 이름만 적은 검색("중구 아파트")에서 그 글자가 이름에 든 단지만 남기지 않는다
+    if (cleanKeywords.length === 0 || (named.regionWords.length && !named.nameWords.length)) return rows;
     const keys = cleanKeywords.map((k) => k.toLowerCase().replace(/\s+/g, ""));
     const squash = (text: string) => text.toLowerCase().replace(/\s+/g, "");
-    if (regionKeyword) {
+    if (regionKeyword || named.regionWords.length) {
       const byName = rows.filter((a) => keys.some((k) => squash(a.name).includes(k)));
       return byName.length > 0 ? byName : rows;
     }
@@ -330,7 +340,7 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
   let located = placeLoc ? locateNear(radius) : [];
   if (placeLoc && located.length < 3) { radius = 2500; radiusExpanded = true; located = locateNear(radius); }
   const usedPlace = located.length > 0;
-  if (!usedPlace) located = narrowByKeyword(locateByRegion());
+  if (!usedPlace) located = nameHits || narrowByKeyword(locateByRegion());
 
   let matchedApts: Apartment[] = located;
   let priceChecked = 0, withPrice = 0;
@@ -480,7 +490,9 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
   try {
     const targetRegionForApi = regionKeyword || "서울";
     const keywordForApi = cleanKeywords.join(" ") || (intent.primaryDomain === "regional" ? "관광 명소" : "");
-    const places = await getRegionalPlaces(targetRegionForApi, "all", keywordForApi);
+    // 지역도 없고 장소를 찾는 말도 아니면(예: 단지 이름만) 엉뚱한 서울 명소를 붙이지 않는다
+    const wantsPlaces = Boolean(regionKeyword) || intent.detectedDomains.includes("regional");
+    const places = !wantsPlaces ? [] : await getRegionalPlaces(targetRegionForApi, "all", keywordForApi);
     if (places && places.length > 0) {
       matchedRegional = places;
     }
@@ -494,6 +506,8 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
     locatedCount: located.length, hasPrice, priceChecked, withPrice, priceMatches, alternativeIds, priceById, priceSource,
     cheapest, priciest, sampleDistrict: located[0]?.region, counts: { redev: matchedRedev.length, subscription: matchedSubs.length, regional: matchedRegional.length },
   });
+
+  if (missingName) explanation.verdict = { ...explanation.verdict, tone: "relaxed", message: `"${missingName}" 이름의 단지는 찾지 못해 ${named.regionWords.join(" ")} 지역 단지를 보여드려요. ${explanation.verdict.message}` };
 
   // 요약 타이틀 및 뱃지 생성
   let summaryTitle = "";

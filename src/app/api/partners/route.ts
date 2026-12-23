@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchKakaoCoordinate } from "@/lib/kakaoLocalApi";
-import { authenticatePartner, buildPartnerApplication, duplicatePartnerMessage, findDuplicatePartner, getPartnerProfile, hashPartnerPassword, verifyPartnerPassword, partnerPasswordProblem, partnerSecretMatches, listPartnerEventsSince, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, claimLegacyPartners, safePartnerOwnerProfile, safePartnerProfile, savePartnerProfile, partnerMembershipLive } from "@/lib/partnerStore";
+import { authenticatePartner, buildPartnerApplication, duplicatePartnerMessage, findDuplicatePartner, getPartnerProfile, hashPartnerPassword, verifyPartnerPassword, partnerPasswordProblem, partnerSecretMatches, listPartnerEventsSince, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, claimLegacyPartners, safePartnerOwnerProfile, safePartnerProfile, savePartnerProfile, partnerMembershipLive, isPublicPartner } from "@/lib/partnerStore";
 
 export async function GET(request: NextRequest) {
   if (!partnerStoreConfigured()) return NextResponse.json({ error: "지금은 저장소에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." }, { status: 503 });
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const role = request.nextUrl.searchParams.get("role");
     if (role !== "realtor" && role !== "business") return NextResponse.json({ error: "role must be realtor or business" }, { status: 400 });
     const region = request.nextUrl.searchParams.get("region")?.trim().toLocaleLowerCase();
-    const profiles = (await listPartnerProfiles()).filter((profile) => profile.role === role && profile.status === "approved" && partnerMembershipLive(profile) && profile.public_contact && (!region || profile.region.toLocaleLowerCase().includes(region)));
+    const profiles = (await listPartnerProfiles()).filter((profile) => profile.role === role && profile.status === "approved" && partnerMembershipLive(profile) && isPublicPartner(profile) && (!region || profile.region.toLocaleLowerCase().includes(region)));
     const ids = new Set(profiles.map((profile) => profile.id));
     const now = Date.now();
     const posts = (await listPartnerPosts()).filter((post) => ids.has(post.partner_id) && post.status === "approved" && (!post.ends_at || Date.parse(post.ends_at) > now));

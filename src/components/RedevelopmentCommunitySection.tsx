@@ -38,13 +38,6 @@ export default function RedevelopmentCommunitySection({
 }: RedevelopmentCommunitySectionProps) {
   const storageKey = `chajwo_redev_community_${zoneId}`;
 
-  // 투자 심리 투표 상태 (구역별 개별 저장)
-  const [sentimentVotes, setSentimentVotes] = useState({
-    buy: 35,
-    wait: 12,
-    userVote: null as "buy" | "wait" | null,
-  });
-
   // 피드 상태
   const [comments, setComments] = useState<RedevComment[]>([]);
   const [filterCategory, setFilterCategory] = useState<string>("전체");
@@ -55,28 +48,6 @@ export default function RedevelopmentCommunitySection({
   const [inputAuthor, setInputAuthor] = useState("");
   const [inputBadge, setInputBadge] = useState<"조합원" | "임장러" | "투자예정자" | "공인중개사">("조합원");
   const [inputCategory, setInputCategory] = useState<"조합소식" | "매물/프리미엄" | "임장후기" | "권리가액/분담금" | "질문있어요">("조합소식");
-
-  // 기본 시드 글 생성 (구역별 맞춤)
-  const generateRedevDefaultComments = (): RedevComment[] => [
-    {
-      id: `seed-r-${zoneId}-1`,
-      author: `${zoneName.slice(0, 3)}조합원`,
-      badge: "조합원",
-      category: "조합소식",
-      content: `${zoneName} 조합원입니다. 최근 시공사 및 지자체 인허가 협의가 순조롭게 진행 중이며 다음 단계 일정에 맞춰 착실히 준비되고 있습니다. 조합원 소식이나 현장 궁금한 점 있으면 편하게 댓글 주세요!`,
-      createdAt: "2시간 전",
-      likes: 19,
-    },
-    {
-      id: `seed-r-${zoneId}-2`,
-      author: "정비사업임장러",
-      badge: "임장러",
-      category: "임장후기",
-      content: `${zoneName} 현장 임장 다녀왔습니다. 입지적 장점과 노후도, 상권 접근성을 직접 확인해보니 미래 가치가 기대됩니다.`,
-      createdAt: "어제",
-      likes: 11,
-    },
-  ];
 
   // 구역별 개별 데이터 로드 (API 우선, 로컬스토리지 백업)
   useEffect(() => {
@@ -114,25 +85,13 @@ export default function RedevelopmentCommunitySection({
         console.warn("Redev API fetch error, falling back to localStorage", e);
       }
 
-      // 로컬스토리지 백업
+      // 서버 글이 없으면 이 브라우저에 남긴 글만 보여 준다 (예전에 넣어 둔 예시 글 seed-*는 지운다)
       try {
         const saved = localStorage.getItem(storageKey);
-        if (saved) {
-          if (isMounted) setComments(JSON.parse(saved));
-        } else {
-          const initial = generateRedevDefaultComments();
-          if (isMounted) {
-            setComments(initial);
-            localStorage.setItem(storageKey, JSON.stringify(initial));
-          }
-        }
-
-        const savedVote = localStorage.getItem(`${storageKey}_vote`);
-        if (savedVote && isMounted) {
-          setSentimentVotes(JSON.parse(savedVote));
-        }
+        const own = saved ? (JSON.parse(saved) as RedevComment[]).filter((c) => !String(c.id).startsWith("seed-") && !c.server) : [];
+        if (isMounted) setComments(own);
       } catch {
-        if (isMounted) setComments(generateRedevDefaultComments());
+        if (isMounted) setComments([]);
       }
       if (isMounted) setIsLoading(false);
     }
@@ -143,21 +102,6 @@ export default function RedevelopmentCommunitySection({
       isMounted = false;
     };
   }, [zoneId, zoneName]);
-
-  const handleVote = (type: "buy" | "wait") => {
-    if (sentimentVotes.userVote) return;
-    const updated = {
-      buy: type === "buy" ? sentimentVotes.buy + 1 : sentimentVotes.buy,
-      wait: type === "wait" ? sentimentVotes.wait + 1 : sentimentVotes.wait,
-      userVote: type,
-    };
-    setSentimentVotes(updated);
-    try {
-      localStorage.setItem(`${storageKey}_vote`, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
-    }
-  };
 
   const handleToggleLike = async (id: string) => {
     const updated = comments.map((c) => {
@@ -245,9 +189,6 @@ export default function RedevelopmentCommunitySection({
     return c.category === filterCategory;
   });
 
-  const totalVotes = sentimentVotes.buy + sentimentVotes.wait;
-  const buyPercent = totalVotes > 0 ? Math.round((sentimentVotes.buy / totalVotes) * 100) : 75;
-
   return (
     <section className="space-y-4 pt-6 border-t border-slate-200">
       {/* 헤더 */}
@@ -262,48 +203,6 @@ export default function RedevelopmentCommunitySection({
         >
           <span>재개발 토론방 전체보기 →</span>
         </Link>
-      </div>
-
-      {/* 투자 심리 투표 위젯 (구역별 고유) */}
-      <div className="p-3.5 rounded-2xl bg-linear-to-r from-amber-50/60 to-orange-50/40 border border-amber-200/80 space-y-2">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-bold text-amber-950 flex items-center gap-1">
-            <span>📊</span>
-            <span>{zoneName} 프리미엄/시세 수준, 투자 의견은?</span>
-          </span>
-          <span className="text-[10px] text-amber-700 font-semibold">{totalVotes}명 참여</span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            onClick={() => handleVote("buy")}
-            disabled={!!sentimentVotes.userVote}
-            className={`p-2 rounded-xl text-xs font-bold transition-all text-center border cursor-pointer ${
-              sentimentVotes.userVote === "buy"
-                ? "bg-amber-600 text-white border-amber-700 shadow-xs"
-                : "bg-white hover:bg-amber-50 text-amber-800 border-amber-200"
-            }`}
-          >
-            <span>🚀 매수기회/저평가 ({buyPercent}%)</span>
-          </button>
-          <button
-            onClick={() => handleVote("wait")}
-            disabled={!!sentimentVotes.userVote}
-            className={`p-2 rounded-xl text-xs font-bold transition-all text-center border cursor-pointer ${
-              sentimentVotes.userVote === "wait"
-                ? "bg-slate-700 text-white border-slate-800 shadow-xs"
-                : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
-            }`}
-          >
-            <span>⏳ 관망/조정필요 ({100 - buyPercent}%)</span>
-          </button>
-        </div>
-
-        {/* 프로그레스 바 */}
-        <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden flex">
-          <div className="bg-amber-500 h-full transition-all" style={{ width: `${buyPercent}%` }} />
-          <div className="bg-slate-400 h-full transition-all" style={{ width: `${100 - buyPercent}%` }} />
-        </div>
       </div>
 
       {/* 카테고리 필터 태그 */}

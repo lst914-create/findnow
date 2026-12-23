@@ -51,6 +51,8 @@ const STORAGE_CHECK_INTERVAL_MS = 20 * 60_000;
 const REQUEST_TIMEOUT_MS = 30_000;
 // 연결 실패로 연달아 이만큼의 지역이 실패하면 API 장애로 보고 이번 실행을 일찍 끝낸다.
 const MAX_CONSECUTIVE_NETWORK_FAILURES = 6;
+// API 장애로 멈추면 이만큼 쉬었다가 남은 지역부터 다시 한다 (분 단위, 차례로)
+const OUTAGE_RETRY_MINUTES = [5, 15, 30];
 // 지역별 마지막 최신화 시각. 오래된 지역부터 처리해, 하루에 다 못 돌아도 다음 날 이어서 돌게 한다.
 const REFRESH_STATE_KEY = "transactions/sync-state/v1/refresh.json";
 
@@ -910,8 +912,11 @@ async function main() {
   const refreshState: Record<string, string> = trackRefresh
     ? await getR2JsonObject<Record<string, string>>(REFRESH_STATE_KEY, {}).catch(() => ({}))
     : {};
+  // --stale-hours=12: 그 시간 안에 이미 최신화한 지역은 건너뛴다 (낮에 한 번 더 도는 보충 실행용)
+  const staleHours = Number(args.find((arg) => arg.startsWith("--stale-hours="))?.split("=")[1] || 0);
+  const isFresh = (code: string) => staleHours > 0 && !!refreshState[code] && Date.now() - Date.parse(refreshState[code]) < staleHours * 3600_000;
   const queue = trackRefresh
-    ? [...codes].sort((a, b) => (refreshState[a] || "").localeCompare(refreshState[b] || ""))
+    ? codes.filter((code) => !isFresh(code)).sort((a, b) => (refreshState[a] || "").localeCompare(refreshState[b] || ""))
     : [...codes];
   if (trackRefresh) {
     const never = queue.filter((code) => !refreshState[code]).length;
@@ -925,7 +930,9 @@ async function main() {
     await putR2JsonObject(REFRESH_STATE_KEY, refreshState).catch((error) => console.warn(`최신화 기록 저장 실패: ${error?.message || error}`));
   };
 
-  const failures: string[] = [];
+  let refreshedCount = 0;
+  let failures: string[] = [];
+  let failedCodes: string[] = [];
   let consecutiveNetworkFailures = 0;
   let apiOutage = "";
   const isNetworkFailure = (message: string) => /fetch failed|network error|aborted|timeout|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|HTTP 5\d\d/i.test(message);
@@ -938,12 +945,14 @@ async function main() {
         consecutiveNetworkFailures = 0;
         if (trackRefresh && !storageLimitHit) {
           refreshState[lawdCode] = new Date().toISOString();
+          refreshedCount++;
           if (++refreshStateDirty >= 10) await saveRefreshState();
         }
         if (!storageLimitHit) await checkArchiveStorageIfDue();
       } catch (error: any) {
         const message = error?.message || String(error);
         failures.push(`${lawdCode}: ${message}`);
+        failedCodes.push(lawdCode);
         console.error(`[${lawdCode}] 동기화 실패: ${message}`);
         if (isNetworkFailure(message) && ++consecutiveNetworkFailures >= MAX_CONSECUTIVE_NETWORK_FAILURES && !apiOutage) {
           apiOutage = message;
@@ -952,8 +961,20 @@ async function main() {
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(concurrency, codes.length) }, () => worker()));
+  const runWorkers = () => Promise.all(Array.from({ length: Math.min(concurrency, codes.length) }, () => worker()));
+  await runWorkers();
   await saveRefreshState();
+  // 국토부 API가 잠깐 끊긴 것이면 쉬었다가 남은 지역을 이어서 받는다. 예전에는 여기서 끝나 하루치가 통째로 비었다.
+  for (const minutes of trackRefresh ? OUTAGE_RETRY_MINUTES : []) {
+    if (!failures.some(isNetworkFailure) || storageLimitHit) break;
+    console.log(`연결 실패 ${failedCodes.length}곳, 남은 지역 ${queue.length}곳 → ${minutes}분 뒤 다시 시도합니다.`);
+    await new Promise((resolve) => setTimeout(resolve, minutes * 60_000));
+    queue.unshift(...failedCodes);
+    failures = []; failedCodes = []; apiOutage = ""; consecutiveNetworkFailures = 0;
+    await runWorkers();
+    await saveRefreshState();
+  }
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `refreshed=${refreshedCount}\n`);
   if (trackRefresh) {
     const done = codes.filter((code) => refreshState[code] && Date.now() - Date.parse(refreshState[code]) < 24 * 3600_000).length;
     console.log(`최근 24시간 안에 최신화된 지역: ${done}/${codes.length}곳`);

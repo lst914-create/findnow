@@ -146,7 +146,7 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
                 ? data.redevTotalUnits > 0
                   ? `계획 세대수 합계 약 ${data.redevTotalUnits.toLocaleString()}세대`
                   : `진행 단계 ${data.redevActiveStage}`
-                : "인근 추진 중인 정비사업 없음"}
+                : loading ? "불러오는 중" : "인근 추진 중인 정비사업 없음"}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-700/50 flex items-center justify-between text-xs">
@@ -186,7 +186,7 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
             <p className="text-xs text-slate-300 mt-1.5 truncate">
               {data?.topSupplyProject
                 ? `주요 단지: ${data.topSupplyProject}`
-                : "공급 과잉 우려 낮음"}
+                : loading ? "불러오는 중" : "예정된 신규 입주가 적어요"}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-700/50 flex flex-col gap-1.5 text-xs">
@@ -226,7 +226,7 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
             <p className="text-xs text-slate-300 mt-1.5">
               {data && data.storeCount > 0
                 ? `최대 비중: ${data.topCategory} (${data.topCategoryRatio}%)`
-                : "조회 반경 내 등록된 상가가 없어요"}
+                : loading ? "불러오는 중" : "조회 반경 내 등록된 상가가 없어요"}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-700/50 flex items-center justify-between text-xs">

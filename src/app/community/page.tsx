@@ -6,7 +6,7 @@ import {
   CommunityPost,
   CommunityCategory,
   COMMUNITY_CATEGORIES,
-  INITIAL_COMMUNITY_POSTS,
+  SAMPLE_POST_IDS,
   COMMUNITY_TOP_TAGS,
 } from "@/lib/community-data";
 import { convertImageToWebP, formatDataUrlSize } from "@/lib/imageUtils";
@@ -66,18 +66,16 @@ export default function CommunityPage() {
   const [pollOption2, setPollOption2] = useState("");
 
   // 로컬스토리지 연동 (초기화 및 저장)
-  // 서버에 저장된 글(모든 이용자 공유) + 이 브라우저의 예시·로컬 글
+  // 서버에 저장된 글(모든 이용자 공유) + 이 브라우저의 로컬 글
   useEffect(() => {
-    let local: CommunityPost[] = INITIAL_COMMUNITY_POSTS;
+    let local: CommunityPost[] = [];
     try {
       const saved = localStorage.getItem("chajwo_community_posts_v1");
       if (saved) {
-        local = (JSON.parse(saved) as CommunityPost[]).filter((p) => p.source !== "server");
-      } else {
-        localStorage.setItem("chajwo_community_posts_v1", JSON.stringify(INITIAL_COMMUNITY_POSTS));
+        local = (JSON.parse(saved) as CommunityPost[]).filter((p) => p.source !== "server" && !SAMPLE_POST_IDS.has(p.id));
       }
     } catch {
-      /* 저장된 글을 못 읽으면 예시 글만 보여 준다 */
+      /* 저장된 글을 못 읽으면 서버 글만 보여 준다 */
     }
     setPosts(local);
 

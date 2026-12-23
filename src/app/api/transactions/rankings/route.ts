@@ -43,6 +43,6 @@ export async function GET(request: NextRequest) {
   const periods = Object.fromEntries(
     (Object.keys(data.periods) as RankingPeriod[]).map((p) => [p, data.periods[p][scope] ?? null]),
   ) as RankingSlice["periods"];
-  const body: RankingSlice = { generatedAt: data.generatedAt, today: data.today, latestDealDate: data.latestDealDate, oneDayBasis: data.oneDayBasis || "contract", scope, scopes, periods };
+  const body: RankingSlice = { generatedAt: data.generatedAt, today: data.today, latestDealDate: data.latestDealDate, oneDayBasis: data.oneDayBasis || "contract", reportedDay: data.reportedDay, scope, scopes, periods };
   return NextResponse.json(body, { headers: { "Cache-Control": "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400" } });
 }

@@ -123,7 +123,10 @@ async function handleGet(req: NextRequest) {
     const m85 = Number(baseItem?.kaptMparea85) || 0;
     const m135 = Number(baseItem?.kaptMparea135) || 0;
     const m136 = Number(baseItem?.kaptMparea136) || 0;
-    const sumM = m60 + m85 + m135 + m136;
+    // K-apt가 평형 구간마다 전체 세대수를 똑같이 넣어 둔 단지가 있다 (800세대인데 60㎡ 이하 800·85㎡ 이하 800).
+    // 합이 실제 세대수보다 10% 넘게 많으면 평형별 구성을 알 수 없는 것으로 보고 비운다.
+    const rawSum = m60 + m85 + m135 + m136;
+    const sumM = households > 0 && rawSum > households * 1.1 ? 0 : rawSum;
 
     const areaDistributions = [];
     if (sumM > 0) {

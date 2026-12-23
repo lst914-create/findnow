@@ -571,14 +571,14 @@ export default function Home() {
         );
       } else if (tag === "역세권") {
         filtered = filtered.filter(
-          (apt) => apt.tags?.includes("역세권") || (apt.walk_minutes && apt.walk_minutes <= 7) || apt.station
+          (apt) => apt.tags?.includes("역세권")
         );
       } else if (tag === "신축") {
         filtered = filtered.filter((apt) => (apt.built_year ?? 0) >= 2019 || apt.tags?.includes("신축"));
       } else if (tag === "대단지") {
         filtered = filtered.filter((apt) => apt.household_count >= 1000 || apt.tags?.includes("대단지"));
       } else if (tag === "초품아") {
-        filtered = filtered.filter((apt) => apt.tags?.includes("초품아") || (apt.schools && apt.schools.length > 0));
+        filtered = filtered.filter((apt) => apt.tags?.includes("초품아"));
       } else {
         filtered = filtered.filter((apt) => apt.tags?.includes(tag));
       }
@@ -625,7 +625,8 @@ export default function Home() {
         regionCount[key] = (regionCount[key] || 0) + 1;
       });
       const topRegion = Object.entries(regionCount).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
-      const avgHousehold = Math.round(filtered.reduce((s, a) => s + a.household_count, 0) / total);
+      const known = filtered.filter((a) => a.household_count > 0);
+      const avgHousehold = known.length ? Math.round(known.reduce((s, a) => s + a.household_count, 0) / known.length) : 0;
 
       setSearchResultStats({ count: total, avgPrice, avgRent, minPrice, maxPrice, avgJeonseRatio, topRegion, avgHousehold });
       setLastSearchLabel(keyword.trim() || tag || "전체");

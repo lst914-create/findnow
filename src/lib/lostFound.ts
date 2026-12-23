@@ -60,11 +60,11 @@ async function collectSeoul(): Promise<LostFoundItem[]> {
   const key = process.env.SEOUL_OPENAPI_KEY;
   if (!key) {
     console.warn("[lost-found] SEOUL_OPENAPI_KEY가 없어 서울 대중교통 습득물을 모으지 못했습니다.");
-    return [];
+    throw new Error("SEOUL_OPENAPI_KEY 없음");
   }
   const head = await seoulRows(1, 1, key);
   const total = head?.list_total_count || 0;
-  if (!total) return [];
+  if (!total) throw new Error("서울시 유실물 응답 없음");
   const rows = (await seoulRows(Math.max(1, total - 999), total, key))?.row || [];
   return rows.map((r): LostFoundItem => {
     const name = cleanItemName(r.LOST_NM) || r.LOST_KND || "습득물";
@@ -135,6 +135,8 @@ export async function refreshLostFound(previous?: LostFoundSnapshot | null): Pro
     collectSeoul().catch(() => null),
     collectPolice().catch(() => null),
   ]);
+  // 둘 다 못 받았으면 받아 둔 자료와 그 시각을 그대로 둔다
+  if (!seoul && !police?.available && previous?.items.length) return previous;
   const keep = (source: LostFoundSource) => (previous?.items || []).filter((it) => it.source === source);
   const items = [...(seoul ?? keep("seoul")), ...(police?.available ? police.items : keep("police"))]
     .filter((it) => it.date)

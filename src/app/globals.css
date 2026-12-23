@@ -336,6 +336,9 @@ html {
   padding-bottom: 4px;
 }
 .horizontal-scroll::-webkit-scrollbar { display: none; }
+/* 가로로 넘기는 칩 줄: 스크롤은 되지만 스크롤바는 숨김 (전역 * 규칙보다 우선) */
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
 .horizontal-scroll > * {
   scroll-snap-align: start;
   flex-shrink: 0;

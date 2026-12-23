@@ -17,7 +17,7 @@ import { formatPriceToKorean, isRentalOnlyApt } from "@/lib/representativePrice"
 const AptMap = dynamic(() => import("@/components/AptMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[480px] sm:h-[600px] bg-slate-100 rounded-2xl sm:rounded-3xl relative overflow-hidden flex items-center justify-center">
+    <div className="w-full h-full min-h-[320px] bg-slate-100 relative overflow-hidden flex items-center justify-center">
       <div className="absolute inset-0 opacity-40 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px]" />
       {/* 지도는 브라우저에서만 그려지므로, 검색엔진이 읽는 초기 HTML에는 로딩 문구 대신 지도 안내를 둔다 */}
       <div className="relative z-10 max-w-sm rounded-2xl border border-slate-200 bg-white/90 px-5 py-4 text-center shadow-sm backdrop-blur-xs">
@@ -694,7 +694,7 @@ export default function Home() {
       {/* Header */}
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-200 ${
-          scrolled ? "bg-white shadow-lg shadow-brand-500/5" : "bg-transparent"
+          scrolled ? "bg-white shadow-lg shadow-brand-500/5" : "bg-white border-b border-slate-200"
         }`}
         style={{ paddingTop: "var(--safe-top)" }}
       >
@@ -849,159 +849,82 @@ export default function Home() {
         )}
       </header>
 
-      {/* Hero Section */}
-      <section className="relative flex items-center justify-center overflow-x-hidden pt-20 sm:pt-28 pb-4 sm:pb-10">
-        <div className="absolute inset-0">
-          <div className="absolute inset-0 bg-gradient-to-br from-brand-50 via-surface-50 to-accent-50" />
-          <div className="absolute top-20 -left-32 w-72 sm:w-96 h-72 sm:h-96 bg-brand-200/30 rounded-full blur-3xl animate-float" />
-          <div className="absolute bottom-20 -right-32 w-72 sm:w-96 h-72 sm:h-96 bg-accent-200/30 rounded-full blur-3xl animate-float delay-300" />
-        </div>
-
-        <div className="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center py-3 sm:py-8">
-          <h1 className="text-[17px] min-[360px]:text-[19px] min-[400px]:text-[22px] sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mb-3 sm:mb-6 leading-snug sm:leading-[1.3]">
-            <span className="text-surface-900 block whitespace-nowrap">내가 찾는 부동산 정보,</span>
-            <span className="gradient-text block mt-1 sm:mt-2.5 whitespace-nowrap">실거래·재개발·청약을 한눈에</span>
-          </h1>
-
-          {/* Search Input Form */}
-          <form onSubmit={handleSearch} className="max-w-2xl mx-auto mb-5 sm:mb-7">
-            <div className="search-glow relative flex items-center bg-white rounded-2xl border border-gray-200 shadow-lg shadow-gray-200/50 p-1.5 sm:p-2">
-              <div className="pl-3 text-gray-400 shrink-0">
-                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
+      {/* 첫 화면: 지도 전체 화면 (네이버부동산·호갱노노 방식). 검색창·바로가기는 지도 위 얇은 띠로 */}
+      <section
+        id="map-section"
+        className="flex flex-col h-[calc(100dvh-4rem)] md:h-[100dvh] pt-[calc(var(--safe-top,0px)+3.5rem)] sm:pt-[calc(var(--safe-top,0px)+4rem)]"
+      >
+        <h1 className="sr-only">찾아줘 — 내가 찾는 부동산 정보, 실거래·재개발·청약을 한눈에</h1>
+        <div className="shrink-0 z-20 bg-white border-b border-slate-200 px-2.5 sm:px-4 py-2 flex flex-col lg:flex-row lg:items-center gap-2">
+            {/* Search Input Form */}
+            <form onSubmit={handleSearch} className="w-full lg:max-w-xl shrink-0">
+              <div className="search-glow relative flex items-center bg-white rounded-2xl border border-gray-200 shadow-sm p-1">
+                <div className="pl-3 text-gray-400 shrink-0">
+                  <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
+                <input
+                  type="text"
+                  inputMode="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="예: 잠실역 아파트, 향남 롯데캐슬 분양, 재개발..."
+                  className="flex-1 px-3 sm:px-4 py-2 text-base bg-transparent outline-none placeholder:text-gray-400 text-surface-900 min-w-0"
+                />
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="shrink-0 px-4 sm:px-5 py-2 rounded-xl font-semibold text-white bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 shadow-lg shadow-brand-500/25 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 min-w-[72px] sm:min-w-[90px] disabled:opacity-80"
+                >
+                  {loading ? (
+                    <>
+                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span className="text-xs sm:text-sm">검색중</span>
+                    </>
+                  ) : (
+                    <span className="text-sm sm:text-base">찾아줘</span>
+                  )}
+                </button>
               </div>
-              <input
-                type="text"
-                inputMode="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="예: 잠실역 아파트, 향남 롯데캐슬 분양, 재개발..."
-                className="flex-1 px-3 sm:px-4 py-2.5 sm:py-3 text-base bg-transparent outline-none placeholder:text-gray-400 text-surface-900 min-w-0"
-              />
-              <button
-                type="submit"
-                disabled={loading}
-                className="shrink-0 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 shadow-lg shadow-brand-500/25 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 min-w-[72px] sm:min-w-[90px] disabled:opacity-80"
-              >
-                {loading ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span className="text-xs sm:text-sm">검색중</span>
-                  </>
-                ) : (
-                  <span className="text-sm sm:text-base">찾아줘</span>
-                )}
-              </button>
-            </div>
-          </form>
-
-          {/* 5가지 핵심 부동산 서비스 바로가기 */}
-          {/* Mobile view only (< 640px): horizontal swipe row */}
-          <div className="flex sm:hidden gap-2 overflow-x-auto scrollbar-none max-w-4xl mx-auto px-1 pb-2">
-            {[
-              { href: "/search", icon: "🏢", label: "아파트 검색" },
-              { href: "/rankings", icon: "📈", label: "실거래 순위", hot: true },
-              { href: "/commute", icon: "🏢", label: "직장 근처 찾기", hot: true },
-              { href: "/redevelopment", icon: "🔨", label: "재개발 지도" },
-              { href: "/redevelopment/recommend", icon: "🎯", label: "구역 추천", hot: true },
-              { href: "/subscriptions", icon: "🏗️", label: "분양·청약" },
-              { href: "/regional", icon: "📍", label: "지역정보" },
-              { href: "/lost-found", icon: "🔎", label: "분실물 찾기", hot: true },
-              { href: "/community", icon: "💬", label: "커뮤니티" },
-            ].map((item) => (
+            </form>
+          {/* 핵심 서비스 바로가기 (한 줄, 넘치면 옆으로 넘김) */}
+          <nav aria-label="바로가기" className="flex gap-1.5 overflow-x-auto scrollbar-none min-w-0">
+              {[
+                { href: "/search", icon: "🏢", label: "아파트 검색" },
+                { href: "/rankings", icon: "📈", label: "실거래 순위", hot: true },
+                { href: "/commute", icon: "🏢", label: "직장 근처 찾기", hot: true },
+                { href: "/redevelopment", icon: "🔨", label: "재개발 지도" },
+                { href: "/redevelopment/recommend", icon: "🎯", label: "구역 추천", hot: true },
+                { href: "/subscriptions", icon: "🏗️", label: "분양·청약" },
+                { href: "/regional", icon: "📍", label: "지역정보" },
+                { href: "/lost-found", icon: "🔎", label: "분실물 찾기", hot: true },
+                { href: "/community", icon: "💬", label: "커뮤니티" },
+              ].map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex flex-col items-center gap-1.5 px-4 py-3 rounded-2xl bg-white/95 border border-gray-100 shadow-sm active:scale-[0.95] transition-all min-w-[76px] shrink-0"
+                className="relative flex items-center gap-1 shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 transition-colors whitespace-nowrap"
               >
-                <span className="text-2xl">{item.icon}</span>
-                <span className="text-[11px] font-bold text-gray-700 whitespace-nowrap">{item.label}</span>
-                {item.hot && <span className="bg-rose-500 text-white font-extrabold px-1.5 py-0.5 rounded text-[9px] leading-none">NEW</span>}
+                <span aria-hidden>{item.icon}</span>
+                <span>{item.label}</span>
+                {item.hot && <span className="rounded bg-rose-500 px-1 py-0.5 text-[9px] font-extrabold leading-none text-white">NEW</span>}
               </Link>
             ))}
-          </div>
-
-          {/* Desktop view only (>= 640px): equal-width chips. The row breaks out of the
-              hero's max-w-4xl column so all 9 fit on one line from xl up with room for
-              the longest label ("직장 근처 찾기"); narrower screens use two rows of 5. */}
-          <div className="hidden sm:grid grid-cols-5 xl:grid-cols-9 gap-2 relative left-1/2 -translate-x-1/2 w-[calc(100vw-3rem)] max-w-6xl">
-            <Link
-              href="/search"
-              className="flex items-center justify-center py-3 px-2 rounded-2xl bg-white/95 hover:bg-indigo-50 border border-indigo-100 hover:border-indigo-300 text-indigo-700 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
-            >
-              아파트 검색
-            </Link>
-            <Link
-              href="/rankings"
-              className="relative flex items-center justify-center py-3 px-2 rounded-2xl bg-blue-50/90 hover:bg-blue-100 border border-blue-200 hover:border-blue-300 text-blue-800 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
-            >
-              <span>실거래 순위</span>
-              <span className="absolute -top-1.5 -right-1 bg-blue-600 text-white font-black px-1.5 py-0.5 rounded-full text-[9px] leading-none">
-                NEW
-              </span>
-            </Link>
-            <Link
-              href="/commute"
-              className="relative flex items-center justify-center py-3 px-2 rounded-2xl bg-violet-50/90 hover:bg-violet-100 border border-violet-200 hover:border-violet-300 text-violet-800 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
-            >
-              <span>직장 근처 찾기</span>
-              <span className="absolute -top-1.5 -right-1 bg-violet-600 text-white font-black px-1.5 py-0.5 rounded-full text-[9px] leading-none">
-                NEW
-              </span>
-            </Link>
-            <Link
-              href="/redevelopment"
-              className="flex items-center justify-center py-3 px-2 rounded-2xl bg-white/95 hover:bg-emerald-50 border border-emerald-100 hover:border-emerald-300 text-emerald-800 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
-            >
-              재개발 지도
-            </Link>
-            <Link
-              href="/redevelopment/recommend"
-              className="relative flex items-center justify-center py-3 px-2 rounded-2xl bg-rose-50/90 hover:bg-rose-100 border border-rose-200 hover:border-rose-300 text-rose-700 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
-            >
-              <span>구역 추천</span>
-              <span className="absolute -top-1.5 -right-1 bg-rose-500 text-white font-black px-1.5 py-0.5 rounded-full text-[9px] leading-none">
-                NEW
-              </span>
-            </Link>
-            <Link
-              href="/subscriptions"
-              className="flex items-center justify-center py-3 px-2 rounded-2xl bg-white/95 hover:bg-amber-50 border border-amber-100 hover:border-amber-300 text-amber-800 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
-            >
-              분양·청약
-            </Link>
-            <Link
-              href="/regional"
-              className="flex items-center justify-center py-3 px-2 rounded-2xl bg-white/90 hover:bg-sky-50 border border-sky-100 hover:border-sky-300 text-sky-800 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
-            >
-              지역정보
-            </Link>
-            <Link
-              href="/lost-found"
-              className="relative flex items-center justify-center py-3 px-2 rounded-2xl bg-emerald-50/90 hover:bg-emerald-100 border border-emerald-200 hover:border-emerald-300 text-emerald-800 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
-            >
-              <span>분실물 찾기</span>
-              <span className="absolute -top-1.5 -right-1 bg-emerald-600 text-white font-black px-1.5 py-0.5 rounded-full text-[9px] leading-none">
-                NEW
-              </span>
-            </Link>
-            <Link
-              href="/community"
-              className="relative flex items-center justify-center py-3 px-2 rounded-2xl bg-indigo-50/80 hover:bg-indigo-100 border border-indigo-200 hover:border-indigo-300 text-indigo-900 font-bold text-xs md:text-sm shadow-xs hover:shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer text-center whitespace-nowrap"
-            >
-              <span>커뮤니티</span>
-              <span className="absolute -top-1.5 -right-1 bg-indigo-600 text-white font-black px-1.5 py-0.5 rounded-full text-[9px] leading-none">
-                HOT
-              </span>
-            </Link>
-          </div>
+          </nav>
+        </div>
+        <div className="relative flex-1 min-h-0">
+          <AptMap
+            fill
+            center={mapCenter}
+            onVisibleApartmentsChange={handleViewportApartmentsChange}
+          />
         </div>
       </section>
 
       {/* 🌟 올인원 통합 검색 결과 뷰 (아파트, 재개발, 청약, 지역명소 종합 제시) */}
       {unifiedResults && (
-        <section id="unified-results-section" className="relative py-8 -mt-4 z-20">
+        <section id="unified-results-section" className="relative py-8 z-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <UnifiedSearchResultsView
               results={unifiedResults}
@@ -1024,7 +947,7 @@ export default function Home() {
 
       {/* 검색 결과 통계 카드 (아파트 검색 시 보조 표시) */}
       {searchResultStats && !unifiedResults && (
-        <section className="relative py-6 -mt-8 z-20 animate-[fadeIn_0.4s_ease]">
+        <section className="relative py-6 z-20 animate-[fadeIn_0.4s_ease]">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="glass rounded-2xl shadow-xl shadow-gray-200/30 p-5 bg-white/80 backdrop-blur-md border border-white">
               {/* 헤더 */}
@@ -1074,18 +997,6 @@ export default function Home() {
           </div>
         </section>
       )}
-
-      {/* ========================================
-          호갱노노 지도 섹션 (실시간 지역 이동 연동)
-          ======================================== */}
-      <section id="map-section" className="py-2 sm:py-4 max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-        <div className="rounded-2xl sm:rounded-3xl overflow-hidden border border-gray-200 shadow-xl min-h-[480px] sm:min-h-[600px] bg-slate-100">
-          <AptMap
-            center={mapCenter}
-            onVisibleApartmentsChange={handleViewportApartmentsChange}
-          />
-        </div>
-      </section>
 
       {/* Apartment Grid */}
       <section id="apt-list" className="py-4 sm:py-8 pb-6 sm:pb-16 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">

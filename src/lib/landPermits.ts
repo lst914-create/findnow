@@ -45,6 +45,10 @@ export type RawPermit = {
 export type PermitCell = {
   permit: number; // 허가
   cancel: number; // 취소
+  /** 불허가 (예전 파일에는 없다) */
+  deny?: number;
+  /** 신청인 취하 (예전 파일에는 없다) */
+  withdraw?: number;
   residential: number; // 허가 중 주거용
   apt: number; // 허가 중 우리 아파트 단지 지번과 맞은 건
   /** 단지 id → 허가 건수 */
@@ -62,7 +66,7 @@ export type LandPermitSnapshot = {
   complexes: Record<string, PermitComplex>;
 };
 
-export const emptyCell = (): PermitCell => ({ permit: 0, cancel: 0, residential: 0, apt: 0, complexes: {} });
+export const emptyCell = (): PermitCell => ({ permit: 0, cancel: 0, deny: 0, withdraw: 0, residential: 0, apt: 0, complexes: {} });
 
 /** '0151','0116' → '151-116', '0844','0000' → '844' */
 export function permitJibun(r: Pick<RawPermit, "LAND_GBN" | "BOBN" | "BUBN">): string {
@@ -130,6 +134,14 @@ export function aggregatePermits(rows: RawPermit[], gu: string, aptIndex: Map<st
       cell.cancel++;
       continue;
     }
+    if (r.JOB_GBN_NM === "불허가") {
+      cell.deny = (cell.deny || 0) + 1;
+      continue;
+    }
+    if (r.JOB_GBN_NM === "취하") {
+      cell.withdraw = (cell.withdraw || 0) + 1;
+      continue;
+    }
     if (r.JOB_GBN_NM !== "허가") continue;
     cell.permit++;
     if (r.USE_PURP === "주거용") cell.residential++;
@@ -174,6 +186,8 @@ export type PermitSummaryGu = {
   apt: number;
   residential: number;
   cancel: number;
+  deny: number;
+  withdraw: number;
   monthly: Record<string, { permit: number; apt: number }>;
   peakMonth: string | null;
   complexes: PermitSummaryComplex[];
@@ -184,9 +198,13 @@ export type LandPermitSummary = {
   year: string;
   years: string[];
   months: string[]; // 그 해의 'YYYY-MM' (데이터가 있는 달까지)
+  /** 아직 끝나지 않은 달(이번 달) — 화면에 '집계 중' 표시 */
+  partialMonth: string | null;
   total: number;
   apt: number;
   residential: number;
+  deny: number;
+  withdraw: number;
   monthly: Record<string, { permit: number; apt: number }>;
   districts: PermitSummaryGu[];
   sourceUrl: string;
@@ -198,10 +216,10 @@ export function summarizeLandPermits(snap: LandPermitSnapshot, year?: string): L
   const y = year && years.includes(year) ? year : years[0] || String(new Date().getFullYear());
   const months = allMonths.filter((m) => m.startsWith(y));
   const monthly: LandPermitSummary["monthly"] = Object.fromEntries(months.map((m) => [m, { permit: 0, apt: 0 }]));
-  let total = 0, apt = 0, residential = 0;
+  let total = 0, apt = 0, residential = 0, deny = 0, withdraw = 0;
   const districts: PermitSummaryGu[] = SEOUL_GU.map(({ name }) => {
     const cells = snap.cells[name] || {};
-    const g: PermitSummaryGu = { gu: name, total: 0, apt: 0, residential: 0, cancel: 0, monthly: {}, peakMonth: null, complexes: [] };
+    const g: PermitSummaryGu = { gu: name, total: 0, apt: 0, residential: 0, cancel: 0, deny: 0, withdraw: 0, monthly: {}, peakMonth: null, complexes: [] };
     const cx = new Map<string, PermitSummaryComplex>();
     for (const m of months) {
       const c = cells[m] || emptyCell();
@@ -210,6 +228,8 @@ export function summarizeLandPermits(snap: LandPermitSnapshot, year?: string): L
       g.apt += c.apt;
       g.residential += c.residential;
       g.cancel += c.cancel;
+      g.deny += c.deny || 0;
+      g.withdraw += c.withdraw || 0;
       monthly[m].permit += c.permit;
       monthly[m].apt += c.apt;
       for (const [id, n] of Object.entries(c.complexes)) {
@@ -225,8 +245,12 @@ export function summarizeLandPermits(snap: LandPermitSnapshot, year?: string): L
     total += g.total;
     apt += g.apt;
     residential += g.residential;
+    deny += g.deny;
+    withdraw += g.withdraw;
     return g;
   });
   districts.sort((a, b) => b.total - a.total);
-  return { generatedAt: snap.generatedAt, year: y, years, months, total, apt, residential, monthly, districts, sourceUrl: LAND_PERMITS_SOURCE_URL };
+  const now = currentYmKst(new Date(snap.generatedAt || Date.now()));
+  const partialMonth = months.includes(now) ? now : null;
+  return { generatedAt: snap.generatedAt, year: y, years, months, partialMonth, total, apt, residential, deny, withdraw, monthly, districts, sourceUrl: LAND_PERMITS_SOURCE_URL };
 }

@@ -29,8 +29,22 @@ const RECENT_MONTHS = 3; // 처리 지연·정정분을 반영하려고 최근 �
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+type Apt = (typeof APARTMENTS_DATA)[number];
+const isRental = (a: Apt) => Boolean(a.isRentalOnly || a.rentalType || /임대/.test(a.name));
+
+/**
+ * 같은 지번을 쓰는 단지가 여럿이면(재건축 전후 이름, 분양·임대 동, '○○동' 조각 등) 하나로 정한다:
+ * 임대 단지는 거래 허가 대상이 아니므로 빼고, 세대수가 가장 큰 단지, 같으면 최근 준공 단지.
+ */
+function pickComplex(list: Apt[]): Apt {
+  const pool = list.filter((a) => !isRental(a));
+  return (pool.length ? pool : list).slice().sort(
+    (a, b) => (b.household_count || 0) - (a.household_count || 0) || (b.built_year || 0) - (a.built_year || 0),
+  )[0];
+}
+
 function buildAptIndex() {
-  const index = new Map<string, string>();
+  const groups = new Map<string, Apt[]>();
   const meta = new Map<string, { name: string; gu: string; dong: string }>();
   for (const a of APARTMENTS_DATA) {
     if (!a.region?.startsWith("서울 ")) continue;
@@ -38,9 +52,11 @@ function buildAptIndex() {
     const jibun = normalizeJibun(a.jibun || "");
     if (!gu || !a.district || !jibun) continue;
     const key = complexKey(gu, a.district, jibun);
-    if (!index.has(key)) index.set(key, a.id);
+    groups.set(key, [...(groups.get(key) || []), a]);
     meta.set(a.id, { name: a.name, gu, dong: a.district });
   }
+  const index = new Map<string, string>();
+  for (const [key, list] of groups) index.set(key, pickComplex(list).id);
   return { index, meta };
 }
 

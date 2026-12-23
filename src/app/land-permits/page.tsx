@@ -24,7 +24,7 @@ async function loadSnapshot(): Promise<LandPermitSnapshot | null> {
 const n = (v: number) => v.toLocaleString("ko-KR");
 const monthNo = (ym: string) => Number(ym.slice(5));
 
-function Bars({ months, values, height = 64 }: { months: string[]; values: number[]; height?: number }) {
+function Bars({ months, values, height = 64, partial }: { months: string[]; values: number[]; height?: number; partial?: string | null }) {
   const max = Math.max(1, ...values);
   const peak = values.indexOf(Math.max(...values));
   return (
@@ -39,14 +39,14 @@ function Bars({ months, values, height = 64 }: { months: string[]; values: numbe
             />
           </div>
           <span className={`mt-1 text-[11px] font-bold tabular-nums ${i === peak && values[i] > 0 ? "text-amber-600" : "text-slate-700"}`}>{n(values[i])}</span>
-          <span className="text-[10px] text-slate-400">{monthNo(m)}월</span>
+          <span className="text-[10px] text-slate-400">{monthNo(m)}월{m === partial ? "*" : ""}</span>
         </div>
       ))}
     </div>
   );
 }
 
-function GuCard({ g, months }: { g: LandPermitSummary["districts"][number]; months: string[] }) {
+function GuCard({ g, months, partial }: { g: LandPermitSummary["districts"][number]; months: string[]; partial: string | null }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-baseline justify-between gap-2">
@@ -59,10 +59,13 @@ function GuCard({ g, months }: { g: LandPermitSummary["districts"][number]; mont
         </p>
       </div>
       <p className="mt-0.5 text-[11px] text-slate-400">
-        주거용 {n(g.residential)} · 아파트 단지 확인 {n(g.apt)}{g.cancel ? ` · 취소 ${n(g.cancel)}` : ""}
+        아파트 {n(g.apt)} · 주거용 {n(g.residential)}
+        {g.deny ? ` · 불허가 ${n(g.deny)}` : ""}
+        {g.withdraw ? ` · 취하 ${n(g.withdraw)}` : ""}
+        {g.cancel ? ` · 취소 ${n(g.cancel)}` : ""}
       </p>
       <div className="mt-4">
-        <Bars months={months} values={months.map((m) => g.monthly[m]?.permit || 0)} />
+        <Bars months={months} values={months.map((m) => g.monthly[m]?.permit || 0)} partial={partial} />
       </div>
       {g.complexes.length > 0 && (
         <details className="group mt-4 rounded-xl border border-blue-100 bg-blue-50/50">
@@ -137,9 +140,9 @@ export default async function LandPermitsPage({ searchParams }: { searchParams: 
           <>
             <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
               {[
-                { label: `${data.year}년 서울 허가`, value: data.total },
-                { label: "주거용", value: data.residential },
-                { label: "아파트 단지 확인", value: data.apt },
+                { label: `${data.year}년 서울 허가 (전체)`, value: data.total },
+                { label: "아파트", value: data.apt },
+                { label: "불허가", value: data.deny },
               ].map((s) => (
                 <div key={s.label} className="rounded-2xl border border-slate-200 bg-white px-3 py-4 text-center shadow-sm">
                   <p className="text-xl font-black tabular-nums sm:text-2xl">{n(s.value)}</p>
@@ -147,6 +150,11 @@ export default async function LandPermitsPage({ searchParams }: { searchParams: 
                 </div>
               ))}
             </div>
+
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-500 break-keep">
+              &apos;전체&apos;는 아파트 외에 단독·다세대 등 기존 허가구역(재개발 후보지 등)의 허가까지 모두 포함합니다. 서울시가 발표하는 월별 수치는 아파트 기준이라 &apos;아파트&apos; 건수와 비교하면 됩니다.
+              {data.partialMonth ? ` ${monthNo(data.partialMonth)}월*은 아직 집계 중인 달입니다.` : ""}
+            </p>
 
             {data.years.length > 1 && (
               <nav aria-label="연도 선택" className="mt-4 flex gap-2">
@@ -169,7 +177,7 @@ export default async function LandPermitsPage({ searchParams }: { searchParams: 
                 <span className="ml-1 text-base font-bold">건</span>
               </p>
               <div className="mt-4 [&_span]:!text-blue-100">
-                <Bars months={data.months} values={data.months.map((m) => data.monthly[m].permit)} height={90} />
+                <Bars months={data.months} values={data.months.map((m) => data.monthly[m].permit)} height={90} partial={data.partialMonth} />
               </div>
             </section>
 
@@ -177,7 +185,7 @@ export default async function LandPermitsPage({ searchParams }: { searchParams: 
             <p className="mt-1 text-xs text-slate-500">허가 건수가 많은 구부터 보여 줍니다. &apos;아파트별 보기&apos;를 누르면 단지별 월별 건수를 볼 수 있어요.</p>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               {data.districts.map((g) => (
-                <GuCard key={g.gu} g={g} months={data.months} />
+                <GuCard key={g.gu} g={g} months={data.months} partial={data.partialMonth} />
               ))}
             </div>
 
@@ -191,9 +199,9 @@ export default async function LandPermitsPage({ searchParams }: { searchParams: 
                   </a>
                   (한국토지정보시스템). 처리일 기준으로 집계하며, 최근 3개월은 매일 다시 받아 정정분을 반영합니다.
                 </li>
-                <li>&apos;허가&apos;는 해당 월에 허가 처리된 필지 수이고, 취소 건은 따로 셉니다.</li>
+                <li>&apos;허가&apos;는 해당 월에 허가 처리된 필지 수입니다. 불허가·취하·취소 건은 허가에 넣지 않고 따로 셉니다. 신청일이 아니라 처리일 기준이라 서울시 &apos;신청&apos; 통계와는 한두 달씩 어긋날 수 있습니다.</li>
                 <li>
-                  &apos;아파트 단지 확인&apos;은 허가 필지 지번이 단지 대표 지번과 같은 경우만 셉니다. 여러 필지에 걸친 단지는 대표 지번이 아닌 필지 허가가 빠질 수 있어 실제보다 적게 나올 수 있습니다.
+                  &apos;아파트&apos;는 허가 필지 지번이 아파트 단지 대표 지번과 같은 경우입니다. 여러 필지에 걸친 단지는 대표 지번이 아닌 필지 허가가 빠질 수 있어 실제보다 조금 적게 나올 수 있습니다(서울시 발표 아파트 처리 건수와 1% 안팎 차이).
                 </li>
                 <li>마지막 갱신: {new Date(data.generatedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</li>
               </ul>

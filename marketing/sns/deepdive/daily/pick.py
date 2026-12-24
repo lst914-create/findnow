@@ -22,10 +22,18 @@ def get(url):
 
 
 def done_ids():
+    """이미 게시했거나 예약 큐(daily/queue.json)에 올라가 있는 공고 id.
+    만들기만 하고 못 올린 단지(시험 실행, 토큰 오류 등)는 다시 후보가 됩니다."""
     p = HERE / 'history.json'
-    if not p.exists():
-        return set()
-    return {h['id'] for h in json.loads(p.read_text(encoding='utf-8'))}
+    hist = json.loads(p.read_text(encoding='utf-8')) if p.exists() else []
+    ids = {h['id'] for h in hist if h.get('uploaded')}
+    q = HERE / 'daily' / 'queue.json'
+    for item in (json.loads(q.read_text(encoding='utf-8')) if q.exists() else []):
+        try:
+            ids.add(json.loads((HERE / item['post']).read_text(encoding='utf-8')).get('id', ''))
+        except FileNotFoundError:
+            pass
+    return ids
 
 
 def score(n, today):

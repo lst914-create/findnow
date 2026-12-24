@@ -1,0 +1,86 @@
+name: SNS daily card news
+# 매일 07:00(KST) 청약·줍줍 단지 하나를 분석해 카드뉴스를 만들고, 검수를 통과하면 인스타그램에 게시합니다.
+# 절차: marketing/sns/deepdive/daily/PLAYBOOK.md
+on:
+  schedule:
+    - cron: '0 22 * * *'   # 22:00 UTC = 07:00 KST
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: '검수 통과 시 인스타에 게시 (false = 만들기만)'
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: sns-instagram
+  cancel-in-progress: false
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: marketing/sns/deepdive
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install renderer
+        run: |
+          pip install --quiet playwright pillow pypdf
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y -qq fonts-noto-cjk > /dev/null
+      - name: Write today's post (Claude)
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: >-
+            --max-turns 120
+            --allowedTools "Bash(python:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(grep:*),Bash(sed:*),Read,Write,Edit,Glob,Grep"
+          prompt: |
+            findnow.co.kr(브랜드 "찾아줘") 홍보용 인스타그램 카드뉴스를 오늘 하나 만듭니다. GitHub Actions(우분투)에서 실행 중입니다.
+            작업 폴더는 marketing/sns/deepdive 입니다. 명령은 모두 그 폴더로 cd 한 뒤 실행하세요.
+            먼저 marketing/sns/deepdive/daily/PLAYBOOK.md 를 읽고 그 순서를 그대로 따르세요.
+            - 인스타 업로드는 하지 않습니다. 검수를 모두 통과했을 때만 daily/ready.txt 에 "posts/<slug>.json" 한 줄을 쓰면, 다음 단계가 게시합니다.
+            - 영상은 만들지 않습니다: python build.py posts/<slug>.json --no-video
+            - 공고문 PDF를 받지 못했으면(청약홈 접속 실패 등) 숫자를 대조할 수 없으니 ready.txt 를 만들지 말고 이유만 남기세요.
+            - git 명령은 쓰지 않습니다. 커밋은 다음 단계가 합니다.
+            마지막에 daily/report.md 에 한국어로 짧게: 단지명·접수일, 핵심 숫자 3개, "확인 필요"로 남긴 항목, 게시 준비 여부(안 됐으면 이유).
+      - name: Publish to Instagram
+        if: ${{ github.event_name == 'schedule' || inputs.publish }}
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+        run: |
+          if [ ! -s daily/ready.txt ]; then echo "게시 준비 안 됨 (ready.txt 없음)"; exit 0; fi
+          python upload_ig.py "$(head -1 daily/ready.txt)"
+      - name: Report
+        if: always()
+        run: |
+          [ -f daily/report.md ] && cat daily/report.md >> "$GITHUB_STEP_SUMMARY" || true
+          ls ../out/카드뉴스-한눈에-*.jpg 2>/dev/null || true
+      - name: Keep card images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cardnews
+          path: marketing/sns/out/
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Save post and history
+        if: always()
+        run: |
+          rm -f daily/ready.txt daily/report.md
+          git config user.name "findnow-sns-bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add posts history.json daily/queue.json 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -m "sns: daily card news $(date -u +%F)"
+          git pull --rebase --quiet && git push

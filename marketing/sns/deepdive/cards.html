@@ -11,6 +11,7 @@ body{background:#ccc;font-family:"Pretendard Variable",Pretendard,sans-serif;-we
 .ph{position:absolute;left:0;top:0;right:0;height:560px;overflow:hidden;background:#222}
 .ph>img{width:100%;height:100%;object-fit:cover;display:block}
 .ph:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,0) 26%,rgba(0,0,0,.2) 45%,rgba(0,0,0,.85) 100%)}
+.ph.map:after{display:none}
 .ph .cap{position:absolute;left:64px;right:64px;bottom:40px;z-index:2;color:#fff}
 .ph .tag{position:absolute;right:20px;top:16px;z-index:2;font-size:20px;color:rgba(255,255,255,.75);font-weight:600}
 .ph .brand{position:absolute;left:64px;top:44px;z-index:2;display:flex;align-items:center;gap:12px;color:#fff;font-weight:800;font-size:32px}
@@ -96,7 +97,7 @@ const specRows=P.spec.filter(([k])=>!/위치|총 세대|규제/.test(k)).slice(0
 S(`${top_('why',P.why.kick||'왜 줍줍이 나왔을까',P.why.line)}
 <div class="bd">
  <div style="display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:18px">
-  <div><div style="font-size:32px;color:#5b5f66;font-weight:700;margin-bottom:10px">${P.why.totalLabel||'전체'} ${P.why.total.toLocaleString()}세대 중 남은 물량</div><div class="big" style="font-size:190px">${P.why.left}<span style="font-size:56px;letter-spacing:-0.03em">세대</span></div></div>
+  <div><div style="font-size:32px;color:#5b5f66;font-weight:700;margin-bottom:10px">${P.why.totalLabel||'전체'} ${P.why.total.toLocaleString()}세대 중 ${P.why.leftLabel||'남은 물량'}</div><div class="big" style="font-size:190px">${P.why.left}<span style="font-size:56px;letter-spacing:-0.03em">세대</span></div></div>
   <div style="font-size:68px;font-weight:900;color:#2f5bff">${pct}%</div></div>
  <div style="position:relative;height:20px;background:#e6e2d8"><div style="position:absolute;left:0;top:0;bottom:0;width:${Math.max(pct,0.6)}%;background:#2f5bff"></div></div>
  <div style="margin-top:18px;border-top:3px solid #16181d">${specRows.map(([k,v])=>`<div class="tr" style="font-size:34px;padding:13px 0"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
@@ -151,7 +152,7 @@ const mapSvg=`<svg viewBox="0 0 1080 560" width="1080" height="560" style="displ
  ${C.rows.filter(r=>r[4]&&!M.hideComps).map(([n,,p,,la,ln,sl],k)=>{const [x,y]=pos(la,ln);return `<g><rect x="${x-8}" y="${y-8}" width="16" height="16" fill="#16181d"/><text x="${x}" y="${k%2?y+38:y-16}" text-anchor="middle" fill="#16181d" font-size="21" font-weight="800" font-family="Pretendard Variable">${sl||n.replace('안산','').replace(' 아파트','')} ${eokS(p)}</text></g>`}).join('')}
  ${M.points.map(([n,sub,la,ln,t])=>{const [x,y]=pos(la,ln);return `<g><circle cx="${x}" cy="${y}" r="${t==='station'?15:11}" fill="${ic[t]}" stroke="#fff" stroke-width="4"/><text x="${x}" y="${y+(t==='station'?44:36)}" text-anchor="middle" fill="#16181d" font-size="${t==='station'?26:22}" font-weight="800" font-family="Pretendard Variable">${n}</text>${sub?`<text x="${x}" y="${y+70}" text-anchor="middle" fill="#6b6f76" font-size="19" font-weight="700" font-family="Pretendard Variable">${sub}</text>`:''}</g>`}).join('')}
  <g><circle cx="${cx}" cy="${cy}" r="30" fill="#ffd84d" stroke="#16181d" stroke-width="4"/><text x="${cx}" y="${cy+10}" text-anchor="middle" font-size="26" font-weight="900" fill="#111" font-family="Pretendard Variable">현장</text></g></svg>`;
-S(`<div class="ph" style="background:#e9e5dc">${mapSvg}<div class="brand" style="color:#16181d"><span class="logo">F</span>찾아줘</div><div class="pg" style="color:#16181d">{I}/{N}</div></div>
+S(`<div class="ph map" style="background:#e9e5dc">${mapSvg}<div class="brand" style="color:#16181d"><span class="logo">F</span>찾아줘</div><div class="pg" style="color:#16181d">{I}/{N}</div></div>
 <div class="bd"><div style="font-size:34px;font-weight:800;color:#2f5bff">입지</div>
  <div style="font-size:72px;font-weight:800;letter-spacing:-0.045em;line-height:1.18;margin:6px 0 10px">${M.headline||'역 2개가 <y>1km</y> 안팎'}</div>
  <div>${M.facts.map(([k,v])=>`<div class="tr" style="font-size:36px;padding:14px 0"><span>${k}</span><b>${v}</b></div>`).join('')}</div>

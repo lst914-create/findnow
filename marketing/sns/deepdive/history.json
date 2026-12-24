@@ -34,5 +34,29 @@
   "post": "posts/saha.json",
   "made": "2026-12-22",
   "note": "접수 마감 · 복기용"
+ },
+ {
+  "id": "2026000616",
+  "slug": "geomdan-seohae-20261228",
+  "name": "검단 서해그랑블 라비에",
+  "uploaded": true,
+  "post": "posts/geomdan-seohae.json",
+  "made": "2026-12-23",
+  "note": "접수 12/28~30",
+  "uploadedAt": "2026-12-23T07:11",
+  "mediaId": "18392809312226930",
+  "permalink": "https://www.instagram.com/p/DhRGLW3k5kp/"
+ },
+ {
+  "id": "2026910327",
+  "slug": "harrington-mullae-20261228",
+  "name": "해링턴 플레이스 문래",
+  "uploaded": true,
+  "post": "posts/mullae.json",
+  "made": "2026-12-24",
+  "note": "접수 12/28",
+  "uploadedAt": "2026-12-24T22:24",
+  "mediaId": "18236347087323093",
+  "permalink": "https://www.instagram.com/p/DhVTd21Eywj/"
  }
 ]

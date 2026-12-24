@@ -812,6 +812,10 @@ export default function RegionalInfoPage() {
             </div>
           </div>
         </section>
+        <Link href="/apt" className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm font-bold text-slate-800 hover:border-blue-300 hover:text-blue-600">
+          <span>🏢 지역별 아파트 단지와 실거래가 보기</span>
+          <span aria-hidden="true">→</span>
+        </Link>
       </main>
 
       {/* 푸터 */}

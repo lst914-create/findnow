@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getApartmentTransactionsFromDatabase } from "@/lib/transactionDatabase";
 import { APARTMENT_ID_ALIASES, getApartmentIdsForCanonicalId } from "@/lib/apartments";
-import masterApartments from "@/lib/apartments-master.json";
-import apartmentOverrides from "@/lib/apartment-overrides.json";
-import { transactionSites } from "@/lib/transactionSites";
+import { catalogApartments as apartments, findTransactionTarget } from "@/lib/transactionTarget";
 
 export const dynamic = "force-dynamic";
-const mappedSites = new Map(transactionSites.filter(t=>t.lat&&t.lng).map(t=>[t.id,t]));
 
 /**
  * GET /api/transactions?aptId=kapt-xxx
@@ -21,7 +18,6 @@ export async function GET(request: NextRequest) {
   const district = searchParams.get("district") || "";
 
   let targetId = aptId;
-  const apartments = [...(masterApartments as any[]), ...(apartmentOverrides as any[])];
   let targetApartment = apartments.find((a) => a.id === targetId);
   if (!targetId && aptName) {
     const found = apartments.find(
@@ -34,7 +30,7 @@ export async function GET(request: NextRequest) {
   }
 
   targetId = APARTMENT_ID_ALIASES[targetId] || targetId;
-  targetApartment = mappedSites.get(targetId) || apartments.find((a) => a.id === targetId) || targetApartment;
+  targetApartment = findTransactionTarget(targetId) || targetApartment;
 
   if (!targetId) {
     return NextResponse.json({ trades: [], rents: [], rights: [] });

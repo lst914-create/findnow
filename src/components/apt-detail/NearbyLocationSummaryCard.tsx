@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/components/apt-detail/Skeleton";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 
@@ -139,14 +140,14 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
               <span className="text-blue-400 font-semibold">반경 {radiusKm}km</span>
             </div>
             <div className="text-2xl font-black text-white">
-              {loading ? "..." : `${data?.redevCount ?? 0}개 구역`}
+              {loading ? <Skeleton className="h-6 w-24" /> : `${data?.redevCount ?? 0}개 구역`}
             </div>
             <p className="text-xs text-slate-300 mt-1.5">
               {data && data.redevCount > 0
                 ? data.redevTotalUnits > 0
                   ? `계획 세대수 합계 약 ${data.redevTotalUnits.toLocaleString()}세대`
                   : `진행 단계 ${data.redevActiveStage}`
-                : loading ? "불러오는 중" : "인근 추진 중인 정비사업 없음"}
+                : loading ? null : "인근 추진 중인 정비사업 없음"}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-700/50 flex items-center justify-between text-xs">
@@ -181,12 +182,12 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
               <span className="text-emerald-400 font-semibold">인허가 기준</span>
             </div>
             <div className="text-2xl font-black text-white">
-              {loading ? "..." : `${data?.supplyUnits.toLocaleString() ?? 0}세대`}
+              {loading ? <Skeleton className="h-6 w-24" /> : `${data?.supplyUnits.toLocaleString() ?? 0}세대`}
             </div>
             <p className="text-xs text-slate-300 mt-1.5 truncate">
               {data?.topSupplyProject
                 ? `주요 단지: ${data.topSupplyProject}`
-                : loading ? "불러오는 중" : "예정된 신규 입주가 적어요"}
+                : loading ? null : "예정된 신규 입주가 적어요"}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-700/50 flex flex-col gap-1.5 text-xs">
@@ -221,12 +222,12 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
               <span className="text-orange-400 font-semibold">소상공인 SDSC</span>
             </div>
             <div className="text-2xl font-black text-white">
-              {loading ? "..." : `${data?.storeCount.toLocaleString() ?? 0}개 점포`}
+              {loading ? <Skeleton className="h-6 w-24" /> : `${data?.storeCount.toLocaleString() ?? 0}개 점포`}
             </div>
             <p className="text-xs text-slate-300 mt-1.5">
               {data && data.storeCount > 0
                 ? `최대 비중: ${data.topCategory} (${data.topCategoryRatio}%)`
-                : loading ? "불러오는 중" : "조회 반경 내 등록된 상가가 없어요"}
+                : loading ? null : "조회 반경 내 등록된 상가가 없어요"}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-700/50 flex items-center justify-between text-xs">

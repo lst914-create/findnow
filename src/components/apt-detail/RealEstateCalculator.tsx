@@ -21,6 +21,8 @@ interface Props {
   rents: Rent[];
   /** 거래가 없을 때 쓸 대표 전용면적(㎡) */
   defaultAreaSqm?: number;
+  /** 실거래를 받는 중. 예시 금액이 이 단지 가격처럼 보이지 않게 계산 결과를 감춘다. */
+  loading?: boolean;
 }
 
 const MAN = 10_000;
@@ -69,7 +71,7 @@ function Help({ text }: { text: string }) {
   );
 }
 
-export default function RealEstateCalculator({ aptName, trades, rents, defaultAreaSqm }: Props) {
+export default function RealEstateCalculator({ aptName, trades, rents, defaultAreaSqm, loading = false }: Props) {
   const prices = useMemo(() => latestPrices(trades, rents), [trades, rents]);
 
   const [type, setType] = useState<DealType>("매매");
@@ -134,7 +136,7 @@ export default function RealEstateCalculator({ aptName, trades, rents, defaultAr
         </button>
       </div>
 
-      <div className="px-6 py-5 space-y-5">
+      {loading ? <div aria-hidden="true" className="m-6 h-64 animate-pulse rounded-2xl bg-slate-50" /> : <div className="px-6 py-5 space-y-5">
         <div className="grid grid-cols-2 gap-3">
           <select
             value={type}
@@ -214,7 +216,7 @@ export default function RealEstateCalculator({ aptName, trades, rents, defaultAr
           {latest ? "기본값은 이 평형의 최근 실거래가예요. " : "이 평형의 실거래가가 없어 예시 금액으로 보여드려요. "}
           세금·보수는 참고용 추정치이며 실제 금액은 계약 조건과 개인 상황에 따라 달라질 수 있어요.
         </p>
-      </div>
+      </div>}
     </div>
   );
 }

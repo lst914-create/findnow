@@ -9,4 +9,4 @@ export const SITE_DESCRIPTION =
  * 자기 메타데이터로 canonical을 직접 정하는 경로. 공통 CanonicalLink는 여기서 빠진다
  * (canonical이 두 개 생기지 않도록).
  */
-export const SELF_CANONICAL_PREFIXES = ["/news", "/commute", "/lost-found", "/insights", "/apt/"];
+export const SELF_CANONICAL_PREFIXES = ["/news", "/commute", "/lost-found", "/insights", "/apt"];

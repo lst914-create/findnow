@@ -73,9 +73,9 @@ export function SupplyVolumeSection({ aptId, aptName }: Props) {
               <span>📦</span> 연도별 입주 예정 물량 분석
             </h3>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 whitespace-nowrap">
-                {loading ? "집계중" : `총 ${totalUnits.toLocaleString()}세대`}
-              </span>
+              {!loading && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 whitespace-nowrap">
+                {`총 ${totalUnits.toLocaleString()}세대`}
+              </span>}
               {!loading && totalUnits > 0 && (
                 <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${supplyPressure.bg} ${supplyPressure.color} whitespace-nowrap`}>
                   {supplyPressure.label}

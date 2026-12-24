@@ -20,13 +20,16 @@ if ($found -lt 2) { throw ".env.local 에서 IG_USER_ID / IG_ACCESS_TOKEN 을 �
 
 Write-Host ""
 Write-Host "3/3: CLAUDE_CODE_OAUTH_TOKEN" -ForegroundColor Cyan
-Write-Host "  다른 PowerShell 창에서 'claude setup-token' 을 실행해 나온 토큰을 복사한 뒤, 아래에 붙여 넣고 Enter (입력은 화면에 보이지 않음)"
-$sec = Read-Host -AsSecureString "  토큰"
-$plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
-if (-not $plain) { throw "토큰이 비어 있습니다" }
-$plain.Trim() | gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo $repo
+Write-Host "  'claude setup-token' 으로 나온 토큰(sk-ant-oat01-...)을 끝까지 복사(Ctrl+C)해 둔 상태에서 Enter 를 누르세요."
+Write-Host "  클립보드에서 읽고, 줄바꿈·공백은 자동으로 지웁니다. (화면에 출력하지 않음)"
+[void](Read-Host "  준비되면 Enter")
+$plain = (Get-Clipboard -Raw) -replace '\s', ''
+if ($plain -notmatch '^sk-ant-oat01-[A-Za-z0-9_-]{60,}$') { throw "클립보드 내용이 Claude 토큰(sk-ant-oat01-...) 형식이 아닙니다. 토큰 전체를 다시 복사하세요." }
+Write-Host ("  토큰 길이 " + $plain.Length + "자, 형식 OK")
+$plain | gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo $repo
 if ($LASTEXITCODE -ne 0) { throw "CLAUDE_CODE_OAUTH_TOKEN 등록 실패" }
 $plain = $null
+Set-Clipboard -Value ' '
 Write-Host "  CLAUDE_CODE_OAUTH_TOKEN 등록 완료" -ForegroundColor Green
 
 Write-Host ""

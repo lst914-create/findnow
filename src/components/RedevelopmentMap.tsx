@@ -799,18 +799,26 @@ export default function RedevelopmentMap({
   // 선택된 구역 변경 시 중심 이동
   useEffect(() => {
     // 원장 구역은 좌표가 없을 수 있다(0,0) — 그때는 지도를 옮기지 않는다.
-    if (!selectedZone || !selectedZone.lat || !selectedZone.lng || !kakaoMapInstanceRef.current || !window.kakao) return;
+    // 링크(?zone=…)로 들어오면 구역이 지도보다 먼저 정해지므로, 지도가 준비된 뒤에도 한 번 더 실행한다.
+    if (!mapLoaded || !selectedZone || !selectedZone.lat || !selectedZone.lng || !kakaoMapInstanceRef.current || !window.kakao) return;
     const kakaoMaps = window.kakao.maps;
     const map = kakaoMapInstanceRef.current;
     
     // 목록에서 선택되어 지도가 방금 활성화된 경우를 위해 relayout 먼저 호출
     map.relayout();
     const moveLatLon = new kakaoMaps.LatLng(selectedZone.lat, selectedZone.lng);
+    const from = map.getCenter();
+    if (Math.abs(from.getLat() - selectedZone.lat) > 0.05 || Math.abs(from.getLng() - selectedZone.lng) > 0.05) {
+      // 먼 곳은 이동·확대 애니메이션이 겹치면 엉뚱한 곳에 멈출 수 있어 바로 옮긴다.
+      if (map.getLevel() > 5) map.setLevel(5);
+      map.setCenter(moveLatLon);
+      return;
+    }
     map.panTo(moveLatLon);
     if (map.getLevel() > 5) {
       map.setLevel(5, { animate: true });
     }
-  }, [selectedZone]);
+  }, [selectedZone, mapLoaded]);
 
   // 검색창 검색 결과 위치로 지도 중심 이동
   useEffect(() => {

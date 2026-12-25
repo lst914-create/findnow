@@ -36,6 +36,8 @@ export default function RedevelopmentDetailView({
   const [activeSection, setActiveSection] = useState<string>("section-trades");
   // 통합 원장에서 만든 구역: 세대수·시공사·분담금 같은 사업성 지표가 없다.
   const registry = zone.registry;
+  const stageText = registry?.closed ? registry.stageLabel : registry?.displayStage || zone.status;
+  const stageDateText = zone.statusDate && zone.statusDate !== "-" ? zone.statusDate : "";
   const sections = useMemo(
     () => (registry ? SECTIONS.filter((sec) => sec.id !== "section-supply" && sec.id !== "section-calculator") : SECTIONS),
     [registry]
@@ -316,10 +318,10 @@ export default function RedevelopmentDetailView({
           {/* 핵심 메타 라인: 단계, 세대수, 시공사 */}
           <div className="flex flex-wrap items-center gap-2 text-xs py-2 px-3 bg-slate-50 rounded-xl text-slate-700 font-semibold border border-slate-100 whitespace-nowrap">
             <span className="text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-md font-bold shrink-0">
-              {registry?.closed ? registry.stageLabel : zone.status}{zone.statusDate ? ` (${zone.statusDate})` : ""}
+              {stageText}{stageDateText ? ` (${stageDateText})` : ""}
             </span>
             {registry ? (
-              registry.stageLabel !== zone.status && !registry.closed && (
+              registry.stageLabel.replace(/\s/g, "") !== stageText.replace(/\s/g, "") && !registry.closed && (
                 <>
                   <span className="text-slate-300">│</span>
                   <span className="text-slate-500 truncate">공식 표기: {registry.stageLabel}</span>
@@ -448,7 +450,7 @@ export default function RedevelopmentDetailView({
           {/* 🌟 [1] 재개발닷컴 스타일: 실거래가 추이 그래프를 가장 위에 배치 */}
           <RedevelopmentPriceTrendChart
             transactions={allMergedTransactions}
-            currentStageName={zone.status}
+            currentStageName={stageText}
           />
 
           {/* 연식별 대지지분 평당가 요약 박스 (국토교통부 실거래 기반 실시간 산출) */}
@@ -681,11 +683,11 @@ export default function RedevelopmentDetailView({
             <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
               <span>🚀</span> 사업진행현황
               <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                현재: {zone.status}
+                현재: {stageText}
               </span>
             </h3>
             <span className="text-xs text-slate-400 font-medium">
-              고시일: {zone.statusDate || "미확인"}
+              고시일: {stageDateText || "미확인"}
             </span>
           </div>
 
@@ -694,13 +696,13 @@ export default function RedevelopmentDetailView({
               <div>
                 <span className="text-xs text-slate-500 font-medium">현재 정비사업 단계</span>
                 <div className="text-lg font-black text-slate-900 mt-0.5">
-                  {zone.status}
+                  {stageText}
                 </div>
               </div>
               <div className="text-right">
                 <span className="text-xs text-slate-500 font-medium">최근 결정/고시</span>
                 <div className="text-sm font-bold text-emerald-600 mt-0.5">
-                  {zone.statusDate || "일자 미확인"}
+                  {stageDateText || "일자 미확인"}
                 </div>
               </div>
             </div>
@@ -1059,7 +1061,7 @@ export default function RedevelopmentDetailView({
                     <div className="flex items-center gap-1.5 truncate">
                       <span className="font-bold text-[10px] sm:text-xs truncate">{zone.name} (현재 구역)</span>
                       <span className="px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-white/25 text-white whitespace-nowrap">
-                        {zone.status}
+                        {stageText}
                       </span>
                     </div>
                   </div>
@@ -1299,7 +1301,7 @@ export default function RedevelopmentDetailView({
                       detail: "투기과열지구 내 재건축은 조합설립인가 이후 매수 시 원칙적으로 조합원 지위 양도가 제한되지만, 10년 이상 소유·5년 이상 거주 등 예외 요건을 충족하거나 비규제지역인 경우 입주권 승계가 가능합니다.",
                     },
                     {
-                      question: `현재 '${zone.status}' 단계에서 입주까지 예상 소요 기간은 얼마나 걸리나요?`,
+                      question: `현재 '${stageText}' 단계에서 입주까지 예상 소요 기간은 얼마나 걸리나요?`,
                       answer: "정비구역 지정부터 입주까지는 통상 8~12년 정도 소요되며, 사업시행인가 이후에도 관리처분·이주·착공 절차가 이어집니다.",
                       detail: "시공사 선정 및 공사비 협상, 지자체 인허가 일정에 따라 단지별로 1~3년 이상 차이가 발생할 수 있으므로 조합 공고와 고시문을 함께 확인하시기 바랍니다.",
                     },
@@ -1316,7 +1318,7 @@ export default function RedevelopmentDetailView({
                       detail: "다세대·단독주택 등 보유 물건의 대지지분과 노후도에 따라 감정평가액이 결정되며, 일반분양 세대수 비율이 높을수록 비례율이 높아져 분담금 부담이 줄어듭니다.",
                     },
                     {
-                      question: `현재 '${zone.status}' 단계에서 실거주 또는 전세 승계(갭투자) 시 주의할 점은 무엇인가요?`,
+                      question: `현재 '${stageText}' 단계에서 실거주 또는 전세 승계(갭투자) 시 주의할 점은 무엇인가요?`,
                       answer: "이주·철거가 가까워질수록 전세 만기를 맞추기 어렵고, 철거 후에는 이주비 대출 외 주택담보대출 조건이 달라질 수 있습니다.",
                       detail: "관리처분인가 이후에는 구역 내 거주 기간과 상관없이 이주 일정에 맞춰 퇴거해야 하므로, 임차인의 계약갱신청구권·명도 특약과 보유 자금 계획을 사전에 점검하는 것이 좋습니다.",
                     },

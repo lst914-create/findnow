@@ -1336,9 +1336,6 @@ export default function CommunityPage() {
                         >
                           ✕
                         </button>
-                        <span className="absolute bottom-1 left-1 px-1 py-0.2 rounded text-[9px] font-mono font-bold bg-black/60 text-white">
-                          WebP
-                        </span>
                       </div>
                     ))}
                   </div>

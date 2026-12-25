@@ -55,7 +55,7 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
             ? supply.units.filter((u: { distanceM?: number }) => (u.distanceM ?? Infinity) <= radiusM)
             : [];
           const topUnit = unitsInRadius.sort((x, y) => (y.totalUnits || 0) - (x.totalUnits || 0))[0];
-          const stageOrder = ["구역지정", "조합설립", "사업시행인가", "관리처분인가", "착공"];
+          const stageOrder = ["구역지정", "조합설립 준비중", "조합설립", "사업시행인가", "관리처분인가", "착공"];
           const topStage = zones.reduce((best, z) => (stageOrder.indexOf(z.stage) > stageOrder.indexOf(best) ? z.stage : best), "");
           setData({
             redevCount: redev ? zones.length : summary.redev_count,

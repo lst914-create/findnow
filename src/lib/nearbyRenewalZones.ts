@@ -24,7 +24,9 @@ export function toNearbyStage(raw: unknown): RedevelopmentStage | null {
   if (/착공|이주|철거|분양/.test(s)) return "착공";
   if (/관리처분/.test(s)) return "관리처분인가";
   if (/사업시행|사업승인|사업계획/.test(s)) return "사업시행인가";
-  if (/조합|추진위/.test(s)) return "조합설립";
+  // 추진위원회·"조합설립준비중"은 아직 조합이 없는 단계다 (경기도 소규모정비 목록의 3분의 2가 여기에 해당)
+  if (/추진위|동의서|연번|주민협의|조합.*(준비|추진중)/.test(s)) return "조합설립 준비중";
+  if (/조합|주민합의체|시행자지정|건축심의|통합심의/.test(s)) return "조합설립";
   if (/구역|지정|공고|후보|고시|입안|계획|선정/.test(s)) return "구역지정";
   return "미정";
 }
@@ -108,11 +110,17 @@ export async function nearbyRenewalZones(lat: number, lng: number, radiusM: numb
     .replace(/\([^)]*\)/g, "")
     .replace(/(\d)\s*차/g, "$1")
     .replace(/아파트|재건축|재개발|정비사업|사업|조합|일원|일대|주택|[\s,·.\-]/g, "");
+  // "구리 수택E구역 재개발"과 "수택E"처럼 구역 기호까지 같으면 대표 좌표가 서로 떨어져 있어도 같은 사업이다.
+  const zoneMark = (name: string) => name.match(/([가-힣]{2,}[A-Z])(?:구역|$)/)?.[1] ?? "";
+  const sameMark = (a: string, b: string) => { const x = zoneMark(a), y = zoneMark(b); return Boolean(x && y) && (x.endsWith(y) || y.endsWith(x)); };
   const kept: (NearbyRedevelopmentZone & { core: string })[] = [];
   for (const zone of zones) {
     const c = core(zone.name);
     const twin = c.length >= 2
-      ? kept.find((k) => k.core.length >= 2 && (k.core.includes(c) || c.includes(k.core)) && distanceM(k.lat, k.lng, zone.lat, zone.lng) < 150)
+      ? kept.find((k) => {
+        const d = distanceM(k.lat, k.lng, zone.lat, zone.lng);
+        return (d < 150 && k.core.length >= 2 && (k.core.includes(c) || c.includes(k.core))) || (d < 700 && k.type === zone.type && sameMark(k.name, zone.name));
+      })
       : undefined;
     if (twin) {
       if (twin.stage === "미정" && zone.stage !== "미정") twin.stage = zone.stage;

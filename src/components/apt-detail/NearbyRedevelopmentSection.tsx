@@ -14,12 +14,42 @@ interface Props {
 // 정비사업 단계 파이프라인 순서 (UI용)
 const STAGE_PIPELINE = [
   "구역지정",
+  "조합설립 준비중",
   "조합설립",
   "사업시행인가",
   "관리처분인가",
   "착공",
   "준공",
 ] as const;
+
+const PREPARING = "조합설립 준비중";
+const distanceText = (m: number) => (m < 1000 ? `${m}m` : `${(m / 1000).toFixed(1)}km`);
+/** 사업 이름이나 주소에 적힌 동 이름 ("(가칭)수택동 438 가로주택정비사업" → "수택동") */
+const dongOf = (zone: NearbyRedevelopmentZone) =>
+  `${zone.name} ${zone.address}`.match(/([가-힣]{1,5}\d*동)(?:\d가)?(?=[\s\d])/)?.[1] ?? "";
+
+type ListItem =
+  | { kind: "zone"; zone: NearbyRedevelopmentZone }
+  | { kind: "group"; key: string; dong: string; type: string; zones: NearbyRedevelopmentZone[] };
+
+/** 아직 조합이 없는 가로주택정비사업은 블록마다 따로 등록돼 목록을 채우므로 같은 동끼리 한 줄로 묶는다 */
+function groupPreparing(zones: NearbyRedevelopmentZone[]): ListItem[] {
+  const keyOf = (z: NearbyRedevelopmentZone) => {
+    const dong = z.type.startsWith("가로주택") && z.stage === PREPARING && !z.includesTargetApt ? dongOf(z) : "";
+    return dong ? `${dong}|${z.type}` : "";
+  };
+  const groups = new Map<string, NearbyRedevelopmentZone[]>();
+  for (const z of zones) if (keyOf(z)) groups.set(keyOf(z), [...(groups.get(keyOf(z)) ?? []), z]);
+  const done = new Set<string>();
+  return zones.flatMap((zone): ListItem[] => {
+    const key = keyOf(zone);
+    const members = groups.get(key) ?? [];
+    if (members.length < 2) return [{ kind: "zone", zone }];
+    if (done.has(key)) return [];
+    done.add(key);
+    return [{ kind: "group", key, dong: key.split("|")[0], type: zone.type, zones: [...members].sort((a, b) => a.distanceM - b.distanceM) }];
+  });
+}
 
 export function NearbyRedevelopmentSection({ aptId, aptName }: Props) {
   const [radius, setRadius] = useState<number>(1000);
@@ -205,11 +235,49 @@ export function NearbyRedevelopmentSection({ aptId, aptName }: Props) {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {sortedZones.map((zone) => {
-              const distText =
-                zone.distanceM < 1000
-                  ? `${zone.distanceM}m`
-                  : `${(zone.distanceM / 1000).toFixed(1)}km`;
+            {groupPreparing(sortedZones).map((item) => {
+              if (item.kind === "group") {
+                const style = REDEVELOPMENT_STAGE_STYLE[PREPARING];
+                return (
+                  <details key={item.key} className="group/list md:col-span-2 rounded-2xl border border-slate-100 bg-slate-50">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-500">{item.type}</span>
+                          <span className={`flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold ${style.bg} ${style.color}`}>
+                            <span>{style.icon}</span>
+                            <span>{PREPARING}</span>
+                          </span>
+                        </div>
+                        <h4 className="mt-1.5 break-keep text-sm font-extrabold text-slate-900">
+                          {item.dong} 가로주택정비 {item.zones.length}곳
+                        </h4>
+                        <p className="mt-0.5 break-keep text-xs text-slate-500">블록마다 따로 추진하는 사업이에요. 아직 조합은 없어요.</p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <span className="rounded-lg bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-600">직선 {distanceText(item.zones[0].distanceM)}부터</span>
+                        <span className="text-xs font-bold text-blue-600 group-open/list:hidden">지번별로 보기 ∨</span>
+                        <span className="hidden text-xs font-bold text-blue-600 group-open/list:inline">접기 ∧</span>
+                      </div>
+                    </summary>
+                    <ul className="divide-y divide-slate-200/70 border-t border-slate-200/70 px-4">
+                      {item.zones.map((z) => (
+                        <li key={z.id}>
+                          <Link
+                            href={`/redevelopment?zone=${encodeURIComponent(z.id)}`}
+                            className="flex items-center justify-between gap-3 py-2.5 text-xs hover:text-blue-600"
+                          >
+                            <span className="break-keep font-semibold text-slate-700">{z.name}</span>
+                            <span className="shrink-0 text-slate-500">직선 {distanceText(z.distanceM)} ↗</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                );
+              }
+              const { zone } = item;
+              const distText = distanceText(zone.distanceM);
               const stageStyle = REDEVELOPMENT_STAGE_STYLE[zone.stage] || {
                 color: "text-slate-700",
                 bg: "bg-slate-100",
@@ -297,7 +365,7 @@ export function NearbyRedevelopmentSection({ aptId, aptName }: Props) {
                       지자체 고시 기준
                     </span>
                     <Link
-                      href={`/redevelopment?zone=${encodeURIComponent(zone.id)}&stage=${encodeURIComponent(zone.stage)}`}
+                      href={`/redevelopment?zone=${encodeURIComponent(zone.id)}`}
                       className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
                     >
                       <span>구역 상세 분석</span>

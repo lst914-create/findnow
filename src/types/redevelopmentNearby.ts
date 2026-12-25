@@ -21,6 +21,7 @@ export type RedevelopmentType =
 /** 정비사업 추진 단계 (대표 공통 단계) */
 export type RedevelopmentStage =
   | "구역지정"
+  | "조합설립 준비중"
   | "조합설립"
   | "사업시행인가"
   | "관리처분인가"
@@ -35,6 +36,7 @@ export const REDEVELOPMENT_STAGE_STYLE: Record<
   { color: string; bg: string; barColor: string; icon: string; order: number; progressPct: number; label: string }
 > = {
   구역지정:   { color: "text-slate-600",  bg: "bg-slate-100",  barColor: "bg-slate-400",   icon: "📌", order: 1, progressPct: 15,  label: "초기 단계" },
+  "조합설립 준비중": { color: "text-yellow-700", bg: "bg-yellow-50", barColor: "bg-yellow-400", icon: "📝", order: 1.5, progressPct: 20, label: "조합 설립 전" },
   조합설립:   { color: "text-amber-700",  bg: "bg-amber-50",   barColor: "bg-amber-500",   icon: "🤝", order: 2, progressPct: 30,  label: "조합 결성" },
   사업시행인가: { color: "text-orange-700", bg: "bg-orange-50",  barColor: "bg-orange-500", icon: "📋", order: 3, progressPct: 50,  label: "인가 완료" },
   관리처분인가: { color: "text-blue-700",   bg: "bg-blue-50",    barColor: "bg-blue-600",   icon: "⚖️", order: 4, progressPct: 68,  label: "처분 확정" },

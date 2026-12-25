@@ -3,6 +3,7 @@
     python marketing/sns/deepdive/upload_ig.py --check                 # 토큰·계정 확인만
     python marketing/sns/deepdive/upload_ig.py posts/dongtan6.json --dry-run   # R2 업로드·링크 확인까지만
     python marketing/sns/deepdive/upload_ig.py posts/dongtan6.json             # 실제 게시
+    python marketing/sns/deepdive/upload_ig.py posts/dongtan6.json --reel      # shorts.mp4 를 릴스로 게시
 
 필요한 값 (chajwo/.env.local, 직접 입력):
     IG_USER_ID=...        인스타 비즈니스/크리에이터 계정 ID
@@ -108,8 +109,8 @@ class IG:
             body = e.read().decode('utf-8', 'replace').replace(self.tok, '***')
             raise SystemExit(f'인스타 API 오류 ({e.code}) {path}: {body}')
 
-    def wait(self, cid, label):
-        for _ in range(40):
+    def wait(self, cid, label, tries=40):
+        for _ in range(tries):
             st = self.call('GET', cid, fields='status_code').get('status_code')
             if st == 'FINISHED':
                 return
@@ -124,6 +125,33 @@ def to_jpeg(png):
     b = io.BytesIO()
     Image.open(png).convert('RGB').save(b, 'JPEG', quality=93, optimize=True)
     return b.getvalue()
+
+
+def reel(e, post, d, caption, hist, hist_p, rec):
+    """릴스: 팔로워가 없어도 추천 탭(비팔로워)에 노출되는 형식. 캐러셀과 같은 캡션을 씁니다."""
+    mp4 = d / 'shorts.mp4'
+    if not mp4.exists():
+        raise SystemExit(f'{mp4} 가 없습니다. build.py 를 --no-video 없이 돌려 주세요.')
+    if rec and rec.get('reel') and '--force' not in sys.argv:
+        raise SystemExit(f"릴스도 이미 게시했습니다: {rec['reel'].get('permalink')}")
+    r2 = R2(e)
+    key = f"sns/{post['slug']}/shorts.mp4"
+    r2.put(key, mp4.read_bytes(), 'video/mp4')
+    url = r2.presign(key)
+    print(f'R2 영상 업로드 완료 ({mp4.stat().st_size // 1024 // 1024}MB)')
+    if '--dry-run' in sys.argv:
+        print('dry-run: 인스타에는 올리지 않았습니다.'); return
+    ig = IG(e)
+    cid = ig.call('POST', f'{ig.uid}/media', media_type='REELS', video_url=url, caption=caption, share_to_feed='true')['id']
+    ig.wait(cid, '릴스 영상', tries=100)  # 영상 처리는 1~5분
+    media = ig.call('POST', f'{ig.uid}/media_publish', creation_id=cid)['id']
+    link = ig.call('GET', media, fields='permalink').get('permalink')
+    print('릴스 게시 완료:', link)
+    if not rec:
+        rec = {'id': post.get('id', ''), 'slug': post['slug'], 'name': post['name']}
+        hist.append(rec)
+    rec['reel'] = {'mediaId': media, 'permalink': link, 'uploadedAt': dt.datetime.now().isoformat(timespec='minutes')}
+    hist_p.write_text(json.dumps(hist, ensure_ascii=False, indent=1), encoding='utf-8')
 
 
 def main():
@@ -142,7 +170,7 @@ def main():
     post = json.loads(post_path.read_text(encoding='utf-8'))
     d = OUT / f"deepdive-{post['slug']}"
     cards = sorted((d / 'cards').glob('*.png'))
-    if not 2 <= len(cards) <= 10:
+    if '--reel' not in sys.argv and not 2 <= len(cards) <= 10:
         raise SystemExit(f'카드가 {len(cards)}장입니다. 인스타 캐러셀은 2~10장만 됩니다.')
     caption = (d / 'caption.txt').read_text(encoding='utf-8').strip()
     if len(caption) > 2200 or caption.count('#') > 30:
@@ -150,6 +178,8 @@ def main():
     hist_p = HERE / 'history.json'
     hist = json.loads(hist_p.read_text(encoding='utf-8')) if hist_p.exists() else []
     rec = next((h for h in hist if h['slug'] == post['slug']), None)
+    if '--reel' in sys.argv:
+        return reel(e, post, d, caption, hist, hist_p, rec)
     if rec and rec.get('uploaded') and '--force' not in sys.argv:
         raise SystemExit(f"이미 게시했습니다: {rec.get('permalink')} (다시 올리려면 --force)")
 

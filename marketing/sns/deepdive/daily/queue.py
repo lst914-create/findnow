@@ -46,9 +46,12 @@ def main():
             print('올릴 것 없음')
             return
         x = items[0]  # 한 번에 한 건 (나머지는 다음 시간에)
-        subprocess.run([sys.executable, 'build.py', x['post'], '--no-video'], cwd=HERE, check=True)
+        subprocess.run([sys.executable, 'build.py', x['post']], cwd=HERE, check=True)  # 카드 + 릴스 영상
         r = subprocess.run([sys.executable, 'upload_ig.py', x['post']], cwd=HERE, capture_output=True, text=True, encoding='utf-8')
         print(r.stdout, r.stderr)
+        if r.returncode == 0:  # 릴스는 덤: 실패해도 캐러셀 게시는 성공으로 둠
+            rr = subprocess.run([sys.executable, 'upload_ig.py', x['post'], '--reel'], cwd=HERE, capture_output=True, text=True, encoding='utf-8')
+            print(rr.stdout, rr.stderr)
         if r.returncode == 0 or '이미 게시했습니다' in (r.stdout + r.stderr):
             x['done'] = True
             x['postedAt'] = dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes')

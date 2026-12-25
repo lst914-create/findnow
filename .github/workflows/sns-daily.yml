@@ -29,7 +29,7 @@ jobs:
           python-version: '3.12'
       - name: Install renderer
         run: |
-          pip install --quiet playwright pillow pypdf
+          pip install --quiet playwright pillow pypdf imageio-ffmpeg
           python -m playwright install --with-deps chromium
           sudo apt-get install -y -qq fonts-noto-cjk > /dev/null
       - name: Write today's post (Claude)
@@ -60,7 +60,10 @@ jobs:
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: |
           if [ ! -s daily/ready.txt ]; then echo "게시 준비 안 됨 (ready.txt 없음)"; exit 0; fi
-          python upload_ig.py "$(head -1 daily/ready.txt)"
+          P="$(head -1 daily/ready.txt)"
+          python upload_ig.py "$P"
+          # 릴스: 팔로워가 적을 때 비팔로워에게 닿는 통로. 실패해도 캐러셀 게시는 유지
+          if python build.py "$P"; then python upload_ig.py "$P" --reel || echo "::warning::릴스 게시 실패"; fi
       - name: Report
         if: always()
         run: |

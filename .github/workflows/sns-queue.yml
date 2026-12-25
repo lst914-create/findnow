@@ -28,7 +28,7 @@ jobs:
       - name: Install renderer
         if: steps.due.outputs.n != '0'
         run: |
-          pip install --quiet playwright pillow
+          pip install --quiet playwright pillow imageio-ffmpeg
           python -m playwright install --with-deps chromium
           sudo apt-get install -y -qq fonts-noto-cjk > /dev/null
       - name: Render and publish

@@ -19,7 +19,7 @@ export default function AptSummaryCard({ apt, summary, regionCode }: { apt: Reco
 
   return (
     <section aria-label="단지 요약" className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-      <h2 className="text-lg font-bold text-slate-900">{String(apt.name)} 한눈에 보기</h2>
+      <h2 className="text-lg font-bold text-slate-900">{String(apt.name)} 요약</h2>
       <dl className="mt-3 space-y-2 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="flex gap-3">

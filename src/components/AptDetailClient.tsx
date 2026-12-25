@@ -1118,8 +1118,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           </div>
         </div>
 
-        <AptSummaryCard apt={apt} summary={summary} regionCode={regionCode} />
-
         {/* ===== 시세/실거래 섹션 ===== */}
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
 
@@ -2765,6 +2763,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
         {/* ===== 홈케어: 계산기(중개보수·취득세) 다음 단계인 이사·입주 준비 업체 ===== */}
         <HomeCareSection aptId={apt.id} aptName={apt.name} lat={Number(apt.lat) || undefined} lng={Number(apt.lng) || undefined} dong={String(apt.umd_nm || apt.district || "").split(" ").pop()} />
+
+        {/* ===== 단지 요약: 검색엔진이 첫 HTML에서 읽는 핵심 정보. 위 내용과 겹치므로 맨 아래에 둔다 ===== */}
+        <AptSummaryCard apt={apt} summary={summary} regionCode={regionCode} />
 
       </div>
     </div>

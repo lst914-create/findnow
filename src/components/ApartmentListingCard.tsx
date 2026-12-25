@@ -123,7 +123,7 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
           <div className="mt-1 flex flex-wrap items-center gap-x-3 text-[11px] font-semibold text-white/80">
             {apt.household_count ? <span>🏢 {apt.household_count.toLocaleString()}세대</span> : null}
             {year ? <span>📅 {year}년 ({currentYear - year}년차)</span> : null}
-            <span>📐 {price?.sale?.pyeong || price?.jeonse?.pyeong || apt.area_pyeong || "-"}평</span>
+            {Boolean(price?.sale?.pyeong || price?.jeonse?.pyeong || apt.area_pyeong) && <span>📐 {price?.sale?.pyeong || price?.jeonse?.pyeong || apt.area_pyeong}평</span>}
           </div>
         </div>
         {feature && (
@@ -157,7 +157,7 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
           <div className="space-y-1 border-t border-slate-200/70 pt-2 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="text-slate-400">전용면적</span>
-              <span className="font-semibold text-slate-800">{tradeArea || `${areaLabel(apt)} (${apt.area_pyeong || "-"}평형)`}</span>
+              <span className="font-semibold text-slate-800">{tradeArea || `${areaLabel(apt)}${apt.area_pyeong ? ` (${apt.area_pyeong}평형)` : ""}`}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-slate-400">주차 / 규모</span>

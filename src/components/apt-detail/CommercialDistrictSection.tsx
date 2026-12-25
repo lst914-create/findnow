@@ -29,7 +29,7 @@ export interface StoreItem {
 }
 
 export function CommercialDistrictSection({ aptId, aptName }: Props) {
-  const [radius, setRadius] = useState<number>(500);
+  const [radius, setRadius] = useState<number>(1000);
   const [districtData, setDistrictData] = useState<CommercialDistrictResponse | null>(null);
   const [stores, setStores] = useState<StoreItem[]>([]);
   // 선택된 대분류 업종 코드 (null = 전체)
@@ -154,7 +154,7 @@ export function CommercialDistrictSection({ aptId, aptName }: Props) {
             </h3>
             {totalStores > 0 && (
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 shrink-0 whitespace-nowrap">
-                점포 {totalStores.toLocaleString()}개
+                {radius >= 1000 ? `${radius / 1000}km` : `${radius}m`} 안 확인된 점포 {totalStores.toLocaleString()}개
               </span>
             )}
           </div>

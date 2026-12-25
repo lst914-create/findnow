@@ -266,9 +266,7 @@ export default function AptCommunitySection({
       {/* 4. 피드 목록 (단지별 개별 이야기) */}
       <div className="space-y-3">
         {isLoading ? (
-          <div className="p-8 text-center bg-slate-50 rounded-2xl text-xs text-slate-400">
-            {aptName} 이야기를 불러오는 중입니다...
-          </div>
+          <div aria-hidden="true" className="h-24 animate-pulse rounded-2xl bg-slate-50" />
         ) : filteredComments.length === 0 ? (
           <div className="p-8 text-center bg-slate-50 rounded-2xl text-xs text-slate-500">
             {aptName}에 대한 첫 번째 실거주 이야기나 질문을 남겨보세요!

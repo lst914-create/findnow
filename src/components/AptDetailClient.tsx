@@ -1312,11 +1312,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
-                      실거래 {chartHighlights.totalTxs}건{chartHighlights.turnoverRatio ? ` / 회전율 ${chartHighlights.turnoverRatio}%` : ""}
+                      {chartRange} {tradeType === "매매" ? "매매" : tradeType === "전월세" ? "전세" : "매매·전세"} {chartHighlights.totalTxs.toLocaleString()}건 (선택 평형·1층 제외)
                     </span>
                     {priceStatsSummary.recent1MonthCount > 0 && (
                       <span className="text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-2 py-0.5 rounded-md font-semibold">
-                        최근 1개월 {priceStatsSummary.recent1MonthCount}건
+                        최근 1개월 매매 {priceStatsSummary.recent1MonthCount}건
                       </span>
                     )}
                   </div>
@@ -2057,7 +2057,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                       value: infraData?.subways && infraData.subways.length > 0
                         ? `${infraData.subways[0].name} (도보 약 ${infraData.subways[0].walkMinutes}분, ${infraData.subways[0].distanceMeters.toLocaleString()}m)`
                         : info.subwayStation
-                          ? `${info.subwayLine || ""} ${info.subwayStation} (${info.subwayWalkTime})`
+                          ? `${info.subwayLine || ""} ${info.subwayStation}${info.subwayWalkTime ? ` (${info.subwayWalkTime})` : ""}`.trim()
                           : apt.station
                             ? `${apt.station} ${apt.station_dist || ""}`
                             : infraPending || !infraData ? null : "1.5km 안에 역 없음",
@@ -2212,7 +2212,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                 >
                   <div className="flex justify-between text-sm font-semibold mb-2">
                     <span className="text-slate-700">{item.label}</span>
-                    <span className={`${item.text} font-extrabold`}>{item.score == null ? "—" : item.score + "점"}</span>
+                    <span className={`${item.text} font-extrabold`}>{item.score == null ? (infraPending || trafficPending ? <Skeleton className="h-3 w-8" /> : <span className="text-xs font-semibold text-slate-400">자료 준비 중</span>) : item.score + "점"}</span>
                   </div>
                   <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                     <div
@@ -2227,10 +2227,20 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               ))}
               <div className="pt-3 border-t border-slate-100 text-center">
                 <div className="text-xs text-slate-400 mb-1">종합 점수</div>
-                <div className="text-3xl font-black text-blue-600">
-                  {computedSchoolScore == null || computedTrafficScore == null || computedNatureScore == null || computedConvenienceScore == null ? "—" : Math.round((computedSchoolScore + computedTrafficScore + computedNatureScore + computedConvenienceScore) / 4)}
-                  <span className="text-base font-medium text-slate-400 ml-1">/ 100</span>
-                </div>
+                {(() => {
+                  // 확인된 영역만 평균 낸다. 하나도 없으면 "— / 100" 대신 자료 준비 중으로 알린다.
+                  const known = [computedSchoolScore, computedTrafficScore, computedNatureScore, computedConvenienceScore].filter((v): v is number => v != null);
+                  if (!known.length) return infraPending || trafficPending ? <Skeleton className="h-8 w-20" /> : <div className="text-sm font-bold text-slate-500">자료 준비 중</div>;
+                  return (
+                    <>
+                      <div className="text-3xl font-black text-blue-600">
+                        {Math.round(known.reduce((a, b) => a + b, 0) / known.length)}
+                        <span className="text-base font-medium text-slate-400 ml-1">/ 100</span>
+                      </div>
+                      {known.length < 4 && !infraPending && !trafficPending && <div className="mt-1 text-[11px] text-slate-400">4개 중 확인된 {known.length}개 영역 평균</div>}
+                    </>
+                  );
+                })()}
               </div>
 
               {/* 💡 입지 점수 산출 기준 안내 카드 (신뢰도 향상) */}
@@ -2296,11 +2306,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-600">지하철역 (도보권 환승)</span>
-                      <span className="text-[11px] text-slate-400">
-                        {((trafficData?.subways && trafficData.subways.length > 0)
-                          ? trafficData.subways.length
-                          : (infraData?.subways?.length || 0))}개 역사 연계
-                      </span>
+                      {(trafficData?.subways?.length || infraData?.subways?.length || 0) > 0 && (
+                        <span className="text-[11px] text-slate-400">가까운 역 {trafficData?.subways?.length || infraData?.subways?.length}곳</span>
+                      )}
                     </div>
 
                     {(trafficData?.subways && trafficData.subways.length > 0) ? (

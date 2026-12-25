@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
 import ApartmentListingCard from "@/components/ApartmentListingCard";
 import { useR2MarkerPrices, type R2MarkerPrices } from "@/hooks/useR2MarkerPrices";
+import ApartmentAutocompleteInput from "@/components/ApartmentAutocompleteInput";
 import { searchApartmentsWithNlp } from "@/lib/nlpSearch";
 import SearchInsightPanel from "@/components/SearchInsightPanel";
 import type { SearchExplanation } from "@/lib/unifiedSearch";
@@ -534,10 +535,9 @@ function ApartmentSearchContent() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                       </svg>
                     </div>
-                    <input
-                      type="text"
+                    <ApartmentAutocompleteInput
                       value={nlpQuery}
-                      onChange={(e) => setNlpQuery(e.target.value)}
+                      onChange={setNlpQuery}
                       placeholder="예: 잠실역 5억대 / 구리 토평동 25평"
                       className="flex-1 min-w-0 px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-base bg-transparent outline-none text-slate-900 placeholder:text-slate-400 font-medium"
                     />

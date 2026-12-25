@@ -24,10 +24,13 @@
   "id": "2026910326",
   "slug": "armusee-20261228",
   "name": "아르뮤제자이",
-  "uploaded": false,
+  "uploaded": true,
   "post": "posts/armusee.json",
   "made": "2026-12-22",
-  "note": "접수 12/28"
+  "note": "접수 12/28",
+  "uploadedAt": "2026-12-25T13:22",
+  "mediaId": "17927842005464155",
+  "permalink": "https://www.instagram.com/p/DhX4Abilq89/"
  },
  {
   "id": "2026910324",

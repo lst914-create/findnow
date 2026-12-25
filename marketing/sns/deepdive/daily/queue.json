@@ -8,6 +8,7 @@
  {
   "post": "posts/armusee.json",
   "at": "2026-12-25T19:00:00+09:00",
-  "done": false
+  "done": true,
+  "postedAt": "2026-12-25T13:22+00:00"
  }
 ]

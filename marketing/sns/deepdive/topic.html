@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>찾아줘 주제 카드뉴스</title>
+<style>
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#ccc;font-family:"Pretendard Variable",Pretendard,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-0.03em;word-break:keep-all}
+.slide{width:1080px;height:1350px;position:relative;overflow:hidden;margin:20px auto;background:#f6f4ef;color:#16181d}
+.ph{position:absolute;left:0;top:0;right:0;height:560px;overflow:hidden;background:#222}
+.ph>img{width:100%;height:100%;object-fit:cover;display:block}
+.ph:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,0) 26%,rgba(0,0,0,.2) 45%,rgba(0,0,0,.85) 100%)}
+.ph.map:after{display:none}
+.ph .cap{position:absolute;left:64px;right:64px;bottom:40px;z-index:2;color:#fff}
+.ph .tag{position:absolute;right:20px;top:16px;z-index:2;font-size:20px;color:rgba(255,255,255,.75);font-weight:600}
+.ph .brand{position:absolute;left:64px;top:44px;z-index:2;display:flex;align-items:center;gap:12px;color:#fff;font-weight:800;font-size:32px}
+.ph .pg{position:absolute;right:64px;top:48px;z-index:2;color:#fff;font-weight:800;font-size:28px}
+.logo{width:46px;height:46px;border-radius:12px;background:#2f5bff;color:#fff;display:grid;place-items:center;font-weight:900;font-size:26px}
+.kick{font-size:34px;font-weight:800;color:#ffd84d;letter-spacing:-0.01em}
+.h{font-size:80px;line-height:1.18;font-weight:800;letter-spacing:-0.045em;margin-top:10px;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.ph y{color:#ffd84d;font-style:normal}
+.bd{position:absolute;left:64px;right:64px;top:600px;bottom:92px}
+.bd y{color:#2f5bff;font-style:normal}
+.foot{position:absolute;left:64px;right:64px;bottom:34px;display:flex;justify-content:space-between;font-size:24px;color:#8a8d93;font-weight:700;border-top:2px solid #16181d;padding-top:12px}
+.lead{font-size:38px;line-height:1.5;color:#2b2e34;font-weight:600}
+.src{font-size:24px;color:#8a8d93;line-height:1.45;margin-top:14px;font-weight:500}
+.tr{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0;border-bottom:2px solid #dcd8cf;font-size:37px}
+.tr span{color:#6b6f76;font-weight:600;flex:none;margin-right:24px}.tr b{font-weight:800;text-align:right}
+.big{font-size:220px;font-weight:900;letter-spacing:-0.06em;line-height:.9;color:#16181d}
+.ok,.no{display:flex;gap:18px;align-items:flex-start;padding:12px 0}
+.ok i,.no i{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:26px;color:#fff;margin-top:2px}
+.ok i{background:#16181d}.no i{background:#e8590c}
+.ok b,.no b{display:block;font-size:37px;font-weight:800;line-height:1.3}
+.ok small{display:none}
+.no small{display:block;font-size:29px;color:#5b5f66;margin-top:4px;font-weight:500;line-height:1.35}
+table{width:100%;border-collapse:collapse;font-size:38px}
+td{padding:18px 4px;border-bottom:2px solid #dcd8cf}
+tr.hd td{font-size:26px;color:#8a8d93;font-weight:700;border-bottom:3px solid #16181d;padding:10px 4px}
+td.r{text-align:right;font-weight:800}
+td.m{color:#8a8d93;text-align:center;font-size:32px;font-weight:700}
+tr.hl td{background:#fff3c4}
+table.tight{font-size:34px}table.tight td{padding:9px 4px}table.tight td.m{font-size:28px}
+.step{display:flex;align-items:center;padding:22px 0;border-bottom:2px solid #dcd8cf}
+.step .k{flex:none;width:400px}
+.step .k b{display:block;font-size:30px;color:#6b6f76;font-weight:700}.step .k em{display:block;font-style:normal;font-size:60px;font-weight:900;letter-spacing:-0.04em;line-height:1.1}
+.step .v{flex:1;font-size:30px;line-height:1.4;color:#2b2e34;font-weight:500}
+.cmp{padding:12px 0}
+.cmp .n{display:flex;justify-content:space-between;align-items:baseline;font-size:34px;font-weight:800}
+.cmp .n small{display:none}
+.cmp .n b{font-size:42px;font-weight:900;white-space:nowrap;margin-left:16px}
+.cmp .t{position:relative;height:18px;background:#e6e2d8;margin-top:10px}
+.cmp .t div{position:absolute;top:0;bottom:0}
+.cmp .d{font-size:26px;color:#6b6f76;margin-top:6px;font-weight:600}
+.lst li{list-style:none;font-size:36px;line-height:1.36;padding:11px 0 11px 42px;position:relative;color:#16181d;font-weight:600}
+.lst li:before{position:absolute;left:0;top:9px;font-weight:900}
+.lst .p:before{content:"+";color:#2f5bff}.lst .c:before{content:"!";color:#e8590c}
+.one{margin-top:26px;border-left:10px solid #2f5bff;background:#fff;padding:24px 30px;font-size:37px;font-weight:800;line-height:1.42}
+.sch{display:flex;gap:28px;align-items:baseline;padding:22px 0;border-bottom:2px solid #dcd8cf}
+.sch .dt{flex:none;width:250px;font-size:48px;font-weight:900;letter-spacing:-0.04em}
+.sch b{display:block;font-size:42px;font-weight:800}
+.sch small{display:block;font-size:29px;color:#5b5f66;margin-top:4px;line-height:1.35}
+.tip{margin-top:26px;font-size:33px;font-weight:700;color:#16181d;background:#fff;padding:22px 28px;border-left:10px solid #ffd84d;line-height:1.4}
+.url{display:inline-block;background:#2f5bff;color:#fff;font-weight:900;font-size:58px;padding:18px 40px;letter-spacing:-0.02em}
+.bubble{display:inline-block;background:#16181d;color:#fff;padding:18px 30px;font-size:38px;font-weight:800;border-radius:8px}
+.phone{position:absolute;border-radius:54px;background:#111;padding:12px;box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:44px;display:block}
+
+.stg{display:flex;gap:0;margin-top:6px}
+.road{position:relative;padding-left:56px}
+.road .it{position:relative;padding:15px 0;border-bottom:2px solid #dcd8cf;display:flex;justify-content:space-between;align-items:baseline}
+.road .it b{font-size:38px;font-weight:800}.road .it span{font-size:28px;color:#6b6f76;font-weight:700}
+.road .it:before{content:"";position:absolute;left:-44px;top:26px;width:22px;height:22px;border-radius:50%;background:var(--c);border:4px solid #f6f4ef;box-shadow:0 0 0 3px var(--c)}
+.road:before{content:"";position:absolute;left:23px;top:30px;bottom:30px;width:4px;background:#dcd8cf}
+.grp{display:inline-block;font-size:26px;font-weight:900;color:#fff;padding:4px 14px;margin:18px 0 2px;border-radius:4px}
+.fx{display:flex;align-items:center;gap:22px;margin:8px 0 6px}
+.fx .bx{flex:1;background:#fff;padding:22px 20px;text-align:center;border:2px solid #dcd8cf}
+.fx .bx small{display:block;font-size:26px;color:#6b6f76;font-weight:700}.fx .bx b{display:block;font-size:54px;font-weight:900;letter-spacing:-0.04em;margin-top:4px}
+.fx .op{font-size:60px;font-weight:900;color:#8a8d93}
+.fx .bx.r{background:#2f5bff;border-color:#2f5bff;color:#fff}.fx .bx.r small{color:#dbe3ff}
+.num{display:flex;gap:26px;padding:20px 0;border-bottom:2px solid #dcd8cf;align-items:flex-start}
+.num i{flex:none;font-style:normal;font-size:56px;font-weight:900;color:#2f5bff;width:70px;line-height:1}
+.num b{display:block;font-size:40px;font-weight:800;line-height:1.25}.num small{display:block;font-size:30px;color:#5b5f66;font-weight:500;margin-top:6px;line-height:1.38}
+table.cmpt td{font-size:34px;padding:16px 6px}table.cmpt td:first-child{font-weight:900}
+.bd .ok,.bd .no{padding:20px 0}.bd .ok b,.bd .no b{font-size:40px}.bd .no small{font-size:30px}.road .it{padding:20px 0}.num{padding:30px 0}.bd .tr{padding:22px 0}
+.pill{display:inline-block;padding:4px 16px;border-radius:30px;font-weight:800;font-size:30px}
+</style></head><body>
+<script src="post.js"></script><script src="photos.js"></script>
+<script>
+// 주제형 카드뉴스: POST.slides 배열을 차례로 그림. 각 슬라이드 {photo,kick,h,body(html),h_px,photoH}
+const P=window.POST;const slides=[];
+const top_=(key,kick,h,opt={})=>`<div class="ph" style="${opt.h?`height:${opt.h}px`:''}"><img src="${src(key)}" style="object-position:${opt.pos||'center'}">
+ <div class="brand"><span class="logo">F</span>찾아줘</div><div class="pg">{I}/{N}</div><div class="tag" style="top:auto;bottom:12px;z-index:3">자료사진</div>
+ <div class="cap">${kick?`<div class="kick">${kick}</div>`:''}<div class="h" style="${opt.hs||''}">${h}</div></div></div>`;
+const foot=`<div class="foot"><span>찾아줘 · 청약·분양·재개발 정보</span><span>findnow.co.kr</span></div>`;
+const C=P.cover;
+slides.push(`<div class="ph" style="height:1350px"><img src="${src('cover')}" style="object-position:${C.pos||'center'}">
+ <div class="brand"><span class="logo">F</span>찾아줘</div>
+ <div style="position:absolute;right:72px;top:46px;z-index:2;text-align:right;color:#fff"><div style="font-size:30px;font-weight:700;opacity:.9">${C.dateLabel||''}</div><div style="font-size:52px;font-weight:900;color:#ffd84d">${C.date||''}</div></div>
+ <div class="tag" style="top:auto;bottom:14px;z-index:3">자료사진</div>
+ <div class="cap" style="bottom:110px"><div class="kick">${C.kick}</div>
+ <div class="h" style="font-size:112px;margin-top:18px">${C.title.join('<br>')}</div>
+ <div style="font-size:42px;line-height:1.45;font-weight:600;margin-top:26px;opacity:.95">${C.sub}</div>
+ <div style="margin-top:36px;display:inline-block;border:2px solid #fff;padding:12px 26px;font-size:32px;font-weight:800">${C.button||'넘겨서 보기 →'}</div></div></div>`);
+for(const s of P.slides){
+ slides.push(`${top_(s.photo,s.kick,s.h,{h:s.photoH,pos:s.pos,hs:s.hs})}<div class="bd" style="${s.photoH?`top:${s.photoH+36}px`:''}">${s.body}</div>${foot}`);
+}
+const T=P.cta;
+slides.push(`<div class="ph" style="background:#2f5bff;overflow:visible;z-index:2">
+ <div class="brand"><span class="logo" style="background:#fff;color:#2f5bff">F</span>찾아줘</div><div class="pg">{I}/{N}</div>
+ <div style="position:absolute;left:64px;top:140px;width:560px;color:#fff;z-index:2"><div class="kick">${T.kick}</div>
+ <div class="h" style="font-size:70px;text-shadow:none">${T.line}</div></div>
+ <div class="phone" style="right:70px;top:110px;width:360px;height:780px;transform:rotate(4deg);z-index:2"><img src="${P.siteShot||'site-subs.png'}"></div></div>
+<div class="bd" style="top:620px;right:460px"><div class="lead" style="font-size:38px">${T.sub}</div>
+ <div style="margin-top:30px"><span class="url">findnow.co.kr</span></div>
+ <div style="margin-top:34px" class="bubble">댓글에 "${T.comment}"</div>
+ <div class="lead" style="font-size:30px;margin-top:14px">${T.commentSub}</div></div>${foot}`);
+const N=slides.length;
+document.write(slides.map((s,i)=>`<section class="slide">${s.replaceAll('{N}',N).replaceAll('{I}',i+1)}</section>`).join(''));
+</script></body></html>

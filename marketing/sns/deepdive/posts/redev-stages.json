@@ -1,0 +1,88 @@
+{
+  "id": "topic-redev-stages",
+  "slug": "topic-redev-stages-20261226",
+  "name": "재개발 단계별 초투 가이드",
+  "historyNote": "주제형 · 재개발",
+  "template": "topic.html",
+  "siteShot": "site-redev.png",
+  "photos": {
+    "cover": "apt_cranes",
+    "def": "calc",
+    "road": "dusk",
+    "early": "apt_facade",
+    "mid": "contract",
+    "late": "apt_dense",
+    "cmp": "apt_city",
+    "risk": "think",
+    "check": "contract2"
+  },
+  "cover": {
+    "kick": "서울 재개발 · 초투 가이드",
+    "title": [
+      "재개발 초투,",
+      "단계마다",
+      "<y>얼마나</y> 다를까?"
+    ],
+    "sub": "구역지정부터 착공까지, 단계가 올라갈수록<br>돈과 위험이 어떻게 바뀌는지 정리했어요",
+    "button": "넘겨서 단계별로 보기 →"
+  },
+  "slides": [
+    {
+      "photo": "def",
+      "kick": "먼저 용어부터",
+      "h": "초투 = 매매가 − <y>승계 보증금</y>",
+      "body": "<div class=\"lead\" style=\"margin-bottom:22px\">초투(초기 투자금)는 <b>살 때 내 돈이 실제로 얼마 들어가는지</b>예요.</div><div class=\"fx\"><div class=\"bx\"><small>매매가</small><b>6억</b></div><div class=\"op\">−</div><div class=\"bx\"><small>전세보증금 승계</small><b>2.5억</b></div><div class=\"op\">=</div><div class=\"bx r\"><small>초투</small><b>3.5억</b></div></div><div class=\"src\" style=\"margin-top:6px\">위 숫자는 이해를 돕기 위한 예시예요</div><div class=\"tip\" style=\"margin-top:28px\">이주가 시작된 구역은 전세 대신 <b>이주비 대출</b>을 승계해 계산해요. 취득세·중개보수·추가분담금은 따로예요.</div>"
+    },
+    {
+      "photo": "road",
+      "kick": "재개발 한눈에",
+      "h": "입주까지 <y>7단계</y>,<br>크게 셋으로 나눠요",
+      "photoH": 470,
+      "body": "<div class=\"road\"><div class=\"grp\" style=\"background:#e8590c;margin-top:0\">초기</div><div class=\"it\" style=\"--c:#e8590c\"><b>정비구역 지정</b><span>사업 시작 확정</span></div><div class=\"it\" style=\"--c:#e8590c\"><b>추진위 · 조합설립인가</b><span>주민 동의 모으기</span></div><div class=\"grp\" style=\"background:#2f5bff\">중기</div><div class=\"it\" style=\"--c:#2f5bff\"><b>사업시행인가</b><span>세대수·설계 윤곽</span></div><div class=\"grp\" style=\"background:#16181d\">후기</div><div class=\"it\" style=\"--c:#16181d\"><b>관리처분인가</b><span>내 분담금 확정</span></div><div class=\"it\" style=\"--c:#16181d\"><b>이주 · 철거 → 착공</b><span>일반분양</span></div><div class=\"it\" style=\"--c:#16181d;border-bottom:0\"><b>준공 · 입주</b><span>입주권 → 새 아파트</span></div></div>"
+    },
+    {
+      "photo": "early",
+      "kick": "초기 · 구역지정 ~ 조합설립",
+      "h": "초투는 낮지만<br><y>가장 오래</y> 기다려요",
+      "body": "<div class=\"ok\"><i>+</i><div><b>단계 중 초투가 가장 낮은 편</b></div></div><div class=\"ok\"><i>+</i><div><b>사업이 진행될수록 프리미엄이 붙을 여지</b></div></div><div class=\"no\"><i>!</i><div><b>주민 동의가 안 모이면 지연·해제될 수 있어요</b><small>조합설립 전이라 사업이 뒤집힐 수 있는 구간</small></div></div><div class=\"no\"><i>!</i><div><b>권리산정기준일 이후 지은 빌라는 주의</b><small>지분 쪼개기 물건은 입주권 대신 현금청산될 수 있어요</small></div></div>"
+    },
+    {
+      "photo": "mid",
+      "kick": "중기 · 사업시행인가 전후",
+      "h": "사업 규모가<br><y>숫자로</y> 보이기 시작",
+      "body": "<div class=\"ok\"><i>+</i><div><b>몇 세대·몇 평형을 짓는지 윤곽이 나와요</b></div></div><div class=\"ok\"><i>+</i><div><b>조합이 생겨 사업이 굴러가는 단계</b></div></div><div class=\"no\"><i>!</i><div><b>감정평가 전이라 내 권리가액은 아직 몰라요</b><small>분담금은 관리처분 때 확정돼요</small></div></div><div class=\"no\"><i>!</i><div><b>시공사 선정·설계 변경으로 일정이 밀리기도</b><small>조합 총회 안건과 소식지를 챙겨 보세요</small></div></div>"
+    },
+    {
+      "photo": "late",
+      "kick": "후기 · 관리처분 ~ 착공",
+      "h": "비싸지만<br>계산은 <y>가장 정확</y>",
+      "body": "<div class=\"ok\"><i>+</i><div><b>감정가·분담금이 정해져 총비용 계산 가능</b></div></div><div class=\"ok\"><i>+</i><div><b>입주 시점이 가까워 기다림이 짧아요</b></div></div><div class=\"no\"><i>!</i><div><b>프리미엄이 많이 붙어 초투가 커요</b></div></div><div class=\"no\"><i>!</i><div><b>투기과열지구는 관리처분인가 후 조합원 지위 양도 제한</b><small>예외에 해당하지 않으면 입주권 없이 현금청산될 수 있어요</small></div></div>"
+    },
+    {
+      "photo": "cmp",
+      "kick": "한 장 비교",
+      "h": "단계가 오를수록<br>초투 <y>↑</y> 불확실성 <y>↓</y>",
+      "body": "<table class=\"cmpt\"><tr class=\"hd\"><td>단계</td><td class=\"m\">초투</td><td class=\"m\">입주까지</td><td class=\"m\">불확실성</td></tr><tr><td style=\"color:#e8590c\">초기</td><td class=\"m\">낮음</td><td class=\"m\">10년 이상도</td><td class=\"m\">높음</td></tr><tr><td style=\"color:#2f5bff\">중기</td><td class=\"m\">중간</td><td class=\"m\">6~10년 안팎</td><td class=\"m\">중간</td></tr><tr><td>후기</td><td class=\"m\">높음</td><td class=\"m\">2~5년 안팎</td><td class=\"m\">낮음</td></tr></table><div class=\"src\">일반적인 경향이에요. 구역마다 속도와 가격 차이가 커요.</div><div class=\"one\">초투가 낮다고 싼 게 아니에요.<br><y>기다리는 시간과 위험</y>까지 가격에 들어 있어요.</div>"
+    },
+    {
+      "photo": "risk",
+      "kick": "사기 전에 꼭",
+      "h": "이 3가지는<br><y>반드시</y> 확인하세요",
+      "photoH": 470,
+      "body": "<div class=\"num\"><i>01</i><div><b>토지거래허가구역인가</b><small>허가구역이면 실거주 의무가 붙어 전세를 끼고 살 수 없어요</small></div></div><div class=\"num\"><i>02</i><div><b>입주권이 나오는 물건인가</b><small>권리산정기준일, 면적·지분 요건을 따져 현금청산 대상이 아닌지</small></div></div><div class=\"num\" style=\"border-bottom:0\"><i>03</i><div><b>조합원 지위를 넘겨받을 수 있나</b><small>투기과열지구 여부와 구역 단계에 따라 달라요</small></div></div>"
+    },
+    {
+      "photo": "check",
+      "kick": "어디서 확인하나",
+      "h": "공식 자료는<br><y>여기</y>서 보세요",
+      "body": "<div class=\"tr\"><span>사업 단계·조합 공지</span><b>서울시 정비사업 정보몽땅</b></div><div class=\"tr\"><span>허가구역·용도지역</span><b>토지이음</b></div><div class=\"tr\"><span>권리산정기준일</span><b>구청 재정비 부서 · 고시문</b></div><div class=\"tr\"><span>실제 거래 가격</span><b>국토부 실거래가</b></div><div class=\"tip\">매수 전에는 <b>구역 안 부동산 2~3곳</b>에 같은 물건의 초투·이주비 조건을 꼭 물어보세요.</div>"
+    }
+  ],
+  "cta": {
+    "kick": "재개발 지도",
+    "line": "구역 경계와<br>주변 실거래를<br>찾아줘에서",
+    "sub": "전국 재개발·재건축 구역,<br>단계와 주변 실거래가를<br>지도로 한 번에 보세요",
+    "comment": "재개발",
+    "commentSub": "남겨주시면 궁금한 구역을<br>골라 정리해 드릴게요"
+  }
+}

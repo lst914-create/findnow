@@ -272,6 +272,7 @@ export interface RedevelopmentZone {
     uid: string;
     typeLabel: string;      // 원장 사업 유형 (가로주택정비, 소규모재건축 등 세분 유형)
     stageLabel: string;     // 원장 원문 단계 (정규화 전)
+    displayStage?: string;  // 화면에 쓰는 단계 이름 (표준 단계 이름이 사실과 다를 때만 표준과 다르다)
     closed: boolean;        // 해제·취소·중단 등으로 멈춘 사업
   };
 }

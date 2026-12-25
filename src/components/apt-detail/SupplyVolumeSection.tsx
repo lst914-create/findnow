@@ -11,7 +11,7 @@ interface Props {
 }
 
 export function SupplyVolumeSection({ aptId, aptName }: Props) {
-  const [radius, setRadius] = useState<number>(2000);
+  const [radius, setRadius] = useState<number>(1000);
   const [data, setData] = useState<SupplyVolumeResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -263,13 +263,9 @@ export function SupplyVolumeSection({ aptId, aptName }: Props) {
                         </div>
                         <div className="text-slate-500 mt-1 flex items-center gap-1.5 text-[11px] sm:text-xs whitespace-nowrap overflow-hidden text-ellipsis">
                           <span className="shrink-0">{p.expectedMoveIn} 입주예정</span>
-                          <span className="text-slate-300">·</span>
-                          <span className="shrink-0">직선 {p.distanceM < 1000 ? `${p.distanceM}m` : `${(p.distanceM / 1000).toFixed(1)}km`}</span>
+                          <span className="shrink-0">· 직선 {p.distanceM < 1000 ? `${p.distanceM}m` : `${(p.distanceM / 1000).toFixed(1)}km`}</span>
                           {p.developer && (
-                            <>
-                              <span className="text-slate-300">·</span>
-                              <span className="truncate">{p.developer}</span>
-                            </>
+                            <span className="truncate">· {p.developer}</span>
                           )}
                         </div>
                       </div>

@@ -159,14 +159,14 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
               <span className="text-slate-400">전용면적</span>
               <span className="font-semibold text-slate-800">{tradeArea || `${areaLabel(apt)}${apt.area_pyeong ? ` (${apt.area_pyeong}평형)` : ""}`}</span>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-400">주차 / 규모</span>
+            {Boolean(parkingRatio || apt.parking_total || apt.dong_count) && <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400">{parkingRatio || apt.parking_total ? "주차 / 규모" : "규모"}</span>
               <span className="text-right font-semibold text-slate-800">
-                {parkingRatio ? `세대당 ${parkingRatio}대` : apt.parking_total ? `총 ${apt.parking_total.toLocaleString()}대` : "주차정보 없음"}
+                {parkingRatio ? `세대당 ${parkingRatio}대` : apt.parking_total ? `총 ${apt.parking_total.toLocaleString()}대` : ""}
                 {apt.parking_total && parkingRatio ? ` (총 ${apt.parking_total.toLocaleString()}대)` : ""}
-                {apt.dong_count ? ` · ${apt.dong_count}개동` : ""}
+                {apt.dong_count ? `${parkingRatio || apt.parking_total ? " · " : ""}${apt.dong_count}개동` : ""}
               </span>
-            </div>
+            </div>}
           </div>
         </div>
 

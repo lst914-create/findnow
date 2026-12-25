@@ -318,9 +318,6 @@ export default function AptCommunitySection({
                         alt="첨부 이미지"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                       />
-                      <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded text-[9px] font-bold bg-black/60 text-white leading-none">
-                        WebP
-                      </span>
                     </button>
                   ))}
                 </div>
@@ -446,9 +443,6 @@ export default function AptCommunitySection({
                   >
                     ✕
                   </button>
-                  <span className="absolute bottom-0.5 left-0.5 px-1 py-0.2 rounded text-[8px] font-bold bg-blue-600 text-white">
-                    WebP
-                  </span>
                 </div>
               ))}
             </div>

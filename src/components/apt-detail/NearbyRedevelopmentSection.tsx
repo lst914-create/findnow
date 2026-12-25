@@ -22,7 +22,7 @@ const STAGE_PIPELINE = [
 ] as const;
 
 export function NearbyRedevelopmentSection({ aptId, aptName }: Props) {
-  const [radius, setRadius] = useState<number>(1500);
+  const [radius, setRadius] = useState<number>(1000);
   const [data, setData] = useState<NearbyRedevelopmentResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<"distance" | "stage">("distance");

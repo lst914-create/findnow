@@ -1312,7 +1312,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
-                      {chartRange} {tradeType === "매매" ? "매매" : tradeType === "전월세" ? "전세" : "매매·전세"} {chartHighlights.totalTxs.toLocaleString()}건 (선택 평형·1층 제외)
+                      {chartRange} {tradeType === "매매" ? "매매" : tradeType === "전월세" ? "전세" : "매매·전세"} {chartHighlights.totalTxs.toLocaleString()}건 (1층·취소 제외)
                     </span>
                     {priceStatsSummary.recent1MonthCount > 0 && (
                       <span className="text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-2 py-0.5 rounded-md font-semibold">
@@ -1625,12 +1625,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                       onClick={() => setShowCount((prev) => prev + 15)}
                       className="mt-3 w-full py-3 flex items-center justify-center gap-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-2xl transition-all cursor-pointer shadow-2xs"
                     >
-                      실거래 내역 더보기 ({Math.min(showCount, activeTxs.length)} / {activeTxs.length}건) <span className="text-slate-400">∨</span>
+                      실거래 내역 더보기 ({Math.min(showCount, activeTxs.length)} / {activeTxs.length}건 · 최근 5년, 1층·취소 포함) <span className="text-slate-400">∨</span>
                     </button>
                   )}
                   {showCount >= activeTxs.length && activeTxs.length > 0 && (
                     <p className="mt-3 text-center text-xs text-slate-400">
-                      전체 실거래 내역 {activeTxs.length}건을 모두 확인했습니다.
+                      최근 5년 실거래 {activeTxs.length}건을 모두 확인했습니다. (1층·취소 거래 포함)
                     </p>
                   )}
                 </>
@@ -2295,8 +2295,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                           className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/90 border border-slate-200/80 text-xs font-semibold text-slate-700"
                         >
                           <span className="font-bold text-slate-900">{train.name}</span>
-                          <span className="text-slate-400">·</span>
-                          <span className="text-slate-600">{train.distanceKm} / 차량 약 {train.carMinutes}분</span>
+                          <span className="text-slate-600">직선 {train.distanceKm} / 차량 약 {train.carMinutes}분</span>
                         </div>
                       ))}
                     </div>

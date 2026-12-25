@@ -1967,7 +1967,7 @@ export default function AptMap({
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span>📍 {currentRegion}</span>
             <span className="text-slate-400">|</span>
-            <span className="text-amber-300 font-extrabold">{visibleCount}개 단지 시세 표시중</span>
+            <span className="text-amber-300 font-extrabold">이 화면에 {visibleCount}개 단지</span>
           </div>
         </div>
 

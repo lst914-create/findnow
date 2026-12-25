@@ -60,10 +60,12 @@ def main():
     post = json.loads(pathlib.Path(a.post).read_text(encoding='utf-8'))
     out = HERE.parent / 'out' / f"deepdive-{post['slug']}"
     out.mkdir(parents=True, exist_ok=True)
-    tmp = ['cards.html', 'shorts.html', 'photos.js', 'post.js', 'site-subs.png']
-    for f in tmp[:3]:
-        if (HERE / f).exists(): shutil.copy(HERE / f, out / f)
-    shutil.copy(HERE.parent / 'assets' / 'site-subs.png', out / 'site-subs.png')
+    shot = post.get('siteShot', 'site-subs.png')
+    tmp = ['cards.html', 'shorts.html', 'photos.js', 'post.js', shot]
+    shutil.copy(HERE / post.get('template', 'cards.html'), out / 'cards.html')  # 주제형은 template: topic.html
+    if not post.get('template') and (HERE / 'shorts.html').exists(): shutil.copy(HERE / 'shorts.html', out / 'shorts.html')
+    shutil.copy(HERE / 'photos.js', out / 'photos.js')
+    shutil.copy(HERE.parent / 'assets' / shot, out / shot)
     for v in (post.get('photos') or {}).values():  # 직접 찍은 사진: deepdive/photos/<파일명>
         if (HERE / 'photos' / v).is_file():
             shutil.copy(HERE / 'photos' / v, out / v); tmp.append(v)

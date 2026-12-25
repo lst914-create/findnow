@@ -294,7 +294,7 @@ export function NearbyRedevelopmentSection({ aptId, aptName }: Props) {
 
                   <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between">
                     <span className="text-[11px] text-slate-400">
-                      구역 코드: {zone.id}
+                      지자체 고시 기준
                     </span>
                     <Link
                       href={`/redevelopment?zone=${encodeURIComponent(zone.id)}&stage=${encodeURIComponent(zone.stage)}`}

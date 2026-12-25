@@ -130,14 +130,11 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, realAvgP
           ${isMain ? "box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.4);" : ""}
         ">
           <div style="font-size: 10px; font-weight: 600; opacity: 0.9; letter-spacing: -0.2px; margin-bottom: ${isNoPrice ? "-1px" : "1px"};">
-            ${displayPyeong}평
+            ${Number(displayPyeong) > 0 ? `${displayPyeong}평` : isMain ? "현재 단지" : "아파트"}
           </div>
           ${isNoPrice ? `
-            <div style="font-size: ${isMain ? "16px" : "14.5px"}; font-weight: 800; letter-spacing: -0.4px; text-shadow: 0 1px 2px rgba(0,0,0,0.2); line-height: 1.05;">
-              -
-            </div>
-            <div style="font-size: 9px; font-weight: 700; opacity: 0.95; margin-top: 1px; letter-spacing: -0.3px;">
-              가격없음
+            <div style="font-size: 9px; font-weight: 700; opacity: 0.95; margin-top: 2px; letter-spacing: -0.3px;">
+              최근 거래 없음
             </div>
           ` : `
             <div style="font-size: ${isMain ? "15px" : "13.5px"}; font-weight: 800; letter-spacing: -0.4px; text-shadow: 0 1px 2px rgba(0,0,0,0.2);">
@@ -346,7 +343,7 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, realAvgP
                 </span>
                 {!noPrice && (
                   <span className="text-xs text-slate-400">
-                    {tradeType === "매매" ? "매매" : "전월세"} · {displayPyeong}평
+                    {tradeType === "매매" ? "매매" : "전월세"} {Number(displayPyeong) > 0 ? ` · ${displayPyeong}평` : ""}
                   </span>
                 )}
               </div>
@@ -371,7 +368,7 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, realAvgP
           style={{ height }}
         >
           <div className="w-9 h-9 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs text-slate-500 font-semibold">카카오 지도를 불러오는 중입니다...</p>
+          <p className="text-xs text-slate-500 font-semibold">잠시만 기다리면 지도가 나타나요</p>
         </div>
       )}
     </div>

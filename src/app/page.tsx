@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
+import ApartmentAutocompleteInput from "@/components/ApartmentAutocompleteInput";
 import { executeUnifiedSearch, UnifiedSearchOutput } from "@/lib/unifiedSearch";
 import UnifiedSearchResultsView from "@/components/UnifiedSearchResultsView";
 import HomeSidePanel from "@/components/HomeSidePanel";
@@ -58,7 +59,7 @@ const NAV_ITEMS = [
   { label: "요금제 안내", href: "/pricing", icon: "💎" },
 ];
 
-import { resolveStationOrPlace, getDistanceMeters, GeoLocation, KNOWN_STATIONS } from "@/lib/searchGeoHelper";
+import { KNOWN_STATIONS } from "@/lib/searchGeoHelper";
 
 const STOP_WORDS = new Set([
   "아파트", "단지", "가장", "가까운", "근처", "주변", "어디", "정보", "시세",
@@ -467,72 +468,10 @@ export default function Home() {
     let targetCenter: { lat: number; lng: number } | null = null;
 
     if (rawTrim) {
-      // 1. 지하철역, 학교(초/중/고/대), 랜드마크, 거점 위치 해석 (동화고, 도농역, 판교현대백화점 등)
-      const stationLoc = await resolveStationOrPlace(rawTrim);
-
-      if (stationLoc) {
-        targetCenter = { lat: stationLoc.lat, lng: stationLoc.lng };
-        // 사용자가 명시한 도보 시간(예: 도보 5분)이 있으면 우선, 없으면 15분(1,400m) 여유 반경 기본 제공
-        const walkMinLimit = queryInfo.maxWalkMinutes || 15;
-        let maxAllowedMeters = walkMinLimit * 80 + 200;
-
-        let stationMatched: (Apartment & { distMeters: number })[] = [];
-        const checkAptMatch = (maxM: number) => {
-          const list: (Apartment & { distMeters: number })[] = [];
-          for (const apt of INITIAL_MOCK_APARTMENTS) {
-            if (!apt.lat || !apt.lng) continue;
-            const distM = getDistanceMeters(stationLoc.lat, stationLoc.lng, apt.lat, apt.lng);
-            if (distM > maxM) continue;
-
-            // 1) 가격 상한 필터링 ("8억 이내", "8억 이하", "8억 미만")
-            if (queryInfo.isPriceUpperBound && queryInfo.priceMaxManwon) {
-              if (queryInfo.tradeType === "rent") {
-                const rentMin = apt.rent_min || Math.round(apt.price_min * 0.55);
-                if (rentMin > queryInfo.priceMaxManwon) continue;
-              } else {
-                if (apt.price_min > queryInfo.priceMaxManwon) continue;
-              }
-            }
-
-            // 2) 가격 하한 필터링 ("8억 이상", "8억 초과")
-            if (queryInfo.isPriceLowerBound && queryInfo.priceMinManwon) {
-              if (queryInfo.tradeType === "rent") {
-                const rentMax = apt.rent_max || Math.round(apt.price_max * 0.6);
-                if (rentMax < queryInfo.priceMinManwon) continue;
-              } else {
-                if (apt.price_max < queryInfo.priceMinManwon) continue;
-              }
-            }
-
-            const walkMin = Math.round(distM / 80);
-            list.push({
-              ...apt,
-              walk_minutes: walkMin,
-              station: stationLoc.name,
-              station_dist: `${stationLoc.name} 도보 ${walkMin}분 (${distM}m)`,
-              distMeters: distM,
-            });
-          }
-          return list;
-        };
-
-        stationMatched = checkAptMatch(maxAllowedMeters);
-
-        // 만약 1차 반경에서 3개 미만으로 발견된 경우 반경을 3km(도보 35분권)까지 자동 확장하여 인근 아파트 확실하게 보장
-        if (stationMatched.length < 3) {
-          stationMatched = checkAptMatch(3000);
-        }
-
-        // 역/거점에서 가장 가까운 도보 거리 순서로 정렬
-        stationMatched.sort((a, b) => a.distMeters - b.distMeters);
-        filtered = stationMatched;
-      } else if (unifiedRes && unifiedRes.apartments.length > 0) {
-        // 통합 검색 결과 적용
+      // 통합 검색 결과를 목록·지도에 그대로 쓴다. 따로 다시 찾으면 총건수·목록·지도 지역이 서로 달라진다.
+      if (unifiedRes && (unifiedRes.apartments.length > 0 || unifiedRes.counts.total > 0)) {
         filtered = unifiedRes.apartments;
-        const firstWithCoords = filtered.find((a) => a.lat && a.lng);
-        if (firstWithCoords && firstWithCoords.lat && firstWithCoords.lng) {
-          targetCenter = { lat: firstWithCoords.lat, lng: firstWithCoords.lng };
-        }
+        targetCenter = unifiedRes.center;
       } else if (keywords.length > 0 || queryInfo.targetPriceManwon !== undefined) {
         // 2. 일반 자연어 키워드/지역/단지명 스코어링 검색 (가격 조건 엄격 적용)
         const scored = INITIAL_MOCK_APARTMENTS
@@ -559,6 +498,24 @@ export default function Home() {
         });
 
         filtered = scored.map((item) => item.apt);
+        // 통합 검색이 못 찾아 조건 점수로 찾은 경우에도 같은 목록·건수를 보여 준다
+        if (unifiedRes && filtered.length) {
+          const base = unifiedRes;
+          const first = filtered.find((a) => a.lat && a.lng);
+          setUnifiedResults({
+            ...base,
+            apartments: filtered,
+            center: first ? { lat: first.lat!, lng: first.lng! } : null,
+            counts: { ...base.counts, apt: filtered.length, total: filtered.length },
+            explanation: {
+              ...base.explanation,
+              funnel: [],
+              verdict: { tone: "relaxed", title: `비슷한 조건의 단지 ${filtered.length.toLocaleString()}곳`, message: "이름이 정확히 맞는 곳은 없어 검색어와 관련된 단지를 보여드려요. 지역명을 함께 적으면 더 정확해요." },
+            },
+          });
+        } else if (unifiedRes) {
+          filtered = [];
+        }
       }
     }
 
@@ -868,11 +825,9 @@ export default function Home() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                   </svg>
                 </div>
-                <input
-                  type="text"
-                  inputMode="search"
+                <ApartmentAutocompleteInput
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={setSearchQuery}
                   placeholder="예: 잠실역 아파트, 향남 롯데캐슬 분양, 재개발..."
                   className="flex-1 px-3 sm:px-4 py-2 text-base bg-transparent outline-none placeholder:text-gray-400 text-surface-900 min-w-0"
                 />
@@ -979,7 +934,7 @@ export default function Home() {
                     </div>
                   </div>
                 )}
-                {!isMapDriven && (
+                {!isMapDriven && !unifiedResults && (
                   <div id="apt-list">
                     <div className="flex flex-col gap-3 mb-4">
                       <div className="flex items-center gap-3 flex-wrap">

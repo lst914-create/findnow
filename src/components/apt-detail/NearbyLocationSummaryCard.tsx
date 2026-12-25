@@ -41,8 +41,9 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
       getJson(`/api/apartment/nearby-summary?aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`),
       getJson(`/api/redevelopment/nearby?aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`),
       getJson(`/api/supply-volume?aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`),
+      getJson(`/api/commercial-district?aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`),
     ])
-      .then(([json, redev, supply]) => {
+      .then(([json, redev, supply, shops]) => {
         if (cancelled) return;
         const summary = json?.data;
         if (summary) {
@@ -62,7 +63,7 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
             redevActiveStage: topStage ? `최고 ${topStage}` : "-",
             supplyUnits,
             topSupplyProject: supplyUnits > 0 ? (topUnit?.name ? `${topUnit.name} 등` : "인근 분양·입주 예정 단지") : undefined,
-            storeCount: summary.store_count,
+            storeCount: Number(shops?.totalStoreCount) || summary.store_count,
             topCategory:
               topCat?.code === "Q"
                 ? "음식·카페"
@@ -222,7 +223,7 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
               <span className="text-orange-400 font-semibold">소상공인 SDSC</span>
             </div>
             <div className="text-2xl font-black text-white">
-              {loading ? <Skeleton className="h-6 w-24" /> : `${data?.storeCount.toLocaleString() ?? 0}개 점포`}
+              {loading ? <Skeleton className="h-6 w-24" /> : `${data?.storeCount.toLocaleString() ?? 0}개 점포 확인`}
             </div>
             <p className="text-xs text-slate-300 mt-1.5">
               {data && data.storeCount > 0

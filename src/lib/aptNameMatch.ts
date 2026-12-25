@@ -11,7 +11,16 @@ const BRANDS = /^(자이|래미안|푸르지오|힐스테이트|아이파크|더
 const SIDO = ["서울", "경기", "인천", "부산", "대구", "대전", "광주", "울산", "세종", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"];
 const FULL_SIDO: Record<string, string> = { 서울시: "서울", 서울특별시: "서울", 경기도: "경기", 인천시: "인천", 부산시: "부산", 대구시: "대구", 대전시: "대전", 광주광역시: "광주", 울산시: "울산", 세종시: "세종", 강원도: "강원", 충청북도: "충북", 충청남도: "충남", 전라북도: "전북", 전라남도: "전남", 경상북도: "경북", 경상남도: "경남", 제주도: "제주" };
 
-export const squashName = (name: string) => name.toLowerCase().replace(/[\s()\-·,.]/g, "").replace(/아파트/g, "").replace(/이편한세상/g, "e편한세상");
+/** 띄어쓰기·"아파트"·한글/영문 브랜드 표기 차이를 없앤 비교용 이름 */
+export const squashName = (name: string) => name.toLowerCase().replace(/[\s()\-·,.&']/g, "").replace(/아파트/g, "")
+  .replace(/이편한세상/g, "e편한세상").replace(/에스케이/g, "sk").replace(/에스케이뷰|skview/g, "sk뷰").replace(/엘에이치/g, "lh").replace(/지에스/g, "gs")
+  .replace(/thesharp|더샾/g, "더샵").replace(/ipark/g, "아이파크").replace(/에스클래스/g, "s클래스").replace(/hillstate/g, "힐스테이트").replace(/prugio/g, "푸르지오").replace(/xi(?![a-z])/g, "자이");
+const squashCache = new WeakMap<object, string>();
+const squashed = (apt: Apartment) => {
+  let v = squashCache.get(apt);
+  if (v === undefined) { v = squashName(apt.name); squashCache.set(apt, v); }
+  return v;
+};
 const noJugong = (name: string) => name.replace(/주공/g, "");
 
 let regionWords: { from: Apartment[]; words: Set<string> } | null = null;
@@ -33,7 +42,8 @@ function regionWordSet(apartments: Apartment[]) {
 /** 한 단지가 지역 낱말(시·도, 시·군·구, 동)에 맞는지 */
 export function inRegionWord(apt: Pick<Apartment, "region" | "district">, word: string): boolean {
   const w = FULL_SIDO[word] || word;
-  if (SIDO.includes(w) && apt.region.startsWith(w)) return true;
+  // 시·도 이름은 동 이름으로 찾지 않는다 ("부산 자이"에 경기 오산시 부산동이 섞이던 문제)
+  if (SIDO.includes(w)) return apt.region.startsWith(w) || apt.region.split(" ").slice(1).some((p) => p.startsWith(w));
   return apt.region.split(" ").slice(1).some((p) => p.startsWith(w)) || apt.region.includes(w) || apt.district.split(" ").some((p) => p.startsWith(w));
 }
 
@@ -56,6 +66,30 @@ export interface NameSearch {
   matches: Apartment[] | null;
   regionWords: string[];
   nameWords: string[];
+  /** 브랜드만이 아니라 특정 단지를 가리키는 이름으로 찾았는지 ("자이"는 false, "잠실엘스"는 true) */
+  specific: boolean;
+}
+
+/** "울산문수로아이파크"처럼 지역을 붙여 쓴 낱말을 지역과 이름으로 나눈다. */
+function splitRegionPrefix(word: string, regions: Set<string>): [string, string] | null {
+  for (let i = Math.min(word.length - 2, 6); i >= 2; i--) {
+    if (regions.has(word.slice(0, i))) return [word.slice(0, i), word.slice(i)];
+  }
+  return null;
+}
+
+/** 역·학교 같은 장소만 적은 낱말인지 ("잠실역", "동화고") */
+const PURE_PLACE = /^[가-힣a-z0-9]+(역|학교|대학|캠퍼스|병원|백화점|공원|시청|구청|군청|터미널|마트|해수욕장|호수|사거리|고|중|초)$/;
+
+/** 같은 동네에 같은 이름으로 두 번 올라온 단지는 정보가 많은 쪽만 남긴다. */
+function dedupe(rows: Apartment[]): Apartment[] {
+  const seen = new Map<string, number>(), out: Apartment[] = [];
+  for (const apt of rows) {
+    const key = `${squashed(apt)}|${apt.region}|${apt.district}`, at = seen.get(key);
+    if (at === undefined) { seen.set(key, out.length); out.push(apt); }
+    else if (!out[at].id.startsWith("kapt-") && (apt.id.startsWith("kapt-") || (apt.household_count || 0) > (out[at].household_count || 0))) out[at] = apt;
+  }
+  return out;
 }
 
 /** 검색어에서 지역 낱말과 단지 이름 낱말을 나눠, 이름이 맞는 단지를 찾는다. */
@@ -74,29 +108,64 @@ export function searchByName(rawQuery: string, apartments: Apartment[]): NameSea
     if (!BRANDS.test(w) && regions.has(w)) regionHits.push(w);
     else nameWords.push(w);
   }
-  if (!nameWords.length || hasExplicitPlaceSignal(rawQuery)) return { matches: null, regionWords: regionHits, nameWords };
+  const none = (matches: Apartment[] | null): NameSearch => ({ matches, regionWords: regionHits, nameWords, specific: false });
+  const place = hasExplicitPlaceSignal(rawQuery);
+  if (!nameWords.length || (place && /(근처|주변|가까운|가까이|인근|부근|도보|앞에|옆에|건너)/.test(rawQuery))) return none(null);
 
   const keys = nameWords.map(squashName).filter((k) => k.length >= 2);
-  if (!keys.length) return { matches: null, regionWords: regionHits, nameWords };
-  const full = squashName([...regionHits, ...nameWords].join(""));
+  if (!keys.length) return none(null);
   const joined = keys.join("");
+  // 적은 순서 그대로("힐스테이트 고덕") 비교하고, 지역을 앞에 붙인 이름도 함께 본다
+  const typed = squashName(words.map((w) => NICKNAMES[w] || w).join("")), regionFirst = squashName([...regionHits, ...nameWords].join(""));
   const score = (apt: Apartment, drop: (s: string) => string) => {
-    const name = drop(squashName(apt.name)), f = drop(full), j = drop(joined);
+    const name = drop(squashed(apt)), j = drop(joined), fulls = [drop(typed), drop(regionFirst)];
     if (!name || !j) return 0;
-    if (name === f || name === j) return 100;
-    if (name.startsWith(f)) return 90;
-    if (name.includes(f)) return 80;
-    return keys.every((k) => name.includes(drop(k)) && drop(k)) ? (name.startsWith(j) ? 75 : 70) : 0;
+    if (fulls.includes(name) || name === j) return 100;
+    if (fulls.some((f) => name.startsWith(f))) return 90;
+    if (fulls.some((f) => name.includes(f))) return 80;
+    return keys.every((k) => drop(k) && name.includes(drop(k))) ? (name.startsWith(j) ? 75 : 70) : 0;
   };
-  const pool = apartments.filter((apt) => regionHits.every((w) => inRegionWord(apt, w) || squashName(apt.name).includes(squashName(w))));
+  const brandOnly = nameWords.every((w) => BRANDS.test(w));
+  const finish = (hits: { apt: Apartment; s: number }[]): NameSearch => {
+    hits.sort((a, b) => b.s - a.s || (a.s >= 80 ? 0 : a.apt.name.length - b.apt.name.length) || (b.apt.household_count || 0) - (a.apt.household_count || 0));
+    // "부산 자이"는 지역+브랜드지만, "힐스테이트 고덕"처럼 적은 말이 이름에 그대로 있으면 특정 단지로 본다
+    const specific = !brandOnly || (regionHits.length > 0 && hits[0].s >= 80);
+    // 이름이 똑같은 단지가 있으면, 글자가 중간에 섞인 다른 단지("은마" → "남양은마")는 뺀다
+    const rows = specific && hits[0].s === 100 ? hits.filter((x) => x.s >= 90) : hits;
+    return { matches: dedupe(rows.map((x) => x.apt)), regionWords: regionHits, nameWords, specific };
+  };
+  const pool = apartments.filter((apt) => regionHits.every((w) => inRegionWord(apt, w) || squashed(apt).includes(squashName(w))));
   for (const drop of [(s: string) => s, noJugong]) {
-    const hits = pool.map((apt) => ({ apt, s: score(apt, drop) })).filter((x) => x.s > 0);
-    if (hits.length) {
-      return {
-        matches: hits.sort((a, b) => b.s - a.s || a.apt.name.length - b.apt.name.length || (b.apt.household_count || 0) - (a.apt.household_count || 0)).map((x) => x.apt),
-        regionWords: regionHits, nameWords,
-      };
-    }
+    let hits = pool.map((apt) => ({ apt, s: score(apt, drop) })).filter((x) => x.s > 0);
+    // "동탄역롯데캐슬"은 단지 이름, "잠실역"은 장소다. 장소 낱말이 있으면 적은 말이 이름에 통째로 들어간 단지만 인정한다.
+    if (place) hits = hits.filter((x) => x.s >= (words.some((w) => PURE_PLACE.test(w)) && words.length === 1 ? 100 : 80));
+    if (hits.length) return finish(hits);
   }
-  return { matches: [], regionWords: regionHits, nameWords };
+  if (place) return none(null);
+  // 지역을 붙여 쓴 이름 ("울산문수로아이파크" → 울산 + 문수로아이파크)
+  for (let n = 0; n < nameWords.length; n++) {
+    const split = splitRegionPrefix(nameWords[n], regions);
+    if (!split) continue;
+    const next = searchByName([...regionHits, split[0], split[1], ...nameWords.filter((_, i) => i !== n)].join(" "), apartments);
+    if (next.matches?.length) return next;
+    if (next.regionWords.length) return { ...next, matches: [] };
+  }
+  return none([]);
+}
+
+/** 자동완성: 글자를 다 적지 않아도 이름이 맞는 단지를 비슷한 순서로 돌려준다. */
+export function suggestApartments(rawQuery: string, apartments: Apartment[], limit = 8): Apartment[] {
+  const q = squashName(rawQuery.slice(0, 40));
+  if (q.length < 2) return [];
+  const rank = (name: string) => (name === q ? 3 : name.startsWith(q) ? 2 : name.includes(q) ? 1 : 0);
+  const direct = apartments.map((apt) => ({ apt, s: rank(squashed(apt)) })).filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s || (b.apt.household_count || 0) - (a.apt.household_count || 0) || a.apt.name.length - b.apt.name.length);
+  const rows = direct.map((x) => x.apt);
+  if (rows.length < limit) {
+    // "전주에코"처럼 지역을 붙여 적은 경우도 함께 찾는다
+    const split = rawQuery.trim().includes(" ") ? null : splitRegionPrefix(q, regionWordSet(apartments));
+    const more = searchByName(split ? split.join(" ") : rawQuery, apartments);
+    if (more.specific || !rows.length) for (const apt of more.matches || []) if (!rows.includes(apt)) rows.push(apt);
+  }
+  return dedupe(rows).slice(0, limit);
 }

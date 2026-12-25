@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { UnifiedSearchOutput, SearchDomain } from "@/lib/unifiedSearch";
+import { UnifiedSearchOutput, SearchDomain, isClosedSubscription } from "@/lib/unifiedSearch";
 import { Apartment } from "@/lib/apartments";
 import ApartmentListingCard from "@/components/ApartmentListingCard";
 import { useR2MarkerPrices } from "@/hooks/useR2MarkerPrices";
@@ -30,11 +30,17 @@ export default function UnifiedSearchResultsView({
 
   // 의도(primaryDomain)에 따라 초기 활성 탭 설정
   const [activeTab, setActiveTab] = useState<SearchDomain>("all");
-  const visibleApartments = apartments.slice(0, activeTab === "all" ? 6 : 24);
+  const [aptCount, setAptCount] = useState(24);
+  const visibleApartments = apartments.slice(0, activeTab === "all" ? 6 : aptCount);
+  // 단지 이름만으로 찾은 검색은 설명 카드를 건너뛰고 찾은 단지를 바로 보여 준다
+  const nameOnly = results.complexIntent && explanation.funnel.length === 0;
+  const openSubs = subscriptions.filter((n) => !isClosedSubscription(n));
+  const closedSubs = subscriptions.filter(isClosedSubscription);
   const alternativeIds = new Set(explanation.alternativeIds);
   const { prices: cardPrices, loading: cardPricesLoading, error: cardPricesError } = useR2MarkerPrices(visibleApartments);
 
   useEffect(() => {
+    setAptCount(24);
     // 특정 의도가 명확하면 해당 탭을 기본 선택, 아니면 'all'
     if (intent.primaryDomain !== "all" && counts[intent.primaryDomain] > 0) {
       setActiveTab(intent.primaryDomain);
@@ -80,6 +86,90 @@ export default function UnifiedSearchResultsView({
     return `${Math.round(minVal).toLocaleString()}만 ~ ${Math.round(maxVal).toLocaleString()}만`;
   };
 
+  const subscriptionSection = (list: SubscriptionNotice[], closed: boolean) => (activeTab === "all" || activeTab === "subscription") && list.length > 0 && (
+        <section className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-xl">🏗️</span>
+              <h3 className="text-lg font-black text-slate-900">
+                {closed ? "접수 마감된 청약" : "분양·청약 추천 공고"} ({list.length}건)
+              </h3>
+              {!closed && intent.primaryDomain === "subscription" && (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">
+                  🎯 분양가 맞춤 추천
+                </span>
+              )}
+            </div>
+            <Link
+              href={`/subscriptions?q=${encodeURIComponent(intent.rawQuery || "")}`}
+              className="text-xs font-bold text-amber-700 hover:text-amber-900 flex items-center gap-1"
+            >
+              <span>청약 캘린더 & 전체 공고 보기</span>
+              <span>&gt;</span>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 @5xl:grid-cols-3 gap-4">
+            {list.slice(0, activeTab === "all" ? 6 : 18).map((notice) => (
+              <div
+                key={`${notice.id}_${notice.pblancNo}`}
+                className="p-5 rounded-2xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-amber-400 hover:shadow-lg transition-all group flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${closed ? "bg-slate-100 text-slate-500 border-slate-200" : notice.statusBadgeColor}`}
+                    >
+                      {closed ? "접수 마감" : notice.status}
+                    </span>
+                    <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                      {notice.dDayText}
+                    </span>
+                  </div>
+
+                  <h4 className="font-extrabold text-base text-slate-900 group-hover:text-amber-700 transition-colors">
+                    {notice.name}
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-1 line-clamp-1">{notice.address}</p>
+
+                  <div className="mt-4 p-3 rounded-xl bg-white border border-slate-200/80 space-y-1 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">공급유형:</span>
+                      <span className="font-bold text-slate-700">{notice.detailType} ({notice.type})</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">총 세대수:</span>
+                      <span className="font-bold text-slate-700">{notice.totalUnits}세대</span>
+                    </div>
+                    {notice.minPriceManwon ? (
+                      <div className="flex justify-between pt-1 border-t border-slate-100">
+                        <span className="text-slate-500 font-bold">최고/최저 분양가:</span>
+                        <span className="font-black text-indigo-700 text-sm">
+                          {formatPrice(notice.minPriceManwon)}
+                          {notice.maxPriceManwon && notice.maxPriceManwon !== notice.minPriceManwon
+                            ? ` ~ ${formatPrice(notice.maxPriceManwon)}`
+                            : ""}
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between">
+                  <span className="text-xs text-slate-400 font-medium">당첨발표 {notice.winnerAnnounceDate || "-"}</span>
+                  <Link
+                    href={`/subscriptions?q=${encodeURIComponent(notice.name)}&id=${notice.id}`}
+                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition-colors"
+                  >
+                    공고 확인 &gt;
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+  );
+
   return (
     <div className="@container space-y-6 animate-in fade-in duration-300">
       {/* 1. 상단 종합 검색 결과 헤더 */}
@@ -98,7 +188,7 @@ export default function UnifiedSearchResultsView({
               {summaryTitle}
             </h2>
             <p className="text-xs @2xl:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-              {explanation.focus.filter((f) => f.key !== "type").map((f) => `${f.label} ${f.value}`).join(" · ") || "아파트 실거래, 재개발 정비사업 구역, 청약홈 분양 공고, 지역 명소 데이터를 통합해 찾았어요."}
+              {nameOnly ? explanation.verdict.message : explanation.focus.filter((f) => f.key !== "type").map((f) => `${f.label} ${f.value}`).join(" · ") || "아파트 실거래, 재개발 정비사업 구역, 청약홈 분양 공고, 지역 명소 데이터를 통합해 찾았어요."}
             </p>
           </div>
 
@@ -196,9 +286,78 @@ export default function UnifiedSearchResultsView({
       </div>
 
       {/* 검색 해석·결과 사유 */}
-      <SearchInsightPanel explanation={explanation} onSearch={onSearch} />
+      {!nameOnly && <SearchInsightPanel explanation={explanation} onSearch={onSearch} />}
 
-      {/* 2. 재개발·정비사업 섹션 (redev 탭이거나 all 탭에서 결과가 있을 때) */}
+      {/* 표시 순서: 아파트 → 접수 중·예정 청약 → 재개발 → 명소 → 접수 마감 청약 */}
+      {/* 아파트 실거래 섹션 (apt 탭이거나 all 탭에서 결과가 있을 때) */}
+      {(activeTab === "all" || activeTab === "apt") && apartments.length > 0 && (
+        <section className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div className="flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xl shrink-0">🏢</span>
+              <h3 className="text-base @2xl:text-lg font-black text-slate-900 break-keep">
+                {results.complexIntent ? "찾으신 아파트" : "아파트 실거래 추천 단지"} <span className="text-indigo-600">({apartments.length - alternativeIds.size > 0 ? `${apartments.length - alternativeIds.size}단지` : "일치 0"}{alternativeIds.size ? ` · 대안 ${alternativeIds.size}` : ""})</span>
+              </h3>
+              {intent.stationName && (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800 shrink-0 whitespace-nowrap">
+                  🚇 {intent.stationName} 인근 단지
+                </span>
+              )}
+            </div>
+            <Link
+              href="/search"
+              className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 shrink-0 whitespace-nowrap self-end @2xl:self-auto"
+            >
+              <span>아파트 조건 검색 전체보기</span>
+              <span>&gt;</span>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 @5xl:grid-cols-3 gap-5">
+            {visibleApartments.map((apt, index) => {
+              const alternative = alternativeIds.has(apt.id);
+              const firstAlternative = alternative && !alternativeIds.has(visibleApartments[index - 1]?.id);
+              return (
+                <React.Fragment key={apt.id}>
+                  {firstAlternative && index > 0 && (
+                    <div className="col-span-full flex items-center gap-3 pt-2">
+                      <span className="h-px flex-1 bg-amber-200" />
+                      <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-black text-amber-700 ring-1 ring-amber-200">조건 밖 · 가격이 가장 가까운 대안</span>
+                      <span className="h-px flex-1 bg-amber-200" />
+                    </div>
+                  )}
+                  <div className="relative">
+                    {alternative && (
+                      <span className="absolute right-3 top-3 z-10 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-slate-900 shadow">
+                        대안{explanation.priceById[apt.id] ? ` · ${intent.dealType} ${formatManwon(Math.round(explanation.priceById[apt.id] / 100) * 100)}` : ""}
+                      </span>
+                    )}
+                    <ApartmentListingCard
+                      apt={apt}
+                      price={cardPrices[apt.id]}
+                      loadingPrices={cardPricesLoading}
+                      priceError={cardPricesError}
+                    />
+                  </div>
+                </React.Fragment>
+              );
+            })}
+          </div>
+          {apartments.length > visibleApartments.length && (
+            <button
+              type="button"
+              onClick={() => (activeTab === "all" ? setActiveTab("apt") : setAptCount((n) => n + 24))}
+              className="w-full rounded-2xl border border-indigo-200 py-3 text-sm font-bold text-indigo-700 hover:bg-indigo-50"
+            >
+              {activeTab === "all" ? `아파트 ${apartments.length.toLocaleString()}곳 모두 보기` : `더보기 (${visibleApartments.length} / ${apartments.length.toLocaleString()})`}
+            </button>
+          )}
+        </section>
+      )}
+
+      {subscriptionSection(openSubs, false)}
+
+      {/* 재개발·정비사업 섹션 (redev 탭이거나 all 탭에서 결과가 있을 때) */}
       {(activeTab === "all" || activeTab === "redev") && redevZones.length > 0 && (
         <section className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
@@ -272,92 +431,7 @@ export default function UnifiedSearchResultsView({
         </section>
       )}
 
-      {/* 3. 분양·청약 공고 섹션 (subscription 탭이거나 all 탭에서 결과가 있을 때) */}
-      {(activeTab === "all" || activeTab === "subscription") && subscriptions.length > 0 && (
-        <section className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">🏗️</span>
-              <h3 className="text-lg font-black text-slate-900">
-                분양·청약 추천 공고 ({subscriptions.length}건)
-              </h3>
-              {intent.primaryDomain === "subscription" && (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">
-                  🎯 분양가 맞춤 추천
-                </span>
-              )}
-            </div>
-            <Link
-              href={`/subscriptions?q=${encodeURIComponent(intent.rawQuery || "")}`}
-              className="text-xs font-bold text-amber-700 hover:text-amber-900 flex items-center gap-1"
-            >
-              <span>청약 캘린더 & 전체 공고 보기</span>
-              <span>&gt;</span>
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 @3xl:grid-cols-2 @5xl:grid-cols-3 gap-4">
-            {subscriptions.slice(0, activeTab === "all" ? 6 : 18).map((notice) => (
-              <div
-                key={`${notice.id}_${notice.pblancNo}`}
-                className="p-5 rounded-2xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-amber-400 hover:shadow-lg transition-all group flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${notice.statusBadgeColor}`}
-                    >
-                      {notice.status}
-                    </span>
-                    <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-                      {notice.dDayText}
-                    </span>
-                  </div>
-
-                  <h4 className="font-extrabold text-base text-slate-900 group-hover:text-amber-700 transition-colors">
-                    {notice.name}
-                  </h4>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-1">{notice.address}</p>
-
-                  <div className="mt-4 p-3 rounded-xl bg-white border border-slate-200/80 space-y-1 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">공급유형:</span>
-                      <span className="font-bold text-slate-700">{notice.detailType} ({notice.type})</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">총 세대수:</span>
-                      <span className="font-bold text-slate-700">{notice.totalUnits}세대</span>
-                    </div>
-                    {notice.minPriceManwon ? (
-                      <div className="flex justify-between pt-1 border-t border-slate-100">
-                        <span className="text-slate-500 font-bold">최고/최저 분양가:</span>
-                        <span className="font-black text-indigo-700 text-sm">
-                          {formatPrice(notice.minPriceManwon)}
-                          {notice.maxPriceManwon && notice.maxPriceManwon !== notice.minPriceManwon
-                            ? ` ~ ${formatPrice(notice.maxPriceManwon)}`
-                            : ""}
-                        </span>
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between">
-                  <span className="text-xs text-slate-400 font-medium">당첨발표 {notice.winnerAnnounceDate || "-"}</span>
-                  <Link
-                    href={`/subscriptions?q=${encodeURIComponent(notice.name)}&id=${notice.id}`}
-                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition-colors"
-                  >
-                    공고 확인 &gt;
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 4. 지역정보 (명소 / 핫플 / 꼭 가봐야 할 곳) 섹션 */}
+      {/* 지역정보 (명소 / 핫플 / 꼭 가봐야 할 곳) 섹션 */}
       {(activeTab === "all" || activeTab === "regional") && regionalPlaces.length > 0 && (
         <section className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
@@ -421,62 +495,7 @@ export default function UnifiedSearchResultsView({
         </section>
       )}
 
-      {/* 5. 아파트 실거래 섹션 (apt 탭이거나 all 탭에서 결과가 있을 때) */}
-      {(activeTab === "all" || activeTab === "apt") && apartments.length > 0 && (
-        <section className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-          <div className="flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xl shrink-0">🏢</span>
-              <h3 className="text-base @2xl:text-lg font-black text-slate-900 break-keep">
-                아파트 실거래 추천 단지 <span className="text-indigo-600">({apartments.length - alternativeIds.size > 0 ? `${apartments.length - alternativeIds.size}단지` : "일치 0"}{alternativeIds.size ? ` · 대안 ${alternativeIds.size}` : ""})</span>
-              </h3>
-              {intent.stationName && (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800 shrink-0 whitespace-nowrap">
-                  🚇 {intent.stationName} 인근 단지
-                </span>
-              )}
-            </div>
-            <Link
-              href="/search"
-              className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 shrink-0 whitespace-nowrap self-end @2xl:self-auto"
-            >
-              <span>아파트 조건 검색 전체보기</span>
-              <span>&gt;</span>
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 @3xl:grid-cols-2 @5xl:grid-cols-3 gap-5">
-            {visibleApartments.map((apt, index) => {
-              const alternative = alternativeIds.has(apt.id);
-              const firstAlternative = alternative && !alternativeIds.has(visibleApartments[index - 1]?.id);
-              return (
-                <React.Fragment key={apt.id}>
-                  {firstAlternative && index > 0 && (
-                    <div className="col-span-full flex items-center gap-3 pt-2">
-                      <span className="h-px flex-1 bg-amber-200" />
-                      <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-black text-amber-700 ring-1 ring-amber-200">조건 밖 · 가격이 가장 가까운 대안</span>
-                      <span className="h-px flex-1 bg-amber-200" />
-                    </div>
-                  )}
-                  <div className="relative">
-                    {alternative && (
-                      <span className="absolute right-3 top-3 z-10 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-slate-900 shadow">
-                        대안{explanation.priceById[apt.id] ? ` · ${intent.dealType} ${formatManwon(Math.round(explanation.priceById[apt.id] / 100) * 100)}` : ""}
-                      </span>
-                    )}
-                    <ApartmentListingCard
-                      apt={apt}
-                      price={cardPrices[apt.id]}
-                      loadingPrices={cardPricesLoading}
-                      priceError={cardPricesError}
-                    />
-                  </div>
-                </React.Fragment>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      {subscriptionSection(closedSubs, true)}
 
       {/* 일치하는 항목이 전혀 없을 때 안내 */}
       {counts.total === 0 && (

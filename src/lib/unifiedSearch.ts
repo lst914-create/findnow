@@ -1,6 +1,6 @@
 /**
  * 찾아줘 올인원(All-in-One) 통합 검색 엔진
- * - 아파트 실거래 데이터 (22,343개)
+ * - 아파트 실거래 데이터
  * - 재개발·재건축 정비사업 구역
  * - 한국부동산원 청약홈 분양 공고
  * - 지역별 명소 / 관광지 / 맛집 / 인프라
@@ -21,7 +21,7 @@ const PRICE_LOOKUP_LIMIT = 360;
  * 지도 마커와 같은 R2 대표 실거래가(최근 5년)로 단지별 가격을 가져온다. 브라우저에서만 동작하고,
  * 실패하면 null을 돌려 호출부가 단지 정보의 가격으로 대신 판단하게 한다.
  */
-import { filterByRegionWords, searchByName } from "./aptNameMatch";
+import { filterByRegionWords, searchByName, squashName } from "./aptNameMatch";
 
 export async function lookupDealPrices(apts: Apartment[], dealType: DealType): Promise<Record<string, number> | null> {
   if (typeof window === "undefined" || !apts.length) return null;
@@ -95,6 +95,10 @@ export interface UnifiedSearchOutput {
   redevZones: RedevelopmentZone[];
   subscriptions: SubscriptionNotice[];
   regionalPlaces: RegionalPlace[];
+  /** 특정 단지 이름으로 찾은 검색인지. 이때 첫 번째 아파트가 찾던 단지다. */
+  complexIntent: boolean;
+  /** 지도가 보여 줄 위치 (찾은 단지 → 역·장소 → 첫 번째 단지 순) */
+  center: { lat: number; lng: number } | null;
   counts: {
     total: number;
     apt: number;
@@ -269,6 +273,20 @@ function adminAreaOf(address: string): string {
   return out.join(" ");
 }
 
+/** 접수가 끝난 청약인지 */
+export const isClosedSubscription = (notice: Pick<SubscriptionNotice, "status">) => notice.status === "마감/발표대기" || notice.status === "발표완료";
+
+/** "경기 화성동탄구", "경기도 화성시 동탄구"처럼 표기가 달라도 같은 시·군·구인지 비교하기 위한 값 */
+const areaKey = (region: string) => {
+  const [sido = "", ...rest] = region.replace(/특별자치시|특별자치도|특별시|광역시/g, "").split(/\s+/).filter(Boolean);
+  const short: Record<string, string> = { 충청북: "충북", 충청북도: "충북", 충청남도: "충남", 전라북도: "전북", 전라남도: "전남", 경상북도: "경북", 경상남도: "경남", 경기도: "경기", 강원도: "강원", 제주도: "제주" };
+  return { sido: short[sido] || sido, rest: rest.join("").replace(/[시군구]/g, "") };
+};
+const sameArea = (a: string, b: string) => {
+  const x = areaKey(a), y = areaKey(b);
+  return x.sido === y.sido && (!x.rest || !y.rest || x.rest.startsWith(y.rest) || y.rest.startsWith(x.rest));
+};
+
 export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSearchOutput> {
   const intent = parseUnifiedQuery(rawQuery);
   const { regionKeyword, stationName, maxWalkMinutes, priceMaxManwon, priceMinManwon } = intent;
@@ -290,8 +308,18 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
   // 단지 이름이 들어 있으면 이름이 맞는 단지를 가장 먼저 찾는다
   const named = searchByName(rawQuery, aptPool);
   const nameHits = named.matches?.length ? named.matches : null;
+  // 특정 단지를 찾는 검색이면 역 반경·지역 전체로 넓히지 않고, 다른 항목도 그 단지와 관련된 것만 보여 준다
+  const complexIntent = Boolean(nameHits) && named.specific;
+  if (complexIntent) { intent.stationName = undefined; intent.maxWalkMinutes = undefined; }
+  const nameKey = squashName(named.nameWords.join(""));
+  const hitRegions = complexIntent ? Array.from(new Set(nameHits!.map((a) => a.region))) : [];
+  const aboutComplex = (name: string, area: string) => {
+    const n = squashName(name);
+    return (n.includes(nameKey) || (n.length >= 4 && nameKey.includes(n))) && hitRegions.some((region) => sameArea(region, area));
+  };
+  const wantsRedev = intent.detectedDomains.includes("redev"), wantsSubs = intent.detectedDomains.includes("subscription");
   const missingName = named.matches && !named.matches.length && named.regionWords.length ? named.nameWords.join(" ") : "";
-  const preferRegion = Boolean(nameHits) || Boolean(regionKeyword || named.regionWords.length) && !stationName && !hasExplicitPlaceSignal(rawQuery);
+  const preferRegion = Boolean(nameHits) || Boolean(regionKeyword || named.regionWords.length) && !intent.stationName && !hasExplicitPlaceSignal(rawQuery);
   const placeLoc = preferRegion ? null : await resolveStationOrPlace(stationName || rawQuery);
   const walkLimit = maxWalkMinutes || 15;
   const baseRadius = walkLimit * 80 + 200; // 기본 15분 기준 1,400m
@@ -393,6 +421,7 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
   // 2. 🔨 재개발·정비사업 검색
   const redevPool = (REDEVELOPMENT_DATA || []) as RedevelopmentZone[];
   const matchedRedev = redevPool.filter((zone) => {
+    if (complexIntent && !wantsRedev) return aboutComplex(zone.name, `${zone.region} ${zone.district}`);
     // 1) 지역 매칭
     if (regionKeyword) {
       const rMatch = regionIsAdmin
@@ -438,6 +467,7 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
   const rawClean = rawQuery.replace(/\s+/g, "").toLowerCase();
 
   const matchedSubs = subPool.filter((notice) => {
+    if (complexIntent && !wantsSubs) return aboutComplex(notice.name, adminAreaOf(notice.address) || notice.region);
     // 1) 지역 매칭
     if (regionKeyword) {
       const rMatch = regionIsAdmin
@@ -491,7 +521,7 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
     const targetRegionForApi = regionKeyword || "서울";
     const keywordForApi = cleanKeywords.join(" ") || (intent.primaryDomain === "regional" ? "관광 명소" : "");
     // 지역도 없고 장소를 찾는 말도 아니면(예: 단지 이름만) 엉뚱한 서울 명소를 붙이지 않는다
-    const wantsPlaces = Boolean(regionKeyword) || intent.detectedDomains.includes("regional");
+    const wantsPlaces = (Boolean(regionKeyword) && !complexIntent) || intent.detectedDomains.includes("regional");
     const places = !wantsPlaces ? [] : await getRegionalPlaces(targetRegionForApi, "all", keywordForApi);
     if (places && places.length > 0) {
       matchedRegional = places;
@@ -507,6 +537,21 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
     cheapest, priciest, sampleDistrict: located[0]?.region, counts: { redev: matchedRedev.length, subscription: matchedSubs.length, regional: matchedRegional.length },
   });
 
+  if (complexIntent) {
+    const first = nameHits![0], same = nameHits!.filter((a) => squashName(a.name) === squashName(first.name));
+    explanation.focus = [
+      { key: "name", icon: "🏢", label: "찾은 단지", value: first.name, note: `${first.region} ${first.district}` },
+      ...explanation.focus.filter((f) => f.key === "price"),
+    ];
+    if (!hasPrice) {
+      explanation.funnel = [];
+      explanation.verdict = {
+        tone: "match",
+        title: nameHits!.length === 1 ? `${first.name} 단지를 찾았어요` : `이름이 맞는 단지 ${nameHits!.length.toLocaleString()}곳을 찾았어요`,
+        message: same.length > 1 ? `이름이 같은 단지가 ${same.length}곳 있어요. 지역(${same.slice(0, 4).map((a) => a.region).join(", ")})을 확인해 주세요.` : nameHits!.length === 1 ? `${first.region} ${first.district}에 있는 단지예요.` : "이름이 가장 비슷한 단지부터 보여드려요.",
+      };
+    }
+  }
   if (missingName) explanation.verdict = { ...explanation.verdict, tone: "relaxed", message: `"${missingName}" 이름의 단지는 찾지 못해 ${named.regionWords.join(" ")} 지역 단지를 보여드려요. ${explanation.verdict.message}` };
 
   // 요약 타이틀 및 뱃지 생성
@@ -529,6 +574,12 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
     summaryBadge = "🌟 올인원 통합 결과";
     summaryTitle = `"${rawQuery}" 관련 부동산·지역 종합 검색 결과`;
   }
+  if (complexIntent && !wantsRedev && !wantsSubs) {
+    summaryBadge = "🏢 아파트 단지";
+    summaryTitle = nameHits!.length === 1 ? nameHits![0].name : `"${rawQuery}" 단지 검색 결과`;
+  }
+  const located0 = matchedApts.find((a) => a.lat && a.lng);
+  const center = !complexIntent && usedPlace && placeLoc ? { lat: placeLoc.lat, lng: placeLoc.lng } : located0 ? { lat: located0.lat!, lng: located0.lng! } : null;
 
   return {
     intent,
@@ -539,6 +590,8 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
     redevZones: matchedRedev,
     subscriptions: matchedSubs,
     regionalPlaces: matchedRegional,
+    complexIntent,
+    center,
     counts: {
       total: matchedApts.length + matchedRedev.length + matchedSubs.length + matchedRegional.length,
       apt: matchedApts.length,

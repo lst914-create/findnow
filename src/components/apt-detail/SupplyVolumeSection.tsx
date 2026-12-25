@@ -45,7 +45,8 @@ export function SupplyVolumeSection({ aptId, aptName }: Props) {
   // 해당 반경에 속하는 집계 찾기
   const radiusData = data?.byRadius?.find((r) => r.radiusM === radius) ?? data?.byRadius?.[0];
   const periods = radiusData?.byPeriod ?? [];
-  const units: SupplyUnit[] = data?.units ?? [];
+  // 목록도 위 숫자와 같은 반경 안의 단지만 보여 준다
+  const units: SupplyUnit[] = (data?.units ?? []).filter((u) => u.distanceM <= radius);
   const totalUnits = radiusData?.totalUnits ?? units.reduce((acc, u) => acc + u.totalUnits, 0);
   const maxPeriodUnits = Math.max(...periods.map((p) => p.totalUnits), 1);
 

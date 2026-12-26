@@ -6,7 +6,7 @@ import { deleteFieldVisit, getFieldVisit, hashVisitKey, listFieldVisits, myVisit
 import { VISIT_CHECKS, VISIT_KINDS, VISIT_PURPOSES, VISIT_TIERS, type FieldVisit, type VisitKind, type VisitTier } from "@/lib/fieldVisitTypes";
 import { isR2TransactionArchiveConfigured } from "@/lib/r2TransactionArchive";
 import { SIDO_LIST } from "@/lib/regionData";
-import { tossConfigured } from "@/lib/tossPayments";
+import { tossTakesRealMoney } from "@/lib/tossPayments";
 
 export const dynamic = "force-dynamic";
 
@@ -39,15 +39,16 @@ export async function GET(request: NextRequest) {
     return visit ? NextResponse.json({ visit: myVisit(visit) }, noStore) : fail("요청서를 찾을 수 없습니다.", 404);
   }
   const account = await accountFromRequest(request);
-  if (!account) return NextResponse.json({ visits: [] }, noStore);
+  const accepting = tossTakesRealMoney();
+  if (!account) return NextResponse.json({ visits: [], accepting }, noStore);
   const visits = (await listFieldVisits()).filter((v) => v.account_id === account.id).map(myVisit);
-  return NextResponse.json({ visits }, noStore);
+  return NextResponse.json({ visits, accepting }, noStore);
 }
 
 export async function POST(request: NextRequest) {
   if (!isR2TransactionArchiveConfigured()) return fail(NOT_READY, 503);
   if (!sameOrigin(request)) return fail("요청 출처를 확인해 주세요.", 403);
-  if (!tossConfigured()) return fail("지금은 온라인 결제를 이용할 수 없어 임장 요청을 받지 못하고 있어요. 고객센터로 문의해 주세요.", 503);
+  if (!tossTakesRealMoney()) return fail("지금은 새 임장 요청을 받지 않고 있어요.", 503);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return fail("요청 형식을 확인해 주세요.", 400);
 

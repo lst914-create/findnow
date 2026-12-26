@@ -29,13 +29,16 @@ export default function FieldVisitClient() {
   const [visits, setVisits] = useState<MyVisit[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [payError, setPayError] = useState("");
+  const [accepting, setAccepting] = useState(true);
   const [busy, setBusy] = useState("");
 
   async function load() {
     try {
       const response = await fetch("/api/field-visits", { cache: "no-store" });
       if (!response.ok) throw new Error();
-      const rows = ((await response.json()) as { visits: MyVisit[] }).visits;
+      const data = (await response.json()) as { visits: MyVisit[]; accepting?: boolean };
+      setAccepting(data.accepting !== false);
+      const rows = data.visits;
       const missing = savedKeys().filter((k) => !rows.some((v) => v.id === k.id));
       const found = await Promise.all(missing.map(async ({ id, key }) => {
         const r = await fetch(`/api/field-visits?id=${id}`, { cache: "no-store", headers: { "x-visit-key": key } });
@@ -89,7 +92,7 @@ export default function FieldVisitClient() {
         </div>
 
         {tab === "write" ? (
-          <RequestForm onSaved={(visit, error) => { setVisits((old) => [visit, ...(old || []).filter((v) => v.id !== visit.id)]); setPayError(error); setTab("mine"); window.scrollTo({ top: 0 }); }} />
+          <RequestForm accepting={accepting} onSaved={(visit, error) => { setVisits((old) => [visit, ...(old || []).filter((v) => v.id !== visit.id)]); setPayError(error); setTab("mine"); window.scrollTo({ top: 0 }); }} />
         ) : (
           <section className="space-y-3">
             {payError && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{payError}</p>}
@@ -105,7 +108,7 @@ export default function FieldVisitClient() {
                 <h2 className="font-extrabold text-slate-900">{v.target} <span className="text-sm font-medium text-slate-500">{v.region}</span></h2>
                 <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">{v.detail}</p>
                 {v.status === "accepted" && <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-900"><b>{v.partner_name}</b>에서 맡았어요.{v.partner_phone && <> 연락처 <a href={`tel:${v.partner_phone.replace(/[^0-9+]/g, "")}`} className="font-bold underline">{v.partner_phone}</a></>}</p>}
-                {v.status === "unpaid" && <PayBox visit={v} />}
+                {v.status === "unpaid" && accepting && <PayBox visit={v} />}
                 {v.payment?.refund === "needed" && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">환불을 확인하고 있어요. 필요한 내용은 적어 주신 연락처로 안내해 드려요.</p>}
                 {v.payment?.refund === "done" && <p className="rounded-xl bg-slate-100 p-3 text-sm text-slate-700">{v.payment.refunded_amount.toLocaleString()}원을 환불했어요. 카드사에 따라 며칠 걸릴 수 있어요.</p>}
                 {v.status === "open" && <p className="text-xs text-slate-500">중개사가 맡으면 이 화면에 사무소 이름과 연락처가 나와요.</p>}
@@ -148,7 +151,7 @@ function PayBox({ visit }: { visit: MyVisit }) {
   );
 }
 
-function RequestForm({ onSaved }: { onSaved: (visit: MyVisit, payError: string) => void }) {
+function RequestForm({ accepting, onSaved }: { accepting: boolean; onSaved: (visit: MyVisit, payError: string) => void }) {
   const [tier, setTier] = useState<VisitTier>("basic");
   const [method, setMethod] = useState<CheckoutMethod>("CARD");
   const [kind, setKind] = useState<VisitKind>("아파트");
@@ -205,6 +208,7 @@ function RequestForm({ onSaved }: { onSaved: (visit: MyVisit, payError: string) 
 
   return (
     <form onSubmit={submit} className="space-y-6 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+      {!accepting && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900">지금은 새 임장 요청을 받지 않고 있어요.</p>}
       <fieldset>
         <legend className="mb-2 text-sm font-extrabold text-slate-900">어떤 임장이 필요한가요?</legend>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -279,7 +283,7 @@ function RequestForm({ onSaved }: { onSaved: (visit: MyVisit, payError: string) 
       </label>
 
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-      <button type="submit" disabled={busy} className="w-full rounded-xl bg-blue-600 py-4 text-base font-extrabold text-white disabled:opacity-50">{busy ? "결제창 여는 중…" : `${VISIT_TIERS[tier].price.toLocaleString()}원 결제하고 요청하기`}</button>
+      <button type="submit" disabled={busy || !accepting} className="w-full rounded-xl bg-blue-600 py-4 text-base font-extrabold text-white disabled:opacity-50">{!accepting ? "지금은 요청을 받지 않아요" : busy ? "결제창 여는 중…" : `${VISIT_TIERS[tier].price.toLocaleString()}원 결제하고 요청하기`}</button>
       <p className="break-keep text-xs leading-5 text-slate-500">중개사가 맡기 전에 취소하면 전액 환불해 드려요. 맡은 뒤에는 진행 정도에 따라 환불 금액이 달라져요. 맡을 중개사가 없으면 취소하고 환불받을 수 있어요. 집 안은 집주인이나 세입자가 허락한 경우에만 볼 수 있습니다.</p>
     </form>
   );

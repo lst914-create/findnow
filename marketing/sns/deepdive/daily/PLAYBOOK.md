@@ -33,6 +33,7 @@ python -I daily/research.py <id>
 
 ## 3. 포스트 작성
 - `posts/<slug>.json` : 기존 `posts/dongtan6.json`(일반 무순위), `posts/armusee.json`(큰 단지), `posts/choryang.json`(지역 제한)을 그대로 본떠 같은 필드를 모두 채웁니다.
+  - 릴스(shorts.html)용 짧은 문구도 채웁니다: `why.short`, `rules.short`, `prices.shortHead`, `comps.short`, `map.short`, `verdict.shortTitle`·`shortBody`·`shortCta` (각 2줄 이내, 큰 글씨로 들어감). 비우면 카드용 문구로 대체됩니다.
   - `id`(공고 id), `slug`(영문-YYYYMMDD 접수일), `name`, `shortName`, `historyNote`("접수 M/D")
   - 일반분양(무순위가 아님)이면 why 카드는 "남은 세대" 대신 "이번 공급 세대 / 전체 세대"로, 줍줍 표현을 빼고 "청약"으로 씁니다.
   - `photos` : `photos.js`의 LIB 이름 중 지역에 맞는 것(부산이면 busan_*). 같은 사진이 두 카드에 겹치지 않게.

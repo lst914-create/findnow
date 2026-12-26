@@ -1,3 +1,4 @@
+import { matchesSiteSource, type SiteSource } from './siteArchiveMatch';
 import repairs from './site-repairs.json';
 export const repairImports:Record<string,string> = repairs.imports;
 const coordinates:Record<string,number[]> = repairs.coords;
@@ -117,16 +118,19 @@ export function hasSiteLinks(id:string) {
 }
 
 // Accept a building's own parcel even where the representative building uses another lot.
-export function matchesSiteArchive(owner:string, archive:string, row:Record<string,unknown>) {
-  if (siteAliases[archive] !== owner) return false;
+export function siteArchiveSource(owner:string, archive:string): SiteSource | null {
+  if (siteAliases[archive] !== owner) return null;
   // An older archive may point to a source catalog ID before it points to a map ID.
   let sourceId = archive;
   while (Object.hasOwn(originalAliases,sourceId) && !matches[sourceId] && !points[sourceId]) {
     sourceId = originalAliases[sourceId];
   }
   const source = sourceById.get(sourceId);
-  if (!source || (!matches[sourceId] && !points[sourceId])) return false;
-  const compact = (s:unknown) => String(s || '').replace(/\s/g,'');
-  return row.lawd_code === source.sgg_cd && compact(row.umd_name) === compact(source.district)
-    && compact(row.jibun_raw) === compact(source.jibun) && compact(row.apt_name_raw) === compact(source.name);
+  if (!source || (!matches[sourceId] && !points[sourceId])) return null;
+  return [source.sgg_cd, source.district, source.jibun, source.name] as SiteSource;
+}
+
+export function matchesSiteArchive(owner:string, archive:string, row:Record<string,unknown>) {
+  const source = siteArchiveSource(owner, archive);
+  return !!source && matchesSiteSource(source, row);
 }

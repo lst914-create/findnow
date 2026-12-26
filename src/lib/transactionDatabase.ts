@@ -1,4 +1,5 @@
-import { readApartmentRows } from "@/lib/verifiedSales";
+import { readApartmentRowsWith } from "@/lib/verifiedSaleRows";
+import type { SiteMatcher } from "@/lib/siteArchiveMatch";
 import "server-only";
 import { ownershipLabel, ownershipKey, ownershipPath, type OwnershipIndex } from "./rightsOwnership";
 import { getR2JsonObject } from "./r2TransactionArchive";
@@ -9,7 +10,7 @@ import {
   isR2TransactionArchiveConfigured,
   type TransactionCoverage,
 } from "@/lib/r2TransactionArchive";
-import { matchesApartmentIdentity } from "@/lib/markerPriceLogic";
+import { matchesApartmentIdentity } from "@/lib/apartmentIdentity";
 
 export interface ApartmentTransactionsResult {
   ok: boolean;
@@ -61,8 +62,8 @@ function mapRow(row: Record<string, any>) {
 /** Reads the requested apartment history from compressed R2 objects and its regional coverage manifest. */
 export async function getApartmentTransactionsFromDatabase(
   apartmentId: string,
-  months = 60,
-  apartment?: {
+  months: number,
+  apartment: {
     id?: string;
     name?: string;
     sgg_cd?: string;
@@ -74,8 +75,9 @@ export async function getApartmentTransactionsFromDatabase(
     umd_nm?: string;
     jibun?: string;
     built_year?: number | null;
-  },
-  apartmentIds: string[] = [apartmentId]
+  } | undefined,
+  apartmentIds: string[],
+  matchesSite: SiteMatcher
 ): Promise<ApartmentTransactionsResult> {
   if (!isR2TransactionArchiveConfigured() || !apartmentId) {
     return { ok: false, coverageAvailable: false, coverageComplete: false, trades: [], rents: [], rights: [] };
@@ -97,7 +99,7 @@ export async function getApartmentTransactionsFromDatabase(
 
   try {
     const [rows, coverage] = await Promise.all([
-      readApartmentRows(apartmentId, apartmentIds, years),
+      readApartmentRowsWith(matchesSite, apartmentId, apartmentIds, years),
       lawdCode ? getTransactionCoverageFromR2(lawdCode) : Promise.resolve({} as TransactionCoverage),
     ]);
     const identityCheckedRows = apartment && lawdCode

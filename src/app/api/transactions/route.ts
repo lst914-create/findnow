@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getApartmentTransactionsFromDatabase } from "@/lib/transactionDatabase";
-import { APARTMENT_ID_ALIASES, getApartmentIdsForCanonicalId } from "@/lib/apartments";
-import { catalogApartments as apartments, findTransactionTarget } from "@/lib/transactionTarget";
+import { loadTxTarget, siteMatcherOf } from "@/lib/txTarget";
 
 export const dynamic = "force-dynamic";
 
@@ -17,31 +16,16 @@ export async function GET(request: NextRequest) {
   const aptName = searchParams.get("aptName") || "";
   const district = searchParams.get("district") || "";
 
-  let targetId = aptId;
-  let targetApartment = apartments.find((a) => a.id === targetId);
-  if (!targetId && aptName) {
-    const found = apartments.find(
-      (a) => a.name === aptName && (!district || a.district === district)
-    );
-    if (found) {
-      targetId = found.id;
-      targetApartment = found;
-    }
-  }
-
-  targetId = APARTMENT_ID_ALIASES[targetId] || targetId;
-  targetApartment = findTransactionTarget(targetId) || targetApartment;
-
-  if (!targetId) {
+  // 전국 단지 목록을 읽으면 쉬던 서버가 깨어날 때 몇 초가 걸리므로, 단지별 작은 파일로 먼저 찾는다
+  const light = aptId ? await loadTxTarget(request.nextUrl.origin, aptId) : null;
+  const target = light
+    ? { id: String(light.apt.id), apt: light.apt, ids: light.ids, matchesSite: siteMatcherOf(light) }
+    : (await import("@/lib/txTargetFull")).findFullTxTarget(aptId, aptName, district);
+  if (!target) {
     return NextResponse.json({ trades: [], rents: [], rights: [] });
   }
 
-  const fromDatabase = await getApartmentTransactionsFromDatabase(
-    targetId,
-    60,
-    targetApartment,
-    getApartmentIdsForCanonicalId(targetId)
-  );
+  const fromDatabase = await getApartmentTransactionsFromDatabase(target.id, 60, target.apt, target.ids, target.matchesSite);
   // Coverage describes whether the ingest ledger is complete; it must not hide
   // real rows already present in the apartment archive.
   if (fromDatabase.ok) {

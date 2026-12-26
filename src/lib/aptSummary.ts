@@ -8,6 +8,7 @@ import { getTransactionCoverageFromR2, type TransactionCoverage } from "@/lib/r2
 import { getApartmentTransactionsFromDatabase } from "@/lib/transactionDatabase";
 import { calculateRepresentativePrice, representativeAreaRows } from "@/lib/representativePrice";
 import { findTransactionTarget } from "@/lib/transactionTarget";
+import { matchesSiteArchive } from "@/lib/transactionSites";
 
 const DAY = 86400;
 
@@ -43,7 +44,7 @@ const loadSummary = unstable_cache(async (id: string): Promise<AptSummary> => {
   const target = findTransactionTarget(id);
   const lawdCode = target ? resolveLawdCode(target) : "";
   const [data, coverage] = await Promise.all([
-    getApartmentTransactionsFromDatabase(id, 60, target, getApartmentIdsForCanonicalId(id)),
+    getApartmentTransactionsFromDatabase(id, 60, target, getApartmentIdsForCanonicalId(id), matchesSiteArchive),
     lawdCode ? getTransactionCoverageFromR2(lawdCode) : Promise.resolve<TransactionCoverage>({}),
   ]);
   if (!data.ok) throw new Error(`실거래 저장소를 읽지 못했습니다: ${id}`);

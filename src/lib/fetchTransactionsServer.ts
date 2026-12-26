@@ -2,6 +2,7 @@
 import { normalizeAptName } from "./normalizeAptName";
 import { getApartmentIdsForCanonicalId } from "./apartments";
 import { getApartmentTransactionsFromDatabase } from "./transactionDatabase";
+import { matchesSiteArchive } from "./transactionSites";
 
 // 서버 메모리 캐시 (R2 적재 중인 거래가 30초 내 반영되도록 짧게 유지)
 interface ServerCacheEntry {
@@ -279,7 +280,8 @@ export async function getTransactionsForApartment(apt: any, months = 60): Promis
       apt.id,
       months,
       apt,
-      getApartmentIdsForCanonicalId(apt.id)
+      getApartmentIdsForCanonicalId(apt.id),
+      matchesSiteArchive
     );
     // A partial/missing coverage manifest must not suppress records already in R2.
     if (databaseResult.ok) {

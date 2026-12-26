@@ -4,7 +4,10 @@
  */
 import { APARTMENTS_DATA } from "../src/lib/apartments";
 import { suggestApartments, squashName } from "../src/lib/aptNameMatch";
-import { executeUnifiedSearch, isClosedSubscription } from "../src/lib/unifiedSearch";
+import { isClosedSubscription } from "../src/lib/searchFormat";
+import { executeUnifiedSearch as search } from "../src/lib/unifiedSearch";
+
+const executeUnifiedSearch = (query: string) => search(query, APARTMENTS_DATA);
 
 // [검색어, 첫 번째 단지 이름에 들어갈 말, 지역]
 const NAMED: [string, string, string][] = [

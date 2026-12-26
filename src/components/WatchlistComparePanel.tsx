@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useWatchlist, removeFromWatchlist, setAlertEnabled, updateWatchlistPriceBaseline } from "@/lib/watchlistStore";
-import { APARTMENTS_DATA } from "@/lib/apartments";
+import { resolveApartments } from "@/lib/aptCatalog";
 import { getStoredUser } from "@/lib/authStore";
 import { hasProAccess } from "@/lib/planAccess";
 import { onMapCard } from "@/lib/compareFlow";
@@ -47,7 +47,7 @@ export default function WatchlistComparePanel() {
       return;
     }
     setAlertEnabled(item.aptId, true);
-    const apt = APARTMENTS_DATA.find((a) => a.id === item.aptId);
+    const apt = (await resolveApartments([item.aptId]).catch(() => null))?.get(item.aptId);
     const currentPrice = apt ? Math.round(((apt.price_min || 0) + (apt.price_max || 0)) / 2) : 0;
     if (currentPrice && item.priceAtSave && currentPrice !== item.priceAtSave) {
       const delta = currentPrice - item.priceAtSave;
@@ -72,9 +72,11 @@ export default function WatchlistComparePanel() {
 
   useEffect(() => {
     if (!panelOpen || !proAccess || !watchlist.length || !("Notification" in window) || Notification.permission !== "granted") return;
-    for (const item of watchlist) {
-      if (!item.alertEnabled) continue;
-      const apt = APARTMENTS_DATA.find((a) => a.id === item.aptId);
+    const items = watchlist.filter((item) => item.alertEnabled);
+    if (!items.length) return;
+    let alive = true;
+    void resolveApartments(items.map((item) => item.aptId)).then((found) => { if (alive) for (const item of items) {
+      const apt = found.get(item.aptId);
       const currentPrice = apt ? Math.round(((apt.price_min || 0) + (apt.price_max || 0)) / 2) : 0;
       if (!currentPrice || !item.priceAtSave || currentPrice === item.priceAtSave) continue;
       const delta = currentPrice - item.priceAtSave;
@@ -82,7 +84,8 @@ export default function WatchlistComparePanel() {
         body: `저장 시점 대비 ${delta > 0 ? "상승" : "하락"}했습니다. 현재 기준 ${(currentPrice / 10000).toFixed(1)}억`,
       });
       updateWatchlistPriceBaseline(item.aptId, currentPrice);
-    }
+    } }).catch(() => undefined);
+    return () => { alive = false; };
   }, [panelOpen, proAccess, watchlist]);
 
   useEffect(() => onMapCard(setMapCard), []);

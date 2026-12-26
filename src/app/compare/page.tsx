@@ -20,5 +20,5 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function ComparePage({ searchParams }: Props) {
-  return <CompareClient initialIds={(await readApartments(searchParams)).map((a) => a.id)} />;
+  return <CompareClient initialApts={await readApartments(searchParams)} />;
 }

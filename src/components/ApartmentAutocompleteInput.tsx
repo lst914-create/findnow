@@ -2,7 +2,8 @@
 
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { APARTMENTS_DATA } from "@/lib/apartments";
+import type { Apartment } from "@/lib/apartments";
+import { loadAllApartments } from "@/lib/aptCatalog";
 import { squashName, suggestApartments } from "@/lib/aptNameMatch";
 
 /**
@@ -19,7 +20,10 @@ export default function ApartmentAutocompleteInput({ value, onChange, placeholde
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const query = useDeferredValue(value);
-  const items = useMemo(() => (open ? suggestApartments(query, APARTMENTS_DATA, 8) : []), [open, query]);
+  const [catalog, setCatalog] = useState<Apartment[] | null>(null);
+  // 검색칸을 누르는 순간 전국 단지 목록을 받기 시작한다. 이어지는 검색도 같은 목록을 쓴다.
+  const wantCatalog = () => { if (!catalog) void loadAllApartments().then(setCatalog, () => undefined); };
+  const items = useMemo(() => (open && catalog ? suggestApartments(query, catalog, 8) : []), [open, query, catalog]);
   const shown = open && items.length > 0;
 
   useEffect(() => {
@@ -52,8 +56,8 @@ export default function ApartmentAutocompleteInput({ value, onChange, placeholde
         aria-autocomplete="list"
         aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
         value={value}
-        onChange={(e) => { onChange(e.target.value); setActive(-1); setOpen(true); }}
-        onFocus={() => setOpen(true)}
+        onChange={(e) => { onChange(e.target.value); setActive(-1); setOpen(true); wantCatalog(); }}
+        onFocus={() => { setOpen(true); wantCatalog(); }}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing || !shown) return; // 한글 조합 중에는 방향키·엔터를 가로채지 않는다
           if (e.key === "ArrowDown") { e.preventDefault(); setActive((i) => (i + 1) % items.length); }

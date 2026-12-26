@@ -3,9 +3,10 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
+import type { Apartment } from "@/lib/apartments";
+import { loadAllApartments } from "@/lib/aptCatalog";
 import ApartmentAutocompleteInput from "@/components/ApartmentAutocompleteInput";
-import { executeUnifiedSearch, UnifiedSearchOutput } from "@/lib/unifiedSearch";
+import type { UnifiedSearchOutput } from "@/lib/unifiedSearch";
 import UnifiedSearchResultsView from "@/components/UnifiedSearchResultsView";
 import HomeSidePanel from "@/components/HomeSidePanel";
 import SiteFooter from "@/components/SiteFooter";
@@ -31,7 +32,7 @@ const AptMap = dynamic(() => import("@/components/AptMap"), {
   ),
 });
 
-const INITIAL_MOCK_APARTMENTS: Apartment[] = APARTMENTS_DATA;
+const NO_APARTMENTS: Apartment[] = [];
 
 const QUICK_TAGS = [
   { label: "전체", icon: "🏢", query: "" },
@@ -346,8 +347,10 @@ function scoreApartment(apt: Apartment, queryInfo: ParsedSearchQuery): number {
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [apartments, setApartments] = useState<Apartment[]>(INITIAL_MOCK_APARTMENTS);
+  const [apartments, setApartments] = useState<Apartment[]>(NO_APARTMENTS);
+  const viewportAptsRef = useRef<Apartment[]>(NO_APARTMENTS); // 지금 지도에 보이는 단지
   const [loading, setLoading] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
   const [selectedTag, setSelectedTag] = useState("");
   const [scrolled, setScrolled] = useState(false);
   // 휴대폰: 지도 / 왼쪽 패널(목록) 중 무엇을 보여 줄지, PC: 왼쪽 패널 접힘 여부
@@ -358,7 +361,9 @@ export default function Home() {
     () => apartments.slice(0, visibleCount),
     [apartments, visibleCount]
   );
-  const { prices: cardPrices, loading: cardPricesLoading, error: cardPricesError } = useR2MarkerPrices(rawVisibleApartments);
+  const [isMapDriven, setIsMapDriven] = useState<boolean>(true);
+  // 지도만 볼 때는 단지 목록이 화면에 없으므로 가격을 따로 부르지 않는다
+  const { prices: cardPrices, loading: cardPricesLoading, error: cardPricesError } = useR2MarkerPrices(isMapDriven ? NO_APARTMENTS : rawVisibleApartments);
   const visibleApartments = useMemo(() => {
     const getCardTier = (apt: Apartment) => {
       if (isRentalOnlyApt(apt)) return 2;
@@ -376,7 +381,6 @@ export default function Home() {
   }, [rawVisibleApartments, cardPrices]);
   const [mapRegionSummary, setMapRegionSummary] = useState<string>("수도권 주요 지역");
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | undefined>(undefined);
-  const [isMapDriven, setIsMapDriven] = useState<boolean>(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   // useRef로 동기 차단 (state는 async이므로 await 후에도 콜백이 이전 값 읽는 race condition 방지)
   const isMapDrivenRef = useRef<boolean>(true);
@@ -422,6 +426,7 @@ export default function Home() {
   // isMapDrivenRef (동기 ref)를 기반으로 차단 → 검색 중/후 덮어쓰기 완전 차단
   const handleViewportApartmentsChange = (viewportApts: Apartment[], regionSummary?: string) => {
     if (regionSummary) setMapRegionSummary(regionSummary);
+    if (viewportApts.length > 0) viewportAptsRef.current = viewportApts;
     if (isMapDrivenRef.current && viewportApts.length > 0) {
       setApartments(viewportApts);
     }
@@ -442,17 +447,33 @@ export default function Home() {
 
   const fetchApartments = async (keyword = searchQuery, tag = selectedTag) => {
     setLoading(true);
+    setSearchFailed(false);
     setVisibleCount(24);
     // 지도 연동 즉시 차단 (ref 동기 업데이트 → await 완료 후에도 지도 콜백이 덮어쓰기 불가)
     isMapDrivenRef.current = false;
     setIsMapDriven(false);
     const rawTrim = keyword.trim();
 
+    // 전국 단지 목록은 검색할 때만 받는다 (검색칸을 누르면 미리 받기 시작한다)
+    let everyApt: Apartment[];
+    try {
+      everyApt = await loadAllApartments();
+    } catch (err) {
+      console.error("Apartment catalog load error:", err);
+      setSearchFailed(true);
+      setApartments(NO_APARTMENTS);
+      setUnifiedResults(null);
+      setSearchResultStats(null);
+      setLoading(false);
+      return;
+    }
+
     // 🌟 올인원 통합 검색 수행 (아파트, 재개발, 청약, 지역명소 종합 탐색)
     let unifiedRes: UnifiedSearchOutput | null = null;
     if (rawTrim) {
       try {
-        unifiedRes = await executeUnifiedSearch(rawTrim);
+        const { executeUnifiedSearch } = await import("@/lib/unifiedSearch");
+        unifiedRes = await executeUnifiedSearch(rawTrim, everyApt);
         setUnifiedResults(unifiedRes);
       } catch (err) {
         console.error("Unified search execution error:", err);
@@ -464,7 +485,7 @@ export default function Home() {
     const queryInfo = extractSearchKeywords(rawTrim);
     const { keywords, isNearSearch } = queryInfo;
 
-    let filtered = INITIAL_MOCK_APARTMENTS;
+    let filtered = everyApt;
     let targetCenter: { lat: number; lng: number } | null = null;
 
     if (rawTrim) {
@@ -474,7 +495,7 @@ export default function Home() {
         targetCenter = unifiedRes.center;
       } else if (keywords.length > 0 || queryInfo.targetPriceManwon !== undefined) {
         // 2. 일반 자연어 키워드/지역/단지명 스코어링 검색 (가격 조건 엄격 적용)
-        const scored = INITIAL_MOCK_APARTMENTS
+        const scored = everyApt
           .map((apt) => ({ apt, score: scoreApartment(apt, queryInfo) }))
           .filter((item) => item.score > 0);
 
@@ -859,7 +880,7 @@ export default function Home() {
                     setSelectedTag("");
                     setIsMapDriven(true);
                     isMapDrivenRef.current = true;
-                    setApartments(INITIAL_MOCK_APARTMENTS);
+                    setApartments(viewportAptsRef.current);
                     setSearchResultStats(null);
                   }}
                   className="text-xs font-bold text-slate-500 hover:text-slate-800"
@@ -879,7 +900,7 @@ export default function Home() {
                         setSearchQuery("");
                         setIsMapDriven(true);
                         isMapDrivenRef.current = true;
-                        setApartments(INITIAL_MOCK_APARTMENTS);
+                        setApartments(viewportAptsRef.current);
                         setSearchResultStats(null);
                       }}
                     />
@@ -989,16 +1010,19 @@ export default function Home() {
                       </div>
                     ) : apartments.length === 0 ? (
                       <div className="bg-white rounded-2xl p-12 text-center border border-gray-200 shadow-sm">
-                        <p className="text-gray-500 text-lg font-medium">검색 조건에 맞는 아파트가 없습니다.</p>
+                        <p className="text-gray-500 text-lg font-medium">{searchFailed ? "단지 목록을 불러오지 못했어요. 잠시 뒤 다시 검색해 주세요." : "검색 조건에 맞는 아파트가 없습니다."}</p>
                         <button
                           onClick={() => {
                             setSearchQuery("");
                             setSelectedTag("");
-                            setApartments(INITIAL_MOCK_APARTMENTS);
+                            isMapDrivenRef.current = true;
+                            setIsMapDriven(true);
+                            setSearchResultStats(null);
+                            setApartments(viewportAptsRef.current);
                           }}
                           className="mt-4 px-4 py-2 bg-brand-50 text-brand-600 font-semibold rounded-xl text-sm cursor-pointer"
                         >
-                          전체 목록 다시 보기
+                          지도로 돌아가기
                         </button>
                       </div>
                     ) : (

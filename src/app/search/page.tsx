@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useEffect, useMemo, Suspense } from "react";
+import { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
+import type { Apartment } from "@/lib/apartments";
+import { loadAllApartments } from "@/lib/aptCatalog";
 import ApartmentListingCard from "@/components/ApartmentListingCard";
 import { useR2MarkerPrices, type R2MarkerPrices } from "@/hooks/useR2MarkerPrices";
 import ApartmentAutocompleteInput from "@/components/ApartmentAutocompleteInput";
-import { searchApartmentsWithNlp } from "@/lib/nlpSearch";
 import SearchInsightPanel from "@/components/SearchInsightPanel";
 import type { SearchExplanation } from "@/lib/unifiedSearch";
 import { isRentalOnlyApt } from "@/lib/representativePrice";
@@ -24,10 +24,6 @@ function getApartmentPriceTier(apt: Apartment, live?: R2MarkerPrices | null): nu
   if ((apt.rent_min || 0) > 0) return 1;
   return 2;
 }
-
-const DEFAULT_SORTED_APARTMENTS = [...APARTMENTS_DATA].sort(
-  (a, b) => getApartmentPriceTier(a) - getApartmentPriceTier(b)
-);
 
 // 전국 17개 시·도 및 시·군·구 매핑
 const NATIONWIDE_REGIONS: Record<string, { fullName: string; sigungus: string[] }> = {
@@ -221,7 +217,10 @@ function ApartmentSearchContent() {
   const [trafficOption, setTrafficOption] = useState("전체");
 
   // 검색 결과 State
-  const [results, setResults] = useState<Apartment[]>(DEFAULT_SORTED_APARTMENTS);
+  const [results, setResults] = useState<Apartment[]>([]);
+  const viewportAptsRef = useRef<Apartment[]>([]); // 지금 지도에 보이는 단지
+  const searchedRef = useRef(false); // 검색 전에는 지도에 보이는 단지를 목록으로 보여 준다
+  const [searchFailed, setSearchFailed] = useState(false);
   const [isSearched, setIsSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [visibleCount, setVisibleCount] = useState(24);
@@ -254,14 +253,23 @@ function ApartmentSearchContent() {
     }
   }, [searchParams]);
 
+  const handleViewportApartments = (apts: Apartment[]) => {
+    if (!apts.length) return;
+    viewportAptsRef.current = apts;
+    if (!searchedRef.current) setResults(apts);
+  };
+
   // 스마트 자연어 조합 검색 실행 함수
   const executeNlpSearch = async (queryText: string) => {
     if (!queryText.trim()) return;
+    searchedRef.current = true;
+    setSearchFailed(false);
     setLoading(true);
     setVisibleCount(24);
 
     try {
-      const res = await searchApartmentsWithNlp(queryText.trim(), APARTMENTS_DATA);
+      const [{ searchApartmentsWithNlp }, everyApt] = await Promise.all([import("@/lib/nlpSearch"), loadAllApartments()]);
+      const res = await searchApartmentsWithNlp(queryText.trim(), everyApt);
       setResults(res.apartments);
       setNlpSummary(res.summaryBadge);
       setNlpExplanation(res.explanation);
@@ -272,6 +280,9 @@ function ApartmentSearchContent() {
       }
     } catch (err) {
       console.error("NLP Search Error:", err);
+      setSearchFailed(true);
+      setResults([]);
+      setIsSearched(true);
     } finally {
       setLoading(false);
     }
@@ -294,12 +305,14 @@ function ApartmentSearchContent() {
   };
 
   // 조건 필터 검색 실행 함수
-  const handleFilterSearch = () => {
+  const handleFilterSearch = async () => {
+    searchedRef.current = true;
+    setSearchFailed(false);
     setLoading(true);
     setVisibleCount(24);
 
-    setTimeout(() => {
-      let filtered = [...APARTMENTS_DATA];
+    try {
+      let filtered = [...(await loadAllApartments())];
 
       // 1. 전국 2단계 지역 필터 (시/도 + 시/군/구)
       if (sido !== "전체") {
@@ -403,7 +416,13 @@ function ApartmentSearchContent() {
       if (newCenter) {
         setMapCenter(newCenter);
       }
-    }, 250);
+    } catch (err) {
+      console.error("Filter search error:", err);
+      setSearchFailed(true);
+      setResults([]);
+      setIsSearched(true);
+      setLoading(false);
+    }
   };
 
   // 초기화 함수
@@ -418,7 +437,9 @@ function ApartmentSearchContent() {
     setPyeongOption("전체");
     setPriceOption("전체");
     setTrafficOption("전체");
-    setResults(APARTMENTS_DATA);
+    searchedRef.current = false;
+    setSearchFailed(false);
+    setResults(viewportAptsRef.current);
     setIsSearched(false);
     setVisibleCount(24);
     setMapCenter(undefined);
@@ -764,14 +785,18 @@ function ApartmentSearchContent() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <span>🏢</span> 검색 결과 단지 목록
+                  <span>🏢</span> {isSearched ? "검색 결과 단지 목록" : "지도에 보이는 단지"}
                 </h2>
                 <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100">
-                  총 {results.length}개 단지 발견
+                  총 {results.length.toLocaleString()}개 단지{isSearched ? " 발견" : ""}
                 </span>
               </div>
 
-              {results.length === 0 ? (
+              {results.length === 0 && (searchFailed || !isSearched) ? (
+                <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center text-sm font-bold text-slate-500 shadow-sm">
+                  {searchFailed ? "단지 목록을 불러오지 못했어요. 잠시 뒤 다시 검색해 주세요." : "지도에서 단지를 불러오는 중이에요"}
+                </div>
+              ) : results.length === 0 ? (
                 <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-sm space-y-3">
                   <p className="text-3xl">🔍</p>
                   <p className="text-slate-700 text-base font-bold">선택하신 조건에 해당하는 아파트 단지가 없습니다.</p>
@@ -827,7 +852,7 @@ function ApartmentSearchContent() {
             <span className="truncate">{nlpQuery || "지역·단지명·조건으로 검색"}</span>
           </button>
           <div className="flex-1 min-h-0">
-            <AptMap fill initialZoom={mapCenter ? 12 : 13} center={mapCenter} />
+            <AptMap fill initialZoom={mapCenter ? 12 : 13} center={mapCenter} onVisibleApartmentsChange={handleViewportApartments} />
           </div>
         </section>
       </div>

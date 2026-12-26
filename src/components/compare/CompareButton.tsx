@@ -7,7 +7,8 @@ import { setCompareIds, useWatchlist } from "@/lib/watchlistStore";
 import { MAX_COMPARE_COUNT } from "@/types/watchlist";
 import { getStoredUser } from "@/lib/authStore";
 import { canUse } from "@/lib/planAccess";
-import { compareHref, findApartment, openComparePicker } from "@/lib/compareFlow";
+import { knownApartment } from "@/lib/aptCatalog";
+import { compareHref, openComparePicker } from "@/lib/compareFlow";
 import ProPaywallModal from "@/components/ProPaywallModal";
 
 /**
@@ -53,7 +54,7 @@ export default function CompareButton({ aptId, className, onAdded, children }: {
         <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-slate-950/50 p-4 sm:items-center" onClick={(e) => { e.stopPropagation(); setFull(false); }}>
           <div role="dialog" aria-modal="true" aria-label="비교 단지 바꾸기" className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <p className="text-base font-extrabold text-slate-900">이미 {ids.length}곳을 담았어요</p>
-            <p className="mt-1 text-sm text-slate-500">{ids.map((id) => findApartment(id)?.name).filter(Boolean).join(", ")}</p>
+            <p className="mt-1 text-sm text-slate-500">{ids.map((id) => knownApartment(id)?.name).filter(Boolean).join(", ")}</p>
             <div className="mt-4 grid gap-2">
               <button type="button" onClick={() => { setFull(false); commit([aptId]); }} className="rounded-2xl bg-indigo-600 py-3 text-sm font-bold text-white">이 단지로 새로 비교하기</button>
               <button type="button" onClick={() => { setFull(false); router.push(compareHref(ids)); }} className="rounded-2xl border border-slate-200 py-3 text-sm font-bold text-slate-700">담아 둔 비교 보기</button>

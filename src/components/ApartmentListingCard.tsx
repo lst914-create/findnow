@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Apartment } from "@/lib/apartments";
-import { getApartmentHighlightFeature } from "@/lib/apartments";
+import { getApartmentHighlightFeature } from "@/lib/apartmentHighlight";
 import { formatPriceToUk, isRentalOnlyApt } from "@/lib/representativePrice";
 import AptCardActionButtons from "@/components/AptCardActionButtons";
 import type { R2MarkerPrices, R2MarkerTrade } from "@/hooks/useR2MarkerPrices";

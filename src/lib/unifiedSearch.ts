@@ -6,7 +6,8 @@
  * - 지역별 명소 / 관광지 / 맛집 / 인프라
  */
 
-import { Apartment, APARTMENTS_DATA } from "./apartments";
+import type { Apartment } from "./apartments";
+import { formatManwon, isClosedSubscription } from "./searchFormat";
 import { REDEVELOPMENT_DATA, RedevelopmentZone } from "./redevelopment";
 import masterSubscriptionsRaw from "./subscriptions-master.json";
 import { SubscriptionNotice } from "./applyhome";
@@ -109,12 +110,6 @@ export interface UnifiedSearchOutput {
 }
 
 // 금액 파싱 헬퍼 (예: "10억", "6억 이내", "5천만" -> 만원 단위 변환)
-export function formatManwon(value: number) {
-  const uk = Math.floor(value / 10000), rest = value % 10000;
-  if (!uk) return `${rest.toLocaleString()}만`;
-  return rest ? `${uk}억 ${rest.toLocaleString()}만` : `${uk}억`;
-}
-
 function extractPriceConditions(query: string): { priceMaxManwon?: number; priceMinManwon?: number; isPriceUpperBound: boolean; isPriceLowerBound: boolean; priceLabel?: string } {
   // "3억대" = 3억 이상 4억 미만, "3~4억" / "3억~4억" = 범위
   const band = query.match(/(\d+(?:\.\d+)?)\s*억\s*대/);
@@ -273,9 +268,6 @@ function adminAreaOf(address: string): string {
   return out.join(" ");
 }
 
-/** 접수가 끝난 청약인지 */
-export const isClosedSubscription = (notice: Pick<SubscriptionNotice, "status">) => notice.status === "마감/발표대기" || notice.status === "발표완료";
-
 /** "경기 화성동탄구", "경기도 화성시 동탄구"처럼 표기가 달라도 같은 시·군·구인지 비교하기 위한 값 */
 const areaKey = (region: string) => {
   const [sido = "", ...rest] = region.replace(/특별자치시|특별자치도|특별시|광역시/g, "").split(/\s+/).filter(Boolean);
@@ -287,14 +279,15 @@ const sameArea = (a: string, b: string) => {
   return x.sido === y.sido && (!x.rest || !y.rest || x.rest.startsWith(y.rest) || y.rest.startsWith(x.rest));
 };
 
-export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSearchOutput> {
+/** apartments: 전국 단지 목록. 화면에서는 loadAllApartments()로 받아 넘긴다. */
+export async function executeUnifiedSearch(rawQuery: string, apartments: Apartment[]): Promise<UnifiedSearchOutput> {
   const intent = parseUnifiedQuery(rawQuery);
   const { regionKeyword, stationName, maxWalkMinutes, priceMaxManwon, priceMinManwon } = intent;
   // 지역명은 위치 조건으로 따로 쓰므로 단지명 키워드에서는 뺀다 ("양평 우방아이유쉘" → 키워드 "우방아이유쉘")
   const cleanKeywords = intent.cleanKeywords.filter((k) => k !== regionKeyword);
   // "양평"처럼 시·군·구 이름이면 시·군·구로만 찾는다. 같은 이름의 동(서울 영등포구 양평동)은 섞지 않는다.
   // 시·군·구 이름이 아닌 생활권 이름(잠실·여의도·목동 등)만 동 이름으로 찾는다.
-  const regionIsAdmin = Boolean(regionKeyword) && (APARTMENTS_DATA || []).some((apt) => apt.region.includes(regionKeyword!));
+  const regionIsAdmin = Boolean(regionKeyword) && apartments.some((apt) => apt.region.includes(regionKeyword!));
   const inRegion = (adminArea: string, dong: string) => {
     if (!regionKeyword) return true;
     return regionIsAdmin ? adminArea.includes(regionKeyword) : dong.startsWith(regionKeyword);
@@ -302,7 +295,7 @@ export async function executeUnifiedSearch(rawQuery: string): Promise<UnifiedSea
 
   // 1. 🏢 아파트 검색
   // 위치(역·장소 반경 또는 지역명) → 가격(대표 실거래가) 순서로 좁히고, 각 단계의 개수를 설명에 남긴다.
-  const aptPool = APARTMENTS_DATA.length > 0 ? APARTMENTS_DATA : [];
+  const aptPool = apartments;
   const hasPrice = Boolean(priceMaxManwon || priceMinManwon);
   // 지역명만 있으면(예: "해운대 84 대단지") 지점 반경이 아니라 그 지역 전체에서 찾는다.
   // 단지 이름이 들어 있으면 이름이 맞는 단지를 가장 먼저 찾는다

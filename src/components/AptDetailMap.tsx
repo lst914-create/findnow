@@ -1,17 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { APT_MARKERS, type AptMarker } from "./AptMap";
+import type { Apartment } from "@/lib/apartments";
+import { toMarker, type AptMarker } from "@/lib/aptMarker";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
-import { normalizeAptName } from "@/lib/normalizeAptName";
 import { preloadApartmentTransactions } from "@/lib/apartmentTransactionsClient";
 
 interface AptDetailMapProps {
-  /** 현재 보고 있는 단지 id */
-  aptId: string;
-  /** 현재 보고 있는 단지 이름 (선택) */
-  aptName?: string;
+  /** 현재 보고 있는 단지 */
+  apt: Apartment;
   /** 실거래 매매 평균가 (만원, 없으면 정적 데이터 사용) */
   realAvgPriceNum?: number;
   /** 대표 매매가와 같은 평형의 표시용 공급면적 */
@@ -22,12 +20,12 @@ interface AptDetailMapProps {
     jeonse?: { amount?: number; pyeong?: number } | null;
     wolse?: { amount?: number; pyeong?: number } | null;
   }>;
-  nearbyApartments?: Array<{ id: string; a: Record<string, any> }>;
+  nearbyApartments: Array<{ id: string; a: Record<string, any> }>;
   /** 지도 높이 px */
   height?: number;
 }
 
-export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, realAvgPyeongNum, nearbyPrices = {}, nearbyApartments, height = 400 }: AptDetailMapProps) {
+export default function AptDetailMap({ apt: detailApt, realAvgPriceNum, realAvgPyeongNum, nearbyPrices = {}, nearbyApartments, height = 400 }: AptDetailMapProps) {
   const mapRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const overlaysRef = useRef<any[]>([]);
@@ -37,10 +35,8 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, realAvgP
   const [tradeType, setTradeType] = useState<"매매" | "전월세">("매매");
   const [selectedApt, setSelectedApt] = useState<AptMarker | null>(null);
 
-  const currentApt =
-    APT_MARKERS.find((a) => a.id === aptId) ||
-    (aptName ? APT_MARKERS.find((a) => a.name.includes(aptName) || aptName.includes(a.name)) : null) ||
-    APT_MARKERS[0];
+  const aptId = detailApt.id;
+  const currentApt = useMemo(() => toMarker(detailApt), [detailApt]);
 
   /* ── 마커와 팝업이 함께 쓰는 실거래 가격 라벨 (만원 → 억 단위) ── */
   const priceFor = (apt: AptMarker, isMain: boolean) => {
@@ -51,7 +47,7 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, realAvgP
       ? realAvgPriceNum
       : Number(saleTrade?.amount || 0);
 
-    // 실거래 가격 라벨: 메인 지도(APT_MARKERS)와 100% 동일하게 일원화
+    // 실거래 가격 라벨: 메인 지도와 100% 동일하게 일원화
     let priceLabel: string;
     if (tradeType === "매매") {
       if (isMain && realAvgPriceNum && realAvgPriceNum > 0) {
@@ -198,24 +194,18 @@ export default function AptDetailMap({ aptId, aptName, realAvgPriceNum, realAvgP
     overlaysRef.current = [];
 
     // 현재 단지 주변 단지들 필터링 (반경 3km 이내)
-    const nearbyApts: AptMarker[] = nearbyApartments
-      ? [
-          currentApt,
-          ...nearbyApartments.map(({ id, a }) => ({
-            ...currentApt,
-            ...a,
-            id,
-            name: String(a.name || "주변 단지"),
-            lat: Number(a.lat),
-            lng: Number(a.lng),
-            pyeong: Number(a.area_pyeong || currentApt.pyeong),
-          })),
-        ].filter((apt, index, list) => list.findIndex((candidate) => candidate.id === apt.id) === index)
-      : APT_MARKERS.filter((apt) => {
-          const dLat = Math.abs(apt.lat - currentApt.lat);
-          const dLng = Math.abs(apt.lng - currentApt.lng);
-          return dLat < 0.035 && dLng < 0.045;
-        });
+    const nearbyApts: AptMarker[] = [
+      currentApt,
+      ...nearbyApartments.map(({ id, a }) => ({
+        ...currentApt,
+        ...a,
+        id,
+        name: String(a.name || "주변 단지"),
+        lat: Number(a.lat),
+        lng: Number(a.lng),
+        pyeong: Number(a.area_pyeong || currentApt.pyeong),
+      })),
+    ].filter((apt, index, list) => list.findIndex((candidate) => candidate.id === apt.id) === index);
 
     nearbyApts.forEach((apt) => {
       const isHL = apt.id === currentApt.id;

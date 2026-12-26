@@ -1,16 +1,8 @@
 "use client";
 
-import { APARTMENTS_DATA, getCanonicalApartmentId, type Apartment } from "@/lib/apartments";
-
 /** 비교 담기 흐름에서 지도·상세·하단 바가 서로 주고받는 신호. */
 const PICK_EVENT = "chajwo-compare-pick";
 const MAP_CARD_EVENT = "chajwo-map-card";
-
-let byId: Map<string, Apartment> | null = null;
-export function findApartment(id: string): Apartment | undefined {
-  byId ??= new Map(APARTMENTS_DATA.map((a) => [a.id, a]));
-  return byId.get(id) ?? byId.get(getCanonicalApartmentId(id));
-}
 
 export const compareHref = (ids: string[]) => `/compare?ids=${ids.map(encodeURIComponent).join(",")}`;
 

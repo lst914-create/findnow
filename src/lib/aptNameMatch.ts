@@ -16,7 +16,7 @@ export const squashName = (name: string) => name.toLowerCase().replace(/[\s()\-�
   .replace(/이편한세상/g, "e편한세상").replace(/에스케이/g, "sk").replace(/에스케이뷰|skview/g, "sk뷰").replace(/엘에이치/g, "lh").replace(/지에스/g, "gs")
   .replace(/thesharp|더샾/g, "더샵").replace(/ipark/g, "아이파크").replace(/에스클래스/g, "s클래스").replace(/hillstate/g, "힐스테이트").replace(/prugio/g, "푸르지오").replace(/xi(?![a-z])/g, "자이")
   // 목동신시가지는 단지마다 "목동7단지", "목동신시가지2아파트"처럼 적혀 있어 한 가지로 맞춘다
-  .replace(/목동신시가지(\d+)(단지)?/g, "목동$1단지");
+  .replace(/목동신시가지(\d+)(단지)?|^신시가지(\d+)단지/g, (_, a, _b, c) => `목동${a || c}단지`);
 const squashCache = new WeakMap<object, string>();
 const squashed = (apt: Apartment) => {
   let v = squashCache.get(apt);
@@ -94,8 +94,17 @@ function dedupe(rows: Apartment[]): Apartment[] {
   return out;
 }
 
+/** 단지 번호 없이 "목동신시가지"만 적으면 1~14단지를 번호 순서로 모두 돌려준다. */
+function mokdongNewTown(query: string, apartments: Apartment[]): Apartment[] {
+  if (!/^(서울)?(양천구?)?목동신시가지(단지)?$/.test(squashName(query))) return [];
+  const no = (apt: Apartment) => Number(squashed(apt).match(/^목동(\d+)단지$/)?.[1] || 0);
+  return dedupe(apartments.filter((apt) => apt.region === "서울 양천구" && no(apt) >= 1 && no(apt) <= 14)).sort((a, b) => no(a) - no(b));
+}
+
 /** 검색어에서 지역 낱말과 단지 이름 낱말을 나눠, 이름이 맞는 단지를 찾는다. */
 export function searchByName(rawQuery: string, apartments: Apartment[]): NameSearch {
+  const newTown = mokdongNewTown(rawQuery, apartments);
+  if (newTown.length) return { matches: newTown, regionWords: [], nameWords: ["목동신시가지"], specific: true };
   const text = rawQuery
     .replace(/\d+(?:\.\d+)?\s*(?:억)?\s*[~\-]\s*(?=\d+(?:\.\d+)?\s*억)/g, " ")
     .replace(/\d+(?:\.\d+)?\s*억\s*(?:\d+\s*천)?\s*(?:만?\s*원)?\s*(이내|이하|미만|이상|초과|안으로|밑으로|위로|넘는|대)?/g, " ")
@@ -159,6 +168,8 @@ export function searchByName(rawQuery: string, apartments: Apartment[]): NameSea
 export function suggestApartments(rawQuery: string, apartments: Apartment[], limit = 8): Apartment[] {
   const q = squashName(rawQuery.slice(0, 40));
   if (q.length < 2) return [];
+  const newTown = mokdongNewTown(rawQuery, apartments);
+  if (newTown.length) return newTown; // 14개 단지를 모두 보여 준다
   const rank = (name: string) => (name === q ? 3 : name.startsWith(q) ? 2 : name.includes(q) ? 1 : 0);
   const direct = apartments.map((apt) => ({ apt, s: rank(squashed(apt)) })).filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s || (b.apt.household_count || 0) - (a.apt.household_count || 0) || a.apt.name.length - b.apt.name.length);

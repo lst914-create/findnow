@@ -2394,9 +2394,15 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                           <span className="text-xs text-indigo-600 font-semibold">{apt.station_dist}</span>
                         )}
                       </div>
+                    ) : (infraPending || trafficPending) ? (
+                      <div aria-hidden="true" className="h-10 animate-pulse rounded-xl bg-slate-50" />
+                    ) : !infraData && !trafficData ? (
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-500">
+                        지하철역 정보를 불러오지 못했어요.
+                      </div>
                     ) : (
                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-500">
-                        4km 안에 지하철역이 없어요. 아래 버스 노선을 확인해 보세요.
+                        4km 안에 지하철역이 없어요.
                       </div>
                     )}
                   </div>
@@ -2407,12 +2413,15 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                       <div className="flex items-center gap-2">
                         <span className="text-base">🚌</span>
                         <h5 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
-                          버스 {trafficData ? trafficData.totalBusCount : null}
+                          {/* 노선 자료가 없는 지역(수도권 밖)에 "버스 0"이라고 쓰면 버스가 없는 곳으로 읽힌다 */}
+                          버스 {trafficData?.totalBusCount || null}
                         </h5>
                       </div>
-                      <span className="text-[11px] text-slate-400">
-                        단지 인근 경유 노선 전체
-                      </span>
+                      {trafficData && trafficData.totalBusCount > 0 && (
+                        <span className="text-[11px] text-slate-400">
+                          단지 인근 경유 노선 전체
+                        </span>
+                      )}
                     </div>
 
                     {trafficPending && !trafficData ? (
@@ -2447,7 +2456,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-slate-500">{"주변 버스 노선 정보를 확인하지 못했어요. 아래 지도에서 정류소를 확인해 주세요."}</p>
+                      <p className="text-xs text-slate-500">{"이 단지의 버스 노선 자료가 아직 없어요. 아래 버튼을 누르면 네이버 지도에서 가까운 정류소와 노선을 볼 수 있어요."}</p>
                     )}
 
                     {/* 버스 도착 정보 네이버 지도 CTA */}

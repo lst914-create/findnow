@@ -1680,7 +1680,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                       onClick={() => setShowCount((prev) => prev + 15)}
                       className="mt-3 w-full py-3 flex items-center justify-center gap-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-2xl transition-all cursor-pointer shadow-2xs"
                     >
-                      실거래 내역 더보기 ({Math.min(showCount, activeTxs.length)} / {activeTxs.length}건 · 최근 5년, 1층·취소 포함) <span className="text-slate-400">∨</span>
+                      <span className="break-keep">
+                        <span className="block">실거래 내역 더보기 ({Math.min(showCount, activeTxs.length)} / {activeTxs.length}건)</span>
+                        <span className="mt-0.5 block text-xs font-medium text-slate-500">최근 5년, 1층·취소 포함</span>
+                      </span>
+                      <span className="text-slate-400">∨</span>
                     </button>
                   )}
                   {showCount >= activeTxs.length && activeTxs.length > 0 && (

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Apartment } from "@/lib/apartments";
 import { loadApartmentTransactions } from "@/lib/apartmentTransactionsClient";
 import { getStoredUser } from "@/lib/authStore";
@@ -196,6 +196,24 @@ export default function CompareClient({ initialApts }: { initialApts: Apartment[
               </div>
             ) : (
               <>
+                {/* 선 색은 바로 위 단지 이름 색과 같아 범례를 따로 두지 않는다 */}
+                {result.metrics.some((m) => m.sale > 0) && (
+                  <div className="border-t border-slate-100 py-4">
+                    <h2 className="text-sm font-extrabold text-slate-900">최근 5년 매매가</h2>
+                    <p className="mb-2 mt-0.5 text-xs text-slate-500">{result.active.same ? "같은 평형" : "단지별 대표 평형"} 월평균 · 거래가 없는 달은 선으로만 이었어요</p>
+                    <div className="h-60 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={result.chart} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                          <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} minTickGap={32} />
+                          <YAxis domain={[(min: number) => Math.max(0, Math.floor((min * 0.92) / 5000) * 5000), (max: number) => Math.ceil((max * 1.05) / 5000) * 5000]} tickFormatter={(v: number) => `${(v / 10000).toFixed(1)}억`} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} width={46} />
+                          <Tooltip formatter={(v) => eok(Number(v))} />
+                          {apts.map((apt, i) => <Line key={apt.id} type="linear" connectNulls dataKey={apt.id} name={apt.name} stroke={COLORS[i]} strokeWidth={2} dot={{ r: 1.5 }} isAnimationActive={false} />)}
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                )}
                 {!result.active.same && row("평형", result.metrics.map((m) => ({ main: m.area ? `${Math.floor(m.area)}㎡` : "-", sub: m.pyeong ? `약 ${m.pyeong}평` : undefined })))}
                 {row("매매", result.metrics.map((m, i) => ({ main: m.sale ? eok(m.sale) : "거래 없음", sub: m.sale ? `${monthText(m.saleDate)}${result.inputs[i].rightsOnly ? " · 분양·입주권" : ""}` : undefined })), result.active.same ? bestIndex(result.metrics.map((m) => m.sale), "low") : -1)}
                 {row("평당 가격", result.metrics.map((m) => ({ main: m.perPyeong ? `${m.perPyeong.toLocaleString()}만원` : "-" })), bestIndex(result.metrics.map((m) => m.perPyeong), "low"))}
@@ -208,25 +226,6 @@ export default function CompareClient({ initialApts }: { initialApts: Apartment[
               </>
             )}
           </section>
-
-          {result && !failed && result.metrics.some((m) => m.sale > 0) && (
-            <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
-              <h2 className="text-base font-extrabold text-slate-900">최근 5년 매매가</h2>
-              <p className="mb-2 mt-0.5 text-xs text-slate-500">{result.active.same ? "같은 평형" : "단지별 대표 평형"} 월평균 · 거래가 없는 달은 선으로만 이었어요</p>
-              <div className="h-60 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={result.chart} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                    <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} minTickGap={32} />
-                    <YAxis domain={[(min: number) => Math.max(0, Math.floor((min * 0.92) / 5000) * 5000), (max: number) => Math.ceil((max * 1.05) / 5000) * 5000]} tickFormatter={(v: number) => `${(v / 10000).toFixed(1)}억`} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} width={46} />
-                    <Tooltip formatter={(v) => eok(Number(v))} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    {apts.map((apt, i) => <Line key={apt.id} type="linear" connectNulls dataKey={apt.id} name={apt.name} stroke={COLORS[i]} strokeWidth={2} dot={{ r: 1.5 }} isAnimationActive={false} />)}
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </section>
-          )}
 
           {adding ? (
             <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-5">

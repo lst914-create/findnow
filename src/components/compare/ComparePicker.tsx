@@ -1,12 +1,13 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Apartment } from "@/lib/apartments";
 import { loadAllApartments, loadMapRegions, loadRegionApartments } from "@/lib/aptCatalog";
 import { squashName, suggestApartments } from "@/lib/aptNameMatch";
 import { fetchMarkerPrices } from "@/lib/apartmentTransactionsClient";
 import { isRentalOnlyApt } from "@/lib/representativePrice";
 import { eok } from "@/lib/compareAnalysis";
+import RegionPicker from "@/components/compare/RegionPicker";
 
 function meters(a: Apartment, b: Apartment) {
   const x = (Number(b.lng) - Number(a.lng)) * 88800, y = (Number(b.lat) - Number(a.lat)) * 111000;
@@ -34,9 +35,10 @@ async function nearbyCandidates(base: Apartment, exclude: string[]) {
 
 type Suggestion = { apt: Apartment; dist: number; price: number; pyeong?: number; similar?: boolean };
 
-/** 비교 상대 고르기: 가까운 단지 추천 + 이름 검색. */
-export default function ComparePicker({ base, exclude, onPick }: { base?: Apartment; exclude: string[]; onPick: (id: string) => void }) {
+/** 비교 상대 고르기: 가까운 단지 추천 + 이름 검색 + 지역에서 고르기. children은 지역 버튼 바로 위에 놓인다. */
+export default function ComparePicker({ base, exclude, onPick, children }: { base?: Apartment; exclude: string[]; onPick: (id: string) => void; children?: ReactNode }) {
   const [text, setText] = useState("");
+  const [byRegion, setByRegion] = useState(false);
   const query = useDeferredValue(text.trim());
   const [near, setNear] = useState<Suggestion[] | null>(null);
   const excludeKey = exclude.join(",");
@@ -106,6 +108,9 @@ export default function ComparePicker({ base, exclude, onPick }: { base?: Apartm
               : <p className="px-1 py-3 text-sm text-slate-500">가까운 곳에 최근 거래된 단지가 없어요. 이름으로 찾아보세요.</p>}
         </>
       )}
+      {children}
+      <button type="button" onClick={() => setByRegion(true)} className="mt-2 w-full rounded-2xl bg-slate-100 py-2.5 text-sm font-bold text-slate-700">지역으로 선택하기</button>
+      {byRegion && <RegionPicker base={base} exclude={exclude} onClose={() => setByRegion(false)} onPick={(id) => { setByRegion(false); onPick(id); }} />}
     </div>
   );
 }

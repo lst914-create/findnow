@@ -78,9 +78,17 @@
   "id": "2026910325",
   "slug": "thesharp-trecent-20261228",
   "name": "더샵 트리센트 (조합원 자격상실 세대분)",
-  "uploaded": false,
+  "uploaded": true,
   "post": "posts/trecent.json",
   "made": "2026-12-26",
-  "note": "접수 12/28"
+  "note": "접수 12/28",
+  "uploadedAt": "2026-12-26T02:07",
+  "mediaId": "18114140567121030",
+  "permalink": "https://www.instagram.com/p/DhZPkvpFCpL/",
+  "reel": {
+   "mediaId": "18033052445926865",
+   "permalink": "https://www.instagram.com/reel/DhZPybazdzZ/",
+   "uploadedAt": "2026-12-26T02:10"
+  }
  }
 ]

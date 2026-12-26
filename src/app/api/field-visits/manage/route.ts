@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { deskVisit, getFieldVisit, listFieldVisits, saveFieldVisit } from "@/lib/fieldVisitStore";
-import { REPORT_MIN_PHOTOS, REPORT_REQUIRED, REPORT_SECTIONS, type VisitReport } from "@/lib/fieldVisitTypes";
+import { REPORT_SECTIONS, visitTier, type VisitReport } from "@/lib/fieldVisitTypes";
 import { authenticatePartner, isPartnerPhotoRef, PARTNER_PHOTO_LIMIT, partnerMembershipLive, partnerStoreConfigured } from "@/lib/partnerStore";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +40,7 @@ export async function PATCH(request: NextRequest) {
     // 두 중개사가 동시에 눌렀으면 마지막에 저장된 한 명만 맡는다. 연락처를 주기 전에 다시 확인한다.
     await new Promise((resolve) => setTimeout(resolve, 1200));
     const saved = await getFieldVisit(visit.id);
-    if (saved?.partner_id !== partner.id) return fail("다른 중개사가 먼저 맡았습니다.", 409);
+    if (saved?.partner_id !== partner.id || saved.status !== "accepted") return fail("다른 중개사가 먼저 맡았거나 요청이 취소됐습니다.", 409);
     return NextResponse.json({ visit: deskVisit(saved, partner.id) });
   }
 
@@ -60,10 +60,11 @@ export async function PATCH(request: NextRequest) {
       const value = typeof input[key] === "string" ? (input[key] as string).trim().slice(0, 3000) : "";
       if (value) sections[key] = value;
     }
-    const missing = REPORT_SECTIONS.filter((s) => REPORT_REQUIRED.includes(s.key) && !sections[s.key]).map((s) => s.label);
+    const { required, minPhotos } = visitTier(visit);
+    const missing = REPORT_SECTIONS.filter((s) => required.includes(s.key) && !sections[s.key]).map((s) => s.label);
     if (missing.length) return fail(`${missing.join(", ")}을(를) 적어 주세요.`, 400);
     const photos = Array.isArray(body.photos) ? [...new Set((body.photos as unknown[]).filter((p): p is string => isPartnerPhotoRef(p, partner.id)))].slice(0, PARTNER_PHOTO_LIMIT) : [];
-    if (photos.length < REPORT_MIN_PHOTOS) return fail(`현장 사진을 ${REPORT_MIN_PHOTOS}장 이상 올려 주세요.`, 400);
+    if (photos.length < minPhotos) return fail(`현장 사진을 ${minPhotos}장 이상 올려 주세요.`, 400);
     const visitedOn = String(body.visitedOn || "");
     const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(visitedOn) || visitedOn > today) return fail("실제로 방문한 날짜를 골라 주세요.", 400);

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import FieldVisitReport from "@/components/FieldVisitReport";
 import { ApartmentPicker, RegionSelect } from "@/components/PartnerFormPickers";
-import { VISIT_CHECKS, VISIT_KINDS, VISIT_PURPOSES, VISIT_STATUS, type MyVisit, type VisitKind } from "@/lib/fieldVisitTypes";
+import { VISIT_CHECKS, VISIT_KINDS, VISIT_PURPOSES, VISIT_STATUS, VISIT_TIERS, visitTier, type MyVisit, type VisitKind, type VisitTier } from "@/lib/fieldVisitTypes";
+import { MethodPicker, startVisitCheckout, type CheckoutMethod } from "@/lib/tossCheckout";
 
 // 로그인하지 않은 요청자는 이 브라우저에 저장된 열쇠로 자기 요청서를 연다
 const STORE = "findnow_field_visits_v1";
@@ -27,6 +28,8 @@ export default function FieldVisitClient() {
   const [tab, setTab] = useState<"write" | "mine">("write");
   const [visits, setVisits] = useState<MyVisit[] | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [payError, setPayError] = useState("");
+  const [busy, setBusy] = useState("");
 
   async function load() {
     try {
@@ -46,12 +49,26 @@ export default function FieldVisitClient() {
       setLoadError("요청 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.");
     }
   }
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- 처음 한 번 서버에서 목록을 받는다
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    const first = setTimeout(() => {
+      // 결제창에서 돌아오면 내 요청을 먼저 보여 준다
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tab") === "mine") setTab("mine");
+      if (params.get("code")) setPayError(params.get("code") === "PAY_PROCESS_CANCELED" ? "결제를 취소했어요. 요청서는 그대로 있어요." : params.get("message") || "결제가 완료되지 않았어요.");
+      void load();
+    }, 0);
+    return () => clearTimeout(first);
+  }, []);
 
   async function act(visit: MyVisit, method: "PATCH" | "DELETE") {
-    if (!window.confirm(method === "PATCH" ? "이 임장 요청을 취소할까요?" : "요청서와 보고서를 완전히 지울까요? 되돌릴 수 없어요.")) return;
+    const question = method === "DELETE" ? "요청서와 보고서를 완전히 지울까요? 되돌릴 수 없어요."
+      : !visit.payment ? "이 임장 요청을 취소할까요?"
+      : visit.status === "accepted" ? "중개사가 이미 맡았어요. 취소하면 진행 정도를 확인한 뒤 환불 금액을 정해요. 취소할까요?"
+      : `요청을 취소하고 ${visit.payment.amount.toLocaleString()}원을 전액 환불받을까요?`;
+    if (!window.confirm(question)) return;
+    setBusy(visit.id);
     const response = await fetch(`/api/field-visits?id=${visit.id}`, { method, headers: authHeaders(visit.id) }).catch(() => null);
+    setBusy("");
     if (!response?.ok) { setLoadError(((await response?.json().catch(() => null)) as { error?: string } | null)?.error || "처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
     if (method === "DELETE") saveKeys(savedKeys().filter((k) => k.id !== visit.id));
     await load();
@@ -72,9 +89,10 @@ export default function FieldVisitClient() {
         </div>
 
         {tab === "write" ? (
-          <RequestForm onDone={(visit) => { setVisits((old) => [visit, ...(old || [])]); setTab("mine"); window.scrollTo({ top: 0 }); }} />
+          <RequestForm onSaved={(visit, error) => { setVisits((old) => [visit, ...(old || []).filter((v) => v.id !== visit.id)]); setPayError(error); setTab("mine"); window.scrollTo({ top: 0 }); }} />
         ) : (
           <section className="space-y-3">
+            {payError && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{payError}</p>}
             {loadError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{loadError}</p>}
             {!visits && !loadError && <p className="p-6 text-center text-sm text-slate-500">불러오는 중…</p>}
             {visits?.length === 0 && <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">아직 보낸 임장 요청이 없어요.</p>}
@@ -82,17 +100,20 @@ export default function FieldVisitClient() {
               <article key={v.id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className={`rounded-full px-2.5 py-1 font-bold ${v.status === "reported" ? "bg-emerald-100 text-emerald-700" : v.status === "accepted" ? "bg-blue-100 text-blue-700" : v.status === "open" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-500"}`}>{VISIT_STATUS[v.status]}</span>
-                  <span className="text-slate-500">{v.kind} · {v.created_at.slice(0, 10)}</span>
+                  <span className="text-slate-500">{v.kind} · {v.created_at.slice(0, 10)}{v.payment ? ` · ${visitTier(v).label} ${v.payment.amount.toLocaleString()}원` : ""}</span>
                 </div>
                 <h2 className="font-extrabold text-slate-900">{v.target} <span className="text-sm font-medium text-slate-500">{v.region}</span></h2>
                 <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">{v.detail}</p>
                 {v.status === "accepted" && <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-900"><b>{v.partner_name}</b>에서 맡았어요.{v.partner_phone && <> 연락처 <a href={`tel:${v.partner_phone.replace(/[^0-9+]/g, "")}`} className="font-bold underline">{v.partner_phone}</a></>}</p>}
+                {v.status === "unpaid" && <PayBox visit={v} />}
+                {v.payment?.refund === "needed" && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">환불을 확인하고 있어요. 필요한 내용은 적어 주신 연락처로 안내해 드려요.</p>}
+                {v.payment?.refund === "done" && <p className="rounded-xl bg-slate-100 p-3 text-sm text-slate-700">{v.payment.refunded_amount.toLocaleString()}원을 환불했어요. 카드사에 따라 며칠 걸릴 수 있어요.</p>}
                 {v.status === "open" && <p className="text-xs text-slate-500">중개사가 맡으면 이 화면에 사무소 이름과 연락처가 나와요.</p>}
                 {v.report && <FieldVisitReport report={v.report} partnerName={v.partner_name} />}
                 <div className="flex justify-end">
                   {v.status === "open" || v.status === "accepted"
-                    ? <button type="button" onClick={() => act(v, "PATCH")} className="text-xs font-bold text-slate-500 underline">요청 취소</button>
-                    : <button type="button" onClick={() => act(v, "DELETE")} className="text-xs font-bold text-slate-500 underline">완전히 삭제</button>}
+                    ? <button type="button" disabled={busy === v.id} onClick={() => act(v, "PATCH")} className="text-xs font-bold text-slate-500 underline">{busy === v.id ? "취소하는 중…" : "요청 취소"}</button>
+                    : <button type="button" disabled={busy === v.id} onClick={() => act(v, "DELETE")} className="text-xs font-bold text-slate-500 underline">완전히 삭제</button>}
                 </div>
               </article>
             ))}
@@ -103,7 +124,33 @@ export default function FieldVisitClient() {
   );
 }
 
-function RequestForm({ onDone }: { onDone: (visit: MyVisit) => void }) {
+/** 아직 결제하지 않은 요청: 다시 결제하거나 발급된 가상계좌를 보여 준다. */
+function PayBox({ visit }: { visit: MyVisit }) {
+  const [method, setMethod] = useState<CheckoutMethod>("CARD");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const account = visit.payment?.status === "waiting_deposit" ? visit.payment.virtual_account : null;
+  async function pay() {
+    setBusy(true); setError("");
+    try { await startVisitCheckout(visit.id, method, authHeaders(visit.id)); }
+    catch (e) { setError(e instanceof Error ? e.message : "결제를 진행하지 못했어요."); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="space-y-3 rounded-2xl bg-slate-50 p-4">
+      {account ? (
+        <p className="text-sm leading-6 text-slate-800">{account.bank} <b className="font-mono">{account.account_number}</b><br />{visit.payment!.amount.toLocaleString()}원 · {account.due_date.replace("T", " ").slice(0, 16)}까지 입금해 주세요. 다른 수단으로 결제하면 이 계좌는 닫혀요.</p>
+      ) : <p className="break-keep text-sm text-slate-600">결제해야 중개사에게 전달돼요. 결제하지 않으면 7일 뒤 요청서를 지워요.</p>}
+      <MethodPicker value={method} onChange={setMethod} />
+      {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+      <button type="button" disabled={busy} onClick={pay} className="w-full rounded-xl bg-blue-600 py-3 text-sm font-extrabold text-white disabled:opacity-50">{busy ? "결제창 여는 중…" : `${visitTier(visit).price.toLocaleString()}원 결제하기`}</button>
+    </div>
+  );
+}
+
+function RequestForm({ onSaved }: { onSaved: (visit: MyVisit, payError: string) => void }) {
+  const [tier, setTier] = useState<VisitTier>("basic");
+  const [method, setMethod] = useState<CheckoutMethod>("CARD");
   const [kind, setKind] = useState<VisitKind>("아파트");
   const [region, setRegion] = useState("");
   const [apt, setApt] = useState<Apt | null>(null);
@@ -141,12 +188,14 @@ function RequestForm({ onDone }: { onDone: (visit: MyVisit) => void }) {
     try {
       const response = await fetch("/api/field-visits", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, region, target: apt?.name || target, apartmentId: apt?.id, renewalId: zone?.id, purpose, checks, ...form, agree }),
+        body: JSON.stringify({ tier, kind, region, target: apt?.name || target, apartmentId: apt?.id, renewalId: zone?.id, purpose, checks, ...form, agree }),
       });
       const data = (await response.json().catch(() => ({}))) as { visit?: MyVisit; key?: string; error?: string };
       if (!response.ok || !data.visit || !data.key) throw new Error(data.error || "요청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       saveKeys([{ id: data.visit.id, key: data.key }, ...savedKeys()]);
-      onDone(data.visit);
+      // 요청서는 이미 저장됐으므로, 결제창을 닫거나 실패하면 내 요청에서 이어서 결제하게 한다
+      try { await startVisitCheckout(data.visit.id, method, { "x-visit-key": data.key }); }
+      catch (failed) { onSaved(data.visit, failed instanceof Error ? failed.message : "결제를 진행하지 못했어요."); }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "요청을 보내지 못했어요.");
     } finally {
@@ -156,6 +205,19 @@ function RequestForm({ onDone }: { onDone: (visit: MyVisit) => void }) {
 
   return (
     <form onSubmit={submit} className="space-y-6 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+      <fieldset>
+        <legend className="mb-2 text-sm font-extrabold text-slate-900">어떤 임장이 필요한가요?</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(Object.keys(VISIT_TIERS) as VisitTier[]).map((t) => (
+            <button key={t} type="button" aria-pressed={tier === t} onClick={() => setTier(t)} className={`rounded-2xl border p-4 text-left ${tier === t ? "border-blue-600 bg-blue-50" : "border-slate-200"}`}>
+              <span className="flex items-baseline justify-between gap-2"><b className="text-sm text-slate-900">{VISIT_TIERS[t].label}</b><b className="text-lg text-blue-700">{VISIT_TIERS[t].price.toLocaleString()}원</b></span>
+              <span className="mt-2 block space-y-1 text-xs leading-5 text-slate-600">{VISIT_TIERS[t].points.map((p) => <span key={p} className="block">✓ {p}</span>)}</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-slate-500">부가세 포함, 한 번만 결제해요.</p>
+      </fieldset>
+
       <fieldset>
         <legend className="mb-2 text-sm font-extrabold text-slate-900">어떤 곳인가요?</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -206,14 +268,19 @@ function RequestForm({ onDone }: { onDone: (visit: MyVisit) => void }) {
         <label className="text-xs font-bold text-slate-500">연락처<input required type="tel" maxLength={30} autoComplete="tel" placeholder="010-1234-5678" value={form.contact} onChange={set("contact")} className={`${field} mt-1`} /></label>
       </div>
 
+      <div>
+        <h2 className="mb-2 text-sm font-extrabold text-slate-900">결제 수단</h2>
+        <MethodPicker value={method} onChange={setMethod} />
+      </div>
+
       <label className="flex items-start gap-2 text-xs leading-5 text-slate-600">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
         <span className="break-keep">임장 진행을 위해 이름·연락처·요청 내용을 <b>이 요청을 맡는 공인중개사 한 곳</b>에 전달하는 데 동의합니다. 직접 삭제하거나 탈퇴할 때까지 보관하며, 동의하지 않으면 요청할 수 없습니다. <Link href="/privacy" className="underline">개인정보 안내</Link></span>
       </label>
 
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-      <button type="submit" disabled={busy} className="w-full rounded-xl bg-blue-600 py-4 text-base font-extrabold text-white disabled:opacity-50">{busy ? "보내는 중…" : "임장 요청 보내기"}</button>
-      <p className="break-keep text-xs leading-5 text-slate-500">맡을 중개사가 없으면 진행되지 않을 수 있어요. 집 안은 집주인이나 세입자가 허락한 경우에만 볼 수 있습니다.</p>
+      <button type="submit" disabled={busy} className="w-full rounded-xl bg-blue-600 py-4 text-base font-extrabold text-white disabled:opacity-50">{busy ? "결제창 여는 중…" : `${VISIT_TIERS[tier].price.toLocaleString()}원 결제하고 요청하기`}</button>
+      <p className="break-keep text-xs leading-5 text-slate-500">중개사가 맡기 전에 취소하면 전액 환불해 드려요. 맡은 뒤에는 진행 정도에 따라 환불 금액이 달라져요. 맡을 중개사가 없으면 취소하고 환불받을 수 있어요. 집 안은 집주인이나 세입자가 허락한 경우에만 볼 수 있습니다.</p>
     </form>
   );
 }

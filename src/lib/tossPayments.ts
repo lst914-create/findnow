@@ -34,9 +34,12 @@ const BANKS: Record<string, string> = {
   "81": "하나", "88": "신한", "89": "케이뱅크", "90": "카카오뱅크", "92": "토스뱅크",
 };
 
-type TossPayment = {
+export const bankName = (code: string) => BANKS[code] || code;
+
+export type TossPayment = {
   paymentKey: string; orderId: string; status: string; method?: string | null; totalAmount: number; approvedAt?: string | null; secret?: string | null;
   virtualAccount?: { accountNumber: string; bankCode: string; dueDate: string; customerName: string } | null;
+  cancels?: { cancelAmount: number }[] | null;
 };
 export class TossError extends Error { constructor(message: string, public code: string, public status: number) { super(message); } }
 
@@ -52,6 +55,9 @@ async function toss<T>(path: string, init?: RequestInit): Promise<T> {
 }
 export const confirmTossPayment = (paymentKey: string, orderId: string, amount: number) =>
   toss<TossPayment>("/confirm", { method: "POST", body: JSON.stringify({ paymentKey, orderId, amount }) });
+/** 전액 취소. 입금이 끝난 가상계좌는 환불 계좌가 필요해 이 함수로 취소할 수 없다. */
+export const cancelTossPayment = (paymentKey: string, cancelReason: string) =>
+  toss<TossPayment>(`/${encodeURIComponent(paymentKey)}/cancel`, { method: "POST", body: JSON.stringify({ cancelReason }) });
 export const getTossPaymentByOrderId = (orderId: string) => toss<TossPayment>(`/orders/${encodeURIComponent(orderId)}`);
 
 /**

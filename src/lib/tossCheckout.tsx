@@ -40,8 +40,21 @@ export async function startCheckout(method: CheckoutMethod, cycle?: "monthly" | 
   });
   const order = await response.json();
   if (!response.ok) throw new Error(order.error || "결제를 시작하지 못했습니다.");
-  await loadSdk();
+  await openCheckout(order, method, "/membership/payment/success", "/membership/payment");
+}
 
+/** 임장 요청서의 결제창을 연다. key: 로그인하지 않은 요청자가 가진 열쇠 */
+export async function startVisitCheckout(visitId: string, method: CheckoutMethod, headers: Record<string, string>) {
+  const response = await fetch(`/api/field-visits/payment?id=${visitId}`, {
+    method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify({ method }),
+  });
+  const order = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(order.error || "결제를 시작하지 못했습니다.");
+  await openCheckout(order, method, "/field-visit/payment", "/field-visit?tab=mine");
+}
+
+async function openCheckout(order: Record<string, string> & { amount: number }, method: CheckoutMethod, successPath: string, failPath: string) {
+  await loadSdk();
   const payment = (window as any).TossPayments(order.clientKey).payment({ customerKey: order.customerKey });
   const origin = window.location.origin;
   const request: Record<string, unknown> = {
@@ -49,8 +62,8 @@ export async function startCheckout(method: CheckoutMethod, cycle?: "monthly" | 
     amount: { currency: "KRW", value: order.amount },
     orderId: order.orderId,
     orderName: order.orderName,
-    successUrl: `${origin}/membership/payment/success`,
-    failUrl: `${origin}/membership/payment`,
+    successUrl: `${origin}${successPath}`,
+    failUrl: `${origin}${failPath}`,
     customerName: order.customerName,
     customerEmail: order.customerEmail,
     customerMobilePhone: order.customerMobilePhone,

@@ -36,6 +36,7 @@ import ProReportPreviewSection from "@/components/apt-detail/ProReportPreviewSec
 import NearbyLocationSummaryCard from "@/components/apt-detail/NearbyLocationSummaryCard";
 import RealEstateCalculator from "@/components/apt-detail/RealEstateCalculator";
 import HomeCareSection from "@/components/apt-detail/HomeCareSection";
+import { registerApartment } from "@/lib/aptCatalog";
 import { getCachedApartmentMarkerPrice, loadApartmentTransactions, type CachedMarkerPrice } from "@/lib/apartmentTransactionsClient";
 
 const AptDetailMap = dynamic(() => import("@/components/AptDetailMap"), {
@@ -151,6 +152,9 @@ function filledFacilities(text?: string | null): string | null {
 
 export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY_TRANSACTIONS, initialRents = EMPTY_TRANSACTIONS, initialCoverageAvailable = false, initialCoverageComplete = false, initialNearbyApts = [], summary = null, regionCode = null }: { apt: any; summary?: AptSummary | null; regionCode?: string | null; initialTrades?: any[]; initialRents?: any[]; initialCoverageAvailable?: boolean; initialCoverageComplete?: boolean; initialNearbyApts?: Array<{ id: string; a: any; dist: number }>; }) {
   const apt = initialApt;
+
+  // 비교 담기·관심단지가 이 단지 이름을 다시 찾으러 가지 않게 한다 (화면용으로 바뀐 지역 이름은 원래대로)
+  useEffect(() => { registerApartment({ ...initialApt, region: initialApt.apiRegion || initialApt.region }); }, [initialApt]);
 
   const nearbyApts = initialNearbyApts;
   const [nearbyPrices, setNearbyPrices] = useState<Record<string, any> | null>(null);
@@ -1709,8 +1713,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           </div>
           <div className="px-4 pb-4">
             <AptDetailMap
-              aptId={apt.id}
-              aptName={apt.name}
+              apt={apt}
               realAvgPriceNum={realSaleAvgManwon}
               realAvgPyeongNum={realSaleAvgPyeong}
               nearbyPrices={nearbyPrices || undefined}

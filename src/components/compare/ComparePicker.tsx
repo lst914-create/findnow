@@ -1,7 +1,8 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { APARTMENTS_DATA, type Apartment } from "@/lib/apartments";
+import type { Apartment } from "@/lib/apartments";
+import { loadAllApartments, loadMapRegions, loadRegionApartments } from "@/lib/aptCatalog";
 import { squashName, suggestApartments } from "@/lib/aptNameMatch";
 import { fetchMarkerPrices } from "@/lib/apartmentTransactionsClient";
 import { isRentalOnlyApt } from "@/lib/representativePrice";
@@ -13,11 +14,14 @@ function meters(a: Apartment, b: Apartment) {
 }
 
 /** 3km 안의 가까운 단지. 규모가 있는 단지를 먼저 보고, 없으면 작은 단지도 넣는다. */
-function nearbyCandidates(base: Apartment, exclude: string[]) {
-  if (!base.lat || !base.lng) return [];
+async function nearbyCandidates(base: Apartment, exclude: string[]) {
+  const lat = Number(base.lat), lng = Number(base.lng);
+  if (!lat || !lng) return [];
+  const regions = (await loadMapRegions()).filter(({ box }) => box && box[0] <= lat + 0.03 && box[2] >= lat - 0.03 && box[1] <= lng + 0.035 && box[3] >= lng - 0.035);
+  const pool = (await Promise.all(regions.map(loadRegionApartments))).flat();
   const skip = new Set(exclude);
   const near: Array<{ apt: Apartment; dist: number }> = [];
-  for (const apt of APARTMENTS_DATA) {
+  for (const apt of pool) {
     if (!apt.lat || !apt.lng || skip.has(apt.id) || Math.abs(Number(apt.lat) - Number(base.lat)) > 0.03) continue;
     const dist = meters(base, apt);
     if (dist > 3000 || isRentalOnlyApt(apt) || squashName(apt.name) === squashName(base.name)) continue;
@@ -40,8 +44,7 @@ export default function ComparePicker({ base, exclude, onPick }: { base?: Apartm
   useEffect(() => {
     if (!base) return;
     let alive = true;
-    const candidates = nearbyCandidates(base, excludeKey.split(","));
-    fetchMarkerPrices([base, ...candidates.map(({ apt }) => apt)].map((apt) => ({ id: apt.id, region: apt.region, areaSqm: apt.area_sqm })))
+    void nearbyCandidates(base, excludeKey.split(",")).then((candidates) => fetchMarkerPrices([base, ...candidates.map(({ apt }) => apt)].map((apt) => ({ id: apt.id, region: apt.region, areaSqm: apt.area_sqm })))
       .then(({ prices }): Suggestion[] => {
         // 같은 평형끼리 비교할 수 있도록 대표 평형이 비슷한 단지를 먼저, 그 안에서는 가까운 순으로 추천한다
         const area = Number(prices[base.id]?.sale?.areaSqm || 0);
@@ -53,14 +56,17 @@ export default function ComparePicker({ base, exclude, onPick }: { base?: Apartm
           .filter((c) => c.price > 0)
           .sort((a, b) => Number(b.similar) - Number(a.similar));
       })
-      .catch((): Suggestion[] => candidates.map((c) => ({ ...c, price: 0 })))
+      .catch((): Suggestion[] => candidates.map((c) => ({ ...c, price: 0 }))))
+      .catch((): Suggestion[] => [])
       .then((list) => { if (alive) setNear(list.slice(0, 3)); });
     return () => { alive = false; };
   }, [base, excludeKey]);
 
+  const [catalog, setCatalog] = useState<Apartment[] | null>(null);
+  const wantCatalog = () => { if (!catalog) void loadAllApartments().then(setCatalog, () => undefined); };
   const found = useMemo(
-    () => (query.length < 2 ? [] : suggestApartments(query, APARTMENTS_DATA, 8).filter((a) => !excludeKey.split(",").includes(a.id)).slice(0, 5)),
-    [query, excludeKey],
+    () => (query.length < 2 || !catalog ? [] : suggestApartments(query, catalog, 8).filter((a) => !excludeKey.split(",").includes(a.id)).slice(0, 5)),
+    [query, excludeKey, catalog],
   );
 
   const row = (apt: Apartment, detail: string) => (
@@ -80,14 +86,15 @@ export default function ComparePicker({ base, exclude, onPick }: { base?: Apartm
       <input
         type="search"
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onFocus={wantCatalog}
+        onChange={(e) => { setText(e.target.value); wantCatalog(); }}
         placeholder="단지 이름으로 찾기"
         aria-label="비교할 단지 이름으로 찾기"
         className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base outline-none focus:border-indigo-400 focus:bg-white sm:text-sm"
       />
       {query.length >= 2 ? (
         <ul className="mt-2 grid gap-1.5">
-          {found.length ? found.map((apt) => row(apt, `${apt.region} ${apt.district}`)) : <li className="px-1 py-3 text-sm text-slate-500">찾는 이름의 단지가 없어요.</li>}
+          {found.length ? found.map((apt) => row(apt, `${apt.region} ${apt.district}`)) : <li className="px-1 py-3 text-sm text-slate-500">{catalog ? "찾는 이름의 단지가 없어요." : "단지를 찾는 중…"}</li>}
         </ul>
       ) : base && (
         <>

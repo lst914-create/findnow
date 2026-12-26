@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import Link from "next/link";
-import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
+import type { Apartment } from "@/lib/apartments";
+import { knownApartment, knownPrice, loadMapOverview, loadMapRegions, loadRegionApartments, loadRegionPrices } from "@/lib/aptCatalog";
+import { isMappableName, toMarker, type AptMarker } from "@/lib/aptMarker";
+import { COUNT_GRID, type MapRegion } from "@/lib/mapCatalogCodec";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
-import { normalizeAptName } from "@/lib/normalizeAptName";
 import { isRentalOnlyApt } from "@/lib/representativePrice";
 import { fetchMarkerPrices, preloadApartmentTransactions, rememberApartmentMarkerPrices } from "@/lib/apartmentTransactionsClient";
 import CompareButton from "@/components/compare/CompareButton";
@@ -40,147 +42,21 @@ const NEARBY_CATEGORIES = [
   { code: "AT4", label: "명소·공원", icon: "🌳", color: "#0d9488" },
 ] as const;
 
-export interface AptMarker {
-  id: string;
-  name: string;
-  lat: number;
-  lng: number;
-  pyeong: number;
-  areaSqm?: number;      // 전용면적 (㎡) - 소수점 1자리 정규화
-  priceNum: number;      // 만원 단위 (매매)
-  rentNum?: number;       // 만원 단위 (전세)
-  avgPrice: string;      // 표시용 (예: "30.5억")
-  region: string;
-  rawRegion?: string;    // 원본 시·군·구 (법정동 코드 매핑용)
-  district?: string;     // 읍면동
-  jibun?: string;        // 지번 (예: "6235", "1008")
-  addressName?: string;  // 전체 지번 주소 (예: "경기 남양주시 다산동 6235")
-  isRealPrice?: boolean; // 국토부 실거래 검증 여부
-  isRentalOnly?: boolean; // 임대전용 단지 여부 (청년주택, 공공임대 등) - 매매가 불가
-  rentalType?: string;   // 임대 유형 (youth_public, public 등)
-  builtYear?: number;
-  householdCount?: number;
-  schoolScore?: number;
-  trafficScore?: number;
-  liveViewers?: number;
+/** 이 레벨부터는 칸마다 최고가 단지 하나만 보이므로 전국 대표 단지 파일 하나로 그린다 */
+const WIDE_LEVEL = 6;
+/** 한꺼번에 받는 지역 수. 화면 가운데에서 가까운 지역부터 받는다. */
+const REGION_CONCURRENCY = 8;
 
-  far?: number;          // 용적률 (%)
-  bcr?: number;          // 건폐율 (%)
-  jeonseRatio?: number;  // 전세가율 (%)
-  gapPrice?: number;     // 갭가격 (만원)
-  rentalBizRatio?: number;// 임대사업율 (%)
-  monthlyYield?: number; // 월세수익률 (%)
-  parkingRatio?: number; // 세대당 주차대수
-  parking_ratio?: number; // 세대당 주차대수 (스네이크 케이스 호환)
-  parking_total?: number; // 총 주차대수
-  dong_count?: number;    // 총 동수
-  hallType?: string;     // 현관구조
-  heatingType?: string;  // 난방방식
+const markerCache = new Map<string, AptMarker>();
+function markerOf(apt: Apartment): AptMarker {
+  let marker = markerCache.get(apt.id);
+  if (!marker) { marker = toMarker(apt); markerCache.set(apt.id, marker); }
+  return marker;
 }
+const isPlaced = (m: AptMarker) => m.lat !== 0 && m.lng !== 0;
 
-interface ArchivedMarkerTrade {
-  rightsOnly?: boolean;
-  houseType?: string;
-  amount: number;
-  tradeCount?: number;
-  monthlyRent: number;
-  areaSqm: number;
-  pyeong: number;
-  dealDate: string;
-  floor: number | null;
-}
-
-interface ArchivedMarkerPrice {
-  sale: ArchivedMarkerTrade | null;
-  jeonse: ArchivedMarkerTrade | null;
-  wolse: ArchivedMarkerTrade | null;
-}
-
-const MARKER_PRICE_CACHE_KEY = "findnow:r2-marker-prices:v9";
-const MARKER_PRICE_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-const MARKER_PRICE_CACHE_FRESH_MS = 60 * 60 * 1000;
-const MARKER_PRICE_CACHE_MAX_ENTRIES = 1500;
-
-type StoredMarkerPrice = {
-  price: ArchivedMarkerPrice | null;
-  savedAt: number;
-  complete: boolean;
-};
-
-/**
- * 한국 아파트 평형(공급) -> 국토부 표준 전용면적(㎡) 정밀 환산
- * 24~25평형 -> 59㎡, 30평형 -> 74㎡, 33~34평형 -> 84.8~84.9㎡
- */
-export function getStandardExclusiveAreaSqm(pyeong: number, existingSqm?: number): number {
-  if (existingSqm && existingSqm > 10 && existingSqm < 300) {
-    const isGrossAreaMistake = Math.abs(existingSqm - pyeong * 3.3) < 0.5;
-    if (!isGrossAreaMistake) {
-      return Math.round(existingSqm * 10) / 10;
-    }
-  }
-
-  const p = Math.round(pyeong);
-  if (p <= 18) return Math.round(p * 2.3 * 10) / 10;
-  if (p <= 22) return 49.0;
-  if (p <= 26) return 59.0;
-  if (p <= 31) return 74.0;
-  if (p <= 35) return 84.8;
-  if (p <= 40) return 101.5;
-  if (p <= 45) return 114.5;
-  if (p <= 52) return 130.0;
-  return Math.round(p * 2.5 * 10) / 10;
-}
-
-export const APT_MARKERS: AptMarker[] = APARTMENTS_DATA
-  .filter((apt) => Number(apt.lat) !== 0 && Number(apt.lng) !== 0 && Number.isFinite(Number(apt.lat)) && Number.isFinite(Number(apt.lng)))
-  .map((apt, idx) => {
-  const isRentalOnly = isRentalOnlyApt(apt);
-  // 지도 가격은 아래에서 R2의 단지 ID별 검증 거래를 받아야만 채웁니다.
-  const priceNum = 0;
-  const avgPriceStr = isRentalOnly ? "임대전용" : "가격없음";
-  const isReal = false;
-  const rentNum = 0;
-  const gapPrice = isRentalOnly ? 0 : Math.max(0, priceNum - rentNum);
-
-  return {
-    id: apt.id,
-    name: apt.name,
-    lat: apt.lat ?? 0,
-    lng: apt.lng ?? 0,
-    pyeong: apt.area_pyeong ?? 33,
-    areaSqm: apt.area_sqm ? Math.round(apt.area_sqm * 10) / 10 : getStandardExclusiveAreaSqm(apt.area_pyeong ?? 33),
-    priceNum: priceNum,
-    rentNum: rentNum,
-    avgPrice: avgPriceStr,
-    region: `${apt.region} ${apt.district}`,
-    rawRegion: apt.region,
-    district: apt.district,
-    jibun: (apt as any).jibun,
-    addressName: (apt as any).jibun ? `${apt.region} ${apt.district} ${(apt as any).jibun}` : undefined,
-    isRealPrice: isReal,
-    isRentalOnly: isRentalOnly,
-    rentalType: (apt as any).rentalType,
-    builtYear: apt.built_year ?? undefined,
-    householdCount: apt.household_count,
-    schoolScore: apt.school_score,
-    trafficScore: apt.traffic_score,
-    liveViewers: undefined,
-    far: apt.far,
-    bcr: apt.bcr,
-    jeonseRatio: apt.jeonseRatio,
-    gapPrice: gapPrice,
-    rentalBizRatio: apt.rentalBizRatio,
-    monthlyYield: apt.monthlyYield,
-    parkingRatio: apt.parkingRatio || (apt as any).parking_ratio || (apt.parking_total && apt.household_count ? Number((apt.parking_total / apt.household_count).toFixed(2)) : undefined),
-    parking_ratio: (apt as any).parking_ratio || apt.parkingRatio,
-    parking_total: apt.parking_total,
-    dong_count: apt.dong_count,
-    hallType: apt.hallType,
-    heatingType: apt.heatingType,
-  };
-});
-
-const APT_BY_ID = new Map<string, Apartment>(APARTMENTS_DATA.map((a) => [a.id, a]));
+type Box = { minLat: number; maxLat: number; minLng: number; maxLng: number };
+const touches = (r: MapRegion, b: Box) => Boolean(r.box) && r.box![0] <= b.maxLat && r.box![2] >= b.minLat && r.box![1] <= b.maxLng && r.box![3] >= b.minLng;
 
 interface AptMapProps {
   highlightId?: string;
@@ -237,41 +113,63 @@ export default function AptMap({
 }: AptMapProps) {
   const mapRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const overlaysRef = useRef<any[]>([]);
+  const overlaysRef = useRef<Map<string, { overlay: any; html: string; apt: AptMarker }>>(new Map());
   const userOverlayRef = useRef<any>(null);
   const geoResolvedRef = useRef<{ lat: number; lng: number } | null>(null); // geolocation 결과 캐시
   const [isGeoLoading, setIsGeoLoading] = useState(false); // geolocation 로딩 상태
-  const markerPriceCacheRef = useRef<Map<string, ArchivedMarkerPrice | null>>(new Map());
-  const markerPriceCacheUpdatedAtRef = useRef<Map<string, number>>(new Map());
-  const markerPriceCompleteRef = useRef<Set<string>>(new Set());
-  const markerPriceRequestsRef = useRef<Set<string>>(new Set());
-  const viewportPriceFetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [livePriceLoaded, setLivePriceLoaded] = useState(false); // 실거래가 로드 완료 트리거
-  const [markerCacheReady, setMarkerCacheReady] = useState(false);
+  // 자료(단지 목록·가격)가 새로 도착할 때마다 올라가고, 그때 핀을 다시 그린다
+  const [dataVersion, bumpData] = useReducer((n: number) => n + 1, 0);
+  const repaintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loadedMarkersRef = useRef<Map<string, AptMarker>>(new Map());
+  const regionsRef = useRef<MapRegion[]>([]);
+  const regionStateRef = useRef<Map<string, "loading" | "done">>(new Map());
+  const overviewRef = useRef<{ markers: AptMarker[]; cells: number[][] } | "loading" | "failed" | null>(null);
 
-  // Previously verified R2 results paint immediately on repeat visits. Expired
-  // values remain visible while the fresh R2 response is fetched in the background.
-  useEffect(() => {
+  // 여러 지역이 잇달아 도착하면 한 번에 모아 그린다
+  const repaintSoon = () => {
+    repaintTimerRef.current ??= setTimeout(() => { repaintTimerRef.current = null; bumpData(); }, 40);
+  };
+
+  /** 한 지역의 단지와 가격을 함께 받는다. 가격이 늦으면 핀부터 보여 주고, 도착하는 대로 채운다. */
+  const loadRegion = async (region: MapRegion) => {
+    regionStateRef.current.set(region.key, "loading");
+    const prices = loadRegionPrices(region).catch((error) => console.warn("[AptMap] 가격 조회 실패:", region.name, error));
     try {
-      const raw = window.localStorage.getItem(MARKER_PRICE_CACHE_KEY);
-      if (raw) {
-        const entries = JSON.parse(raw) as Record<string, StoredMarkerPrice>;
-        const now = Date.now();
-        for (const [id, entry] of Object.entries(entries)) {
-          if (!entry || !Number.isFinite(entry.savedAt) || now - entry.savedAt > MARKER_PRICE_CACHE_MAX_AGE_MS) continue;
-          markerPriceCacheRef.current.set(id, entry.price || null);
-          markerPriceCacheUpdatedAtRef.current.set(id, entry.savedAt);
-          if (entry.complete && now - entry.savedAt < MARKER_PRICE_CACHE_FRESH_MS) {
-            markerPriceCompleteRef.current.add(id);
-          }
-        }
+      const apts = await loadRegionApartments(region);
+      await Promise.race([prices, new Promise((resolve) => setTimeout(resolve, 700))]);
+      for (const apt of apts) {
+        const marker = markerOf(apt);
+        if (isPlaced(marker)) loadedMarkersRef.current.set(apt.id, marker);
       }
+      regionStateRef.current.set(region.key, "done");
+      repaintSoon();
+      await prices;
+      repaintSoon();
     } catch (error) {
-      console.warn("[AptMap] Local R2 marker cache could not be loaded:", error);
+      console.warn("[AptMap] 단지 조회 실패:", region.name, error);
+      // 바로 되풀이하지 않고 5초 뒤에 다시 받는다
+      setTimeout(() => { regionStateRef.current.delete(region.key); repaintSoon(); }, 5000);
     }
-    setMarkerCacheReady(true);
-    setLivePriceLoaded((value) => !value);
-  }, []);
+  };
+  const loadRegionsIn = (box: Box) => {
+    const lat = (box.minLat + box.maxLat) / 2, lng = (box.minLng + box.maxLng) / 2;
+    const free = REGION_CONCURRENCY - [...regionStateRef.current.values()].filter((v) => v === "loading").length;
+    if (free <= 0) return;
+    regionsRef.current
+      .filter((r) => !regionStateRef.current.has(r.key) && touches(r, box))
+      .map((r) => ({ r, d: Math.hypot((r.box![0] + r.box![2]) / 2 - lat, (r.box![1] + r.box![3]) / 2 - lng) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, free)
+      .forEach(({ r }) => void loadRegion(r));
+  };
+  const loadOverview = () => {
+    if (overviewRef.current) return;
+    overviewRef.current = "loading";
+    loadMapOverview()
+      .then(({ apts, cells }) => { overviewRef.current = { markers: apts.map(markerOf).filter(isPlaced), cells }; })
+      .catch((error) => { console.warn("[AptMap] 전국 대표 단지 조회 실패:", error); overviewRef.current = "failed"; })
+      .finally(repaintSoon);
+  };
 
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedApt, setSelectedApt] = useState<AptMarker | null>(null);
@@ -291,14 +189,13 @@ export default function AptMap({
   } | null>(null);
 
   // K-apt 단지 정보(세대수, 준공연도) 캐시 및 상태
-  const kaptInfoCacheRef = useRef<Map<string, { householdCount?: number; builtYear?: number }>>(new Map());
   const [kaptInfo, setKaptInfo] = useState<{ householdCount?: number; builtYear?: number } | null>(null);
 
   const [isMapReady, setIsMapReady] = useState(false);
   const [activeTab, setActiveTab] = useState<"지도" | "주변" | "거리" | "분석">("지도");
   const [mapType, setMapType] = useState<"ROADMAP" | "HYBRID">("ROADMAP");
   const [currentRegion, setCurrentRegion] = useState<string>("수도권 주요 단지");
-  const [visibleCount, setVisibleCount] = useState<number>(0);
+  const [visibleCount, setVisibleCount] = useState<number | null>(null); // null: 아직 받는 중
   const [viewportSummaryApts, setViewportSummaryApts] = useState<AptMarker[]>([]);
 
   // 주변 인프라 탐색 상태
@@ -319,14 +216,11 @@ export default function AptMap({
   // 단지 카드가 열려 있는 동안 하단 비교 바를 숨긴다. 가격을 아직 못 받은 핀을 눌렀으면 그 단지만 먼저 받는다.
   useEffect(() => {
     setMapCardOpen(Boolean(selectedApt));
-    if (!selectedApt || markerPriceCacheRef.current.has(selectedApt.id)) return;
+    if (!selectedApt || knownPrice(selectedApt.id) !== undefined) return;
     let alive = true;
     const { id, areaSqm, rawRegion } = selectedApt;
     fetchMarkerPrices([{ id, areaSqm, region: rawRegion }])
-      .then(({ prices }) => {
-        if (!markerPriceCacheRef.current.has(id)) markerPriceCacheRef.current.set(id, (prices[id] as ArchivedMarkerPrice | null) ?? null);
-        if (alive) setLivePriceLoaded((value) => !value);
-      })
+      .then(() => { if (alive) bumpData(); })
       .catch(() => { if (alive) setCardPriceFailedId(id); });
     return () => { alive = false; };
   }, [selectedApt]);
@@ -347,7 +241,7 @@ export default function AptMap({
 
     // [단일 출처 원칙] 매매·전세 모두 R2의 같은 단지별 실거래에서 가져옵니다.
     // 초기 마스터 마커의 gapPrice=0, 기본 전세가율 56%는 실거래값으로 취급하지 않습니다.
-    const archived = markerPriceCacheRef.current.get(selectedApt.id);
+    const archived = knownPrice(selectedApt.id);
     const resolvedPriceNum = archived?.sale?.amount || selectedApt.priceNum || 0;
     const resolvedPriceStr = resolvedPriceNum > 0 ? formatPrice(resolvedPriceNum) : selectedApt.avgPrice;
     const resolvedPyeong = archived?.sale?.pyeong || selectedApt.pyeong;
@@ -369,7 +263,7 @@ export default function AptMap({
     });
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedApt, livePriceLoaded]);
+  }, [selectedApt, dataVersion]);
 
   // 14개 조건 필터 State
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
@@ -408,6 +302,10 @@ export default function AptMap({
     }
   }, [isFiltersExpanded, computedHeight]);
 
+  // 조건을 걸었거나 시세 요약을 볼 때는 넓게 봐도 대표 단지만으로는 부족해 화면 안 지역을 모두 받는다
+  const needEveryApt = activeTab === "분석"
+    || (Object.keys(INITIAL_FILTERS) as (keyof FilterState)[]).some((k) => k !== "tradeType" && filters[k] !== INITIAL_FILTERS[k]);
+
   // 필터 초기화
   const handleResetFilters = () => {
     setFilters(INITIAL_FILTERS);
@@ -415,7 +313,7 @@ export default function AptMap({
   };
 
   const withArchivedMarkerPrice = (apt: AptMarker): AptMarker => {
-    const archived = markerPriceCacheRef.current.get(apt.id);
+    const archived = knownPrice(apt.id);
     const activeTrade = filters.tradeType === "매매"
       ? archived?.sale
       : filters.tradeType === "전세"
@@ -444,20 +342,7 @@ export default function AptMap({
   const filterMarkers = (aptList: AptMarker[]) => {
     return aptList.map(withArchivedMarkerPrice).filter((apt) => {
       // 0. 비아파트(오피스텔 단독/상가아파트) 및 테스트/더미 단지 원천 배제
-      const aptName = apt.name || "";
-      if (
-        aptName.includes("오피스텔") ||
-        aptName.includes("상가아파트") ||
-        aptName.includes("테스") ||
-        aptName.includes("테슽") ||
-        aptName.includes("더미") ||
-        aptName.includes("sample")
-      ) {
-        // 단, '더미캘란/더미켈란' 같은 정상 실존 명칭은 예외 처리
-        if (!aptName.includes("더미캘란") && !aptName.includes("더미켈란")) {
-          return false;
-        }
-      }
+      if (!isMappableName(apt.name || "")) return false;
 
       // 1. 평형
       if (filters.pyeong > 0) {
@@ -517,87 +402,19 @@ export default function AptMap({
 
       // R2 확인이 끝난 뒤 거래가 없는 단지는 일반 줌에서 숨깁니다.
       const currentLevel = mapRef.current?.getLevel() ?? 4;
-      const archivedPrice = markerPriceCacheRef.current.get(apt.id);
+      const archivedPrice = knownPrice(apt.id);
       const activePrice = filters.tradeType === "매매"
         ? archivedPrice?.sale?.amount || 0
         : filters.tradeType === "전세"
           ? archivedPrice?.jeonse?.amount || 0
           : archivedPrice?.wolse?.amount || 0;
-      if (currentLevel >= 4 && markerPriceCompleteRef.current.has(apt.id) && !apt.isRentalOnly && activePrice <= 0) {
+      if (currentLevel >= 4 && archivedPrice !== undefined && !apt.isRentalOnly && activePrice <= 0) {
         return false;
       }
 
       return true;
     });
   };
-
-  /* ── 뷰포트 실거래가 fetch 함수 (법정동 코드 → RTMS API) ────────── */
-  const fetchViewportLivePrices = useRef<(apts: AptMarker[]) => void>(
-    () => {}
-  );
-
-  useEffect(() => {
-    fetchViewportLivePrices.current = async (apts: AptMarker[]) => {
-      if (!apts.length) return;
-      const unrequested = apts.filter((apt) =>
-        !markerPriceCompleteRef.current.has(apt.id) && !markerPriceRequestsRef.current.has(apt.id)
-      );
-      if (!unrequested.length) return;
-
-      // 현재 화면 중심과 가까운 단지를 먼저 조회하고, 화면 전체를 한 번에 보냅니다.
-      const center = mapRef.current?.getCenter();
-      const prioritized = center
-        ? [...unrequested].sort((a, b) =>
-            Math.hypot(a.lat - center.getLat(), a.lng - center.getLng())
-            - Math.hypot(b.lat - center.getLat(), b.lng - center.getLng())
-          )
-        : unrequested;
-      const batch = prioritized.slice(0, 180);
-      batch.forEach((apt) => markerPriceRequestsRef.current.add(apt.id));
-      const applyPrices = (
-        data: { prices?: Record<string, ArchivedMarkerPrice | null>; resolvedIds?: string[] },
-        complete = false,
-      ) => {
-        const savedAt = Date.now();
-        for (const id of data.resolvedIds || []) {
-          markerPriceCacheRef.current.set(id, data.prices?.[id] || null);
-          markerPriceCacheUpdatedAtRef.current.set(id, savedAt);
-          if (complete) markerPriceCompleteRef.current.add(id);
-        }
-        if ((data.resolvedIds || []).length) {
-          const cachedEntries = [...markerPriceCacheRef.current.entries()]
-            .map(([id, price]) => ({
-              id,
-              price,
-              savedAt: markerPriceCacheUpdatedAtRef.current.get(id) || savedAt,
-              complete: markerPriceCompleteRef.current.has(id),
-            }))
-            .filter((entry) => savedAt - entry.savedAt <= MARKER_PRICE_CACHE_MAX_AGE_MS)
-            .sort((left, right) => right.savedAt - left.savedAt)
-            .slice(0, MARKER_PRICE_CACHE_MAX_ENTRIES);
-          try {
-            window.localStorage.setItem(
-              MARKER_PRICE_CACHE_KEY,
-              JSON.stringify(Object.fromEntries(cachedEntries.map(({ id, ...entry }) => [id, entry]))),
-            );
-          } catch (error) {
-            console.warn("[AptMap] Local R2 marker cache could not be saved:", error);
-          }
-          setLivePriceLoaded((value) => !value);
-        }
-      };
-      try {
-        // 지역 묶음(GET·CDN 캐시)으로 먼저 받고, 지역 인덱스에 없는 단지만 POST로 계산한다.
-        const historyData = await fetchMarkerPrices(batch.map(({ id, areaSqm, rawRegion }) => ({ id, areaSqm, region: rawRegion })));
-        applyPrices(historyData as { prices?: Record<string, ArchivedMarkerPrice | null>; resolvedIds?: string[] }, true);
-      } catch (error) {
-        console.warn("[AptMap] R2 60-month marker lookup failed:", error);
-      } finally {
-        batch.forEach((apt) => markerPriceRequestsRef.current.delete(apt.id));
-      }
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   /* ── 호갱노노 스타일 마커 HTML 빌더 ─────────────────── */
   const markerHtml = (apt: AptMarker, isHighlight: boolean) => {
@@ -607,7 +424,7 @@ export default function AptMap({
     let priceLabel: string;
     let pyeongLabel: string;
     const isRentalMarker = apt.isRentalOnly === true;
-    const archived = markerPriceCacheRef.current.get(apt.id);
+    const archived = knownPrice(apt.id);
     const activeTrade = filters.tradeType === "매매"
       ? archived?.sale
       : filters.tradeType === "전세"
@@ -624,7 +441,6 @@ export default function AptMap({
     }
     // 아파트가 아니라 연립다세대로 신고된 거래로 만든 시세임을 표시한다.
     if (activeTrade?.houseType && resolvedAmount > 0) pyeongLabel = `${activeTrade.houseType} · ${pyeongLabel}`;
-    const viewers = apt.liveViewers || Math.floor(Math.random() * 80 + 20);
 
     const isNoPrice = priceLabel === "가격없음";
 
@@ -772,8 +588,8 @@ export default function AptMap({
             ? new kakaoMaps.LatLng(center.lat, center.lng)
             : highlightId
               ? new kakaoMaps.LatLng(
-                  APT_MARKERS.find((a) => a.id === highlightId)?.lat ?? startCenter.lat,
-                  APT_MARKERS.find((a) => a.id === highlightId)?.lng ?? startCenter.lng
+                  knownApartment(highlightId)?.lat ?? startCenter.lat,
+                  knownApartment(highlightId)?.lng ?? startCenter.lng
                 )
               : new kakaoMaps.LatLng(startCenter.lat, startCenter.lng);
 
@@ -805,6 +621,15 @@ export default function AptMap({
     if (!geoResolvedRef.current && !center && !highlightId) geoResolvedRef.current = readSavedLocation();
     const initialTargetCenter = center || (geoResolvedRef.current ?? fallbackCenter);
     initMap(initialTargetCenter, !!geoResolvedRef.current);
+    // 지도 화면이 준비되는 동안 처음 보일 지역의 단지·가격을 미리 받아 둔다
+    loadMapRegions()
+      .then((regions) => {
+        regionsRef.current = regions;
+        const { lat, lng } = initialTargetCenter;
+        loadRegionsIn({ minLat: lat - 0.01, maxLat: lat + 0.01, minLng: lng - 0.015, maxLng: lng + 0.015 });
+        repaintSoon();
+      })
+      .catch((error) => console.error("[AptMap] 지역 목록 조회 실패:", error));
 
     // 백그라운드 비동기로 내 위치(GPS) 조회 → 지도가 이미 화면(대치동)에 뜬 상태에서 부드럽게 내 위치로 이동(panTo)
     // 접속할 때마다 권한 창을 띄우지 않도록: 이미 '허용'된 브라우저면 조용히 새로 고치고,
@@ -827,10 +652,10 @@ export default function AptMap({
 
     return () => {
       isCancelled = true;
-      if (overlaysRef.current.length > 0) {
-        overlaysRef.current.forEach((o) => o.setMap(null));
-        overlaysRef.current = [];
-      }
+      if (repaintTimerRef.current) clearTimeout(repaintTimerRef.current);
+      repaintTimerRef.current = null;
+      overlaysRef.current.forEach(({ overlay }) => overlay.setMap(null));
+      overlaysRef.current.clear();
       if (userOverlayRef.current) {
         userOverlayRef.current.setMap(null);
         userOverlayRef.current = null;
@@ -842,7 +667,7 @@ export default function AptMap({
 
   /* ── 화면 영역 이동/줌 시 마커 갱신 ──────────────────────── */
   useEffect(() => {
-    if (!markerCacheReady || !isMapReady || !mapRef.current || !window.kakao?.maps) return;
+    if (!isMapReady || !mapRef.current || !window.kakao?.maps) return;
 
     const kakaoMaps = window.kakao.maps;
     const map = mapRef.current;
@@ -869,13 +694,20 @@ export default function AptMap({
       const pMinLng = minLng - lngSpan * 0.15;
       const pMaxLng = maxLng + lngSpan * 0.15;
 
-      // 1. 현재 화면 바운드 내 아파트 추출 (호갱노노 방식: 100% 검증된 마스터 DB 단지만 표출)
-      const allApts = APT_MARKERS;
+      // 1. 화면에 걸친 지역만 받아서 그린다. 넓게 볼 때는 전국 대표 단지 파일 하나로 충분하다.
+      const box = { minLat: pMinLat, maxLat: pMaxLat, minLng: pMinLng, maxLng: pMaxLng };
+      let overview: { markers: AptMarker[]; cells: number[][] } | null = null;
+      if (map.getLevel() >= WIDE_LEVEL && !needEveryApt && overviewRef.current !== "failed") {
+        loadOverview();
+        if (overviewRef.current && typeof overviewRef.current === "object") overview = overviewRef.current;
+      } else {
+        loadRegionsIn(box);
+      }
+      const allApts = overview ? overview.markers : [...loadedMarkersRef.current.values()];
 
       const inBounds = allApts.filter(
         (apt) => apt.lat >= pMinLat && apt.lat <= pMaxLat && apt.lng >= pMinLng && apt.lng <= pMaxLng
       );
-      fetchViewportLivePrices.current(inBounds);
       const pricedInBounds = inBounds.map(withArchivedMarkerPrice);
 
       // 지역 요약 (화면 중심에 가장 가까운 단지 기준 또는 중심 좌표 기반)
@@ -898,55 +730,29 @@ export default function AptMap({
         if (topReg) regName = topReg[0];
       }
       setCurrentRegion(regName);
-      setVisibleCount(inBounds.length);
+      setVisibleCount(overview
+        ? overview.cells.reduce((sum, [y, x, n]) => {
+            const lat = (y + 0.5) * COUNT_GRID, lng = (x + 0.5) * COUNT_GRID;
+            return lat >= pMinLat && lat <= pMaxLat && lng >= pMinLng && lng <= pMaxLng ? sum + n : sum;
+          }, 0)
+        : inBounds.length || (regionsRef.current.length && [...regionStateRef.current.values()].every((v) => v === "done") ? 0 : null));
       setViewportSummaryApts(pricedInBounds);
 
       // 상위 컴포넌트 목록 동기화
       if (onVisibleApartmentsChange) {
-        const matchedApts: Apartment[] = pricedInBounds.map((a) => {
-          const origin = APT_BY_ID.get(a.id);
-          if (origin) {
-            return {
-              ...origin,
-              price_min: a.priceNum,
-              price_max: a.priceNum,
-              rent_min: a.rentNum ?? 0,
-              rent_max: a.rentNum ?? 0,
-              avgPrice: a.priceNum,
-              isRealPrice: a.isRealPrice ?? origin.isRealPrice,
-              is_real_price: a.isRealPrice ?? origin.is_real_price,
-              parkingRatio: a.parkingRatio ?? origin.parkingRatio,
-              parking_ratio: (a.parking_ratio ?? (origin as any).parking_ratio ?? a.parkingRatio) as any,
-              parking_total: a.parking_total ?? origin.parking_total,
-              dong_count: a.dong_count ?? origin.dong_count,
-            };
-          }
-          return {
-            id: a.id,
-            name: a.name,
-            region: a.rawRegion || "수도권",
-            district: a.district || "",
+        const matchedApts: Apartment[] = pricedInBounds.flatMap((a) => {
+          const origin = knownApartment(a.id);
+          return origin ? [{
+            ...origin,
             price_min: a.priceNum,
             price_max: a.priceNum,
-            rent_min: a.rentNum,
-            rent_max: a.rentNum,
-            area_sqm: a.areaSqm ?? getStandardExclusiveAreaSqm(a.pyeong),
-            area_pyeong: a.pyeong,
-            built_year: a.builtYear ?? null,
-            household_count: a.householdCount ?? 0,
-            school_score: a.schoolScore ?? 0,
-            traffic_score: a.trafficScore ?? 0,
-            nature_score: 0,
-            tags: [],
-            image_url: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80",
-            lat: a.lat,
-            lng: a.lng,
-            description: `${a.region}에 위치한 ${a.name}입니다.`,
-            parkingRatio: a.parkingRatio,
-            parking_ratio: a.parking_ratio as any,
-            parking_total: a.parking_total,
-            dong_count: a.dong_count,
-          };
+            rent_min: a.rentNum ?? 0,
+            rent_max: a.rentNum ?? 0,
+            avgPrice: a.priceNum,
+            isRealPrice: a.isRealPrice ?? origin.isRealPrice,
+            is_real_price: a.isRealPrice ?? origin.is_real_price,
+            parkingRatio: a.parkingRatio ?? origin.parkingRatio,
+          }] : [];
         });
         const getListingTier = (apt: Apartment) => {
           if (isRentalOnlyApt(apt)) return 2;
@@ -1036,41 +842,53 @@ export default function AptMap({
 
       // highlightId 단지는 항상 포함
       if (highlightId) {
-        const hlItem = APT_MARKERS.find((a) => a.id === highlightId);
+        const hlApt = knownApartment(highlightId);
+        const hlItem = hlApt && markerOf(hlApt);
         if (hlItem && !displayMarkers.some((a) => a.id === highlightId)) {
           displayMarkers = [hlItem, ...displayMarkers];
         }
       }
 
-      // 기존 오버레이 정리
-      overlaysRef.current.forEach((o) => o.setMap(null));
-      overlaysRef.current = [];
+      // 그대로인 핀은 두고, 사라진 핀만 지우고 새 핀만 올린다 (움직일 때마다 전부 다시 그리면 깜빡인다)
+      const shown = overlaysRef.current;
+      const nextIds = new Set(displayMarkers.map((apt) => apt.id));
+      for (const [id, entry] of shown) {
+        if (nextIds.has(id)) continue;
+        entry.overlay.setMap(null);
+        shown.delete(id);
+      }
 
-      // 신규 오버레이 추가
       displayMarkers.forEach((apt) => {
         const isHL = apt.id === highlightId;
+        const html = markerHtml(apt, isHL);
+        const old = shown.get(apt.id);
+        if (old?.html === html) { old.apt = apt; return; }
+        old?.overlay.setMap(null);
+
         const el = document.createElement("div");
         el.className = "apt-price-marker";
-        el.innerHTML = markerHtml(apt, isHL);
+        el.innerHTML = html;
         el.style.cursor = "pointer";
+        const entry = { overlay: null as any, html, apt };
 
         el.addEventListener("click", () => {
-          const cachedPrice = markerPriceCacheRef.current.get(apt.id);
-          if (cachedPrice) rememberApartmentMarkerPrices({ [apt.id]: cachedPrice });
-          preloadApartmentTransactions(apt.id, { name: apt.name, region: apt.region, district: apt.district });
-          setSelectedApt(apt);
-          map.panTo(new kakaoMaps.LatLng(apt.lat, apt.lng));
+          const picked = entry.apt;
+          const price = knownPrice(picked.id);
+          if (price) rememberApartmentMarkerPrices({ [picked.id]: price });
+          // 상세 화면의 가격 그래프 자료를 카드가 뜨는 순간부터 받아 둔다
+          preloadApartmentTransactions(picked.id, { name: picked.name, region: picked.region, district: picked.district });
+          setSelectedApt(picked);
+          map.panTo(new kakaoMaps.LatLng(picked.lat, picked.lng));
         });
 
-        const overlay = new kakaoMaps.CustomOverlay({
+        entry.overlay = new kakaoMaps.CustomOverlay({
           position: new kakaoMaps.LatLng(apt.lat, apt.lng),
           content: el,
           yAnchor: 1.0,
           zIndex: isHL ? 999 : (apt.priceNum > 0 ? 10 : 1),
         });
-
-        overlay.setMap(map);
-        overlaysRef.current.push(overlay);
+        entry.overlay.setMap(map);
+        shown.set(apt.id, entry);
       });
     };
 
@@ -1091,7 +909,7 @@ export default function AptMap({
       kakaoMaps.event.removeListener(map, "idle", renderMarkersForViewport);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters, isMapReady, highlightId, livePriceLoaded, markerCacheReady]);
+  }, [filters, isMapReady, highlightId, dataVersion, needEveryApt]);
 
   /* ── 지도 타입 전환 (일반 / 위성) ── */
   useEffect(() => {
@@ -1977,7 +1795,7 @@ export default function AptMap({
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span>📍 {currentRegion}</span>
             <span className="text-slate-400">|</span>
-            <span className="text-amber-300 font-extrabold">이 화면에 {visibleCount}개 단지</span>
+            <span className="text-amber-300 font-extrabold">{visibleCount === null ? "단지를 불러오는 중" : `이 화면에 ${visibleCount.toLocaleString()}개 단지`}</span>
           </div>
         </div>
 
@@ -2275,19 +2093,17 @@ export default function AptMap({
 
         {/* 선택 단지 팝업 카드 */}
         {selectedApt && (() => {
-          const normName = normalizeAptName(selectedApt.name);
           // [단일 출처 원칙] 카드 가격도 마커와 동일한 R2 거래값을 사용합니다.
-          const sale = markerPriceCacheRef.current.get(selectedApt.id)?.sale;
+          const sale = knownPrice(selectedApt.id)?.sale;
           const isRentalOnly = selectedApt.isRentalOnly === true && !sale;
-          const priceUnknown = !markerPriceCacheRef.current.has(selectedApt.id);
+          const priceUnknown = knownPrice(selectedApt.id) === undefined;
           const resolvedPriceNum = sale?.amount || 0;
           const displayPrice = resolvedPriceNum ? formatPrice(resolvedPriceNum) : "-";
           const displayPyeong = sale?.pyeong || selectedApt.pyeong;
           const hasPrice = resolvedPriceNum > 0 && displayPrice !== "-";
 
-          // [단지 상세 분석보기와 100% 일치] 상세 페이지에서 사용하는 마스터 데이터(APARTMENTS_DATA) 우선 매칭
-          const masterDetail = APARTMENTS_DATA.find((a) => a.id === selectedApt.id) ||
-            APARTMENTS_DATA.find((a) => normalizeAptName(a.name) === normName);
+          // [단지 상세 분석보기와 100% 일치] 상세 페이지에서 사용하는 단지 목록 값을 우선 쓴다
+          const masterDetail = knownApartment(selectedApt.id);
 
           const currentHousehold = (masterDetail?.household_count && masterDetail.household_count > 0)
             ? masterDetail.household_count
@@ -2401,6 +2217,7 @@ export default function AptMap({
               />
               <Link
                 href={`/apt/${selectedApt.id}`}
+                prefetch
                 onPointerEnter={() => preloadApartmentTransactions(selectedApt.id, { name: selectedApt.name, region: selectedApt.region, district: selectedApt.district })}
                 onFocus={() => preloadApartmentTransactions(selectedApt.id, { name: selectedApt.name, region: selectedApt.region, district: selectedApt.district })}
                 onTouchStart={() => preloadApartmentTransactions(selectedApt.id, { name: selectedApt.name, region: selectedApt.region, district: selectedApt.district })}
@@ -2485,7 +2302,7 @@ export default function AptMap({
                 onClick={() => setIsModalOpen(false)}
                 className="flex-[2] py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl text-xs shadow-md transition-colors cursor-pointer"
               >
-                조건 적용하기 ({filterMarkers(APT_MARKERS).length}개 단지 탐색)
+                조건 적용하기 (이 화면에서 {filterMarkers(viewportSummaryApts).length.toLocaleString()}개 단지)
               </button>
             </div>
           </div>

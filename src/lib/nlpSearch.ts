@@ -1,5 +1,6 @@
-import { Apartment } from "./apartments";
-import { formatManwon, lookupDealPrices, type SearchExplanation } from "./unifiedSearch";
+import type { Apartment } from "./apartments";
+import { formatManwon } from "./searchFormat";
+import { lookupDealPrices, type SearchExplanation } from "./unifiedSearch";
 import { filterByRegionWords, searchByName } from "./aptNameMatch";
 import { resolveStationOrPlace, getDistanceMeters, hasExplicitPlaceSignal, KNOWN_STATIONS } from "./searchGeoHelper";
 

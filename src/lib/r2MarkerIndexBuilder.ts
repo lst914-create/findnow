@@ -1,12 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
+import { APARTMENTS_DATA } from "@/lib/apartments";
+import { MAP_OVERVIEW_KEY, buildMapOverview } from "@/lib/mapOverview";
 import { hasVerifiedSales } from "@/lib/verifiedSales";
 import {repairImports, siteAliases as apartmentIdAliases, transactionSites} from "@/lib/transactionSites";
 import {
   buildR2MarkerPriceForApartment,
   getDateWindow,
   resolveLawdCode,
+  type MarkerPrices,
 } from "@/lib/markerPriceLogic";
 import { RANKINGS_KEY, TradeRankingCollector } from "@/lib/tradeRankings";
 import {
@@ -124,6 +127,12 @@ export async function buildR2MarkerIndexes(
     if (progress.completedLawds % 20 === 0 || progress.completedLawds === progress.totalLawds) {
       onProgress({ ...progress });
     }
+  }
+
+  // 지도를 넓게 볼 때 쓰는 전국 대표 단지 파일. 실패한 단지가 있으면 어제 파일을 그대로 둔다.
+  if (!progress.failedApartments) {
+    const all = new Map([...pricesByLawd.values()].flatMap((prices) => Object.entries(prices)));
+    await putR2JsonObject(MAP_OVERVIEW_KEY, buildMapOverview(APARTMENTS_DATA, (id) => all.get(id) as MarkerPrices | null | undefined));
   }
 
   progress.stage = progress.failedApartments ? "complete_with_errors" : "complete";

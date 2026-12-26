@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { UnifiedSearchOutput, SearchDomain, isClosedSubscription } from "@/lib/unifiedSearch";
-import { Apartment } from "@/lib/apartments";
+import type { UnifiedSearchOutput, SearchDomain } from "@/lib/unifiedSearch";
+import type { Apartment } from "@/lib/apartments";
 import ApartmentListingCard from "@/components/ApartmentListingCard";
 import { useR2MarkerPrices } from "@/hooks/useR2MarkerPrices";
 import { RedevelopmentZone } from "@/lib/redevelopment";
@@ -11,7 +11,7 @@ import { SubscriptionNotice } from "@/lib/applyhome";
 import { RegionalPlace } from "@/lib/regionalApi";
 import { formatBillionPriceText } from "@/lib/representativePrice";
 import SearchInsightPanel from "@/components/SearchInsightPanel";
-import { formatManwon } from "@/lib/unifiedSearch";
+import { formatManwon, isClosedSubscription } from "@/lib/searchFormat";
 
 interface UnifiedSearchResultsViewProps {
   results: UnifiedSearchOutput;

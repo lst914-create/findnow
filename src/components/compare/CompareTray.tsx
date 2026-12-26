@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { clearCompare, setCompareIds, useWatchlist } from "@/lib/watchlistStore";
-import { compareHref, findApartment, onComparePicker, onMapCard, pendingPickerPath, withAnd } from "@/lib/compareFlow";
+import { useApartments } from "@/lib/aptCatalog";
+import { compareHref, onComparePicker, onMapCard, pendingPickerPath, withAnd } from "@/lib/compareFlow";
 import ComparePicker from "@/components/compare/ComparePicker";
 
 /** 담은 단지를 보여 주는 하단 바와, 비교 상대를 고르는 창. 지도를 계속 만질 수 있게 배경을 덮지 않는다. */
@@ -21,7 +22,7 @@ export default function CompareTray() {
   useEffect(() => onMapCard((shown) => { setMapCard(shown); if (shown) setOpenPath(""); }), []);
 
   const ids = compareState.selectedIds;
-  const apts = ids.map(findApartment).filter((a) => a !== undefined);
+  const { apts } = useApartments(ids);
   const onMap = pathname === "/" || pathname === "/search";
   if (!apts.length || mapCard || !(onMap || pathname.startsWith("/apt/"))) return null;
 

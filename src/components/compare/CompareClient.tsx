@@ -7,7 +7,8 @@ import type { Apartment } from "@/lib/apartments";
 import { loadApartmentTransactions } from "@/lib/apartmentTransactionsClient";
 import { getStoredUser } from "@/lib/authStore";
 import { areaChoices, bestIndex, eok, metricsFor, monthlySeries, summaryLines, type CompareInput } from "@/lib/compareAnalysis";
-import { compareHref, findApartment } from "@/lib/compareFlow";
+import { knownApartment, registerApartment, useApartments } from "@/lib/aptCatalog";
+import { compareHref } from "@/lib/compareFlow";
 import { canUse } from "@/lib/planAccess";
 import { getCompareState, setCompareIds } from "@/lib/watchlistStore";
 import { supplyPyeongFromArea } from "@/lib/representativePrice";
@@ -44,7 +45,8 @@ function parkingRatio(apt: Apartment): number {
 const monthText = (date: string) => (date ? `${date.slice(2, 4)}.${date.slice(5, 7)} 거래` : "");
 const distance = (m: number) => (m < 1000 ? `${m}m` : `${(m / 1000).toFixed(1)}km`);
 
-export default function CompareClient({ initialIds }: { initialIds: string[] }) {
+export default function CompareClient({ initialApts }: { initialApts: Apartment[] }) {
+  const [initialIds] = useState(() => { initialApts.forEach(registerApartment); return initialApts.map((a) => a.id); });
   const [ids, setIds] = useState(initialIds);
   const [ready, setReady] = useState(initialIds.length > 0);
   const [limit, setLimit] = useState(2);
@@ -57,7 +59,7 @@ export default function CompareClient({ initialIds }: { initialIds: string[] }) 
 
   useEffect(() => {
     // 주소에 단지가 없으면 이 브라우저에 담아 둔 단지로 시작한다
-    if (!initialIds.length) setIds(getCompareState().selectedIds.filter((id) => findApartment(id)));
+    if (!initialIds.length) setIds(getCompareState().selectedIds);
     setReady(true);
     const sync = () => setLimit(canUse("compare_3", getStoredUser()) ? MAX_COMPARE_COUNT : 2);
     sync();
@@ -67,7 +69,7 @@ export default function CompareClient({ initialIds }: { initialIds: string[] }) 
   }, [initialIds]);
 
   const shownKey = ids.slice(0, limit).join(",");
-  const apts = useMemo(() => shownKey.split(",").map(findApartment).filter((a) => a !== undefined), [shownKey]);
+  const { apts, ready: found } = useApartments(shownKey ? shownKey.split(",") : []);
 
   useEffect(() => {
     let alive = true;
@@ -138,7 +140,7 @@ export default function CompareClient({ initialIds }: { initialIds: string[] }) 
       </div>
       <p role="status" className="text-right text-xs font-semibold text-indigo-600">{notice}</p>
 
-      {!ready ? null : apts.length < 2 ? (
+      {!ready || !found ? null : apts.length < 2 ? (
         <section className="mt-3 rounded-3xl border border-slate-200 bg-white p-5">
           {apts[0] ? (
             <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl bg-indigo-50 px-4 py-3">
@@ -178,7 +180,7 @@ export default function CompareClient({ initialIds }: { initialIds: string[] }) 
               <span />
               {apts.map((apt, i) => (
                 <div key={apt.id} className="relative min-w-0 rounded-2xl bg-slate-50 px-2 pb-2.5 pt-5 text-center">
-                  <button type="button" onClick={() => change(ids.filter((id) => findApartment(id)?.id !== apt.id))} aria-label={`${apt.name} 빼기`} className="absolute right-1 top-0.5 p-1 text-base leading-none text-slate-400">×</button>
+                  <button type="button" onClick={() => change(ids.filter((id) => knownApartment(id)?.id !== apt.id))} aria-label={`${apt.name} 빼기`} className="absolute right-1 top-0.5 p-1 text-base leading-none text-slate-400">×</button>
                   <Link href={`/apt/${encodeURIComponent(apt.id)}`} className="line-clamp-2 break-keep text-sm font-extrabold leading-snug hover:underline" style={{ color: COLORS[i] }}>{apt.name}</Link>
                   <div className="mt-0.5 truncate text-[11px] text-slate-500">{apt.district}</div>
                 </div>

@@ -17,6 +17,8 @@ export const HOME_SHORTCUTS = [
   { href: "/redevelopment/recommend", icon: "🎯", label: "구역 추천", hot: true },
   { href: "/subscriptions", icon: "🏗️", label: "분양·청약" },
   { href: "/land-permits", icon: "📑", label: "토허제 현황", hot: true },
+  { href: "/upgrade", icon: "🪜", label: "상급지 갈아타기", hot: true },
+  { href: "/field-visit", icon: "📸", label: "임장 요청", hot: true },
   { href: "/regional", icon: "📍", label: "지역정보" },
   { href: "/lost-found", icon: "🔎", label: "분실물 찾기" },
   { href: "/community", icon: "💬", label: "커뮤니티" },
@@ -164,7 +166,7 @@ function TodayNews() {
 export default function HomeSidePanel() {
   return (
     <div className="space-y-6">
-      <nav aria-label="바로가기" className="grid grid-cols-5 gap-1.5">
+      <nav aria-label="바로가기" className="grid grid-cols-4 gap-1.5">
         {HOME_SHORTCUTS.map((item) => (
           <Link
             key={item.href}

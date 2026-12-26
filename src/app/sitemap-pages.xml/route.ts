@@ -2,7 +2,7 @@ import { urlset } from "@/lib/sitemapXml";
 
 const PATHS = [
   "", "/search", "/compare", "/apt", "/redevelopment", "/redevelopment/recommend", "/subscriptions", "/subscriptions/calendar", "/rankings",
-  "/regional", "/insights", "/news", "/market-sentiment", "/land-permits", "/lost-found", "/community", "/pricing", "/data", "/terms", "/privacy",
+  "/regional", "/insights", "/news", "/market-sentiment", "/land-permits", "/lost-found", "/field-visit", "/upgrade", "/community", "/pricing", "/data", "/terms", "/privacy",
 ];
 
 export function GET() {

@@ -1,7 +1,7 @@
 import { urlset } from "@/lib/sitemapXml";
 
 const PATHS = [
-  "", "/search", "/apt", "/redevelopment", "/redevelopment/recommend", "/subscriptions", "/subscriptions/calendar", "/rankings",
+  "", "/search", "/compare", "/apt", "/redevelopment", "/redevelopment/recommend", "/subscriptions", "/subscriptions/calendar", "/rankings",
   "/regional", "/insights", "/news", "/market-sentiment", "/land-permits", "/lost-found", "/community", "/pricing", "/data", "/terms", "/privacy",
 ];
 

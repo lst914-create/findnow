@@ -158,6 +158,12 @@ export function removeFromCompare(aptId: string): void {
   notify();
 }
 
+/** 비교 목록을 통째로 바꾼다. */
+export function setCompareIds(ids: string[]): void {
+  safeWrite(STORAGE_KEYS.COMPARE, { ...getCompareState(), selectedIds: [...new Set(ids)].slice(0, MAX_COMPARE_COUNT) });
+  notify();
+}
+
 export function clearCompare(): void {
   safeWrite(STORAGE_KEYS.COMPARE, DEFAULT_COMPARE);
   notify();

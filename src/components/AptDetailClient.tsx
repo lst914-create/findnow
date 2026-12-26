@@ -22,7 +22,9 @@ import {
 } from "recharts";
 
 import AptCommunitySection from "@/components/AptCommunitySection";
-import { isWatched, toggleWatchlist } from "@/lib/watchlistStore";
+import { isWatched, setCompareIds, toggleWatchlist } from "@/lib/watchlistStore";
+import { compareHref } from "@/lib/compareFlow";
+import CompareButton from "@/components/compare/CompareButton";
 import NearbyRedevelopmentSection from "@/components/apt-detail/NearbyRedevelopmentSection";
 import AptHeroImage from "@/components/apt-detail/AptHeroImage";
 import SupplyVolumeSection from "@/components/apt-detail/SupplyVolumeSection";
@@ -1087,6 +1089,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           >
             {watched ? "❤️ 관심 단지" : "🤍 관심 단지"}
           </button>
+          <CompareButton aptId={apt.id} className="shrink-0 whitespace-nowrap rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-indigo-700 active:scale-95">
+            {(selected) => (selected ? "✓ 비교" : "비교")}
+          </CompareButton>
         </div>
       </header>
 
@@ -1741,12 +1746,21 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                           <div className="font-bold text-slate-800 text-sm leading-snug truncate">{a.name}</div>
                           <div className="text-[11px] text-slate-400 mt-0.5">📍 {distStr} · {a.region}</div>
                         </div>
+                        <div className="flex shrink-0 items-center gap-3">
+                        <Link
+                          href={compareHref([apt.id, id])}
+                          onClick={() => setCompareIds([apt.id, id])}
+                          className="whitespace-nowrap rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-50"
+                        >
+                          나란히 비교
+                        </Link>
                         <Link
                           href={`/apt/${id}`}
                           className="flex-shrink-0 text-xs font-semibold text-blue-600 hover:underline whitespace-nowrap mt-0.5"
                         >
                           보기 →
                         </Link>
+                        </div>
                       </div>
 
                       {/* 매매와 전세를 각각 한 행으로 표시 */}

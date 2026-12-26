@@ -33,8 +33,9 @@ export default function CompareTray() {
           <h2 className="min-w-0 text-base font-extrabold leading-snug text-slate-900">{withAnd(apts[0].name)} 무엇을 비교할까요?</h2>
           <button type="button" onClick={close} aria-label="닫기" className="-mr-1 -mt-1 shrink-0 p-1 text-xl leading-none text-slate-400">×</button>
         </div>
-        <ComparePicker base={apts[0]} exclude={ids} onPick={(id) => { const next = [apts[0].id, id]; setCompareIds(next); close(); router.push(compareHref(next)); }} />
-        {onMap && <button type="button" onClick={close} className="mt-3 w-full rounded-2xl bg-slate-100 py-2.5 text-sm font-bold text-slate-700">지도에서 직접 고르기</button>}
+        <ComparePicker base={apts[0]} exclude={ids} onPick={(id) => { const next = [apts[0].id, id]; setCompareIds(next); close(); router.push(compareHref(next)); }}>
+          {onMap && <button type="button" onClick={close} className="mt-3 w-full rounded-2xl bg-slate-100 py-2.5 text-sm font-bold text-slate-700">지도에서 직접 고르기</button>}
+        </ComparePicker>
       </section>
     );
   }

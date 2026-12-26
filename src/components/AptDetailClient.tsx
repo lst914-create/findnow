@@ -135,6 +135,19 @@ function CustomTooltip({ active, payload, label }: any) {
 
 const EMPTY_TRANSACTIONS: any[] = [];
 
+const isValidSale = (t: any) => !t.isCanceled && t.cdealType !== "O" && !String(t.cdealDay || "").trim()
+  && Number(t.dealAmount) > 0 && Number(t.excluUseAr) > 0;
+
+/** 걸어갈 만한 2km까지만 도보 시간을 말하고, 그보다 멀면 직선거리만 보여 준다. */
+function stationDistance({ distanceMeters: m, walkMinutes }: { distanceMeters: number; walkMinutes: number }): string {
+  return m <= 2000 ? `도보 약 ${walkMinutes}분 (${m.toLocaleString()}m)` : `직선 ${(m / 1000).toFixed(1)}km`;
+}
+
+/** K-apt 주변 시설 문구에서 내용이 빈 "초등학교()" 같은 항목을 뺀다. 남는 것이 없으면 null. */
+function filledFacilities(text?: string | null): string | null {
+  return String(text || "").replace(/[^\s(),]+\(\s*\)/g, "").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, "") || null;
+}
+
 export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY_TRANSACTIONS, initialRents = EMPTY_TRANSACTIONS, initialCoverageAvailable = false, initialCoverageComplete = false, initialNearbyApts = [], summary = null, regionCode = null }: { apt: any; summary?: AptSummary | null; regionCode?: string | null; initialTrades?: any[]; initialRents?: any[]; initialCoverageAvailable?: boolean; initialCoverageComplete?: boolean; initialNearbyApts?: Array<{ id: string; a: any; dist: number }>; }) {
   const apt = initialApt;
 
@@ -320,7 +333,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (isMounted && data && data.success) {
-          setTrafficData(data);
+          setTrafficData({ ...data, subways: (data.subways || []).filter((s: { distanceMeters: number }) => s.distanceMeters <= 4000) });
         }
       })
       .catch(() => { })
@@ -524,7 +537,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   );
 
   // K-apt 평형 구성과 실거래 면적이 다른 단지는 저장된 대표마커 면적에 맞춰
-  // 첫 진입 평형을 보정합니다. 마커 캐시가 없으면 실제 거래가 가장 많은 평형을 씁니다.
+  // 첫 진입 평형을 보정합니다. 마커 캐시가 없으면 지도와 같은 규칙으로 대표 평형을 고릅니다.
   useEffect(() => {
     // Combined mode uses the same sale area as the map marker. Without this,
     // a catalog default (for example 31평) that has no matching transaction can
@@ -543,13 +556,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       return;
     }
 
-    const counts = new Map<string, number>();
-    for (const area of tradeAreas) counts.set(area, (counts.get(area) || 0) + 1);
-    const mostTradedArea = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-    if (mostTradedArea && !availableLabels.has(formatAreaOptionLabel(selectedArea))) {
-      setSelectedArea(mostTradedArea);
-    }
-  }, [apiTrades, cachedMarkerPrice, tradeType, hasManuallySelectedArea, formatTransactionArea, formatAreaOptionLabel, selectedArea]);
+    // 지도 가격을 받아 둔 적이 없으면, 지도와 같은 규칙으로 고른 대표 평형을 선택한다 (아래 가격도 같은 거래를 쓴다)
+    const representative = representativeAreaRows(apiTrades.filter(isValidSale), Number(apt.area_sqm || 0), (t: any) => Number(t.excluUseAr))[0];
+    const representativeArea = representative ? formatTransactionArea(Number(representative.excluUseAr)) : "";
+    if (representativeArea && selectedArea !== representativeArea) setSelectedArea(representativeArea);
+  }, [apiTrades, apt.area_sqm, cachedMarkerPrice, tradeType, hasManuallySelectedArea, formatTransactionArea, formatAreaOptionLabel, selectedArea]);
 
   // 단지 고유 ID로 연결된 거래를 모두 사용합니다. API 면적만으로 거래를 버리지 않습니다.
   const realSaleTxs = useMemo(() => {
@@ -647,12 +658,16 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
   // 평형 필터 적용된 원본 API 데이터 (그래프 및 통계 계산용)
   const filteredApiTrades = useMemo(() => {
-    const source = apiTrades.filter(t => !t.isCanceled && t.cdealType !== "O" && !String(t.cdealDay || "").trim()
-      && Number(t.dealAmount) > 0 && Number(t.excluUseAr) > 0);
+    const source = apiTrades.filter(isValidSale);
+    const labelOf = (t: any) => formatAreaOptionLabel(formatTransactionArea(t.excluUseAr));
     if (!hasManuallySelectedArea || selectedArea === "전체") {
-      return representativeAreaRows(source, Number(apt.area_sqm || 0), t => Number(t.excluUseAr));
+      const representative = representativeAreaRows(source, Number(apt.area_sqm || 0), t => Number(t.excluUseAr));
+      // 선택된 평형 버튼과 다른 평형의 가격을 보여 주지 않는다 (25평 버튼에 52평 가격이 나오던 문제)
+      if (selectedArea === "전체" || !representative.length || labelOf(representative[0]) === selectedAreaOptionLabel) return representative;
+      const selected = source.filter((t) => labelOf(t) === selectedAreaOptionLabel);
+      return selected.length ? selected : representative;
     }
-    return source.filter((t) => formatAreaOptionLabel(formatTransactionArea(t.excluUseAr)) === selectedAreaOptionLabel);
+    return source.filter((t) => labelOf(t) === selectedAreaOptionLabel);
   }, [apiTrades, hasManuallySelectedArea, selectedArea, selectedAreaOptionLabel, formatAreaOptionLabel, formatTransactionArea, apt.area_sqm]);
 
   const filteredApiRents = useMemo(() => {
@@ -1216,6 +1231,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                       <span className="ml-1 text-slate-400">(최근 {realMonthlyStats.count}건, 전세와 별도 집계)</span>
                     </p>
                   )}
+                </div>
+              ) : txLoadingNow && !isRentalOnly && tradeType === "매매" && summary?.price ? (
+                <div>
+                  <p className="text-4xl font-black text-slate-900 tracking-tight">{formatPriceToKorean(summary.price.amount)}</p>
+                  <p className="mt-1 text-xs text-slate-500">{areaText(summary.price.areaSqm)} · 최근 1개월 {summary.price.count}건 평균 (최근 거래 {dotDate(summary.price.date)})</p>
                 </div>
               ) : txLoadingNow && !isRentalOnly && loadingDeals[0] ? (
                 <div>
@@ -2069,12 +2089,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     {
                       label: "지하철 / 대중교통",
                       value: infraData?.subways && infraData.subways.length > 0
-                        ? `${infraData.subways[0].name} (도보 약 ${infraData.subways[0].walkMinutes}분, ${infraData.subways[0].distanceMeters.toLocaleString()}m)`
+                        ? `${infraData.subways[0].name} · ${stationDistance(infraData.subways[0])}`
                         : info.subwayStation
                           ? `${info.subwayLine || ""} ${info.subwayStation}${info.subwayWalkTime ? ` (${info.subwayWalkTime})` : ""}`.trim()
                           : apt.station
                             ? `${apt.station} ${apt.station_dist || ""}`
-                            : infraPending || !infraData ? null : "1.5km 안에 역 없음",
+                            : infraPending || !infraData ? null : "4km 안에 역 없음",
                       icon: "🚇",
                     },
                   ].filter((item) => item.value).map((item, idx) => (
@@ -2179,18 +2199,18 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               </div>}
 
               {/* 5. 인근 편의 및 교육 환경 안내 (K-apt 세부제공 시) */}
-              {(info.nearbyFacilities || info.nearbySchools) && (
+              {(filledFacilities(info.nearbyFacilities) || filledFacilities(info.nearbySchools)) && (
                 <div className="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-600">
-                  {info.nearbySchools && (
+                  {filledFacilities(info.nearbySchools) && (
                     <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                       <span className="font-bold text-slate-800 block mb-1">🎓 인근 교육 인프라:</span>
-                      <span>{info.nearbySchools}</span>
+                      <span>{filledFacilities(info.nearbySchools)}</span>
                     </div>
                   )}
-                  {info.nearbyFacilities && (
+                  {filledFacilities(info.nearbyFacilities) && (
                     <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                       <span className="font-bold text-slate-800 block mb-1">🏪 인근 주요 편의시설:</span>
-                      <span>{info.nearbyFacilities}</span>
+                      <span>{filledFacilities(info.nearbyFacilities)}</span>
                     </div>
                   )}
                 </div>
@@ -2318,7 +2338,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   {/* 2. 지하철역 정보 (호선별 고유 컬러 뱃지 + 도보 거리) */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-600">지하철역 (도보권 환승)</span>
+                      <span className="text-xs font-bold text-slate-600">가까운 지하철역</span>
                       {(trafficData?.subways?.length || infraData?.subways?.length || 0) > 0 && (
                         <span className="text-[11px] text-slate-400">가까운 역 {trafficData?.subways?.length || infraData?.subways?.length}곳</span>
                       )}
@@ -2341,8 +2361,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                               <span className="text-sm font-bold text-slate-900">{sub.name}</span>
                             </div>
                             <div className="text-xs font-medium text-slate-600">
-                              <span className="font-semibold text-indigo-600">도보 약 {sub.walkMinutes}분</span>
-                              <span className="text-slate-400 ml-1">({sub.distanceMeters.toLocaleString()}m)</span>
+                              <span className="font-semibold text-indigo-600">{stationDistance(sub)}</span>
                             </div>
                           </div>
                         ))}
@@ -2363,8 +2382,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                               <span className="text-sm font-bold text-slate-900">{sub.name}</span>
                             </div>
                             <div className="text-xs font-medium text-slate-600">
-                              <span className="font-semibold text-indigo-600">도보 약 {sub.walkMinutes}분</span>
-                              <span className="text-slate-400 ml-1">({sub.distanceMeters.toLocaleString()}m)</span>
+                              <span className="font-semibold text-indigo-600">{stationDistance(sub)}</span>
                             </div>
                           </div>
                         ))}
@@ -2378,7 +2396,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                       </div>
                     ) : (
                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-500">
-                        반경 4km 내 직통 전철역이 없으며, 인근 버스 및 광역교통망으로 연계됩니다.
+                        4km 안에 지하철역이 없어요. 아래 버스 노선을 확인해 보세요.
                       </div>
                     )}
                   </div>

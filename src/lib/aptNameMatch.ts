@@ -14,7 +14,9 @@ const FULL_SIDO: Record<string, string> = { 서울시: "서울", 서울특별시
 /** 띄어쓰기·"아파트"·한글/영문 브랜드 표기 차이를 없앤 비교용 이름 */
 export const squashName = (name: string) => name.toLowerCase().replace(/[\s()\-·,.&']/g, "").replace(/아파트/g, "")
   .replace(/이편한세상/g, "e편한세상").replace(/에스케이/g, "sk").replace(/에스케이뷰|skview/g, "sk뷰").replace(/엘에이치/g, "lh").replace(/지에스/g, "gs")
-  .replace(/thesharp|더샾/g, "더샵").replace(/ipark/g, "아이파크").replace(/에스클래스/g, "s클래스").replace(/hillstate/g, "힐스테이트").replace(/prugio/g, "푸르지오").replace(/xi(?![a-z])/g, "자이");
+  .replace(/thesharp|더샾/g, "더샵").replace(/ipark/g, "아이파크").replace(/에스클래스/g, "s클래스").replace(/hillstate/g, "힐스테이트").replace(/prugio/g, "푸르지오").replace(/xi(?![a-z])/g, "자이")
+  // 목동신시가지는 단지마다 "목동7단지", "목동신시가지2아파트"처럼 적혀 있어 한 가지로 맞춘다
+  .replace(/목동신시가지(\d+)(단지)?/g, "목동$1단지");
 const squashCache = new WeakMap<object, string>();
 const squashed = (apt: Apartment) => {
   let v = squashCache.get(apt);

@@ -245,7 +245,10 @@ async function handleGet(request: NextRequest) {
     }
 
     // 4. 지하철 데이터 가공 (전국 모든 지하철/경전철 전수 지원)
-    const subways: SubwayItem[] = (convenienceData?.subway || []).map((sub: any) => {
+    const subways: SubwayItem[] = (convenienceData?.subway || [])
+      // 다른 도시의 역(창원 → 김해 17.7km)까지 오므로 4km 안의 역만 쓴다
+      .filter((sub: any) => Number(sub.dist) > 0 && Number(sub.dist) <= 4000)
+      .map((sub: any) => {
       const line = sub.description || "";
       const dist = sub.dist || 0;
       const walkMin = Math.max(1, Math.round(dist / 67));

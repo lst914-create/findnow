@@ -68,8 +68,10 @@ export function representativeAreaRows<T>(rows: T[], targetAreaSqm: number, area
     if (sameArea.length) candidates = sameArea;
     else {
       const closestArea = Math.min(...candidates.map((row) => Math.abs(area(row) - targetAreaSqm)));
-      if (closestArea <= Math.max(5, targetAreaSqm * 0.1)) {
-        candidates = candidates.filter((row) => Math.abs(area(row) - targetAreaSqm) === closestArea);
+      const closest = candidates.filter((row) => Math.abs(area(row) - targetAreaSqm) === closestArea);
+      // 거의 거래되지 않는 평형(예: 307건 중 1건)은 단지의 대표가 될 수 없으므로 가장 많이 거래된 평형을 쓴다
+      if (closestArea <= Math.max(5, targetAreaSqm * 0.1) && closest.length >= candidates.length * 0.1) {
+        candidates = closest;
       } else {
         const counts = new Map<number, number>();
         for (const row of candidates) {

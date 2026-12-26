@@ -1,11 +1,12 @@
 import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { getApartmentIdsForCanonicalId } from "@/lib/apartments";
+import { APARTMENTS_DATA, getApartmentIdsForCanonicalId } from "@/lib/apartments";
 import type { AptSummary, SummaryDeal } from "@/lib/aptSummaryTypes";
 import { resolveLawdCode } from "@/lib/markerPriceLogic";
 import { getTransactionCoverageFromR2, type TransactionCoverage } from "@/lib/r2TransactionArchive";
 import { getApartmentTransactionsFromDatabase } from "@/lib/transactionDatabase";
+import { calculateRepresentativePrice, representativeAreaRows } from "@/lib/representativePrice";
 import { findTransactionTarget } from "@/lib/transactionTarget";
 
 const DAY = 86400;
@@ -27,6 +28,17 @@ function recent(rows: Record<string, unknown>[], amountKey: "dealAmount" | "depo
     .slice(0, 3);
 }
 
+/** 화면이 다 뜬 뒤의 상단 가격과 같은 값. 첫 HTML과 숫자가 달라 가격이 바뀌어 보이지 않게 한다. */
+function headlinePrice(id: string, rows: Record<string, unknown>[]): AptSummary["price"] {
+  const apt = APARTMENTS_DATA.find((a) => a.id === id);
+  const valid = rows.filter((r) => !r.isCanceled && !String(r.cdealDay || "").trim() && Number(r.dealAmount) > 0 && Number(r.excluUseAr) > 0);
+  const rep = calculateRepresentativePrice(apt || { id }, representativeAreaRows(valid, Number(apt?.area_sqm || 0), (r) => Number(r.excluUseAr)));
+  const latest = rep.latestTx;
+  if (!latest || rep.priceNum <= 0) return null;
+  const pad = (v: unknown) => String(v).padStart(2, "0");
+  return { amount: rep.priceNum, count: rep.recent1MonthCount || 1, areaSqm: Number(latest.excluUseAr), date: `${latest.dealYear}-${pad(latest.dealMonth)}-${pad(latest.dealDay)}` };
+}
+
 const loadSummary = unstable_cache(async (id: string): Promise<AptSummary> => {
   const target = findTransactionTarget(id);
   const lawdCode = target ? resolveLawdCode(target) : "";
@@ -37,12 +49,13 @@ const loadSummary = unstable_cache(async (id: string): Promise<AptSummary> => {
   if (!data.ok) throw new Error(`실거래 저장소를 읽지 못했습니다: ${id}`);
   const received = Object.values(coverage).flatMap((month) => Object.values(month).map((entry) => entry.completed_at)).filter(Boolean).sort().at(-1);
   return {
+    price: headlinePrice(id, [...data.trades, ...data.rights]),
     sales: recent(data.trades, "dealAmount"),
     jeonse: recent(data.rents.filter((r) => !Number(r.monthlyRent)), "depositAmount"),
     hasDeals: data.trades.length + data.rents.length + data.rights.length > 0,
     asOf: received ? new Date(new Date(received).getTime() + 9 * 3600_000).toISOString().slice(0, 10) : null,
   };
-}, ["apt-summary-v1"], { revalidate: DAY });
+}, ["apt-summary-v2"], { revalidate: DAY });
 
 /** 단지의 최근 실거래 요약. 저장소를 못 읽으면 null (거래가 없는 것과 구분한다). */
 export const getAptSummary = cache(async (id: string): Promise<AptSummary | null> => {

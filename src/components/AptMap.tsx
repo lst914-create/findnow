@@ -871,6 +871,14 @@ export default function AptMap({
         el.style.cursor = "pointer";
         const entry = { overlay: null as any, html, apt };
 
+        // PC에서는 핀에 마우스를 잠깐 올렸을 때부터 가격 그래프 자료를 받아 둔다
+        let hover: ReturnType<typeof setTimeout> | undefined;
+        el.addEventListener("pointerenter", (e) => {
+          if (e.pointerType !== "mouse") return;
+          hover = setTimeout(() => preloadApartmentTransactions(entry.apt.id, { name: entry.apt.name, region: entry.apt.region, district: entry.apt.district }), 150);
+        });
+        el.addEventListener("pointerleave", () => clearTimeout(hover));
+
         el.addEventListener("click", () => {
           const picked = entry.apt;
           const price = knownPrice(picked.id);

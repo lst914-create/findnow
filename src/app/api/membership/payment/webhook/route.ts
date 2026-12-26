@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getMember, memberStoreConfigured } from "@/lib/memberStore";
 import { settleVisit, visitIdFromOrderId } from "@/lib/fieldVisitPayment";
 import { getFieldVisit } from "@/lib/fieldVisitStore";
-import { getTossPaymentByOrderId, memberIdFromOrderId, settleOrder, tossConfigured } from "@/lib/tossPayments";
+import { getTossPaymentByOrderId, memberIdFromOrderId, settleOrder, tossConfigured, tossTakesRealMoney } from "@/lib/tossPayments";
 
 // 토스페이먼츠 웹훅 (개발자센터 → 웹훅에 이 주소를 등록: https://<도메인>/api/membership/payment/webhook).
 //  - DEPOSIT_CALLBACK: 가상계좌 입금·입금 취소 → { orderId, status, secret, ... }
@@ -29,6 +29,8 @@ export async function POST(request: NextRequest) {
   const memberId = memberIdFromOrderId(orderId);
   // 우리 주문이 아니면 재전송되지 않도록 200으로 답한다
   if (!memberId) return NextResponse.json({ ok: true, ignored: true });
+  // 테스트 키로 만든 결제는 돈이 들어온 것이 아니므로 이용 기간을 열지 않는다
+  if (!tossTakesRealMoney()) return NextResponse.json({ ok: true, ignored: true });
 
   const record = await getMember(memberId).catch(() => null);
   if (!record?.pending_order || record.pending_order.order_id !== orderId) return NextResponse.json({ ok: true, ignored: true });

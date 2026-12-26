@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getMember, memberStoreConfigured, publicMember } from "@/lib/memberStore";
-import { confirmTossPayment, getTossPaymentByOrderId, memberIdFromOrderId, publicOrder, settleOrder, tossConfigured, TossError } from "@/lib/tossPayments";
+import { confirmTossPayment, getTossPaymentByOrderId, memberIdFromOrderId, publicOrder, settleOrder, tossTakesRealMoney, TossError } from "@/lib/tossPayments";
 
 // 결제창 성공 후 돌아온 paymentKey·orderId·amount로 토스에 결제 승인을 요청하고 회원 기간에 반영한다.
 // 금액은 브라우저 값이 아니라 회원 기록에 저장해 둔 주문 금액과 맞춰 본다.
 export async function POST(request: NextRequest) {
-  if (!tossConfigured() || !memberStoreConfigured()) return NextResponse.json({ error: "지금은 온라인 결제를 이용할 수 없습니다. 고객센터로 문의해 주세요." }, { status: 503 });
+  if (!tossTakesRealMoney() || !memberStoreConfigured()) return NextResponse.json({ error: "지금은 새 유료 멤버십 결제를 받지 않고 있어요." }, { status: 503 });
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
   const paymentKey = typeof body.paymentKey === "string" ? body.paymentKey.slice(0, 200) : "";

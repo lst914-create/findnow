@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import FieldVisitReport from "@/components/FieldVisitReport";
 import { PhotoUploader } from "@/components/PartnerFormPickers";
-import { REPORT_MIN_PHOTOS, REPORT_REQUIRED, REPORT_SECTIONS, VISIT_STATUS, type DeskVisit, type ReportSectionKey } from "@/lib/fieldVisitTypes";
+import { REPORT_SECTIONS, VISIT_STATUS, visitTier, type DeskVisit, type ReportSectionKey } from "@/lib/fieldVisitTypes";
 
 type Credentials = { id: string; secret: string };
 const field = "w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm";
@@ -50,10 +50,11 @@ export default function FieldVisitDesk({ credentials, live }: { credentials: Cre
 
   const summary = (v: DeskVisit) => (
     <>
-      <p className="text-xs font-bold text-blue-600">{v.kind} · {v.region}{v.wish_date ? ` · 희망일 ${v.wish_date}` : ""}{v.mine ? ` · ${VISIT_STATUS[v.status]}` : ""}</p>
+      <p className="text-xs font-bold text-blue-600">[{visitTier(v).label}] {v.kind} · {v.region}{v.wish_date ? ` · 희망일 ${v.wish_date}` : ""}{v.mine ? ` · ${VISIT_STATUS[v.status]}` : ""}</p>
       <h4 className="mt-1 font-extrabold text-slate-900">{v.target}</h4>
       <p className="mt-1 text-xs text-slate-500">{v.name} · {v.purpose}{v.checks.length ? ` · 확인할 것: ${v.checks.join(", ")}` : ""}</p>
       <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{v.detail}</p>
+      {v.status !== "canceled" && <p className="mt-2 break-keep text-xs text-slate-500">해야 할 일: {VISIT_TODO(v)}</p>}
     </>
   );
 
@@ -102,6 +103,11 @@ export default function FieldVisitDesk({ credentials, live }: { credentials: Cre
   );
 }
 
+const VISIT_TODO = (v: DeskVisit) => {
+  const { minPhotos, required } = visitTier(v);
+  return `사진 ${minPhotos}장 이상, ${REPORT_SECTIONS.filter((s) => required.includes(s.key)).map((s) => s.label).join(", ")}`;
+};
+
 type Draft = { visitedOn: string; photos: string[]; sections: Partial<Record<ReportSectionKey, string>> };
 
 function ReportForm({ visit, credentials, busy, onSend, onCancel }: { visit: DeskVisit; credentials: Credentials; busy: boolean; onSend: (draft: Draft) => Promise<boolean>; onCancel: () => void }) {
@@ -113,18 +119,22 @@ function ReportForm({ visit, credentials, busy, onSend, onCancel }: { visit: Des
   });
   useEffect(() => { try { localStorage.setItem(draftKey, JSON.stringify(draft)); } catch { /* 저장이 막힌 브라우저 */ } }, [draft, draftKey]);
 
+  const { minPhotos, required, label } = visitTier(visit);
+  // 고급에만 있는 항목은 기본 보고서에서 보여 주지 않는다
+  const sections = REPORT_SECTIONS.filter((s) => required.includes(s.key) || s.key === "market");
+
   return (
     <form className="space-y-4 rounded-2xl bg-slate-50 p-4" onSubmit={async (e) => { e.preventDefault(); if (await onSend(draft)) localStorage.removeItem(draftKey); }}>
       <label className="block text-xs font-bold text-slate-600">방문한 날짜<input type="date" required max={todayKst()} value={draft.visitedOn} onChange={(e) => setDraft({ ...draft, visitedOn: e.target.value })} className={`${field} mt-1 bg-white`} /></label>
       <PhotoUploader partnerId={credentials.id} secret={credentials.secret} photos={draft.photos} onChange={(photos) => setDraft((old) => ({ ...old, photos }))} />
-      <p className="text-xs text-slate-500">직접 찍은 사진을 {REPORT_MIN_PHOTOS}장 이상 올려 주세요. 사람 얼굴이나 차량 번호가 크게 나온 사진은 빼 주세요.</p>
-      {REPORT_SECTIONS.map((s) => (
-        <label key={s.key} className="block text-sm font-bold text-slate-900">{s.label}{!REPORT_REQUIRED.includes(s.key) && <span className="font-medium text-slate-400"> (선택)</span>}
-          <textarea rows={3} maxLength={3000} required={REPORT_REQUIRED.includes(s.key)} placeholder={s.hint} value={draft.sections[s.key] || ""} onChange={(e) => setDraft({ ...draft, sections: { ...draft.sections, [s.key]: e.target.value } })} className={`${field} mt-1 bg-white font-normal leading-6`} />
+      <p className="text-xs text-slate-500">{label} 상품이에요. 직접 찍은 사진을 {minPhotos}장 이상 올려 주세요. 사람 얼굴이나 차량 번호가 크게 나온 사진은 빼 주세요.</p>
+      {sections.map((s) => (
+        <label key={s.key} className="block text-sm font-bold text-slate-900">{s.label}{!required.includes(s.key) && <span className="font-medium text-slate-400"> (선택)</span>}
+          <textarea rows={3} maxLength={3000} required={required.includes(s.key)} placeholder={s.hint} value={draft.sections[s.key] || ""} onChange={(e) => setDraft({ ...draft, sections: { ...draft.sections, [s.key]: e.target.value } })} className={`${field} mt-1 bg-white font-normal leading-6`} />
         </label>
       ))}
       <div className="flex gap-2">
-        <button type="submit" disabled={busy || draft.photos.length < REPORT_MIN_PHOTOS} className="flex-1 rounded-xl bg-blue-600 py-3 text-sm font-extrabold text-white disabled:opacity-50">{busy ? "보내는 중…" : draft.photos.length < REPORT_MIN_PHOTOS ? `사진 ${REPORT_MIN_PHOTOS - draft.photos.length}장 더 필요해요` : "요청자에게 보내기"}</button>
+        <button type="submit" disabled={busy || draft.photos.length < minPhotos} className="flex-1 rounded-xl bg-blue-600 py-3 text-sm font-extrabold text-white disabled:opacity-50">{busy ? "보내는 중…" : draft.photos.length < minPhotos ? `사진 ${minPhotos - draft.photos.length}장 더 필요해요` : "요청자에게 보내기"}</button>
         <button type="button" onClick={onCancel} className="rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-600">닫기</button>
       </div>
     </form>

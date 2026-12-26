@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getMember, memberStoreConfigured } from "@/lib/memberStore";
+import { settleVisit, visitIdFromOrderId } from "@/lib/fieldVisitPayment";
+import { getFieldVisit } from "@/lib/fieldVisitStore";
 import { getTossPaymentByOrderId, memberIdFromOrderId, settleOrder, tossConfigured } from "@/lib/tossPayments";
 
 // 토스페이먼츠 웹훅 (개발자센터 → 웹훅에 이 주소를 등록: https://<도메인>/api/membership/payment/webhook).
@@ -11,6 +13,19 @@ export async function POST(request: NextRequest) {
   let body: Record<string, any>;
   try { body = await request.json(); } catch { return NextResponse.json({ ok: false }, { status: 400 }); }
   const orderId = String(body?.orderId || body?.data?.orderId || "");
+  // 임장 요청 결제도 같은 웹훅 주소로 받는다
+  const visitId = visitIdFromOrderId(orderId);
+  if (visitId) {
+    try {
+      const visit = await getFieldVisit(visitId);
+      if (visit?.payment?.order_id !== orderId) return NextResponse.json({ ok: true, ignored: true });
+      await settleVisit(visit, await getTossPaymentByOrderId(orderId));
+      return NextResponse.json({ ok: true, status: visit.status });
+    } catch (error) {
+      console.warn("[toss webhook]", orderId, error instanceof Error ? error.message : error);
+      return NextResponse.json({ ok: false }, { status: 500 });
+    }
+  }
   const memberId = memberIdFromOrderId(orderId);
   // 우리 주문이 아니면 재전송되지 않도록 200으로 답한다
   if (!memberId) return NextResponse.json({ ok: true, ignored: true });

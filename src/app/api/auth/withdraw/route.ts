@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { accountFromRequest, clearSessionCookie, verifyAccountPassword, withdrawAccount } from "@/lib/accountStore";
-import { deleteFieldVisitsOfAccount } from "@/lib/fieldVisitStore";
+import { deleteFieldVisitsOfAccount, fieldVisitsOfAccount, visitMoneyPending } from "@/lib/fieldVisitStore";
 import { MEMBER_COOKIE, memberStatus, unlinkMemberFromAccount } from "@/lib/memberStore";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +40,9 @@ export async function POST(request: NextRequest) {
 
   const reason = REASONS.includes(String(body.reason)) ? String(body.reason) : null;
   try {
+    if ((await fieldVisitsOfAccount(account.id)).some(visitMoneyPending)) {
+      return NextResponse.json({ error: "결제한 임장 요청이 아직 끝나지 않았습니다. 임장 요청 화면에서 취소하거나 환불이 끝난 뒤 탈퇴해 주세요." }, { status: 409 });
+    }
     const member = await unlinkMemberFromAccount(account.id);
     await deleteFieldVisitsOfAccount(account.id);
     await withdrawAccount(account, reason);

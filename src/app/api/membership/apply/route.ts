@@ -4,12 +4,15 @@ import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
 import { accountFromRequest } from "@/lib/accountStore";
 import { createMemberToken, getMember, getMemberForAccount, hashAccessKey, linkMemberToAccount, MEMBER_COOKIE, MEMBER_SESSION_DAYS, memberIdFromToken, memberStoreConfigured, memberStatus, newAccessKey, publicMember, saveMember, type MemberRecord } from "@/lib/memberStore";
 import { buildPartnerApplication, duplicatePartnerMessage, findDuplicatePartner, getPartnerProfile, listPartnerProfiles, partnerSecretMatches, claimLegacyPartners, savePartnerProfile, verifyPartnerPassword, type PartnerProfile } from "@/lib/partnerStore";
+import { tossTakesRealMoney } from "@/lib/tossPayments";
 
 // 유료 요금제 신청: 결제 전 '신청' 기록을 만들고 로그인한 찾아줘 계정에 연결한다 (회원 ID·이용 키는 쓰지 않는다).
 // 권한은 운영자가 결제를 확인해 기간을 기록한 뒤에만 열린다.
 // 중개사·로컬 파트너 요금제는 파트너 신청(자격 검수)도 이 요청 하나로 함께 접수한다.
 export async function POST(request: NextRequest) {
   if (!memberStoreConfigured()) return NextResponse.json({ error: "회원 저장소가 설정되지 않았습니다." }, { status: 503 });
+  // 결제를 받을 수 없을 때는 결제 안내를 기다리게 하는 신청도 받지 않는다
+  if (!tossTakesRealMoney()) return NextResponse.json({ error: "지금은 새 유료 멤버십 신청을 받지 않고 있어요." }, { status: 503 });
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
   const plan = body.plan as PaidPlan;

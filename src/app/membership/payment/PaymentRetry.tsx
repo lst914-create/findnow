@@ -34,7 +34,7 @@ export default function PaymentRetry() {
         <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
           <b>{failCode === "PAY_PROCESS_CANCELED" ? "결제를 취소했어요." : "결제가 완료되지 않았어요."}</b>
           {failCode !== "PAY_PROCESS_CANCELED" && failMessage && <p className="mt-1 text-xs">{failMessage}</p>}
-          <p className="mt-1 text-xs text-rose-700">결제된 금액은 없어요. 아래에서 다시 시도할 수 있어요.</p>
+          <p className="mt-1 text-xs text-rose-700">결제된 금액은 없어요.{online && " 아래에서 다시 시도할 수 있어요."}</p>
         </div>
       )}
 
@@ -53,7 +53,7 @@ export default function PaymentRetry() {
             <h1 className="mt-1 text-xl font-black text-slate-900">멤버십 결제</h1>
             <p className="mt-2 text-sm text-slate-700">₩{PLAN_PRICES[member.plan][member.cycle].toLocaleString()} ({member.cycle === "yearly" ? "연간" : "월간"})</p>
 
-            {order?.status === "waiting_deposit" && order.virtual_account && (
+            {online && order?.status === "waiting_deposit" && order.virtual_account && (
               <div className="mt-4 rounded-2xl bg-amber-50 p-4 text-sm text-slate-800">
                 <p className="font-bold text-amber-800">가상계좌 입금을 기다리고 있어요</p>
                 <p className="mt-2">{order.virtual_account.bank} <b className="font-mono">{order.virtual_account.account_number}</b></p>
@@ -64,7 +64,7 @@ export default function PaymentRetry() {
 
             {online === false ? (
               <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm leading-relaxed text-amber-900">
-                결제 방법은 고객센터에서 바로 안내해 드려요. 사이트 하단의 고객센터로 문의해 주세요.
+                지금은 새 유료 멤버십 결제를 받지 않고 있어요. 이용 중인 멤버십은 기간이 끝날 때까지 그대로 쓸 수 있어요.
               </p>
             ) : (
               <>

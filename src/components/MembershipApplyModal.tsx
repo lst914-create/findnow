@@ -85,6 +85,20 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
     return <UnifiedAuthModal isOpen initialMode={needAuth} initialRole={plan} onClose={() => { setNeedAuth(null); onClose(); }} />;
   }
 
+  // 결제를 받을 수 없으면 가입·로그인을 시키기 전에 먼저 알린다
+  if (online === false && !issued) {
+    return (
+      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-3 sm:p-4" role="dialog" aria-modal="true" aria-label="유료 멤버십 안내">
+        <div className="w-full max-w-md rounded-3xl border border-slate-700 bg-[#11141b] p-6 text-white shadow-2xl">
+          <p className="text-xs font-bold text-amber-300">{price.label}</p>
+          <h2 className="mt-1 text-lg font-black">지금은 새 유료 멤버십 신청을 받지 않고 있어요</h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">무료 기능은 그대로 이용할 수 있고, 이미 이용 중인 멤버십도 기간이 끝날 때까지 그대로예요.</p>
+          <button type="button" onClick={onClose} className="mt-5 w-full rounded-xl bg-amber-400 py-3 font-black text-slate-950">확인</button>
+        </div>
+      </div>
+    );
+  }
+
   const input = "w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white placeholder:text-slate-500";
   const centerHref = plan === "realtor" ? "/dashboard/realtor" : "/dashboard/merchant";
   return (

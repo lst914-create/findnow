@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { APARTMENTS_DATA, Apartment } from "@/lib/apartments";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import { isRentalOnlyApt } from "@/lib/representativePrice";
 import { fetchMarkerPrices, preloadApartmentTransactions, rememberApartmentMarkerPrices } from "@/lib/apartmentTransactionsClient";
+import CompareButton from "@/components/compare/CompareButton";
+import { setMapCardOpen } from "@/lib/compareFlow";
 import { locate, readSavedLocation, shouldAutoLocate } from "@/lib/savedLocation";
 
 function formatPrice(manwon: number): string {
@@ -234,7 +235,6 @@ export default function AptMap({
   center,
   onVisibleApartmentsChange,
 }: AptMapProps) {
-  const router = useRouter();
   const mapRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const overlaysRef = useRef<any[]>([]);
@@ -275,6 +275,7 @@ export default function AptMap({
 
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedApt, setSelectedApt] = useState<AptMarker | null>(null);
+  const [cardPriceFailedId, setCardPriceFailedId] = useState("");
   const [realtimeTx, setRealtimeTx] = useState<{
     avgPriceStr: string;
     latestPriceStr: string;
@@ -314,6 +315,22 @@ export default function AptMap({
     polyline: null,
     dots: [],
   });
+
+  // 단지 카드가 열려 있는 동안 하단 비교 바를 숨긴다. 가격을 아직 못 받은 핀을 눌렀으면 그 단지만 먼저 받는다.
+  useEffect(() => {
+    setMapCardOpen(Boolean(selectedApt));
+    if (!selectedApt || markerPriceCacheRef.current.has(selectedApt.id)) return;
+    let alive = true;
+    const { id, areaSqm, rawRegion } = selectedApt;
+    fetchMarkerPrices([{ id, areaSqm, region: rawRegion }])
+      .then(({ prices }) => {
+        if (!markerPriceCacheRef.current.has(id)) markerPriceCacheRef.current.set(id, (prices[id] as ArchivedMarkerPrice | null) ?? null);
+        if (alive) setLivePriceLoaded((value) => !value);
+      })
+      .catch(() => { if (alive) setCardPriceFailedId(id); });
+    return () => { alive = false; };
+  }, [selectedApt]);
+  useEffect(() => () => { setMapCardOpen(false); }, []);
 
   // 선택 단지 정보는 마커 가격 캐시(R2 결과)와 동일한 값을 사용합니다.
   useEffect(() => {
@@ -1041,13 +1058,6 @@ export default function AptMap({
           const cachedPrice = markerPriceCacheRef.current.get(apt.id);
           if (cachedPrice) rememberApartmentMarkerPrices({ [apt.id]: cachedPrice });
           preloadApartmentTransactions(apt.id, { name: apt.name, region: apt.region, district: apt.district });
-          const noTradePrice =
-            apt.isRentalOnly ||
-            (filters.tradeType === "매매" ? apt.priceNum <= 0 : (apt.rentNum || 0) <= 0);
-          if (noTradePrice && !isHL) {
-            router.push(`/apt/${encodeURIComponent(apt.id)}`);
-            return;
-          }
           setSelectedApt(apt);
           map.panTo(new kakaoMaps.LatLng(apt.lat, apt.lng));
         });
@@ -2269,6 +2279,7 @@ export default function AptMap({
           // [단일 출처 원칙] 카드 가격도 마커와 동일한 R2 거래값을 사용합니다.
           const sale = markerPriceCacheRef.current.get(selectedApt.id)?.sale;
           const isRentalOnly = selectedApt.isRentalOnly === true && !sale;
+          const priceUnknown = !markerPriceCacheRef.current.has(selectedApt.id);
           const resolvedPriceNum = sale?.amount || 0;
           const displayPrice = resolvedPriceNum ? formatPrice(resolvedPriceNum) : "-";
           const displayPyeong = sale?.pyeong || selectedApt.pyeong;
@@ -2291,7 +2302,7 @@ export default function AptMap({
           const hasJeonse = !isRentalOnly && jeonseStr && jeonseStr !== "가격없음";
 
           return (
-            <div className="absolute bottom-4 left-4 right-4 sm:right-auto z-[25] bg-white rounded-3xl shadow-2xl border border-slate-200/90 p-5 sm:w-88 animate-slide-up">
+            <div className={`absolute ${fill ? "bottom-16 md:bottom-4" : "bottom-4"} left-4 right-4 sm:right-auto z-[25] bg-white rounded-3xl shadow-2xl border border-slate-200/90 p-5 sm:w-88 animate-slide-up`}>
               <button
                 onClick={() => setSelectedApt(null)}
                 className="absolute top-3.5 right-4 text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer leading-none"
@@ -2319,6 +2330,10 @@ export default function AptMap({
                     청년·신혼부부 대상 임대주택으로, <b>매매 거래는 불가능</b>합니다.<br />
                     임대보증금 및 거주 조건은 임대 관리 주체를 통해 확인하세요.
                   </div>
+                </div>
+              ) : priceUnknown ? (
+                <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 mb-2.5 text-xs text-slate-500">
+                  {cardPriceFailedId === selectedApt.id ? "실거래가를 불러오지 못했어요. 상세 분석에서 확인해 주세요." : "실거래가를 불러오는 중…"}
                 </div>
               ) : !hasPrice ? (
               /* 실거래 없는 단지: 호갱노노 스타일 안내 배너 */
@@ -2378,6 +2393,12 @@ export default function AptMap({
                 <span>{currentBuiltYear ? `${currentBuiltYear}년식` : "-"}</span>
               </div>
 
+              <div className="grid grid-cols-2 gap-2">
+              <CompareButton
+                aptId={selectedApt.id}
+                onAdded={() => setSelectedApt(null)}
+                className="w-full py-3 px-1 bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-50 rounded-2xl text-sm font-bold transition-all cursor-pointer whitespace-nowrap"
+              />
               <Link
                 href={`/apt/${selectedApt.id}`}
                 onPointerEnter={() => preloadApartmentTransactions(selectedApt.id, { name: selectedApt.name, region: selectedApt.region, district: selectedApt.district })}
@@ -2385,8 +2406,9 @@ export default function AptMap({
                 onTouchStart={() => preloadApartmentTransactions(selectedApt.id, { name: selectedApt.name, region: selectedApt.region, district: selectedApt.district })}
                 className="block w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-center rounded-2xl text-sm font-bold shadow-md shadow-indigo-200 transition-all cursor-pointer"
               >
-                단지 상세 분석 보기 →
+                상세 보기 →
               </Link>
+              </div>
             </div>
           );
         })()}

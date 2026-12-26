@@ -20,6 +20,7 @@ export default function SiteFooter({ compact = false }: { compact?: boolean } = 
           <nav aria-label="정책 및 데이터 안내" className="mt-3">
             <ul className="space-y-2 text-xs">
               <li><Link className="hover:text-blue-700" href="/apt">지역별 아파트 실거래가</Link></li>
+              <li><Link className="hover:text-blue-700" href="/compare">아파트 비교</Link></li>
               <li><Link className="hover:text-blue-700" href="/insights">부동산 가이드·인사이트</Link></li>
               <li><Link className="hover:text-blue-700" href="/news">오늘의 부동산 뉴스</Link></li>
               <li><Link className="hover:text-blue-700" href="/market-sentiment">매수 심리(수급지수)</Link></li>

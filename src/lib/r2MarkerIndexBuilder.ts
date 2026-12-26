@@ -12,6 +12,7 @@ import {
   type MarkerPrices,
 } from "@/lib/markerPriceLogic";
 import { RANKINGS_KEY, TradeRankingCollector } from "@/lib/tradeRankings";
+import { RegionPriceCollector, regionPriceKey } from "@/lib/regionPrice";
 import {
   assertR2TransactionArchiveConfigured,
   listR2TransactionObjectKeys,
@@ -83,6 +84,7 @@ export async function buildR2MarkerIndexes(
   onProgress({ ...progress });
   let cursor = 0;
   const rankings = new TradeRankingCollector();
+  const regionPrices = new RegionPriceCollector();
   const reverse = new Map<string,string[]>();
   for (const [alias, owner] of Object.entries(apartmentIdAliases)) {
     if (!reverse.has(owner)) reverse.set(owner, []);
@@ -96,7 +98,7 @@ export async function buildR2MarkerIndexes(
       if (apt && lawdCode) {
         try {
           const aliasIds = reverse.get(aptId) || [];
-          const price = await buildR2MarkerPriceForApartment(apt, [...years].sort((a, b) => b - a), 0, aliasIds, (rows) => rankings.add(apt, rows));
+          const price = await buildR2MarkerPriceForApartment(apt, [...years].sort((a, b) => b - a), 0, aliasIds, (rows) => { rankings.add(apt, rows); regionPrices.add(apt, rows); });
           (pricesByLawd.get(lawdCode) || {})[aptId] = price;
         } catch (error) {
           progress.failedApartments += 1;
@@ -114,6 +116,10 @@ export async function buildR2MarkerIndexes(
   onProgress({ ...progress });
   // 신고가·거래량·최고가 TOP10 (사이트 /rankings 가 이 파일만 읽는다)
   await putR2JsonObject(RANKINGS_KEY, rankings.result());
+  // 지역 평당가: 읽지 못한 단지가 1%를 넘으면 평균이 틀어지므로 어제 파일을 그대로 둔다
+  if (progress.failedApartments <= targets.length * 0.01) {
+    for (const file of regionPrices.files()) await putR2JsonObject(regionPriceKey(file.sigungu), file);
+  }
   const generatedAt = new Date().toISOString();
   for (const [lawdCode, prices] of pricesByLawd) {
     const index: R2MarkerPriceIndex = {

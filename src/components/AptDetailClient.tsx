@@ -34,6 +34,8 @@ import RealtorAdSection from "@/components/apt-detail/RealtorAdSection";
 import LocalPartnerStrip from "@/components/apt-detail/LocalPartnerStrip";
 import ProReportPreviewSection from "@/components/apt-detail/ProReportPreviewSection";
 import NearbyLocationSummaryCard from "@/components/apt-detail/NearbyLocationSummaryCard";
+import DevelopmentSection from "@/components/apt-detail/DevelopmentSection";
+import RegionPriceSection from "@/components/apt-detail/RegionPriceSection";
 import RealEstateCalculator from "@/components/apt-detail/RealEstateCalculator";
 import HomeCareSection from "@/components/apt-detail/HomeCareSection";
 import { registerApartment } from "@/lib/aptCatalog";
@@ -2824,6 +2826,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           trades={ordinaryTrades || []}
         />
 
+        {/* ===== 주변 개발호재: 철도·도로·건설 (가치 분석 밑) ===== */}
+        <DevelopmentSection aptId={apt.id} />
+
         {/* ===== 단지별 커뮤니티 & 실시간 토론창구 (입지 분석 밑) ===== */}
         <AptCommunitySection
           aptName={apt.name}
@@ -2832,6 +2837,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           trafficScore={apt.traffic_score}
           schoolScore={computedSchoolScore ?? undefined}
         />
+
+        {/* ===== 지역 평당가 비교: 이 아파트·동·시군구·시도 ===== */}
+        <RegionPriceSection aptId={apt.id} region={String(apt.region || "")} district={String(apt.district || apt.umd_nm || "")} areaSqm={Number(apt.area_sqm) || undefined} />
 
         {/* ===== 부동산 계산기 (상세정보 맨 끝): 최근 실거래가 기준 중개보수·취득세·등기비용 ===== */}
         <RealEstateCalculator

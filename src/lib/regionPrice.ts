@@ -34,9 +34,12 @@ export type RegionPriceFile = {
 export const regionPriceKey = (sigungu: string) => `transactions/region-price/v1/${Buffer.from(sigungu, "utf8").toString("hex")}.json.gz`;
 export const bandOf = (areaSqm: number): Band => Math.min(40, Math.max(10, Math.floor(supplyPyeongFromArea(areaSqm) / 10) * 10)) as Band;
 
-/** 파일을 나누는 시·군·구 이름. 세종은 시·군·구가 없어 하나로 맞춘다. */
+/** 파일을 나누는 시·군·구 이름. 세종은 하나로 맞추고, 뒤에 동 이름이 붙은 "경기 남양주시 다산동"은 시·군·구까지만 쓴다. */
 export function sigunguOf(region: string): string | null {
-  return scopeOf(region) === "세종" ? "세종 세종시" : districtScopeOf(region);
+  if (scopeOf(region) === "세종") return "세종 세종시";
+  const [sido, city, gu] = String(region || "").trim().split(/\s+/);
+  if (!city || !/[시군구]$/.test(city)) return null;
+  return districtScopeOf(/시$/.test(city) && /구$/.test(gu || "") ? `${sido} ${city} ${gu}` : `${sido} ${city}`);
 }
 /** "부발읍 아미리"·"부발읍아미리" → "부발읍" */
 export function dongOf(raw: unknown): string {

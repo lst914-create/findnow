@@ -18,6 +18,12 @@ export type PendingOrder = {
 };
 
 export function tossConfigured() { return Boolean(process.env.TOSS_CLIENT_KEY && process.env.TOSS_SECRET_KEY); }
+/**
+ * 실제로 돈을 받을 수 있는 상태인지. 테스트 키로는 돈이 들어오지 않아도 결제가 승인되므로,
+ * 사람이 현장에 가야 하는 임장은 운영 서버에서 라이브 키가 있을 때만 받는다. (개발 서버에서는 테스트 키로 시험할 수 있다)
+ */
+export const tossTakesRealMoney = () => tossConfigured() && (process.env.NODE_ENV !== "production"
+  || (tossClientKey().startsWith("live_") && (process.env.TOSS_SECRET_KEY || "").startsWith("live_")));
 export const tossClientKey = () => process.env.TOSS_CLIENT_KEY || "";
 
 /** 주문번호에 회원 ID를 넣어 웹훅만으로 회원 기록을 찾을 수 있게 한다 (36 + 1 + 8 = 45자, 토스 규칙 6~64자·영숫자-_ 충족). */

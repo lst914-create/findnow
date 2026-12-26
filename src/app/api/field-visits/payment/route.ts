@@ -3,14 +3,14 @@ import { dropUnpaidOrder, newVisitOrder } from "@/lib/fieldVisitPayment";
 import { ownFieldVisit, saveFieldVisit } from "@/lib/fieldVisitStore";
 import { visitTier } from "@/lib/fieldVisitTypes";
 import { isR2TransactionArchiveConfigured } from "@/lib/r2TransactionArchive";
-import { isCheckoutMethod, tossClientKey, tossConfigured } from "@/lib/tossPayments";
+import { isCheckoutMethod, tossClientKey, tossTakesRealMoney } from "@/lib/tossPayments";
 
 export const dynamic = "force-dynamic";
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 /** 내 요청서(?id=)의 결제 주문을 만든다. 금액은 서버가 상품표에서 정한다. */
 export async function POST(request: NextRequest) {
-  if (!tossConfigured() || !isR2TransactionArchiveConfigured()) return fail("지금은 온라인 결제를 이용할 수 없습니다. 고객센터로 문의해 주세요.", 503);
+  if (!tossTakesRealMoney() || !isR2TransactionArchiveConfigured()) return fail("지금은 온라인 결제를 이용할 수 없습니다. 고객센터로 문의해 주세요.", 503);
   const body = (await request.json().catch(() => null)) as { method?: unknown } | null;
   const method = body?.method;
   if (!isCheckoutMethod(method)) return fail("결제 수단을 선택해 주세요.", 400);

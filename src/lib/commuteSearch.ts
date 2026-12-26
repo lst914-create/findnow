@@ -63,7 +63,8 @@ const radiusForMinutes = (minutes: number) => Math.max(3, ((minutes - 5) * 32) /
 
 // 지역 가격 인덱스는 하루 한 번 바뀌므로 서버 인스턴스 안에서 6시간 재사용한다.
 const indexCache = new Map<string, { at: number; prices: Record<string, MarkerPrices | null> | null }>();
-async function pricesFor(lawd: string) {
+export const masterRow = (id: string) => master.get(getCanonicalApartmentId(id));
+export async function pricesFor(lawd: string) {
   const hit = indexCache.get(lawd);
   if (hit && Date.now() - hit.at < 6 * 3600 * 1000) return hit.prices;
   const index = await getR2MarkerPriceIndex(lawd).catch(() => null);

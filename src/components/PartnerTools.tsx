@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import type { WeeklyReport } from "@/lib/partnerWeeklyReport";
+import FieldVisitDesk from "@/components/FieldVisitDesk";
 import { pickFromRegion, regionQuery, ReportBody, ReportRegionPicker, type RegionPick } from "@/components/PartnerReportView";
 
 type Credentials = { id: string; secret: string };
@@ -29,7 +30,7 @@ async function call<T>(url: string, credentials: Credentials, init?: RequestInit
 /** 유료 파트너 운영 도구: 문의함, 고객 DB·주간 리포트(중개사), 지도 핀(로컬), 커뮤니티 인증 뱃지 안내. */
 export default function PartnerTools({ role, credentials, profile, live }: { role: "realtor" | "business"; credentials: Credentials; profile: Profile; live: boolean }) {
   const tabs = role === "realtor"
-    ? [["inbox", "1:1 상담함"], ["customers", "고객 DB"], ["report", "주간 동향 리포트"], ["community", "커뮤니티 뱃지"]] as const
+    ? [["inbox", "1:1 상담함"], ["visits", "임장 요청"], ["customers", "고객 DB"], ["report", "주간 동향 리포트"], ["community", "커뮤니티 뱃지"]] as const
     : [["inbox", "주민 Q&A"], ["pin", "지도 브랜드 핀"], ["community", "커뮤니티 뱃지"]] as const;
   const [tab, setTab] = useState<string>("inbox");
   const [unread, setUnread] = useState(0);
@@ -47,6 +48,7 @@ export default function PartnerTools({ role, credentials, profile, live }: { rol
       </div>
       <div className="mt-5">
         {tab === "inbox" && <Inbox role={role} credentials={credentials} onUnread={setUnread} />}
+        {tab === "visits" && <FieldVisitDesk credentials={credentials} live={live} />}
         {tab === "customers" && <Customers credentials={credentials} />}
         {tab === "report" && <Report credentials={credentials} region={String(profile.region || "")} />}
         {tab === "pin" && <PinEditor credentials={credentials} profile={profile} />}

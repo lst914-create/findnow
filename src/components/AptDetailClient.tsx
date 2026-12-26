@@ -2,6 +2,7 @@
 
 import AptSummaryCard from "@/components/apt-detail/AptSummaryCard";
 import Skeleton from "@/components/apt-detail/Skeleton";
+import type { BusRoutes } from "@/lib/tagoBus";
 import { areaText, dotDate, manwonText, type AptSummary } from "@/lib/aptSummaryTypes";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
@@ -340,6 +341,29 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       .finally(() => { if (isMounted) setIsTrafficLoading(false); });
     return () => { isMounted = false; };
   }, [apt.lat, apt.lng, apt.name, apt.region, apt.apiRegion]);
+
+  // 위 자료에 버스가 없는 지역(수도권 밖)은 국토교통부 정류소 자료로 채운다. 느린 API라 버스 칸이 보일 때만 부른다.
+  const [busCard, setBusCard] = useState<HTMLDivElement | null>(null);
+  const [regionalBus, setRegionalBus] = useState<{ id: string; data: BusRoutes | null } | null>(null);
+  const needsRegionalBus = !trafficPending && !trafficData?.totalBusCount;
+  useEffect(() => {
+    if (!busCard || !needsRegionalBus || !apt.id || regionalBus?.id === apt.id) return;
+    let isMounted = true;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      fetch(`/api/bus-routes?aptId=${encodeURIComponent(apt.id)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null)
+        .then((data) => { if (isMounted) setRegionalBus({ id: apt.id, data }); });
+    }, { rootMargin: "300px" });
+    observer.observe(busCard);
+    return () => { isMounted = false; observer.disconnect(); };
+  }, [busCard, needsRegionalBus, apt.id, regionalBus?.id]);
+  const regionalBusData = regionalBus?.id === apt.id ? regionalBus?.data : null;
+  const busGroups: BusRoutes["groups"] = trafficData?.totalBusCount ? trafficData.busGroups : regionalBusData?.groups || [];
+  const busCount = trafficData?.totalBusCount || regionalBusData?.total || 0;
+  const busPending = trafficPending || (needsRegionalBus && regionalBus?.id !== apt.id);
 
   // 100% 실존 인프라 기반 정량 점수 계산 (과거 고정 더미 점수 실시간 보정)
   const computedTrafficScore = useMemo(() => {
@@ -1086,8 +1110,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-24">
       {/* Sticky Header */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 text-slate-500 hover:text-blue-600 font-semibold text-sm transition-colors">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+          <Link href="/" className="flex shrink-0 items-center whitespace-nowrap gap-2 text-slate-500 hover:text-blue-600 font-semibold text-sm transition-colors">
             <span>←</span>
             <span>목록</span>
           </Link>
@@ -1097,12 +1121,14 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           {/* P2: 관심단지 버튼 (watchlistStore 연결) */}
           <button
             onClick={handleToggleWatchlist}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-95 ${watched
+            aria-label="관심 단지"
+            aria-pressed={watched}
+            className={`flex shrink-0 items-center whitespace-nowrap gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-95 ${watched
               ? "bg-rose-500 text-white shadow-sm"
               : "bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-500"
               }`}
           >
-            {watched ? "❤️ 관심 단지" : "🤍 관심 단지"}
+            {watched ? "❤️" : "🤍"} 관심<span className="hidden sm:inline"> 단지</span>
           </button>
           <CompareButton aptId={apt.id} className="shrink-0 whitespace-nowrap rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-indigo-700 active:scale-95">
             {(selected) => (selected ? "✓ 비교" : "비교")}
@@ -2408,27 +2434,27 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                   </div>
 
                   {/* 3. 버스 노선 정보 (호갱노노 100% 동일: 🚌 버스 N + 카테고리별 칩 그리드) */}
-                  <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xs">
+                  <div ref={setBusCard} className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xs">
                     <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                       <div className="flex items-center gap-2">
                         <span className="text-base">🚌</span>
                         <h5 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
-                          {/* 노선 자료가 없는 지역(수도권 밖)에 "버스 0"이라고 쓰면 버스가 없는 곳으로 읽힌다 */}
-                          버스 {trafficData?.totalBusCount || null}
+                          {/* 노선을 못 받았을 때 "버스 0"이라고 쓰면 버스가 없는 곳으로 읽힌다 */}
+                          버스 {busCount || null}
                         </h5>
                       </div>
-                      {trafficData && trafficData.totalBusCount > 0 && (
+                      {busCount > 0 && (
                         <span className="text-[11px] text-slate-400">
-                          단지 인근 경유 노선 전체
+                          {trafficData?.totalBusCount ? "단지 인근 경유 노선 전체" : `500m 안 정류소${regionalBusData?.complete ? "" : " 일부"} 경유 · 국토교통부`}
                         </span>
                       )}
                     </div>
 
-                    {trafficPending && !trafficData ? (
-                      <div aria-hidden="true" className="h-14 animate-pulse rounded-xl bg-slate-50" />
-                    ) : trafficData?.busGroups && trafficData.busGroups.length > 0 ? (
+                    {busPending ? (
+                      <p className="animate-pulse rounded-xl bg-slate-50 px-3 py-4 text-xs text-slate-500">가까운 정류소의 버스 노선을 찾고 있어요…</p>
+                    ) : busGroups.length > 0 ? (
                       <div className="space-y-4">
-                        {trafficData.busGroups.map((group, gIdx) => (
+                        {busGroups.map((group, gIdx) => (
                           <div key={gIdx} className="space-y-2">
                             {/* 카테고리 뱃지 (공항, 마을, 간선, 지선, 경기 등) */}
                             <div>
@@ -2456,7 +2482,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-slate-500">{"이 단지의 버스 노선 자료가 아직 없어요. 아래 버튼을 누르면 네이버 지도에서 가까운 정류소와 노선을 볼 수 있어요."}</p>
+                      <p className="text-xs text-slate-500">{regionalBusData?.complete ? "국토교통부 자료에 이 단지 주변의 버스 노선이 없어요." : "버스 노선을 불러오지 못했어요."} 아래 버튼을 누르면 네이버 지도에서 가까운 정류소와 노선을 볼 수 있어요.</p>
                     )}
 
                     {/* 버스 도착 정보 네이버 지도 CTA */}

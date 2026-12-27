@@ -4,15 +4,6 @@ import { APARTMENTS_DATA, APARTMENT_ID_ALIASES, type Apartment } from "@/lib/apa
 import { resolveLawdCode, type MarkerPrices } from "@/lib/markerPriceLogic";
 import { getR2MarkerPriceIndex } from "@/lib/r2TransactionArchive";
 
-/**
- * 검색엔진에 단지 주소를 제출하는 단계. 색인이 잘 되는 것을 확인한 뒤 숫자만 올린다.
- * 1: 수도권 500세대 이상 + 최근 6개월 매매 + 세대수·준공연도·주소 확인된 단지 중 세대수가 많은 1,000곳
- * 2: 최근 6개월 안에 매매가 있는 전체 단지
- * 3: 최근 5년 안에 거래가 하나라도 있는 전체 단지
- */
-export const SITEMAP_STAGE: 1 | 2 | 3 = 1;
-const STAGE1_LIMIT = 1000;
-const STAGE1_HOUSEHOLDS = 500;
 export const SITEMAP_PAGE_SIZE = 10_000;
 
 /** code: 주소에 쓰는 대표 코드, codes: 이 지역의 가격 색인 코드 전부 */
@@ -75,28 +66,30 @@ export function lastDealDate(price: MarkerPrices | null | undefined): string {
 }
 
 /** 사이트맵에 넣을 단지와 마지막 거래일. 저장소를 못 읽은 지역이 있으면 오류를 내서 목록이 줄어든 사이트맵이 나가지 않게 한다. */
-export async function getSitemapApartments(stage: 1 | 2 | 3 = SITEMAP_STAGE): Promise<{ id: string; lastmod: string }[]> {
-  const cutoff = new Date();
-  cutoff.setMonth(cutoff.getMonth() - 6);
-  const since = cutoff.toISOString().slice(0, 10);
-  const regions = stage === 1 ? REGIONS.filter((r) => ["서울", "경기", "인천"].includes(r.sido)) : REGIONS;
-  const picked: { id: string; lastmod: string; households: number }[] = [];
-  const queue = [...regions];
+async function collectSitemapApartments() {
+  const picked = new Map<string, string>();
+  const queue = [...REGIONS];
   await Promise.all(Array.from({ length: 20 }, async () => {
     for (let region = queue.pop(); region; region = queue.pop()) {
       const prices = await readPrices(region.codes);
-      for (const apt of region.apts) {
-        const price = prices[apt.id];
-        const lastmod = lastDealDate(price);
-        if (!lastmod) continue;
-        const households = Number(apt.household_count) || 0;
-        const soldRecently = (price?.sale?.dealDate || "") >= since;
-        if (stage < 3 && !soldRecently) continue;
-        if (stage === 1 && !(households >= STAGE1_HOUSEHOLDS && apt.built_year && apt.district && (apt.jibun || apt.jibun_address || apt.road_address))) continue;
-        picked.push({ id: apt.id, lastmod, households });
+      for (const { id } of region.apts) {
+        const lastmod = lastDealDate(prices[id]);
+        if (lastmod && lastmod > (picked.get(id) || "")) picked.set(id, lastmod);
       }
     }
   }));
-  picked.sort((a, b) => b.households - a.households || a.id.localeCompare(b.id));
-  return (stage === 1 ? picked.slice(0, STAGE1_LIMIT) : picked).map(({ id, lastmod }) => ({ id, lastmod }));
+  if (!picked.size) throw new Error("전국 단지 거래 색인이 비어 있습니다.");
+  return [...picked.keys()].sort().map(id => ({ id, lastmod: picked.get(id)! }));
+}
+
+// 같은 서버에서 인덱스와 분할 파일을 연달아 요청하면 전국 조회 결과를 재사용한다.
+let snapshot: { expires: number; rows: ReturnType<typeof collectSitemapApartments> } | undefined;
+export function getSitemapApartments() {
+  if (snapshot && snapshot.expires > Date.now()) return snapshot.rows;
+  const rows = collectSitemapApartments().catch(error => {
+    if (snapshot?.rows === rows) snapshot = undefined;
+    throw error;
+  });
+  snapshot = { expires: Date.now() + 600_000, rows };
+  return rows;
 }

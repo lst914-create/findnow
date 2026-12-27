@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import {
   SubscriptionNotice,
   SubscriptionModel,
-  formatSubscriptionPrice,
+  supplyNote, formatSubscriptionPrice,
 } from "@/lib/applyhome";
 import type { SubscriptionDocument } from "@/lib/subscriptionDocuments";
 
@@ -38,6 +38,7 @@ export default function SubscriptionDetailModal({
     let isMounted = true;
     setLoading(true);
 
+    setModels([]);
     fetch(`/api/subscriptions/${notice.id}?type=${notice.type}`)
       .then((res) => res.json())
       .then((data) => {
@@ -194,6 +195,7 @@ export default function SubscriptionDetailModal({
             </div>
           </div>
 
+          {models?.length>0&&<p className="text-xs text-slate-600">{supplyNote(notice.totalUnits,models)}</p>}
           {/* 3. 주택형별 공급금액(분양가) 및 공급 세대수 표 */}
           <div>
             <div className="flex items-center justify-between mb-2.5">

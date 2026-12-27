@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getMember, memberStoreConfigured, publicMember } from "@/lib/memberStore";
+import { accountFromRequest } from "@/lib/accountStore";
+import { MEMBER_COOKIE, memberIdFromToken, getMember, memberStoreConfigured, publicMember } from "@/lib/memberStore";
 import { confirmTossPayment, getTossPaymentByOrderId, memberIdFromOrderId, publicOrder, settleOrder, tossTakesRealMoney, TossError } from "@/lib/tossPayments";
 
 // 결제창 성공 후 돌아온 paymentKey·orderId·amount로 토스에 결제 승인을 요청하고 회원 기간에 반영한다.
@@ -15,6 +16,12 @@ export async function POST(request: NextRequest) {
   if (!paymentKey || !memberId || !Number.isFinite(amount)) return NextResponse.json({ error: "결제 정보가 올바르지 않습니다." }, { status: 400 });
 
   const record = await getMember(memberId).catch(() => null);
+  const sessionId=await memberIdFromToken(request.cookies.get(MEMBER_COOKIE)?.value).catch(()=>null);
+  if(sessionId!==memberId){
+    const account=await accountFromRequest(request).catch(()=>null);
+    if(!account||!record?.account_id||record.account_id!==account.id)
+      return NextResponse.json({error:"결제를 신청한 계정으로 다시 로그인해 주세요."},{status:403});
+  }
   const order = record?.pending_order;
   if (!record || !order || order.order_id !== orderId) return NextResponse.json({ error: "주문 정보를 찾지 못했습니다." }, { status: 404 });
   if (order.amount !== amount) return NextResponse.json({ error: "결제 금액이 주문 금액과 다릅니다." }, { status: 400 });

@@ -14,9 +14,11 @@ export async function POST(request: NextRequest) {
   if (BOT.test(ua)) return new NextResponse(null, { status: 204 });
   // 다른 사이트에서 보낸 요청은 받지 않는다.
   const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== request.headers.get("host")) return new NextResponse(null, { status: 204 });
+  if (origin && origin !== request.nextUrl.origin && origin !== "https://"+request.headers.get("host")) return new NextResponse(null, { status: 204 });
+  if(Number(request.headers.get("content-length"))>64000)return new NextResponse(null,{status:413});
   let body: Record<string, unknown> = {};
   try { body = JSON.parse(await request.text()); } catch { return new NextResponse(null, { status: 204 }); }
+  if(!body||typeof body!=="object")return new NextResponse(null,{status:204});
   const vid = typeof body.vid === "string" && /^[a-zA-Z0-9_-]{8,40}$/.test(body.vid) ? body.vid.slice(0, 16) : null;
   if (!vid) return new NextResponse(null, { status: 204 });
   const device = /iPad|Tablet/i.test(ua) ? "tablet" : /Mobi|Android|iPhone/i.test(ua) ? "mobile" : "desktop";
@@ -25,6 +27,7 @@ export async function POST(request: NextRequest) {
   // 브라우저가 모아 보낸 조회 묶음 (예전 단건 형식도 받는다). 한 번에 30건, 하루 전 기록까지만 받는다.
   const views = (Array.isArray(body.views) ? body.views : [body]).slice(0, 30) as Record<string, unknown>[];
   for (const view of views) {
+    if(!view||typeof view!=="object")continue;
     const rawPath = typeof view.path === "string" ? view.path : "";
     if (!rawPath.startsWith("/") || /^\/(admin|api|_next)/.test(rawPath)) continue;
     const at = typeof view.at === "number" && view.at <= now && now - view.at < 86400000 ? view.at : now;

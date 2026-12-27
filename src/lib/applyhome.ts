@@ -81,14 +81,6 @@ export interface SubscriptionSummaryStats {
 // ==========================================
 // 메모리 캐시 (10분 TTL)
 // ==========================================
-interface CacheEntry<T> {
-  data: T;
-  timestamp: number;
-}
-const CACHE_TTL_MS = 10 * 60 * 1000;
-let noticesCache: CacheEntry<SubscriptionNotice[]> | null = null;
-const modelCache = new Map<string, CacheEntry<SubscriptionModel[]>>();
-
 /**
  * 날짜 문자열 YYYY-MM-DD 또는 YYYYMMDD를 표준화
  */
@@ -121,7 +113,7 @@ export function computeStatusAndDDay(
   receptEndStr: string,
   winnerAnnounceStr: string
 ): { status: SubscriptionStatus; dDayText: string; statusBadgeColor: string } {
-  const today = new Date();
+  const today = koreaToday();
   today.setHours(0, 0, 0, 0);
 
   const parseDate = (dStr: string) => {
@@ -139,7 +131,7 @@ export function computeStatusAndDDay(
 
   // 1. 접수 시작일 이전 -> 접수예정
   if (start && today < start) {
-    const diffDays = Math.ceil((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    const diffDays = Math.round((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     return {
       status: "접수예정",
       dDayText: diffDays === 1 ? "내일 접수" : `D-${diffDays}`,
@@ -149,7 +141,7 @@ export function computeStatusAndDDay(
 
   // 2. 접수 기간 내 -> 청약접수중
   if (start && end && today >= start && today <= end) {
-    const diffDays = Math.ceil((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    const diffDays = Math.round((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     return {
       status: "청약접수중",
       dDayText: diffDays === 0 ? "오늘 마감 🔥" : `마감 D-${diffDays}`,
@@ -160,7 +152,7 @@ export function computeStatusAndDDay(
   // 3. 접수 마감 후 당첨자 발표일 전 -> 마감/발표대기
   if (end && today > end) {
     if (announce && today <= announce) {
-      const diffDays = Math.ceil((announce.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      const diffDays = Math.round((announce.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
       return {
         status: "마감/발표대기",
         dDayText: diffDays === 0 ? "오늘 당첨발표" : `발표 D-${diffDays}`,
@@ -181,108 +173,11 @@ export function computeStatusAndDDay(
   };
 }
 
-/**
- * 공공데이터 API 키 취득
- */
-function getApiKey(): string {
-  return (
-    process.env.DATA_GO_KR_API_KEY ||
-    process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY ||
-    "w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D"
-  );
-}
-
-/**
- * 1. 아파트 분양 공고 목록 수집 (전국 17개 시도 커버, 최대 600건)
- */
-async function fetchAptNoticesFromApplyhome(): Promise<SubscriptionNotice[]> {
-  const serviceKey = getApiKey();
-  const fetchPage = async (page: number) => {
-    const url = `https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail?page=${page}&perPage=300&serviceKey=${serviceKey}`;
-    try {
-      const res = await fetch(url, {
-        next: { revalidate: 600 },
-        headers: { Accept: "application/json" },
-      });
-      if (!res.ok) return [];
-      const json = await res.json();
-      return json.data || [];
-    } catch {
-      return [];
-    }
-  };
-
-  try {
-    const [p1, p2] = await Promise.all([fetchPage(1), fetchPage(2)]);
-    const dataList = [...p1, ...p2];
-    if (dataList.length === 0) return [];
-
-    return normalizeAptRows(dataList);
-  } catch (error) {
-    console.error("[ApplyHome APT] Request error:", error);
-    return [];
-  }
-}
-
-/**
- * 2. 무순위/잔여세대 (줍줍) 공고 수집 (전국 300개)
- */
-async function fetchRemndrNoticesFromApplyhome(): Promise<SubscriptionNotice[]> {
-  const serviceKey = getApiKey();
-  const url = `https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/getRemndrLttotPblancDetail?page=1&perPage=300&serviceKey=${serviceKey}`;
-
-  try {
-    const res = await fetch(url, {
-      next: { revalidate: 600 },
-      headers: { Accept: "application/json" },
-    });
-    if (!res.ok) {
-      console.warn(`[ApplyHome Remndr] fetch failed: status ${res.status}`);
-      return [];
-    }
-
-    const json = await res.json();
-    const dataList = json.data || [];
-
-    return normalizeRemndrRows(dataList);
-  } catch (error) {
-    console.error("[ApplyHome Remndr] Request error:", error);
-    return [];
-  }
-}
-
-/**
- * 3. 주택형 모델별 분양가 및 공급 세대수 조회
- */
-export async function fetchSubscriptionModels(
-  houseManageNo: string,
-  type: "APT" | "무순위" = "APT"
-): Promise<SubscriptionModel[]> {
-  const cacheKey = `${type}_${houseManageNo}`;
-  const now = Date.now();
-  if (modelCache.has(cacheKey)) {
-    const cached = modelCache.get(cacheKey)!;
-    if (now - cached.timestamp < CACHE_TTL_MS) {
-      return cached.data;
-    }
-  }
-
-  const serviceKey = getApiKey();
-  const endpoint =
-    type === "무순위" ? "getRemndrLttotPblancMdl" : "getAPTLttotPblancMdl";
-  const url = `https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/${endpoint}?page=1&perPage=50&serviceKey=${serviceKey}&cond[HOUSE_MANAGE_NO::EQ]=${houseManageNo}`;
-
-  try {
-    const res = await fetch(url, { headers: { Accept: "application/json" } });
-    if (!res.ok) return [];
-
-    const json = await res.json();
-    const dataList = json.data || [];
-
-    const models: SubscriptionModel[] = dataList.map((m: any) => {
+export function normalizeModels(dataList:Record<string,unknown>[]): SubscriptionModel[]{
+    return dataList.map((m: any) => {
       const houseTy = (m.HOUSE_TY || "").trim();
       const numExclu = parseFloat(houseTy) || 0;
-      const pyeong = Math.round(numExclu * 0.3025);
+      const pyeong = Math.round((Number(m.SUPLY_AR)||numExclu)*0.3025);
       const topPrice = parseInt(String(m.LTTOT_TOP_AMOUNT || "0").replace(/,/g, ""), 10);
 
       return {
@@ -305,77 +200,18 @@ export async function fetchSubscriptionModels(
       };
     });
 
-    modelCache.set(cacheKey, { data: models, timestamp: now });
-    return models;
-  } catch (error) {
-    console.warn(`[ApplyHome Models] failed for ${houseManageNo}:`, error);
-    return [];
-  }
 }
 
-/**
- * 4. 전체 분양 정보 종합 조회 (캐시 적용 및 최신순 정렬)
- */
-export async function getAllSubscriptionNotices(forceRefresh = false): Promise<SubscriptionNotice[]> {
-  const now = Date.now();
-  if (!forceRefresh && noticesCache && now - noticesCache.timestamp < CACHE_TTL_MS) {
-    return noticesCache.data;
-  }
-
-  // 병렬 수집: 일반 APT 공고 + 무순위(줍줍) 공고
-  const [aptNotices, remndrNotices] = await Promise.all([
-    fetchAptNoticesFromApplyhome(),
-    fetchRemndrNoticesFromApplyhome(),
-  ]);
-
-  const fetched = [...aptNotices, ...remndrNotices];
-
-  // 실 API에서 가져온 데이터만 사용 (마스터 JSON 하드코딩 데이터 미사용)
-  // API 실패 시에만 폴백 사용
-  const dedupeMap = new Map<string, SubscriptionNotice>();
-  for (const item of fetched) {
-    const key = `${item.id}_${item.pblancNo}`;
-    dedupeMap.set(key, item);
-  }
-
-  let combined = Array.from(dedupeMap.values());
-
-  // 만약 비어있을 경우 폴백
-  if (combined.length === 0) {
-    combined = getFallbackSubscriptionNotices();
-  }
-
-  // 최신 상태 재계산
-  combined = combined.map((item) => {
-    const { status, dDayText, statusBadgeColor } = computeStatusAndDDay(
-      item.receptStartDate,
-      item.receptEndDate,
-      item.winnerAnnounceDate
-    );
-    return { ...item, status, dDayText, statusBadgeColor };
-  });
-
-  // 정렬 순서: 1) 청약접수중 우선, 2) 접수예정, 3) 모집공고일 최신순
-  combined.sort((a, b) => {
-    const statusWeight = (s: SubscriptionStatus) => {
-      if (s === "청약접수중") return 4;
-      if (s === "접수예정") return 3;
-      if (s === "마감/발표대기") return 2;
-      return 1;
-    };
-    const diffWeight = statusWeight(b.status) - statusWeight(a.status);
-    if (diffWeight !== 0) return diffWeight;
-
-    return (b.recruitDate || "").localeCompare(a.recruitDate || "");
-  });
-
-  noticesCache = { data: combined, timestamp: now };
-  return combined;
+export function supplyNote(total:number,models:SubscriptionModel[]=[]){
+ const sum=models.reduce((v,m)=>v+m.supplyUnits+m.specialSupplyUnits,0);
+ return models.length&&sum!==total?"공고 총 "+total+"세대 중 주택형별 일반·특별공급 합계는 "+sum+"세대입니다. 배정 기준은 모집공고문에서 확인하세요.":"";
 }
 
-/**
- * 5. 통계 요약 계산
- */
+export function koreaToday(now=Date.now()){
+ const d=new Date(now+9*3600000);
+ return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
+}
+
 export function computeSubscriptionStats(notices: SubscriptionNotice[]): SubscriptionSummaryStats {
   let ongoingCount = 0;
   let upcomingCount = 0;
@@ -418,95 +254,6 @@ export function formatSubscriptionPrice(manwon?: number): string {
       : `${uk}억원`;
   }
   return `${manwon.toLocaleString()}만원`;
-}
-
-/**
- * API 장애 시를 대비한 고품질 Fallback Seed 공고
- */
-function getFallbackSubscriptionNotices(): SubscriptionNotice[] {
-  return [
-    {
-      id: "2026000514",
-      pblancNo: "2026000514",
-      name: "트리븐센텀 2단지",
-      region: "부산",
-      address: "부산광역시 해운대구 반여동 610-5번지 일원",
-      type: "APT",
-      detailType: "민영",
-      rentType: "분양주택",
-      totalUnits: 792,
-      recruitDate: "2026-10-16",
-      receptStartDate: "2026-10-26",
-      receptEndDate: "2026-10-28",
-      specialSupplyStartDate: "2026-10-26",
-      rank1Date: "2026-10-27",
-      rank2Date: "2026-10-28",
-      winnerAnnounceDate: "2026-11-05",
-      moveInMonth: "2031년 2월",
-      company: "두산에너빌리티(주)",
-      developer: "주식회사 하나자산신탁",
-      tel: "1644-5344",
-      homepage: "https://www.trivn-doosan-centum.com/",
-      pblancUrl: "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000514&pblancNo=2026000514",
-      status: "접수예정",
-      statusBadgeColor: "bg-blue-50 text-blue-700 border-blue-200",
-      dDayText: "D-9",
-      minPriceManwon: 48900,
-      maxPriceManwon: 69280,
-    },
-    {
-      id: "2026000509",
-      pblancNo: "2026000509",
-      name: "아크메르 동탄 99",
-      region: "경기",
-      address: "경기도 화성시 동탄구 반송동 99번지 일원",
-      type: "APT",
-      detailType: "민영",
-      rentType: "분양주택",
-      totalUnits: 996,
-      recruitDate: "2026-10-16",
-      receptStartDate: "2026-10-26",
-      receptEndDate: "2026-10-28",
-      specialSupplyStartDate: "2026-10-26",
-      rank1Date: "2026-10-27",
-      rank2Date: "2026-10-28",
-      winnerAnnounceDate: "2026-11-04",
-      moveInMonth: "2029년 6월",
-      company: "대우건설",
-      tel: "1588-0000",
-      pblancUrl: "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000509&pblancNo=2026000509",
-      status: "접수예정",
-      statusBadgeColor: "bg-blue-50 text-blue-700 border-blue-200",
-      dDayText: "D-9",
-      minPriceManwon: 62000,
-      maxPriceManwon: 98000,
-    },
-    {
-      id: "2026910264",
-      pblancNo: "2026910264",
-      name: "시흥 은계 에피트 (조합원 취소분 잔여세대)",
-      region: "경기",
-      address: "경기도 시흥시 은행동 289-31번지 일원",
-      type: "무순위",
-      detailType: "무순위/줍줍",
-      rentType: "분양주택",
-      totalUnits: 16,
-      recruitDate: "2026-10-15",
-      receptStartDate: "2026-10-20",
-      receptEndDate: "2026-10-20",
-      winnerAnnounceDate: "2026-10-23",
-      moveInMonth: "2026년 10월",
-      developer: "신극동아파트 가로주택정비사업조합",
-      tel: "031-318-4998",
-      homepage: "http://efete-eungye.com/",
-      pblancUrl: "https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do?houseManageNo=2026910264&pblancNo=2026910264",
-      status: "접수예정",
-      statusBadgeColor: "bg-amber-50 text-amber-700 border-amber-300",
-      dDayText: "D-3",
-      minPriceManwon: 37900,
-      maxPriceManwon: 41000,
-    },
-  ];
 }
 
 export function normalizeAptRows(dataList: any[]):SubscriptionNotice[]{

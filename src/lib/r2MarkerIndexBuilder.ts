@@ -112,6 +112,7 @@ export async function buildR2MarkerIndexes(
     }
   }));
 
+  if(progress.failedApartments>0)throw Error("Incomplete price rebuild. Preserving published indexes.");
   progress.stage = "saving_indexes";
   onProgress({ ...progress });
   // 신고가·거래량·최고가 TOP10 (사이트 /rankings 가 이 파일만 읽는다)

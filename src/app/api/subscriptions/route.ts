@@ -1,6 +1,7 @@
+import {getAllSubscriptionNotices} from "@/lib/subscriptionIndex";
 import { NextRequest, NextResponse } from "next/server";
 import {
-  getAllSubscriptionNotices,
+
   computeSubscriptionStats,
   SubscriptionNotice,
 } from "@/lib/applyhome";
@@ -11,12 +12,12 @@ export async function GET(request: NextRequest) {
   const status = searchParams.get("status"); // "all" | "ongoing" | "upcoming" | "remndr" | "closed"
   const type = searchParams.get("type"); // "all" | "APT" | "무순위"
   const query = searchParams.get("query"); // 텍스트 검색 (단지명, 주소, 시공사)
-  const refresh = searchParams.get("refresh") === "true";
+
   const page = parseInt(searchParams.get("page") || "1", 10);
   const perPage = parseInt(searchParams.get("perPage") || "1000", 10);
 
   try {
-    const allNotices = await getAllSubscriptionNotices(refresh);
+    const allNotices = await getAllSubscriptionNotices();
     const summary = computeSubscriptionStats(allNotices);
 
     let filtered = [...allNotices];
@@ -112,7 +113,7 @@ export async function GET(request: NextRequest) {
   } catch (error: any) {
     console.error("[API /api/subscriptions] Error:", error);
     return NextResponse.json(
-      { success: false, error: error.message || "Failed to fetch subscriptions" },
+      { success: false, error: "공고 조회 실패" },
       { status: 500 }
     );
   }

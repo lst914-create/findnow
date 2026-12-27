@@ -1,7 +1,8 @@
 /** 반경별 입주·분양 예정 물량. 상세 화면의 연도별 물량과 핵심 요약이 같은 숫자를 쓰도록 한 곳에서 계산한다. */
 import { APARTMENTS_DATA } from "@/lib/apartments";
 import { makeDataSourceMeta } from "@/types/dataSource";
-import { getAllSubscriptionNotices, SubscriptionNotice } from "@/lib/applyhome";
+import {officialNotices} from "@/lib/subscriptionIndex";
+import { koreaToday, SubscriptionNotice } from "@/lib/applyhome";
 import {
   RADIUS_BUCKETS,
   type RadiusBucket,
@@ -124,7 +125,7 @@ export async function computeSupplyVolume(params: {
   aptId?: string | null; lat?: number; lng?: number; periodStart?: string | null; periodEnd?: string | null;
 }): Promise<SupplyVolumeResponse | { error: string; status: number }> {
   const { aptId } = params;
-  const periodStart = params.periodStart ?? new Date().toISOString().slice(0, 7);
+  const periodStart = params.periodStart ?? new Date(Date.now()+9*3600000).toISOString().slice(0, 7);
   const periodEnd = params.periodEnd ?? "2030-12";
 
   let baseLat: number, baseLng: number;
@@ -150,7 +151,7 @@ export async function computeSupplyVolume(params: {
 
   // 1. 한국부동산원 청약홈 실제 분양 공고 연동
   try {
-    const allNotices = await getAllSubscriptionNotices();
+    const allNotices = await officialNotices();
     // 기준 단지와 동일 광역/시도 내의 분양공고 우선 지오코딩 및 거리 계산
     const targetSido = targetRegion.split(" ")[0] || "";
     const candidateNotices = allNotices.filter(
@@ -244,7 +245,7 @@ export async function computeSupplyVolume(params: {
   }
 
   // 2. K-apt 마스터 아파트 중 현재 이후 준공/입주 예정 단지 병합
-  const currentYear = new Date().getFullYear();
+  const currentYear = koreaToday().getFullYear();
 
   const normalizeAptName = (str: string) =>
     str

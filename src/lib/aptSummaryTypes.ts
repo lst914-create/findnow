@@ -9,6 +9,7 @@ export interface SummaryDeal {
 }
 
 export interface AptSummary {
+  range?:{area:number;first:string;last:string;count:number;low:number;high:number;latest:number};
   /** 상단에 크게 보여 주는 대표 평형의 최근 1개월 평균 매매가. 매매가 없으면 null */
   price: { amount: number; count: number; areaSqm: number; date: string } | null;
   /** 최근 매매 3건 (취소·입주권 제외) */

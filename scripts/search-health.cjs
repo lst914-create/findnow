@@ -68,7 +68,9 @@ async function google(urls){
    const url=links[Math.floor(Date.now()/86400000)%links.length];
    const html=await fetchText(url);
    const canonical=html.match(/<link[^>]*rel="canonical"[^>]*href="([^"]+)"/i)?.[1];
-   report.samples.push({url,canonical});
+   const breadcrumb=html.includes('"BreadcrumbList"');
+   report.samples.push({url,canonical,breadcrumb});
+   if(/sitemap-(apt-\d+|regions|dongs|subscriptions)\.xml$/.test(map)&&(!breadcrumb||!/<h1[ >]/i.test(html)))report.errors.push('Missing title or breadcrumb '+url);
    if(!canonical||decodeURI(new URL(canonical).href)!==decodeURI(new URL(url).href)||/<meta[^>]*name="robots"[^>]*noindex/i.test(html))throw Error('Check indexing '+url);
   });
  });

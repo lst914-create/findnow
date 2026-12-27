@@ -1,3 +1,4 @@
+import {dongPath} from "@/lib/dongUrl";
 import Link from "next/link";
 import { areaText, dotDate, manwonText, type AptSummary, type SummaryDeal } from "@/lib/aptSummaryTypes";
 
@@ -5,6 +6,7 @@ const dealText = (d: SummaryDeal) => `${manwonText(d.amount)} (${areaText(d.area
 
 /** 단지 핵심 정보. 서버가 첫 HTML에 그대로 넣으므로 확인된 항목만 보여 주고, 모르는 항목은 행을 만들지 않는다. */
 export default function AptSummaryCard({ apt, summary, regionCode }: { apt: Record<string, unknown>; summary: AptSummary | null; regionCode: string | null }) {
+  const nearby=regionCode&&summary?.hasDeals&&dongPath(regionCode,String(apt.district||""));
   const place = String(apt.region || "").trim();
   const jibun = String(apt.jibun || "").trim();
   const address = String(apt.road_address || apt.jibun_address || (jibun ? `${place} ${jibun}` : place)).trim();
@@ -30,6 +32,7 @@ export default function AptSummaryCard({ apt, summary, regionCode }: { apt: Reco
       </dl>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
         {summary?.asOf ? <span>국토교통부 실거래 {dotDate(summary.asOf)} 수집 기준</span> : <span>국토교통부 실거래 신고 기준</span>}
+        {nearby && <Link prefetch={false} href={nearby} className="font-semibold text-blue-600">{String(apt.district)} 실거래가 →</Link>}
         {regionCode && <Link prefetch={false} href={`/apt/region/${regionCode}`} className="font-semibold text-blue-600 hover:underline">{String(apt.apiRegion || place)} 다른 단지 보기 →</Link>}
       </div>
     </section>

@@ -1,3 +1,4 @@
+import SearchTrail from "@/components/SearchTrail";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -60,12 +61,14 @@ export default async function ApartmentDetailPage({ params }: PageProps) {
   if (!apt) {
     notFound();
   }
-  if (!apt) return notFound();
-
-  return <AptDetailClient
+  const region=regionCodeOf(apt);
+  const items:[string,string][]=[["홈","/"],["지역별 아파트","/apt"]];
+  if(region)items.push([apt.region,"/apt/region/"+region]);
+  items.push([apt.name,"/apt/"+encodeURIComponent(apt.id)]);
+  return <><SearchTrail items={items}/><AptDetailClient
     apt={apt}
     summary={await getAptSummary(apt.id)}
-    regionCode={regionCodeOf(apt)}
+    regionCode={region}
     initialNearbyApts={getNearbyApartments(apt)}
-  />;
+  /></>;
 }

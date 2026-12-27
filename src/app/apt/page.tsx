@@ -1,3 +1,4 @@
+import SearchTrail from "@/components/SearchTrail";
 import Link from "next/link";
 import RegionHeader from "@/app/apt/RegionHeader";
 import { REGIONS } from "@/lib/aptIndex";
@@ -15,6 +16,7 @@ export default function ApartmentRegionsPage() {
   const sidos = [...new Set(REGIONS.map((r) => r.sido))].sort((a, b) => SIDO_ORDER.indexOf(a) - SIDO_ORDER.indexOf(b));
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
+      <SearchTrail items={[["홈","/"],["지역별 아파트","/apt"]]}/>
       <RegionHeader trail={[{ href: "/", label: "홈" }, { label: "지역별 아파트" }]} />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <h1 className="text-2xl font-black text-slate-900">지역별 아파트 실거래가</h1>

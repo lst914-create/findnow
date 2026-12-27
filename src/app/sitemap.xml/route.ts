@@ -15,6 +15,8 @@ export async function GET() {
       { path: "/sitemap-pages.xml" },
       { path: "/sitemap-insights.xml", lastmod: latest([new Date(GLOSSARY_UPDATED).toISOString(), ...articles.map((a) => new Date(a.updatedAt).toISOString())]) },
       { path: "/sitemap-regions.xml" },
+      { path: "/sitemap-subscriptions.xml" },
+      { path: "/sitemap-dongs.xml" },
       { path: "/sitemap-redevelopment.xml" },
       ...Array.from({ length: Math.ceil(apts.length / SITEMAP_PAGE_SIZE) }, (_, i) => ({ path: `/sitemap-apt-${i + 1}.xml`, lastmod: latest(apts.slice(i * SITEMAP_PAGE_SIZE, (i + 1) * SITEMAP_PAGE_SIZE).map(a => a.lastmod)) })),
     ]);

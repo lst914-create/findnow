@@ -19,6 +19,8 @@ const CONCURRENCY = Number(process.env.KAPT_CONCURRENCY || 1);
 const GAP_MS = Number(process.env.KAPT_GAP_MS || 1100);
 /** 사이트의 단지 상세(/api/kapt)도 같은 키의 하루 한도를 쓰므로, 한 번에 이만큼만 받고 나머지는 남겨 둔다 */
 const MAX_PER_RUN = Number(process.env.KAPT_MAX || 3000);
+/** 먼저 받을 단지 ID 목록 파일(JSON 배열). 거래가 많은 단지부터 채울 때 쓴다 */
+const FIRST = process.env.KAPT_FIRST ? JSON.parse(fs.readFileSync(process.env.KAPT_FIRST, "utf8")) : [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function apiKey() {
@@ -70,6 +72,8 @@ async function fetchAll() {
   const master = JSON.parse(fs.readFileSync(MASTER, "utf8"));
   const cache = loadCache();
   const todo = master.filter((a) => String(a.id).startsWith("kapt-") && !cache[a.id]).map((a) => a.id);
+  const rank = new Map(FIRST.map((id, i) => [id, i]));
+  todo.sort((a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity) || 0);
   const remaining = todo.length;
   todo.length = Math.min(todo.length, MAX_PER_RUN);
   console.log(`K-apt 기본정보: 남은 단지 ${remaining}곳 중 이번에 ${todo.length}곳 (이미 받은 곳 ${Object.keys(cache).length})`);

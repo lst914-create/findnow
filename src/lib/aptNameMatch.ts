@@ -4,7 +4,7 @@ import { hasExplicitPlaceSignal } from "./searchGeoHelper";
 /** 자주 쓰는 단지 별명 */
 const NICKNAMES: Record<string, string> = {
   마래푸: "마포래미안푸르지오", 아리팍: "아크로리버파크", 래대팰: "래미안대치팰리스", 원베일리: "래미안원베일리", 올팍포: "올림픽파크포레온",
-  헬리오: "헬리오시티", 경자: "경희궁자이", 반자: "반포자이", 고래힐: "고덕래미안힐스테이트", 고그: "고덕그라시움", 엘리트: "잠실엘스",
+  헬리오: "헬리오시티", 경자: "경희궁자이", 반자: "반포자이", 고래힐: "고덕래미안힐스테이트", 고그: "고덕그라시움", 엘리트: "잠실엘스", 엘시티: "해운대엘시티",
 };
 /** 단지 이름에 흔히 들어가는 브랜드·건설사. 같은 글자의 동 이름(삼성동 등)이 있어도 이름으로 본다. */
 const BRANDS = /^(자이|래미안|푸르지오|힐스테이트|아이파크|더샵|이편한세상|e편한세상|롯데캐슬|두산|현대|삼성|한신|우성|쌍용|대림|벽산|주공|한양|극동|동아|신동아|부영|금호|코오롱|엘스|리센츠)$/i;
@@ -14,7 +14,7 @@ const FULL_SIDO: Record<string, string> = { 서울시: "서울", 서울특별시
 /** 띄어쓰기·"아파트"·한글/영문 브랜드 표기 차이를 없앤 비교용 이름 */
 export const squashName = (name: string) => name.toLowerCase().replace(/[\s()\-·,.&']/g, "").replace(/아파트/g, "")
   .replace(/이편한세상/g, "e편한세상").replace(/에스케이/g, "sk").replace(/에스케이뷰|skview/g, "sk뷰").replace(/엘에이치/g, "lh").replace(/지에스/g, "gs")
-  .replace(/thesharp|더샾/g, "더샵").replace(/ipark/g, "아이파크").replace(/에스클래스/g, "s클래스").replace(/hillstate/g, "힐스테이트").replace(/prugio/g, "푸르지오").replace(/xi(?![a-z])/g, "자이")
+  .replace(/thesharp|더샾/g, "더샵").replace(/ipark/g, "아이파크").replace(/에스클래스/g, "s클래스").replace(/hillstate/g, "힐스테이트").replace(/엘시티/g, "lct").replace(/prugio/g, "푸르지오").replace(/xi(?![a-z])/g, "자이")
   // 목동신시가지는 단지마다 "목동7단지", "목동신시가지2아파트"처럼 적혀 있어 한 가지로 맞춘다
   .replace(/목동신시가지(\d+)(단지)?|^신시가지(\d+)단지/g, (_, a, _b, c) => `목동${a || c}단지`);
 const squashCache = new WeakMap<object, string>();
@@ -23,6 +23,8 @@ const squashed = (apt: Apartment) => {
   if (v === undefined) { v = squashName(apt.name); squashCache.set(apt, v); }
   return v;
 };
+/** "타워팰리스1차"·"은마2단지"에서 차수·단지 번호를 뺀 이름 */
+const noPhase = (name: string) => name.replace(/\d+(차|단지)$/, "");
 const noJugong = (name: string) => name.replace(/주공/g, "");
 
 let regionWords: { from: Apartment[]; words: Set<string> } | null = null;
@@ -87,7 +89,7 @@ const PURE_PLACE = /^[가-힣a-z0-9]+(역|학교|대학|캠퍼스|병원|백화�
 function dedupe(rows: Apartment[]): Apartment[] {
   const seen = new Map<string, number>(), out: Apartment[] = [];
   for (const apt of rows) {
-    const key = `${squashed(apt)}|${apt.region}|${apt.district}`, at = seen.get(key);
+    const key = `${squashed(apt)}|${apt.region.replace(/시 /, "")}|${apt.district}`, at = seen.get(key);
     if (at === undefined) { seen.set(key, out.length); out.push(apt); }
     else if (!out[at].id.startsWith("kapt-") && (apt.id.startsWith("kapt-") || (apt.household_count || 0) > (out[at].household_count || 0))) out[at] = apt;
   }
@@ -132,6 +134,8 @@ export function searchByName(rawQuery: string, apartments: Apartment[]): NameSea
     const name = drop(squashed(apt)), j = drop(joined), fulls = [drop(typed), drop(regionFirst)];
     if (!name || !j) return 0;
     if (fulls.includes(name) || name === j) return 100;
+    // 번호 없이 적은 이름은 1차·2차도 정확히 맞는 것으로 본다 ("타워팰리스" → 강남 타워팰리스1차)
+    if (fulls.includes(noPhase(name)) || noPhase(name) === j) return 100;
     if (fulls.some((f) => name.startsWith(f))) return 90;
     if (fulls.some((f) => name.includes(f))) return 80;
     return keys.every((k) => drop(k) && name.includes(drop(k))) ? (name.startsWith(j) ? 75 : 70) : 0;
@@ -142,7 +146,7 @@ export function searchByName(rawQuery: string, apartments: Apartment[]): NameSea
     // "부산 자이"는 지역+브랜드지만, "힐스테이트 고덕"처럼 적은 말이 이름에 그대로 있으면 특정 단지로 본다
     const specific = !brandOnly || (regionHits.length > 0 && hits[0].s >= 80);
     // 이름이 똑같은 단지가 있으면, 글자가 중간에 섞인 다른 단지("은마" → "남양은마")는 뺀다
-    const rows = specific && hits[0].s === 100 ? hits.filter((x) => x.s >= 90) : hits;
+    const rows = specific && hits[0].s === 100 ? hits.filter((x) => x.s >= 90 || x.s === 75) : hits;
     return { matches: dedupe(rows.map((x) => x.apt)), regionWords: regionHits, nameWords, specific };
   };
   const pool = apartments.filter((apt) => regionHits.every((w) => inRegionWord(apt, w) || squashed(apt).includes(squashName(w))));
@@ -165,12 +169,13 @@ export function searchByName(rawQuery: string, apartments: Apartment[]): NameSea
 }
 
 /** 자동완성: 글자를 다 적지 않아도 이름이 맞는 단지를 비슷한 순서로 돌려준다. */
-export function suggestApartments(rawQuery: string, apartments: Apartment[], limit = 8): Apartment[] {
+export function suggestApartments(input: string, apartments: Apartment[], limit = 8): Apartment[] {
+  const rawQuery = NICKNAMES[input.trim()] || input;
   const q = squashName(rawQuery.slice(0, 40));
   if (q.length < 2) return [];
   const newTown = mokdongNewTown(rawQuery, apartments);
   if (newTown.length) return newTown; // 14개 단지를 모두 보여 준다
-  const rank = (name: string) => (name === q ? 3 : name.startsWith(q) ? 2 : name.includes(q) ? 1 : 0);
+  const rank = (name: string) => (name === q || noPhase(name) === q ? 3 : name.startsWith(q) ? 2 : name.includes(q) ? 1 : 0);
   const direct = apartments.map((apt) => ({ apt, s: rank(squashed(apt)) })).filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s || (b.apt.household_count || 0) - (a.apt.household_count || 0) || a.apt.name.length - b.apt.name.length);
   const rows = direct.map((x) => x.apt);

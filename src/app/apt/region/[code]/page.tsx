@@ -59,7 +59,7 @@ export default async function RegionApartmentsPage({ params }: PageProps) {
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <h1 className="text-2xl font-black text-slate-900">{place} 아파트 실거래가</h1>
         <p className="mt-2 text-sm text-slate-600">
-          {place}에서 최근 5년 안에 거래가 신고된 {total.toLocaleString()}개 단지예요. 가격은 국토교통부 실거래 신고 기준 최근 1개월 평균입니다.
+          {place}에서 최근 5년 안에 거래가 신고된 {total.toLocaleString()}개 단지예요. 가격은 국토교통부 실거래 신고 기준으로, 마지막 거래 전 1개월 평균입니다.
         </p>
         <nav aria-label="동 바로가기" className="mt-4 flex flex-wrap gap-2">
           {sections.map(([dong, apts]) => (

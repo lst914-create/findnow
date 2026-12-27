@@ -7,7 +7,7 @@ import { knownApartment, knownPrice, loadMapOverview, loadMapRegions, loadRegion
 import { isMappableName, toMarker, type AptMarker } from "@/lib/aptMarker";
 import { COUNT_GRID, type MapRegion } from "@/lib/mapCatalogCodec";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
-import { isRentalOnlyApt } from "@/lib/representativePrice";
+import { isRentalOnlyApt, isWithinLastMonth } from "@/lib/representativePrice";
 import { fetchMarkerPrices, preloadApartmentTransactions, rememberApartmentMarkerPrices } from "@/lib/apartmentTransactionsClient";
 import CompareButton from "@/components/compare/CompareButton";
 import { setMapCardOpen } from "@/lib/compareFlow";
@@ -2173,7 +2173,7 @@ export default function AptMap({
               <div className="grid grid-cols-3 gap-1.5 mb-2.5">
                 <div className="bg-rose-50/80 rounded-2xl p-2.5 border border-rose-100/90 text-center">
                   <div className="text-[10px] text-rose-500 font-bold mb-0.5">
-                    {sale?.rightsOnly ? "분양·입주권 최근 1개월" : "매매 최근 1개월"}
+                    {sale?.rightsOnly ? "분양·입주권" : "매매"} {!sale?.dealDate || isWithinLastMonth(sale.dealDate) ? "최근 1개월" : `${String(sale.dealDate).slice(2, 7).replace("-", ".")} 거래`}
                   </div>
                   <div className="text-base font-black text-rose-700 leading-tight">
                     {hasPrice ? displayPrice : "-"}

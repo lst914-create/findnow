@@ -50,7 +50,7 @@ const AptDetailMap = dynamic(() => import("@/components/AptDetailMap"), {
   ),
 });
 
-import { monthlyAverages, representativeAreaRows, calculateRepresentativePrice, filterAboveFirstFloor, latestOneMonthAverage, excludeLowPriceOutliers, formatPriceToKorean, isRentalOnlyApt, supplyPyeongFromArea } from "@/lib/representativePrice";
+import { monthlyAverages, representativeAreaRows, calculateRepresentativePrice, filterAboveFirstFloor, latestOneMonthAverage, excludeLowPriceOutliers, formatPriceToKorean, isRentalOnlyApt, isWithinLastMonth, priceBasisText, supplyPyeongFromArea } from "@/lib/representativePrice";
 
 interface DetailProps {
   params: Promise<{ id: string }>;
@@ -1224,12 +1224,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           <div className="p-5 sm:p-7 space-y-6">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-400" suppressHydrationWarning>
                   {tradeType === "전월세" && (realJeonseStats || realMonthlyStats)
                     ? "국토교통부 전월세 실거래 기준"
                     : tradeType === "매매/전월세"
                       ? "국토교통부 실거래 기준 (매매/전세 동시 비교)"
-                      : "국토교통부 실거래 기준 (최근 1개월 평균)"}
+                      : `국토교통부 실거래 기준${isWithinLastMonth(priceStatsSummary.latestTx?.date || summary?.price?.date) ? " (최근 1개월 평균)" : ""}`}
                 </p>
               </div>
 
@@ -1267,7 +1267,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               ) : txLoadingNow && !isRentalOnly && tradeType === "매매" && summary?.price ? (
                 <div>
                   <p className="text-4xl font-black text-slate-900 tracking-tight">{formatPriceToKorean(summary.price.amount)}</p>
-                  <p className="mt-1 text-xs text-slate-500">{areaText(summary.price.areaSqm)} · 최근 1개월 {summary.price.count}건 평균 (최근 거래 {dotDate(summary.price.date)})</p>
+                  <p className="mt-1 text-xs text-slate-500" suppressHydrationWarning>{`${areaText(summary.price.areaSqm)} · ${priceBasisText(dotDate(summary.price.date), summary.price.count)}`}</p>
                 </div>
               ) : txLoadingNow && !isRentalOnly && loadingDeals[0] ? (
                 <div>
@@ -1303,7 +1303,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         ? `전체 평형${apt.area_pyeong ? ` (${apt.area_pyeong}평형 기준)` : ""}`
                         : `${selectedArea}형 기준`)
                     : (priceStatsSummary.isFromRealTxs && priceStatsSummary.latestTx
-                      ? `${filteredApiTrades.some(t => t.isRight) ? "매매·권리 포함" : "매매 기준"} · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 최근 1개월 ${priceStatsSummary.monthCount || 1}건 평균 (최근 거래 ${priceStatsSummary.latestTx.date})`
+                      ? `${filteredApiTrades.some(t => t.isRight) ? "매매·권리 포함" : "매매 기준"} · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · ${priceBasisText(priceStatsSummary.latestTx.date, priceStatsSummary.monthCount || 1)}`
                       : (priceStatsSummary.hasBaselinePrice
                         ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 단지 기준 시세`
                         : `국토교통부 실거래가 공개시스템 기준 · 최근 신고 내역 없음`))}
@@ -1371,7 +1371,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     <span className="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
                       {chartRange} {tradeType === "매매" ? "매매" : tradeType === "전월세" ? "전세" : "매매·전세"} {chartHighlights.totalTxs.toLocaleString()}건 (1층·취소 제외)
                     </span>
-                    {priceStatsSummary.recent1MonthCount > 0 && (
+                    {priceStatsSummary.recent1MonthCount > 0 && isWithinLastMonth(priceStatsSummary.latestTx?.date) && (
                       <span className="text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-2 py-0.5 rounded-md font-semibold">
                         최근 1개월 매매 {priceStatsSummary.recent1MonthCount}건
                       </span>
@@ -1772,7 +1772,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           return (
             <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7">
               <h2 className="text-lg font-bold text-slate-900 mb-1">🏡 인근 단지 비교</h2>
-              <p className="text-xs text-slate-400 mb-5">국토교통부 실거래가 기준 · 동일 평형 최근 1개월 평균 · 직선거리 순</p>
+              <p className="text-xs text-slate-400 mb-5">국토교통부 실거래가 기준 · 동일 평형 마지막 거래 전 1개월 평균 · 직선거리 순</p>
               <div className="space-y-3">
                 {(() => {
                   // 가격을 받기 전에는 가까운 5곳을 "조회 중"으로 두고, 받은 뒤에는 최근 매매 거래가 있는 단지만 5곳 보여 준다.

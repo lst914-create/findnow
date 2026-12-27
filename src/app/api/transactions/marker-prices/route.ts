@@ -16,7 +16,7 @@ import {
   getDateWindow,
   matchesApartmentIdentity,
   normalizeDong,
-  normalizeJibun,
+
   resolveLawdCode,
   selectLatestTrade,
   type MarkerPrices,
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
       resolvedIds.push(requestId);
       const lawdCode = resolveLawdCode(apartment);
       const targetAreaSqm = Number(apartment.area_sqm || requestedArea || 0);
-      if (!hasVerifiedSales(id) && !hasSiteLinks(id) && (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun))) {
+      if (!hasVerifiedSales(id) && !hasSiteLinks(id) && (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district))) {
         prices[requestId] = { sale: null, jeonse: null, wolse: null };
         if (includeCoverage) coverageById[requestId] = { available: false, complete: false };
         return;

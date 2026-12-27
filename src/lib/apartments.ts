@@ -3,6 +3,7 @@ export interface Apartment {
   name: string;
   region: string;       // 예: "서울 강남구", "경기 남양주시"
   district: string;     // 예: "대치동", "다산동"
+  sgg_cd?: string;
   bjd_code?: string | null; // 법정동 코드
   kapt_code?: string;   // K-apt 단지코드
   road_address?: string | null;
@@ -138,6 +139,7 @@ function normalizeApartment(raw: Record<string, unknown>): Apartment {
     name: (raw.name as string) || "",
     region: (raw.region as string) || "",
     district: (raw.district as string) || "",
+    sgg_cd: raw.sgg_cd ? String(raw.sgg_cd) : undefined,
     bjd_code: (raw.bjd_code as string | null) ?? null,
     kapt_code: (raw.kapt_code as string) || undefined,
     road_address: (raw.road_address as string | null) ?? null,

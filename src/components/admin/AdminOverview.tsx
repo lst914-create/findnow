@@ -9,7 +9,7 @@ type MemberRow = { id: string; name: string; email: string; plan: Plan; cycle: "
 type Daily = { day: string; views: number; visitors: number; newVisitors: number };
 export type Overview = {
   quality?:{day:string;regions:number;differences:number;missingIndex:number;noCoordinates:number;invalid:number;errors:string[]};
-  funnel?:{days:number;signups:number;paid:number};
+  funnel?:{channels?:{channel:string;signups:number;paid:number}[];days:number;signups:number;paid:number};
   generatedAt: string;
   members: { total: number; using: number; newThisMonth: number; mrr: number; byStatus: Record<Status, number>; byPlan: Record<Plan, Record<Status, number>>; recent: MemberRow[]; expiring: MemberRow[] };
   accounts?: { total: number; last7d: number; active30d: number; byProvider: Record<"kakao" | "naver" | "email", number>; recent: { name: string; email: string; provider: "kakao" | "naver" | "email"; createdAt: string; lastLoginAt: string }[] };
@@ -117,6 +117,11 @@ export function OverviewSection({ data }: { data: Overview }) {
       <article className={panel}>
         <h2 className="font-bold">신규 가입 → 유료 전환</h2>
         {f?<p className="mt-2">최근 {f.days}일 가입 {f.signups}명 · 순결제 {f.paid}명 · 전환율 {f.signups?(100*f.paid/f.signups).toFixed(1)+"%":"—"}</p>:<p>회원 원장 확인 불가</p>}
+        {!!f?.channels?.length && <table className="mt-3 w-full text-center text-xs">
+          <caption>가입 전 24시간 첫 유입 경로</caption>
+          <thead><tr><th>경로</th><th>가입</th><th>순결제</th><th>전환율</th></tr></thead>
+          <tbody>{f.channels.map(c=><tr key={c.channel}><td>{c.channel==="unattributed"?"미확인":c.channel==="direct"?"참조 없음":c.channel==="other"?"기타":c.channel}</td><td>{c.signups}</td><td>{c.paid}</td><td>{(100*c.paid/c.signups).toFixed(1)}%</td></tr>)}</tbody>
+        </table>}
         <p className="text-xs text-slate-500">가입 이후 회원 계정과 연결된 멤버십 결제에서 환불을 차감합니다.</p>
         {v&&<p className="mt-2 text-sm">검색 도메인 유입 조회 {v.searchViews}회 · 방문자 {v.uniqueVisitors.d30}명</p>}
       </article>

@@ -35,8 +35,10 @@ export async function settleVisit(visit: FieldVisit, payment: TossPayment) {
     }
   } else if (payment.status === "CANCELED" || payment.status === "PARTIAL_CANCELED") {
     if (order.status === "paid") {
-      order.refund = "done";
-      order.refunded_amount = (payment.cancels || []).reduce((sum, c) => sum + c.cancelAmount, 0);
+      const refunded=(payment.cancels||[]).reduce((sum,c)=>sum+c.cancelAmount,0);
+      if(refunded>order.amount||refunded<0) throw new TossError("취소 금액 확인 필요","REFUND_MISMATCH",400);
+      order.refunded_amount=Math.max(order.refunded_amount||0,payment.status==="CANCELED"?order.amount:refunded);
+      order.refund=order.refunded_amount===order.amount?"done":"needed";
       if (payment.status === "CANCELED" && (visit.status === "open" || visit.status === "accepted")) visit.status = "canceled";
     } else visit.payment = null;
   } else if (payment.status === "ABORTED" || payment.status === "EXPIRED") {

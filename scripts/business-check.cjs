@@ -17,3 +17,7 @@ assert.equal(models[0].topPriceManwon,55000);
 assert.equal(supplyNote(17,models),'');
 assert.match(supplyNote(30,models),/17세대/);
 console.log('KST, notice totals, models OK');
+const {acquisition,firstSource}=require('../src/lib/acquisition.ts');
+require('node:assert/strict').equal(firstSource('https://m.search.naver.com/?q=abc'),'naver');
+require('node:assert/strict').equal(firstSource('https://www.google.com.example.com/'),'other');
+require('node:assert/strict').equal(acquisition('https://www.google.com'),'unattributed');

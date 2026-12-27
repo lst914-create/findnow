@@ -51,6 +51,7 @@ export default function PrivacyPage() {
         <p><strong>필수 쿠키·저장소:</strong> 로그인 유지와 멤버십 확인을 위해 서명된 쿠키를 사용하고, 관심 단지·화면 설정 등은 브라우저의 localStorage·sessionStorage에 저장합니다.</p>
         <p><strong>방문 통계:</strong> 서비스 개선을 위해 방문한 페이지 경로, 유입 경로(사이트 주소), 기기 종류, 방문 시각을 익명 방문자 번호로 집계합니다. 이름이나 연락처는 통계에 저장하지 않습니다.</p>
         <p><strong>광고:</strong> 이 사이트는 Google 애드센스 등 제3자 광고 서비스를 이용해 광고를 게재할 수 있습니다. Google을 비롯한 제3자 광고 사업자는 쿠키를 사용해 이용자의 이 사이트 및 다른 사이트 방문 기록을 바탕으로 광고를 게재할 수 있습니다. Google의 광고 쿠키 사용으로 Google과 파트너는 이용자의 방문 기록에 기반한 광고를 제공할 수 있습니다. 이용자는 <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" className="underline">Google 광고 설정</a>에서 맞춤 광고를 끄거나, <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" className="underline">aboutads.info</a>에서 제3자 사업자의 맞춤 광고용 쿠키 사용을 거부할 수 있습니다. 자세한 내용은 <a href="https://policies.google.com/technologies/ads?hl=ko" target="_blank" rel="noopener noreferrer" className="underline">Google 광고 정책</a>을 참고해 주세요.</p>
+        <p>가입 및 결제 전환 분석을 위해 첫 유입 경로 구분을 쿠키에 24시간 보관합니다. 가입 시 경로 구분만 계정에 저장하고 탈퇴 시 삭제합니다. 이 항목에 검색어나 전체 주소는 저장하지 않습니다.</p>
         <p>브라우저 설정에서 쿠키 저장을 거부할 수 있으나, 이 경우 로그인 등 일부 기능을 이용하기 어려울 수 있습니다. 지도 제공자(카카오)와 호스팅 사업자(Vercel)는 보안·기능 제공을 위해 접속 기술정보를 처리할 수 있습니다.</p>
       </Section>
 

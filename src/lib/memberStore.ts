@@ -143,6 +143,7 @@ export function endMembershipNow(record: MemberRecord) {
 /** 환불: 금액을 기록하고, 요청이 있으면 이용 기간을 지금 끝낸다. */
 export function applyRefund(record: MemberRecord, input: { amount: number; method: string; memo: string; endNow: boolean }) {
   const now = new Date().toISOString();
+  if(!Number.isSafeInteger(input.amount)||input.amount<=0||input.amount>record.payments.reduce((v,p)=>v+p.amount,0))throw Error("환불 가능 금액 초과");
   record.payments.push({ id: randomBytes(8).toString("hex"), kind: "refund", amount: -Math.abs(input.amount), method: input.method, cycle: null,
     paid_at: now, period_start: null, period_end: input.endNow ? now : record.period_end, memo: input.memo, recorded_at: now });
   if (input.endNow) { record.period_end = now; record.admin_state = "canceled"; }

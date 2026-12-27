@@ -3,7 +3,7 @@
 //   TOSS_SECRET_KEY  = test_sk_… / live_sk_…  (승인·조회용, 서버 전용)
 // 결제 결과는 브라우저가 보낸 값을 믿지 않고, 항상 시크릿 키로 토스 API에서 다시 확인한다.
 import { randomBytes } from "node:crypto";
-import { applyPayment, saveMember, type MemberRecord } from "@/lib/memberStore";
+import { applyRefund, applyPayment, saveMember, type MemberRecord } from "@/lib/memberStore";
 
 const API = "https://api.tosspayments.com/v1/payments";
 
@@ -13,6 +13,7 @@ export const isCheckoutMethod = (value: unknown): value is CheckoutMethod => ["C
 export type PendingOrder = {
   order_id: string; amount: number; cycle: MemberRecord["cycle"]; method: CheckoutMethod; created_at: string;
   status: "ready" | "waiting_deposit" | "paid" | "failed";
+  refunded_amount?:number;
   payment_key?: string; secret?: string | null; settled_at?: string;
   virtual_account?: { bank: string; account_number: string; due_date: string; customer_name: string } | null;
 };
@@ -74,6 +75,27 @@ export async function settleOrder(record: MemberRecord, payment: TossPayment) {
   const order = record.pending_order;
   if (!order || order.order_id !== payment.orderId) throw new TossError("주문 정보가 맞지 않습니다.", "ORDER_MISMATCH", 400);
   if (payment.totalAmount !== order.amount) throw new TossError("결제 금액이 주문 금액과 다릅니다.", "AMOUNT_MISMATCH", 400);
+  if(order.status==="paid" && (payment.status==="CANCELED"||payment.status==="PARTIAL_CANCELED")){
+    if(order.payment_key!==payment.paymentKey)throw new TossError("주문 확인 필요","ORDER_MISMATCH",400);
+    const canceled=payment.status==="CANCELED"?order.amount:(payment.cancels||[]).reduce((v,c)=>v+c.cancelAmount,0);
+    if(!Number.isSafeInteger(canceled)||canceled<=0||canceled>order.amount)throw new TossError("환불액 확인 필요","REFUND_MISMATCH",400);
+    const delta=canceled-(order.refunded_amount||0);
+    if(delta<=0)return order;
+    const lastPaid=record.payments.findLastIndex(p=>p.kind==="payment"&&p.memo.includes(payment.paymentKey));
+    if(lastPaid<0||record.payments.slice(lastPaid+1).some(p=>p.kind==="refund"&&!p.memo.startsWith("토스 취소 "+payment.orderId+" ")))
+      throw new TossError("수동 환불 내역 확인 필요","REVIEW_REFUND",409);
+    applyRefund(record,{amount:delta,method:"토스페이먼츠",memo:"토스 취소 "+payment.orderId+" "+canceled,endNow:false});
+    order.refunded_amount=canceled;
+    if(canceled===order.amount){
+      const paid=record.payments[lastPaid];
+      if(record.period_end===paid.period_end){
+        record.period_end=paid.period_start;
+        if(record.admin_state!=="suspended")record.admin_state="canceled";
+      }
+    }
+    await saveMember(record);
+    return order;
+  }
   if (order.status === "paid") return order;
 
   order.payment_key = payment.paymentKey;
@@ -104,5 +126,5 @@ export async function settleOrder(record: MemberRecord, payment: TossPayment) {
 /** 브라우저에 내려도 되는 주문 정보 (웹훅 검증용 secret, paymentKey 제외) */
 export function publicOrder(order: PendingOrder | null | undefined) {
   if (!order) return null;
-  return { order_id: order.order_id, amount: order.amount, cycle: order.cycle, method: order.method, status: order.status, virtual_account: order.virtual_account ?? null };
+  return { order_id: order.order_id, amount: order.amount, cycle: order.cycle, method: order.method, status: order.refunded_amount===order.amount?"refunded":order.status, refunded_amount:order.refunded_amount||0, virtual_account: order.virtual_account ?? null };
 }

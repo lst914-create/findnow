@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import masterApartments from "@/lib/apartments-master.json";
 import apartmentOverrides from "@/lib/apartment-overrides.json";
-import { APARTMENTS_DATA } from "@/lib/apartments";
+import { APARTMENTS_DATA, getApartmentIdsForCanonicalId } from "@/lib/apartments";
 import { MAP_OVERVIEW_KEY, buildMapOverview } from "@/lib/mapOverview";
 import { hasVerifiedSales } from "@/lib/verifiedSales";
 import {repairImports, siteAliases as apartmentIdAliases, transactionSites} from "@/lib/transactionSites";
@@ -97,7 +97,7 @@ export async function buildR2MarkerIndexes(
       const lawdCode = lawdById.get(aptId);
       if (apt && lawdCode) {
         try {
-          const aliasIds = reverse.get(aptId) || [];
+          const aliasIds = [...new Set([...(reverse.get(aptId)||[]),...getApartmentIdsForCanonicalId(aptId)])];
           const price = await buildR2MarkerPriceForApartment(apt, [...years].sort((a, b) => b - a), 0, aliasIds, (rows) => { rankings.add(apt, rows); regionPrices.add(apt, rows); });
           (pricesByLawd.get(lawdCode) || {})[aptId] = price;
         } catch (error) {

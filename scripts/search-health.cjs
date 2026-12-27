@@ -15,7 +15,7 @@ async function locs(url){
  return links;
 }
 async function google(urls){
- if(!process.env.GSC_SERVICE_ACCOUNT_JSON)return;
+ if(!process.env.GSC_SERVICE_ACCOUNT_JSON){console.warn("::warning::GSC credentials missing, index inspection skipped");return;}
  const {client_email,private_key}=JSON.parse(process.env.GSC_SERVICE_ACCOUNT_JSON);
  const siteUrl=process.env.GSC_SITE_URL||base+'/';
  const encode=o=>Buffer.from(JSON.stringify(o)).toString('base64url');

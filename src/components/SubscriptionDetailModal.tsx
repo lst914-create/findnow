@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import {
   SubscriptionNotice,
   SubscriptionModel,
-  supplyNote, formatSubscriptionPrice,
+  formatSubscriptionPrice,
 } from "@/lib/applyhome";
+import NoticeSupply from "@/components/NoticeSupply";
 import type { SubscriptionDocument } from "@/lib/subscriptionDocuments";
 
 interface SubscriptionDetailModalProps {
@@ -195,7 +196,7 @@ export default function SubscriptionDetailModal({
             </div>
           </div>
 
-          {models?.length>0&&<p className="text-xs text-slate-600">{supplyNote(notice.totalUnits,models)}</p>}
+          <NoticeSupply notice={notice} models={models}/>
           {/* 3. 주택형별 공급금액(분양가) 및 공급 세대수 표 */}
           <div>
             <div className="flex items-center justify-between mb-2.5">

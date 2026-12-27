@@ -1,5 +1,6 @@
 "use client";
 
+import { firstSource } from "@/lib/acquisition";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
@@ -54,6 +55,9 @@ export default function VisitTracker() {
       const queue = readQueue();
       // 유입처는 이번 방문의 첫 페이지에서만 기록한다 (그 뒤는 사이트 안 이동).
       const firstOfVisit = !sessionStorage.getItem("findnow_visit_started");
+      if (firstOfVisit && !document.cookie.split("; ").some(c => c.startsWith("findnow_acq="))) {
+        document.cookie = "findnow_acq=" + firstSource(document.referrer) + "; Path=/; Max-Age=86400; SameSite=Lax; Secure";
+      }
       queue.push({ path: pathname, referrer: firstOfVisit && /^https?:/.test(document.referrer) ? new URL(document.referrer).origin : "", isNew, at: Date.now() });
       sessionStorage.setItem("findnow_visit_started", "1");
       sessionStorage.setItem(QUEUE_KEY, JSON.stringify(queue.slice(-30)));

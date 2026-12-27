@@ -7,7 +7,13 @@ import sources from './molit-source-apartments.json';
 import aliases from './apartment-id-aliases.json';
 
 const points: Record<string, number[]> = sites.points;
-const matches: Record<string, string> = {...sites.matches,...repairs.redirects};
+// Original contract parcel -> verified completed complex. Match only the named source archive.
+const completedSites: Record<string,string> = {
+ "molit-26710-17fcb5a7860c54090da66d6b":"kapt-A10023692", // 부산기장 A2, 웨이브리즈
+ "molit-26230-1c0ccdc2915e70284d47669c":"kapt-A10023625", // 전포동 927
+ "molit-48123-3e523e073ed302ba072f4b30":"molit-48123-f9903136d4ba004f61eeafaa", // 안민동 686
+};
+const matches: Record<string, string> = {...sites.matches,...repairs.redirects,...completedSites};
 const labels: Record<string, string> = sites.labels;
 const sourceById = new Map(sources.map(t => [t.id,t]));
 const originalAliases: Record<string,string> = aliases;
@@ -132,7 +138,11 @@ export function siteArchiveSource(owner:string, archive:string): SiteSource | nu
   }
   const source = sourceById.get(sourceId);
   if (!source || (!matches[sourceId] && !points[sourceId])) return null;
-  return [source.sgg_cd, source.district, source.jibun, source.name] as SiteSource;
+  const parcel:Record<string,string>={
+    "molit-26230-1c0ccdc2915e70284d47669c":"927",
+    "molit-48123-3e523e073ed302ba072f4b30":"686",
+  };
+  return [source.sgg_cd, source.district, parcel[sourceId]||source.jibun, source.name] as SiteSource;
 }
 
 export function matchesSiteArchive(owner:string, archive:string, row:Record<string,unknown>) {

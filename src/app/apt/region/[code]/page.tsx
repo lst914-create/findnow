@@ -1,3 +1,4 @@
+import {dongPath} from "@/lib/dongUrl";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -70,7 +71,7 @@ export default async function RegionApartmentsPage({ params }: PageProps) {
         </nav>
         {sections.map(([dong, apts]) => (
           <section key={dong} id={dong} className="mt-6 scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-            <h2 className="text-base font-extrabold text-slate-900">{dong} 아파트</h2>
+            <h2 className="text-base font-extrabold text-slate-900">{prices && dongPath(region.code,dong) ? <Link prefetch={false} href={dongPath(region.code,dong)}>{dong} 아파트 실거래가 →</Link> : dong+" 아파트"}</h2>
             <ul className="mt-2 divide-y divide-slate-100">
               {[...apts].sort((a, b) => (b.household_count || 0) - (a.household_count || 0) || a.name.localeCompare(b.name, "ko")).map((apt) => {
                 const price = prices?.[apt.id];

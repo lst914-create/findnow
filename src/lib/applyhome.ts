@@ -116,7 +116,7 @@ function formatMoveInMonth(ym?: string | null): string | undefined {
 /**
  * 청약 상태 및 D-Day 계산
  */
-function computeStatusAndDDay(
+export function computeStatusAndDDay(
   receptStartStr: string,
   receptEndStr: string,
   winnerAnnounceStr: string
@@ -217,52 +217,7 @@ async function fetchAptNoticesFromApplyhome(): Promise<SubscriptionNotice[]> {
     const dataList = [...p1, ...p2];
     if (dataList.length === 0) return [];
 
-    return dataList.map((item: any) => {
-      const recruitDate = normalizeDateStr(item.RCRIT_PBLANC_DE);
-      const receptStart = normalizeDateStr(item.RCEPT_BGNDE || item.SPSPLY_RCEPT_BGNDE);
-      const receptEnd = normalizeDateStr(item.RCEPT_ENDDE || item.GNRL_RNK2_CRSPAREA_ENDDE);
-      const winnerAnnounce = normalizeDateStr(item.PRZWNER_PRESNATN_DE);
-
-      const { status, dDayText, statusBadgeColor } = computeStatusAndDDay(
-        receptStart,
-        receptEnd,
-        winnerAnnounce
-      );
-
-      return {
-        id: String(item.HOUSE_MANAGE_NO),
-        pblancNo: String(item.PBLANC_NO),
-        name: item.HOUSE_NM || "아파트 분양",
-        region: item.SUBSCRPT_AREA_CODE_NM || "기타",
-        address: item.HSSPLY_ADRES || "",
-        zip: item.HSSPLY_ZIP,
-        type: "APT",
-        detailType: item.HOUSE_DTL_SECD_NM || "민영",
-        rentType: item.RENT_SECD_NM || "분양주택",
-        totalUnits: Number(item.TOT_SUPLY_HSHLDCO) || 0,
-        recruitDate,
-        receptStartDate: receptStart,
-        receptEndDate: receptEnd,
-        specialSupplyStartDate: normalizeDateStr(item.SPSPLY_RCEPT_BGNDE),
-        specialSupplyEndDate: normalizeDateStr(item.SPSPLY_RCEPT_ENDDE),
-        rank1Date: normalizeDateStr(item.GNRL_RNK1_CRSPAREA_RCPTDE),
-        rank2Date: normalizeDateStr(item.GNRL_RNK2_CRSPAREA_RCPTDE),
-        winnerAnnounceDate: winnerAnnounce,
-        contractStartDate: normalizeDateStr(item.CNTRCT_CNCLS_BGNDE),
-        contractEndDate: normalizeDateStr(item.CNTRCT_CNCLS_ENDDE),
-        moveInMonth: formatMoveInMonth(item.MVN_PREARNGE_YM),
-        company: item.CNSTRCT_ENTRPS_NM || undefined,
-        developer: item.BSNS_MBY_NM || undefined,
-        tel: item.MDHS_TELNO || undefined,
-        homepage: item.HMPG_ADRES || undefined,
-        pblancUrl:
-          item.PBLANC_URL ||
-          `https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=${item.HOUSE_MANAGE_NO}&pblancNo=${item.PBLANC_NO}`,
-        status,
-        statusBadgeColor,
-        dDayText,
-      };
-    });
+    return normalizeAptRows(dataList);
   } catch (error) {
     console.error("[ApplyHome APT] Request error:", error);
     return [];
@@ -289,47 +244,7 @@ async function fetchRemndrNoticesFromApplyhome(): Promise<SubscriptionNotice[]> 
     const json = await res.json();
     const dataList = json.data || [];
 
-    return dataList.map((item: any) => {
-      const recruitDate = normalizeDateStr(item.RCRIT_PBLANC_DE);
-      const receptStart = normalizeDateStr(item.SUBSCRPT_RCEPT_BGNDE || item.GNRL_RCEPT_BGNDE);
-      const receptEnd = normalizeDateStr(item.SUBSCRPT_RCEPT_ENDDE || item.GNRL_RCEPT_ENDDE || receptStart);
-      const winnerAnnounce = normalizeDateStr(item.PRZWNER_PRESNATN_DE);
-
-      const { status, dDayText, statusBadgeColor } = computeStatusAndDDay(
-        receptStart,
-        receptEnd,
-        winnerAnnounce
-      );
-
-      return {
-        id: String(item.HOUSE_MANAGE_NO),
-        pblancNo: String(item.PBLANC_NO),
-        name: item.HOUSE_NM || "무순위 잔여세대",
-        region: item.SUBSCRPT_AREA_CODE_NM || "기타",
-        address: item.HSSPLY_ADRES || "",
-        zip: item.HSSPLY_ZIP,
-        type: "무순위",
-        detailType: "무순위/줍줍",
-        rentType: "분양주택",
-        totalUnits: Number(item.TOT_SUPLY_HSHLDCO) || 0,
-        recruitDate,
-        receptStartDate: receptStart,
-        receptEndDate: receptEnd,
-        winnerAnnounceDate: winnerAnnounce,
-        contractStartDate: normalizeDateStr(item.CNTRCT_CNCLS_BGNDE),
-        contractEndDate: normalizeDateStr(item.CNTRCT_CNCLS_ENDDE),
-        moveInMonth: formatMoveInMonth(item.MVN_PREARNGE_YM),
-        developer: item.BSNS_MBY_NM || undefined,
-        tel: item.MDHS_TELNO || undefined,
-        homepage: item.HMPG_ADRES || undefined,
-        pblancUrl:
-          item.PBLANC_URL ||
-          `https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do?houseManageNo=${item.HOUSE_MANAGE_NO}&pblancNo=${item.PBLANC_NO}`,
-        status,
-        statusBadgeColor,
-        dDayText,
-      };
-    });
+    return normalizeRemndrRows(dataList);
   } catch (error) {
     console.error("[ApplyHome Remndr] Request error:", error);
     return [];
@@ -592,4 +507,97 @@ function getFallbackSubscriptionNotices(): SubscriptionNotice[] {
       maxPriceManwon: 41000,
     },
   ];
+}
+
+export function normalizeAptRows(dataList: any[]):SubscriptionNotice[]{
+    return dataList.map((item: any) => {
+      const recruitDate = normalizeDateStr(item.RCRIT_PBLANC_DE);
+      const receptStart = normalizeDateStr(item.RCEPT_BGNDE || item.SPSPLY_RCEPT_BGNDE);
+      const receptEnd = normalizeDateStr(item.RCEPT_ENDDE || item.GNRL_RNK2_CRSPAREA_ENDDE);
+      const winnerAnnounce = normalizeDateStr(item.PRZWNER_PRESNATN_DE);
+
+      const { status, dDayText, statusBadgeColor } = computeStatusAndDDay(
+        receptStart,
+        receptEnd,
+        winnerAnnounce
+      );
+
+      return {
+        id: String(item.HOUSE_MANAGE_NO),
+        pblancNo: String(item.PBLANC_NO),
+        name: item.HOUSE_NM || "아파트 분양",
+        region: item.SUBSCRPT_AREA_CODE_NM || "기타",
+        address: item.HSSPLY_ADRES || "",
+        zip: item.HSSPLY_ZIP,
+        type: "APT",
+        detailType: item.HOUSE_DTL_SECD_NM || "민영",
+        rentType: item.RENT_SECD_NM || "분양주택",
+        totalUnits: Number(item.TOT_SUPLY_HSHLDCO) || 0,
+        recruitDate,
+        receptStartDate: receptStart,
+        receptEndDate: receptEnd,
+        specialSupplyStartDate: normalizeDateStr(item.SPSPLY_RCEPT_BGNDE),
+        specialSupplyEndDate: normalizeDateStr(item.SPSPLY_RCEPT_ENDDE),
+        rank1Date: normalizeDateStr(item.GNRL_RNK1_CRSPAREA_RCPTDE),
+        rank2Date: normalizeDateStr(item.GNRL_RNK2_CRSPAREA_RCPTDE),
+        winnerAnnounceDate: winnerAnnounce,
+        contractStartDate: normalizeDateStr(item.CNTRCT_CNCLS_BGNDE),
+        contractEndDate: normalizeDateStr(item.CNTRCT_CNCLS_ENDDE),
+        moveInMonth: formatMoveInMonth(item.MVN_PREARNGE_YM),
+        company: item.CNSTRCT_ENTRPS_NM || undefined,
+        developer: item.BSNS_MBY_NM || undefined,
+        tel: item.MDHS_TELNO || undefined,
+        homepage: item.HMPG_ADRES || undefined,
+        pblancUrl:
+          item.PBLANC_URL ||
+          `https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=${item.HOUSE_MANAGE_NO}&pblancNo=${item.PBLANC_NO}`,
+        status,
+        statusBadgeColor,
+        dDayText,
+      };
+    });
+}
+
+export function normalizeRemndrRows(dataList: any[]):SubscriptionNotice[]{
+    return dataList.map((item: any) => {
+      const recruitDate = normalizeDateStr(item.RCRIT_PBLANC_DE);
+      const receptStart = normalizeDateStr(item.SUBSCRPT_RCEPT_BGNDE || item.GNRL_RCEPT_BGNDE);
+      const receptEnd = normalizeDateStr(item.SUBSCRPT_RCEPT_ENDDE || item.GNRL_RCEPT_ENDDE || receptStart);
+      const winnerAnnounce = normalizeDateStr(item.PRZWNER_PRESNATN_DE);
+
+      const { status, dDayText, statusBadgeColor } = computeStatusAndDDay(
+        receptStart,
+        receptEnd,
+        winnerAnnounce
+      );
+
+      return {
+        id: String(item.HOUSE_MANAGE_NO),
+        pblancNo: String(item.PBLANC_NO),
+        name: item.HOUSE_NM || "무순위 잔여세대",
+        region: item.SUBSCRPT_AREA_CODE_NM || "기타",
+        address: item.HSSPLY_ADRES || "",
+        zip: item.HSSPLY_ZIP,
+        type: "무순위",
+        detailType: "무순위/줍줍",
+        rentType: "분양주택",
+        totalUnits: Number(item.TOT_SUPLY_HSHLDCO) || 0,
+        recruitDate,
+        receptStartDate: receptStart,
+        receptEndDate: receptEnd,
+        winnerAnnounceDate: winnerAnnounce,
+        contractStartDate: normalizeDateStr(item.CNTRCT_CNCLS_BGNDE),
+        contractEndDate: normalizeDateStr(item.CNTRCT_CNCLS_ENDDE),
+        moveInMonth: formatMoveInMonth(item.MVN_PREARNGE_YM),
+        developer: item.BSNS_MBY_NM || undefined,
+        tel: item.MDHS_TELNO || undefined,
+        homepage: item.HMPG_ADRES || undefined,
+        pblancUrl:
+          item.PBLANC_URL ||
+          `https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do?houseManageNo=${item.HOUSE_MANAGE_NO}&pblancNo=${item.PBLANC_NO}`,
+        status,
+        statusBadgeColor,
+        dDayText,
+      };
+    });
 }

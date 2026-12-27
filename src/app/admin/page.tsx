@@ -3,11 +3,13 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { MemberSection, OverviewSection, useOverview, VisitorSection } from "@/components/admin/AdminOverview";
+import SearchHealth from "@/components/admin/SearchHealth";
 import AdminSecurity from "@/components/admin/AdminSecurity";
 
 const TABS = [
   { id: "overview", label: "운영 요약" },
   { id: "members", label: "회원·권한" },
+  { id: "seo", label: "검색 노출" },
   { id: "visitors", label: "방문자" },
   { id: "data", label: "데이터 수집" },
   { id: "security", label: "계정·보안" },
@@ -159,11 +161,12 @@ export default function AdminDashboardPage() {
           )}
         </nav>
 
-        {tab !== "data" && tab !== "security" && overview.error && <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{overview.error}</div>}
-        {tab !== "data" && tab !== "security" && !overview.data && !overview.error && <div className="h-64 animate-pulse rounded-3xl bg-slate-100" />}
+        {tab !== "seo" && tab !== "data" && tab !== "security" && overview.error && <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{overview.error}</div>}
+        {tab !== "seo" && tab !== "data" && tab !== "security" && !overview.data && !overview.error && <div className="h-64 animate-pulse rounded-3xl bg-slate-100" />}
         {tab === "overview" && overview.data && <OverviewSection data={overview.data} />}
         {tab === "members" && overview.data && <MemberSection data={overview.data} />}
         {tab === "visitors" && overview.data && <VisitorSection data={overview.data} />}
+        {tab === "seo" && <SearchHealth />}
         {tab === "security" && <AdminSecurity />}
 
         {tab === "data" && <>

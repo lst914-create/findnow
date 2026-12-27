@@ -313,6 +313,7 @@ export default function SubscriptionsContent({initial}:{initial:SubscriptionNoti
               <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
                 전국 아파트 분양 & 청약 정보
               </h1>
+              <Link href="/subscriptions/archive" className="inline-block mt-3 text-sm font-semibold text-white underline underline-offset-4">마감 포함 전체 분양가·청약 공고 검색 →</Link>
               <p className="text-sm sm:text-base text-slate-300 mt-2 max-w-2xl leading-relaxed">
                 모집공고일부터 특별공급, 1순위 접수, 당첨자 발표일, 주택형별 최고 분양가 및 무순위(줍줍) 잔여세대까지 가장 빠르게 확인하세요.
               </p>

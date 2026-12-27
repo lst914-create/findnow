@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RSS_ALTERNATE } from "@/lib/seo";
 import Link from "next/link";
 import {
   FEATURED_REGION_IDS,
@@ -16,6 +17,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/market-sentiment", types: RSS_ALTERNATE },
   title: "매수 심리 — 아파트 매매·전세 수급지수 (한국부동산원 주간)",
   description:
     "사려는 사람과 팔려는 사람 중 누가 더 많은지 보여 주는 아파트 매매수급지수와 전세수급지수를 전국·수도권·서울·경기·인천 등 지역별로 2012년부터 매주 확인하세요.",

@@ -14,7 +14,7 @@ async function locs(url){
  if(!links.length)throw Error('Empty '+url);
  return links;
 }
-async function google(){
+async function google(urls){
  if(!process.env.GSC_SERVICE_ACCOUNT_JSON)return;
  const {client_email,private_key}=JSON.parse(process.env.GSC_SERVICE_ACCOUNT_JSON);
  const siteUrl=process.env.GSC_SITE_URL||base+'/';
@@ -30,10 +30,26 @@ async function google(){
   return r.json();
  }
  report.google=await post('https://www.googleapis.com/webmasters/v3/sites/'+encodeURIComponent(siteUrl)+'/searchAnalytics/query',{startDate:kstDay(Date.now()-7*86400000),endDate:day,dimensions:['date']});
- for(const s of report.samples){
-  const r=await post('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',{inspectionUrl:s.url,siteUrl});
-  s.index=r.inspectionResult?.indexStatusResult?.verdict||'UNKNOWN';
+ const endpoint='https://www.googleapis.com/webmasters/v3/sites/'+encodeURIComponent(siteUrl)+'/searchAnalytics/query';
+ for(const dimension of ['query','page']){
+  const result=await post(endpoint,{startDate:kstDay(Date.now()-28*86400000),endDate:day,dimensions:[dimension],rowLimit:100});
+  report.google[dimension]=result.rows||[];
  }
+ if(report.errors.length||!urls.length)return;
+ const size=1800;
+ const offset=(Math.floor(Date.parse(day)/86400000)*size)%urls.length;
+ const checked=[];
+ for(let i=0;i<Math.min(size,urls.length);i++){
+  const s={url:urls[(offset+i)%urls.length]};
+  if(i)await new Promise(resolve=>setTimeout(resolve,220));
+  const r=await post('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',{inspectionUrl:s.url,siteUrl});
+  const status=r.inspectionResult?.indexStatusResult||{};
+  checked.push({...s,index:status.verdict||'UNKNOWN',reason:status.coverageState,lastCrawl:status.lastCrawlTime,canonical:status.googleCanonical});
+ }
+ report.inspected=checked.length;
+ report.passed=checked.filter(x=>x.index==='PASS').length;
+ report.issues=checked.filter(x=>x.index!=='PASS').slice(0,30);
+ await putR2JsonObject('seo/inspection/'+day+'.json.gz',checked);
 }
 (async()=>{
  const seen=new Set();
@@ -60,9 +76,9 @@ async function google(){
   const {referrers}=await readDay(day);
   report.referralViews=Object.fromEntries(Object.entries(referrers).filter(([h])=>/(^|\.)(google\.com|google\.co\.kr|naver\.com|bing\.com|daum\.net)$/.test(h)));
  });
- await check(google);
+ await check(()=>google(Array.from(seen).sort().map(x=>new URL(x).href)));
  report.urls=seen.size;
- const json=JSON.stringify(report,null,2);
+ const json=JSON.stringify({...report,google:report.google?{connected:true}:null,issues:undefined},null,2);
  console.log(json);
  if(process.env.GITHUB_STEP_SUMMARY)require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY,'    '+json.replaceAll('\n','\n    ')+'\n');
  if(process.argv.includes('--publish'))await putR2JsonObject('seo/daily/'+day+'.json.gz',report);

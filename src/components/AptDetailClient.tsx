@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchKaptDetails } from "@/lib/kaptDetailsClient";
 import AptSummaryCard from "@/components/apt-detail/AptSummaryCard";
 import Skeleton from "@/components/apt-detail/Skeleton";
 import type { BusRoutes } from "@/lib/tagoBus";
@@ -482,20 +483,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     let isMounted = true;
 
     async function fetchKaptInfo() {
-      // apt.id 예: kapt-A10019911 또는 A로 시작하는 K-apt 코드
-      const match = apt.id?.match(/A\d{6,10}/i);
-      const code = match ? match[0] : (apt.id?.startsWith("kapt-") ? apt.id.replace("kapt-", "") : null);
-      if (!code) return;
-
+      setLiveKapt(null);
       setIsKaptLoading(true);
       try {
-        const res = await fetch(`/api/kapt?kaptCode=${encodeURIComponent(code)}`);
-        if (res.ok) {
-          const json = await res.json();
-          if (isMounted && json.success && json.data) {
-            setLiveKapt(json.data);
-          }
-        }
+        const data = await fetchKaptDetails(apt);
+        if (isMounted) setLiveKapt(data);
       } catch (e) {
         console.error("K-apt 단지 정보 조회 실패:", e);
       } finally {
@@ -507,7 +499,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     return () => {
       isMounted = false;
     };
-  }, [apt.id]);
+  }, [apt.id, apt.kapt_code]);
 
   // 단지의 공식 등록 평형 전용면적 목록 (apt.area_distributions 기준)
   const officialAreaDistributions = useMemo(() => {

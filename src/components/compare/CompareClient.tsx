@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { fetchKaptDetails, withKaptBasics } from "@/lib/kaptDetailsClient";
 import Link from "next/link";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Apartment } from "@/lib/apartments";
@@ -25,7 +26,8 @@ type Resource = { input: CompareInput; infra: Infra; failed: boolean };
 const sold = (rows: any[]) => rows.some((t) => !t.isCanceled && Number(t.dealAmount || 0) > 0);
 
 async function loadResource(apt: Apartment): Promise<Resource> {
-  const [history, infra] = await Promise.all([
+  const [live, history, infra] = await Promise.all([
+    fetchKaptDetails(apt, AbortSignal.timeout?.(6000)).catch(() => null),
     loadApartmentTransactions(apt.id, { name: apt.name, region: apt.region, district: apt.district }).catch(() => null),
     apt.lat && apt.lng
       ? fetch(`/api/infra-summary?lat=${apt.lat}&lng=${apt.lng}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
@@ -34,7 +36,7 @@ async function loadResource(apt: Apartment): Promise<Resource> {
   const trades = history?.trades || [], rights = history?.rights || [];
   // 입주 전·직후 새 아파트는 일반 매매 없이 입주권·분양권 거래만 있다
   const rightsOnly = !sold(trades) && sold(rights);
-  return { input: { apt, trades: rightsOnly ? rights : trades, rents: history?.rents || [], rightsOnly }, infra: infra && !infra.error ? infra : null, failed: !history };
+  return { input: { apt: withKaptBasics(apt, live), trades: rightsOnly ? rights : trades, rents: history?.rents || [], rightsOnly }, infra: infra && !infra.error ? infra : null, failed: !history };
 }
 
 function parkingRatio(apt: Apartment): number {
@@ -69,15 +71,17 @@ export default function CompareClient({ initialApts }: { initialApts: Apartment[
   }, [initialIds]);
 
   const shownKey = ids.slice(0, limit).join(",");
-  const { apts, ready: found } = useApartments(shownKey ? shownKey.split(",") : []);
+  const { apts: catalog, ready: found } = useApartments(shownKey ? shownKey.split(",") : []);
 
   useEffect(() => {
     let alive = true;
-    for (const apt of apts) {
+    for (const apt of catalog) {
       void loadResource(apt).then((resource) => { if (alive) setResources((prev) => ({ ...prev, [apt.id]: resource })); });
     }
     return () => { alive = false; };
-  }, [apts, attempt]);
+  }, [catalog, attempt]);
+
+  const apts = useMemo(() => catalog.map(a => resources[a.id]?.input.apt ?? a), [catalog, resources]);
 
   const change = useCallback((next: string[]) => {
     setIds(next);
@@ -200,15 +204,20 @@ export default function CompareClient({ initialApts }: { initialApts: Apartment[
                 {result.metrics.some((m) => m.sale > 0) && (
                   <div className="border-t border-slate-100 py-4">
                     <h2 className="text-sm font-extrabold text-slate-900">최근 5년 매매가</h2>
-                    <p className="mb-2 mt-0.5 text-xs text-slate-500">{result.active.same ? "같은 평형" : "단지별 대표 평형"} 월평균 · 거래가 없는 달은 선으로만 이었어요</p>
+                    <p className="mb-2 mt-0.5 text-xs text-slate-500">{result.active.same ? "같은 평형" : "단지별 대표 평형"} 월평균 · 점은 거래월, 빈 달은 직전 가격으로 표시해요. 첫 거래 전은 첫 가격으로 표시해요.</p>
                     <div className="h-60 w-full">
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={result.chart} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                           <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} minTickGap={32} />
                           <YAxis domain={[(min: number) => Math.max(0, Math.floor((min * 0.92) / 5000) * 5000), (max: number) => Math.ceil((max * 1.05) / 5000) * 5000]} tickFormatter={(v: number) => `${(v / 10000).toFixed(1)}억`} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} width={46} />
-                          <Tooltip formatter={(v) => eok(Number(v))} />
-                          {apts.map((apt, i) => <Line key={apt.id} type="linear" connectNulls dataKey={apt.id} name={apt.name} stroke={COLORS[i]} strokeWidth={2} dot={{ r: 1.5 }} isAnimationActive={false} />)}
+                          <Tooltip formatter={(v, _name, item) => {
+                            const source = item.payload?.["source:" + String(item.dataKey)];
+                            return eok(Number(v)) + (source ? ` (${source} 기준)` : "");
+                          }} />
+                          {apts.map((apt, i) => <Line key={apt.id} type="linear" connectNulls dataKey={apt.id} name={apt.name} stroke={COLORS[i]} strokeWidth={2} dot={({ cx, cy, payload, index }) =>
+                            <circle key={index} cx={cx} cy={cy} r={payload["source:" + apt.id] ? 0 : 2} fill="white" stroke={COLORS[i]} strokeWidth={1.5} />
+                          } isAnimationActive={false} />)}
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
@@ -220,8 +229,8 @@ export default function CompareClient({ initialApts }: { initialApts: Apartment[
                 {row("전세", result.metrics.map((m) => ({ main: m.jeonse ? eok(m.jeonse) : "거래 없음", sub: m.jeonse ? `${monthText(m.jeonseDate)}${m.jeonseRatio ? ` · 전세가율 ${m.jeonseRatio}%` : ""}` : undefined })))}
                 {row("가까운 역", result.stations.map((s) => ({ main: s ? distance(s.distanceMeters) : "정보 없음", sub: s?.name })), bestIndex(result.stations.map((s) => s?.distanceMeters), "low"))}
                 {row("초등학교", result.schools.map((s) => ({ main: s ? distance(s.distanceMeters) : "정보 없음", sub: s?.name })), bestIndex(result.schools.map((s) => s?.distanceMeters), "low"))}
-                {row("준공", apts.map((a) => ({ main: a.built_year ? `${a.built_year}년` : "-" })), bestIndex(apts.map((a) => a.built_year), "high"))}
-                {row("세대수", apts.map((a) => ({ main: a.household_count ? `${a.household_count.toLocaleString()}세대` : "-" })), bestIndex(apts.map((a) => a.household_count), "high"))}
+                {row("준공", apts.map((a) => ({ main: a.approval_date || (a.built_year ? `${a.built_year}년` : "미확인") })), bestIndex(apts.map((a) => a.built_year), "high"))}
+                {row("세대수", apts.map((a) => ({ main: a.household_count ? `${a.household_count.toLocaleString("ko-KR")}세대` : "미확인", sub: a.dong_count ? `총 ${a.dong_count}동` : undefined })), bestIndex(apts.map((a) => a.household_count), "high"))}
                 {apts.some(parkingRatio) && row("세대당 주차", apts.map((a) => ({ main: parkingRatio(a) ? `${parkingRatio(a).toFixed(1)}대` : "-" })), bestIndex(apts.map((a) => Number(parkingRatio(a).toFixed(1))), "high"))}
               </>
             )}

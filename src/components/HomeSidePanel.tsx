@@ -1,5 +1,6 @@
 "use client";
 
+import SupportChat from "./SupportChat";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { RankedVolume, RankingSlice } from "@/lib/tradeRankings";
@@ -11,7 +12,11 @@ import type { RankedVolume, RankingSlice } from "@/lib/tradeRankings";
 
 export const HOME_SHORTCUTS = [
   { href: "/search", icon: "🏢", label: "아파트 찾기" },
+  { href: "/apt", icon: "📍", label: "지역별 실거래가" },
+  { href: "/compare", icon: "⚖️", label: "아파트 비교" },
   { href: "/rankings", icon: "📈", label: "실거래 순위", hot: true },
+  { href: "/market-sentiment", icon: "📊", label: "매수 심리" },
+  { href: "/insights", icon: "📘", label: "부동산 가이드" },
   { href: "/commute", icon: "🚇", label: "직장 근처", hot: true },
   { href: "/redevelopment", icon: "🔨", label: "재개발 지도" },
   { href: "/redevelopment/recommend", icon: "🎯", label: "구역 추천", hot: true },
@@ -164,6 +169,7 @@ function TodayNews() {
 }
 
 export default function HomeSidePanel() {
+  const [supportOpen, setSupportOpen] = useState(false);
   return (
     <div className="space-y-6">
       <nav aria-label="바로가기" className="grid grid-cols-4 gap-1.5">
@@ -193,11 +199,10 @@ export default function HomeSidePanel() {
           지도를 움직이면 그 지역 단지의 최근 실거래가가 표시되고, 단지를 누르면 시세 흐름과 상세 정보를 볼 수 있어요.
         </p>
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-bold text-brand-600">
-          <Link href="/insights">부동산 가이드</Link>
-          <Link href="/market-sentiment">매수 심리</Link>
-          <Link href="/data">데이터 출처</Link>
+          <button type="button" onClick={() => setSupportOpen(true)}>💬 고객센터 (자동 안내)</button>
         </div>
       </section>
+      <SupportChat open={supportOpen} onClose={() => setSupportOpen(false)} />
     </div>
   );
 }

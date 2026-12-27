@@ -8,6 +8,8 @@ type Plan = "premium" | "realtor" | "business";
 type MemberRow = { id: string; name: string; email: string; plan: Plan; cycle: "monthly" | "yearly"; status: Status; daysLeft: number | null; periodEnd: string | null; createdAt: string; renewalRequested: boolean; partnerId: string | null };
 type Daily = { day: string; views: number; visitors: number; newVisitors: number };
 export type Overview = {
+  quality?:{day:string;regions:number;differences:number;missingIndex:number;noCoordinates:number;invalid:number;errors:string[]};
+  funnel?:{days:number;signups:number;paid:number};
   generatedAt: string;
   members: { total: number; using: number; newThisMonth: number; mrr: number; byStatus: Record<Status, number>; byPlan: Record<Plan, Record<Status, number>>; recent: MemberRow[]; expiring: MemberRow[] };
   accounts?: { total: number; last7d: number; active30d: number; byProvider: Record<"kakao" | "naver" | "email", number>; recent: { name: string; email: string; provider: "kakao" | "naver" | "email"; createdAt: string; lastLoginAt: string }[] };
@@ -16,7 +18,7 @@ export type Overview = {
   plans: Record<Plan, { monthly: number; yearly: number; label: string }>;
   partners: { total: number; pending: number; approved: number; live: number; realtor: number; business: number; postsPending: number; postsLive: number; openThreads: number; staleThreads: number };
   community: { total: number; last7d: number; comments: number };
-  visitors: null | { since: string | null; today: Daily; yesterday: Daily | null; uniqueVisitors: { d7: number; d30: number }; views: number; memberViews: number; daily: Daily[]; topPaths: { key: string; count: number }[]; referrers: { key: string; count: number }[]; devices: Record<"mobile" | "tablet" | "desktop", number>; hours: number[] };
+  visitors: null | { searchViews:number; since: string | null; today: Daily; yesterday: Daily | null; uniqueVisitors: { d7: number; d30: number }; views: number; memberViews: number; daily: Daily[]; topPaths: { key: string; count: number }[]; referrers: { key: string; count: number }[]; devices: Record<"mobile" | "tablet" | "desktop", number>; hours: number[] };
   todos: { key: string; label: string; count: number; href: string; tone: "rose" | "amber" | "indigo" }[];
 };
 
@@ -108,9 +110,23 @@ export function OverviewSection({ data }: { data: Overview }) {
   const m = data.members;
   const thisMonth = data.revenue[data.revenue.length - 1];
   const lastMonth = data.revenue[data.revenue.length - 2];
+  const {quality:q,funnel:f}=data;
   const todos = data.todos.filter((t) => t.count > 0);
   return (
     <div className="space-y-6">
+      <article className={panel}>
+        <h2 className="font-bold">신규 가입 → 유료 전환</h2>
+        {f?<p className="mt-2">최근 {f.days}일 가입 {f.signups}명 · 순결제 {f.paid}명 · 전환율 {f.signups?(100*f.paid/f.signups).toFixed(1)+"%":"—"}</p>:<p>회원 원장 확인 불가</p>}
+        <p className="text-xs text-slate-500">가입 이후 회원 계정과 연결된 멤버십 결제에서 환불을 차감합니다.</p>
+        {v&&<p className="mt-2 text-sm">검색 도메인 유입 조회 {v.searchViews}회 · 방문자 {v.uniqueVisitors.d30}명</p>}
+      </article>
+      {q&&<article className={panel}>
+        <h2 className="font-bold">데이터 점검 · {q.day}</h2>
+        <p className="mt-2 text-sm">지역 코드 {q.regions}개 · 가격 형식 이상 {q.invalid}건 · 가격 있는 단지 좌표 확인 {q.noCoordinates}곳</p>
+        <p className="text-sm">지역 색인 ID 미확인 {q.missingIndex}곳 · 청약 공급 합계 차이 {q.differences}건</p>
+        {!!q.errors.length&&<p className="text-red-700">{q.errors.slice(0,5).join(" · ")}</p>}
+      </article>}
+
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="오늘 방문자" value={v ? n.format(v.today.visitors) : "—"} unit="명" sub={v ? <><Delta now={v.today.visitors} before={v.yesterday?.visitors} /> · 페이지뷰 {n.format(v.today.views)}</> : "방문 집계 저장소 미설정"} />
         <Kpi label="최근 30일 방문자" value={v ? n.format(v.uniqueVisitors.d30) : "—"} unit="명" sub={v ? `7일 ${n.format(v.uniqueVisitors.d7)}명 · 페이지뷰 ${n.format(v.views)}` : ""} />

@@ -450,6 +450,12 @@ export async function getR2MarkerPriceIndex(lawdCode: string): Promise<R2MarkerP
 
 export async function saveR2MarkerPriceIndex(lawdCode: string, index: R2MarkerPriceIndex): Promise<void> {
   assertR2TransactionArchiveConfigured();
+  const old=await getR2MarkerPriceIndex(lawdCode);
+  const sales=(v:R2MarkerPriceIndex)=>Object.values(v.prices).filter(p=>(p as {sale?:unknown}|null)?.sale).length;
+  if(!index.complete||!Object.keys(index.prices).length||old&&(
+    Object.keys(index.prices).length<Object.keys(old.prices).length*.95||
+    sales(index)<sales(old)*.95))throw Error("Marker coverage check failed "+lawdCode);
+  if(old)await writeJsonObject(`quality/marker-backup/${lawdCode}.json.gz`,old);
   await writeJsonObject(`transactions/marker-index/v7/${lawdCode}.json.gz`, index);
 }
 

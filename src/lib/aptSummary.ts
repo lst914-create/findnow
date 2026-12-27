@@ -15,7 +15,17 @@ const DAY = 86400;
 /** 저장소를 잠시 못 읽었을 때 빈 화면이 하루 동안 굳지 않도록, 이 페이지의 재생성 주기를 10분으로 줄인다. */
 export const retrySoon = unstable_cache(async () => true, ["retry-soon"], { revalidate: 600 });
 
-function recent(rows: Record<string, unknown>[], amountKey: "dealAmount" | "depositAmount"): SummaryDeal[] {
+function saleRange(rows:Record<string,unknown>[]){
+ const sales=recent(rows,"dealAmount",Infinity);
+ const latest=sales[0];
+ if(!latest)return;
+ const same=sales.filter(s=>Math.round(s.areaSqm*100)===Math.round(latest.areaSqm*100));
+ if(same.length<2)return;
+ const amounts=same.map(s=>s.amount);
+ return {area:latest.areaSqm,first:same[same.length-1].date,last:latest.date,count:same.length,low:Math.min(...amounts),high:Math.max(...amounts),latest:latest.amount};
+}
+
+function recent(rows: Record<string, unknown>[], amountKey: "dealAmount" | "depositAmount",limit=3): SummaryDeal[] {
   const pad = (v: unknown) => String(v).padStart(2, "0");
   return rows
     .filter((r) => !r.isCanceled && !String(r.cdealDay || "").trim() && Number(r[amountKey]) > 0 && Number(r.excluUseAr) > 0)
@@ -26,12 +36,13 @@ function recent(rows: Record<string, unknown>[], amountKey: "dealAmount" | "depo
       floor: Number(r.floor) || null,
     }))
     .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 3);
+    .slice(0, limit);
 }
 
 /** 화면이 다 뜬 뒤의 상단 가격과 같은 값. 첫 HTML과 숫자가 달라 가격이 바뀌어 보이지 않게 한다. */
+const byId=new Map(APARTMENTS_DATA.map(a=>[a.id,a]));
 function headlinePrice(id: string, rows: Record<string, unknown>[]): AptSummary["price"] {
-  const apt = APARTMENTS_DATA.find((a) => a.id === id);
+  const apt = byId.get(id);
   const valid = rows.filter((r) => !r.isCanceled && !String(r.cdealDay || "").trim() && Number(r.dealAmount) > 0 && Number(r.excluUseAr) > 0);
   const rep = calculateRepresentativePrice(apt || { id }, representativeAreaRows(valid, Number(apt?.area_sqm || 0), (r) => Number(r.excluUseAr)));
   const latest = rep.latestTx;
@@ -51,12 +62,13 @@ const loadSummary = unstable_cache(async (id: string): Promise<AptSummary> => {
   const received = Object.values(coverage).flatMap((month) => Object.values(month).map((entry) => entry.completed_at)).filter(Boolean).sort().at(-1);
   return {
     price: headlinePrice(id, [...data.trades, ...data.rights]),
+    range: saleRange(data.trades),
     sales: recent(data.trades, "dealAmount"),
     jeonse: recent(data.rents.filter((r) => !Number(r.monthlyRent)), "depositAmount"),
     hasDeals: data.trades.length + data.rents.length + data.rights.length > 0,
     asOf: received ? new Date(new Date(received).getTime() + 9 * 3600_000).toISOString().slice(0, 10) : null,
   };
-}, ["apt-summary-v2"], { revalidate: DAY });
+}, ["apt-summary-v3"], { revalidate: DAY });
 
 /** 단지의 최근 실거래 요약. 저장소를 못 읽으면 null (거래가 없는 것과 구분한다). */
 export const getAptSummary = cache(async (id: string): Promise<AptSummary | null> => {

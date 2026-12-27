@@ -52,7 +52,7 @@ async function visitorStats(rangeDays: number) {
     yesterday: daily[daily.length - 2] || null,
     uniqueVisitors: { d7: unique(Math.max(0, rangeDays - 7)), d30: unique(0) },
     views, memberViews,
-    daily, topPaths: top(paths, 12), referrers: top(referrers, 8), devices, hours,
+    searchViews: top(referrers,Infinity).filter(r=>/^(www\.|m\.)?(google\.(com|co\.kr)|search\.naver\.com|search\.daum\.net|bing\.com)$/.test(r.key)).reduce((sum,r)=>sum+r.count,0), daily, topPaths: top(paths, 12), referrers: top(referrers, 8), devices, hours,
   };
 }
 
@@ -62,14 +62,15 @@ export async function GET(request: NextRequest) {
   const now = Date.now();
   const rangeDays = Math.min(90, Math.max(7, Number(request.nextUrl.searchParams.get("days")) || 30));
 
+  let accountsOk=true;
   const [members, partners, posts, community, visitors, supportTickets, accounts] = await Promise.all([
-    listMembers().catch(() => []),
+    listMembers().catch(() => {accountsOk=false;return []}),
     listPartnerProfiles().then(autoRejectDuplicatePartners).catch(() => []),
     listPartnerPosts().catch(() => []),
     getR2JsonObject<{ posts: { createdAt: string; comments: unknown[]; partnerId?: string }[] } | null>("customer-data/community/v1/posts.json.gz", null).catch(() => null),
     visitorStats(rangeDays).catch(() => null),
     listSupportTickets().catch(() => []),
-    listAccounts().catch(() => []),
+    listAccounts().catch(() => {accountsOk=false;return []}),
   ]);
   const threads = (await Promise.all(partners.filter((p) => p.status === "approved").map((p) => listPartnerThreads(p.id).catch(() => [])))).flat();
 
@@ -124,7 +125,18 @@ export async function GET(request: NextRequest) {
     { key: "stale_threads", label: "2일 넘게 답이 없는 파트너 문의", count: partnerSummary.staleThreads, href: "/admin/partners", tone: "indigo" },
   ];
 
+  const since=kstDay(now-(rangeDays-1)*86400000);
+  const cohort=new Map(accounts.filter(a=>kstDay(Date.parse(a.created_at))>=since).map(a=>[a.id,Date.parse(a.created_at)]));
+  const net=new Map<string,number>();
+  for(const m of members){
+    if(!m.account_id||!cohort.has(m.account_id))continue;
+    for(const p of m.payments)if(Date.parse(p.paid_at)>=cohort.get(m.account_id)!)
+      net.set(m.account_id,(net.get(m.account_id)||0)+p.amount);
+  }
+  const quality=await getR2JsonObject("quality/status.json.gz",null).catch(()=>null);
   return NextResponse.json({
+    quality,
+    funnel:accountsOk?{days:rangeDays,signups:cohort.size,paid:[...net.values()].filter(v=>v>0).length}:null,
     generatedAt: new Date(now).toISOString(),
     members: {
       total: rows.length, using: using.length, newThisMonth, mrr,

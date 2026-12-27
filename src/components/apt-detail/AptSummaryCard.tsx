@@ -30,6 +30,12 @@ export default function AptSummaryCard({ apt, summary, regionCode }: { apt: Reco
           </div>
         ))}
       </dl>
+      {summary?.range&&<div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm">
+        <h3 className="font-bold">전용 {summary.range.area}㎡ 매매 분석</h3>
+        <p className="mt-1 text-xs text-slate-500">{summary.range.first} ~ {summary.range.last} · 일반매매 {summary.range.count}건 · 취소 제외</p>
+        <p className="mt-2">최저 {manwonText(summary.range.low)} ~ 최고 {manwonText(summary.range.high)}</p>
+        <p>최근 계약 {manwonText(summary.range.latest)} · 최고가 대비 {((summary.range.latest/summary.range.high-1)*100).toFixed(1)}%</p>
+      </div>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
         {summary?.asOf ? <span>국토교통부 실거래 {dotDate(summary.asOf)} 수집 기준</span> : <span>국토교통부 실거래 신고 기준</span>}
         {nearby && <Link prefetch={false} href={nearby} className="font-semibold text-blue-600">{String(apt.district)} 실거래가 →</Link>}

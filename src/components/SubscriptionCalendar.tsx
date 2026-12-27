@@ -1,4 +1,5 @@
 "use client";
+import {koreaToday} from "@/lib/applyhome";
 
 import React, { useState, useMemo } from "react";
 import { SubscriptionNotice } from "@/lib/applyhome";
@@ -117,7 +118,7 @@ export default function SubscriptionCalendar({
   setSearchQuery,
   onSwitchToList,
 }: SubscriptionCalendarProps) {
-  const today = useMemo(() => new Date(), []);
+  const today = useMemo(() => koreaToday(), []);
   const todayYear = today.getFullYear();
   const todayMonth = today.getMonth() + 1;
   const todayDay = today.getDate();

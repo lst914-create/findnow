@@ -1,5 +1,5 @@
 const {getR2JsonObject:get,putR2JsonObject:put}=require('../src/lib/r2TransactionArchive.ts');
-const {normalizeAptRows,normalizeRemndrRows}=require('../src/lib/applyhome.ts');
+const {normalizeModels,normalizeAptRows,normalizeRemndrRows}=require('../src/lib/applyhome.ts');
 const key='subscriptions/official/v1/notices.json.gz';
 async function collect(kind,parse,models=false){
  const rows=[];
@@ -21,6 +21,7 @@ async function collect(kind,parse,models=false){
 (async()=>{
  const rows=[...await collect('APT',normalizeAptRows),...await collect('Remndr',normalizeRemndrRows)];
  const old=await get(key,[]);
+ if(!old.length||rows.length<old.length*.95)throw Error('Archive missing or feed dropped over 5%');
  const map=new Map();
  for(const n of [...old,...rows]){
   const id=n.id+'-'+n.pblancNo;
@@ -34,7 +35,7 @@ async function collect(kind,parse,models=false){
    const id=m.HOUSE_MANAGE_NO+'-'+m.PBLANC_NO;
    if(!map.has(id))continue;
    const list=models.get(id)||[];
-   list.push({houseType:m.HOUSE_TY,topPriceManwon:Number(String(m.LTTOT_TOP_AMOUNT||0).replaceAll(',','')),supplyUnits:Number(m.SUPLY_HSHLDCO)||0,specialSupplyUnits:Number(m.SPSPLY_HSHLDCO)||0});
+   list.push(normalizeModels([m])[0]);
    models.set(id,list);
   }
  }
@@ -44,7 +45,14 @@ async function collect(kind,parse,models=false){
  const result=[...map.values()].sort((a,b)=>b.recruitDate.localeCompare(a.recruitDate));
  console.log('notices',result.length,result[0].name,result[0].id,result[0].pblancNo);
  if(process.argv.includes('--publish')){
+  for(const n of result){
+   if(!n.models?.length||!n.models.some(m=>m.topPriceManwon>0)||!n.receptStartDate||!n.receptEndDate||n.receptStartDate>n.receptEndDate||!n.totalUnits)throw Error('Review notice '+n.id);
+  }
+  const backup='subscriptions/official/backups/'+Date.now()+'.json.gz';
+  await put(backup,old);
+  if(JSON.stringify(await get(backup,null))!==JSON.stringify(old))throw Error('Backup verification failed');
+  await put('subscriptions/official/v1/previous.json.gz',old);
   await put(key,result);
-  if(JSON.stringify(await get(key,null))!==JSON.stringify(result))throw Error('Readback failed');
+  if(JSON.stringify(await get(key,null))!==JSON.stringify(result)){await put(key,old);throw Error('Readback failed, reverted');}
  }
 })().catch(e=>{console.error(e.message);process.exitCode=1});

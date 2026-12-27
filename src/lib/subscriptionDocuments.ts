@@ -4,6 +4,7 @@
  *  - 민간 분양: 청약홈 모집공고문 PDF + 분양 공식 홈페이지(평면 안내)
  *  - LH 분양: LH 청약플러스 공고 상세 + 팸플릿 PDF(주택형별 평면도 수록) + 모집공고문 PDF
  */
+import evidence from "./noticeEvidence.json";
 export type SubscriptionDocument = {
   kind: "pamphlet" | "notice" | "homepage" | "lh-page" | "layout";
   label: string;
@@ -52,7 +53,7 @@ async function lhDocuments(n: NoticeLike): Promise<SubscriptionDocument[]> {
   const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "");
   const from = new Date(recruit.getTime() - 120 * 86400000);
   const to = new Date(Math.min(Date.now(), recruit.getTime() + 60 * 86400000));
-  const url = `http://apis.data.go.kr/B552555/lhLeaseNoticeInfo1/lhLeaseNoticeInfo1?serviceKey=${key}&PG_SZ=50&PAGE=1&PAN_NM=${encodeURIComponent(place)}&PAN_ST_DT=${ymd(from)}&PAN_ED_DT=${ymd(to)}`;
+  const url = `https://apis.data.go.kr/B552555/lhLeaseNoticeInfo1/lhLeaseNoticeInfo1?serviceKey=${key}&PG_SZ=50&PAGE=1&PAN_NM=${encodeURIComponent(place)}&PAN_ST_DT=${ymd(from)}&PAN_ED_DT=${ymd(to)}`;
   const body = await text(url).catch(() => "[]");
   let list: { PAN_NM: string; PAN_ID: string; DTL_URL: string }[] = [];
   try { list = (JSON.parse(body)[1]?.dsList || []) as typeof list; } catch { return []; }
@@ -78,10 +79,17 @@ async function lhDocuments(n: NoticeLike): Promise<SubscriptionDocument[]> {
 }
 
 export async function getSubscriptionDocuments(n: NoticeLike): Promise<SubscriptionDocument[]> {
+  const verified=(evidence as Record<string,{url:string}>)[n.id];
+
   const hit = cache.get(n.id);
   if (hit && Date.now() - hit.at < TTL) return hit.docs;
   const docs: SubscriptionDocument[] = [];
   if (isLh(n)) docs.push(...await lhDocuments(n).catch(() => []));
+  if (verified) {
+    const old = docs.findIndex(d=>d.kind==="notice");
+    if(old>=0) docs.splice(old,1);
+    docs.unshift({kind:"notice",label:"모집공고문 PDF",url:verified.url});
+  }
   const homepage = (n.homepage || "").trim();
   if (homepage && /^https?:\/\//.test(homepage) && !/apply\.lh\.or\.kr\/?$/.test(homepage)) {
     docs.push({ kind: "homepage", label: "분양 홈페이지 평면 안내", url: homepage, note: "사업주체 공식 홈페이지의 '평면안내·타입안내' 메뉴" });

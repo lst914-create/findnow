@@ -133,10 +133,19 @@ export async function GET(request: NextRequest) {
     for(const p of m.payments)if(Date.parse(p.paid_at)>=cohort.get(m.account_id)!)
       net.set(m.account_id,(net.get(m.account_id)||0)+p.amount);
   }
+  const channels = new Map<string,{channel:string;signups:number;paid:number}>();
+  for (const a of accounts) {
+    if (!cohort.has(a.id)) continue;
+    const channel = a.acquisition || "unattributed";
+    const row = channels.get(channel) ?? {channel, signups:0, paid:0};
+    row.signups++;
+    if ((net.get(a.id) ?? 0) > 0) row.paid++;
+    channels.set(channel,row);
+  }
   const quality=await getR2JsonObject("quality/status.json.gz",null).catch(()=>null);
   return NextResponse.json({
     quality,
-    funnel:accountsOk?{days:rangeDays,signups:cohort.size,paid:[...net.values()].filter(v=>v>0).length}:null,
+    funnel:accountsOk?{channels:[...channels.values()],days:rangeDays,signups:cohort.size,paid:[...net.values()].filter(v=>v>0).length}:null,
     generatedAt: new Date(now).toISOString(),
     members: {
       total: rows.length, using: using.length, newThisMonth, mrr,

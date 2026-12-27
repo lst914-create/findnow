@@ -16,7 +16,9 @@ export const OAUTH_COOKIE = "findnow_oauth";
 
 export type AuthProvider = "kakao" | "naver" | "email";
 
+import { acquisition } from "./acquisition";
 export type AccountRecord = {
+  acquisition?: string;
   id: string;
   provider: AuthProvider;
   provider_id: string;
@@ -63,7 +65,7 @@ export async function listAccounts() {
 }
 
 /** 간편가입: 처음이면 만들고, 있으면 이름·사진을 새로 받아 로그인 기록을 남긴다. */
-export async function upsertSocialAccount(input: { provider: "kakao" | "naver"; providerId: string; email: string; name: string; avatar: string | null; phone: string | null }) {
+export async function upsertSocialAccount(input: { acquisition?: string; provider: "kakao" | "naver"; providerId: string; email: string; name: string; avatar: string | null; phone: string | null }) {
   const now = new Date().toISOString();
   const existing = await findAccount(input.provider, input.providerId);
   if (existing) {
@@ -78,7 +80,7 @@ export async function upsertSocialAccount(input: { provider: "kakao" | "naver"; 
   }
   const account: AccountRecord = {
     id: `acc_${randomUUID()}`, provider: input.provider, provider_id: input.providerId, email: input.email, name: input.name,
-    avatar: input.avatar, phone: input.phone, password_hash: null, created_at: now, updated_at: now, last_login_at: now, login_count: 1, disabled: false,
+    avatar: input.avatar, phone: input.phone, password_hash: null, acquisition: acquisition(input.acquisition), created_at: now, updated_at: now, last_login_at: now, login_count: 1, disabled: false,
   };
   await saveAccount(account);
   await putR2JsonObject(lookupKey(input.provider, input.providerId), { id: account.id });
@@ -102,13 +104,13 @@ async function checkPassword(stored: string | null, password: string) {
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 export const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.length <= 120;
 
-export async function createEmailAccount(input: { email: string; password: string; name: string; phone: string | null }) {
+export async function createEmailAccount(input: { acquisition?: string; email: string; password: string; name: string; phone: string | null }) {
   const email = normalizeEmail(input.email);
   if (await findAccount("email", email)) return { error: "이미 가입된 이메일입니다. 로그인해 주세요." as const };
   const now = new Date().toISOString();
   const account: AccountRecord = {
     id: `acc_${randomUUID()}`, provider: "email", provider_id: email, email, name: input.name, avatar: null, phone: input.phone,
-    password_hash: await hashPassword(input.password), created_at: now, updated_at: now, last_login_at: now, login_count: 1, disabled: false,
+    password_hash: await hashPassword(input.password), acquisition: acquisition(input.acquisition), created_at: now, updated_at: now, last_login_at: now, login_count: 1, disabled: false,
   };
   await saveAccount(account);
   await putR2JsonObject(lookupKey("email", email), { id: account.id });

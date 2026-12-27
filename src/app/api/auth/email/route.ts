@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
     const phone = String(body.phone || "").replace(/[^0-9-]/g, "").slice(0, 20) || null;
     if (!name) return NextResponse.json({ error: "이름을 입력해 주세요." }, { status: 400 });
     if (password.length < 8 || password.length > 100) return NextResponse.json({ error: "비밀번호는 8자 이상으로 정해 주세요." }, { status: 400 });
-    const result = await createEmailAccount({ email, password, name, phone });
+    const result = await createEmailAccount({ acquisition: request.cookies.get("findnow_acq")?.value, email, password, name, phone });
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: 409 });
     const response = NextResponse.json({ user: toProfile(result.account), created: true });
     await setSessionCookie(response, result.account.id);

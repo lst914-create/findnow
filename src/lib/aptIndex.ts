@@ -14,7 +14,8 @@ export const REGIONS: Region[] = (() => {
   const byCode = new Map<string, Apartment[]>();
   for (const apt of APARTMENTS_DATA) {
     if (APARTMENT_ID_ALIASES[apt.id]) continue;
-    const code = resolveLawdCode(apt);
+    // Preserve public URLs based on legal districts while reading the actual transaction shards.
+    const code = resolveLawdCode({...apt,sgg_cd:undefined}) || resolveLawdCode(apt);
     if (!code) continue;
     const list = byCode.get(code);
     if (list) list.push(apt);
@@ -36,15 +37,16 @@ export const REGIONS: Region[] = (() => {
       merged.set(key, { code, codes: [code], sido, name, apts: [...apts] });
     }
   }
+  for(const r of merged.values()) r.codes=[...new Set(r.apts.map(a=>resolveLawdCode(a)).filter(Boolean))];
   return [...merged.values()].sort((a, b) => a.name.localeCompare(b.name, "ko"));
 })();
 
 export const findRegion = (code: string) => REGIONS.find((r) => r.code === code) || null;
-const MAIN_CODE = new Map(REGIONS.flatMap((r) => r.codes.map((code) => [code, r.code] as const)));
+const MAIN_CODE = new Map(REGIONS.flatMap(r=>r.apts.map(a=>[a.id,r.code] as const)));
 
 /** 단지가 속한 지역 페이지 코드 */
 export function regionCodeOf(apt: Record<string, unknown>): string | null {
-  return MAIN_CODE.get(resolveLawdCode({ ...apt, region: apt.apiRegion || apt.region })) || null;
+  return MAIN_CODE.get(String(apt.id)) || null;
 }
 
 export type RegionPrices = Record<string, MarkerPrices | null>;
@@ -59,7 +61,7 @@ async function readPrices(codes: string[]): Promise<RegionPrices> {
 }
 
 /** 지역의 단지별 최근 가격. 매일 실거래 수집 뒤 만들어지는 지도 가격 색인을 그대로 쓴다. */
-export const getRegionPrices = unstable_cache(async (codes: string[]): Promise<RegionPrices> => readPrices(codes), ["region-prices-v1"], { revalidate: 86400 });
+export const getRegionPrices = unstable_cache(async (codes: string[]): Promise<RegionPrices> => readPrices(codes), ["region-prices-v2"], { revalidate: 86400 });
 
 export function lastDealDate(price: MarkerPrices | null | undefined): string {
   return [price?.sale?.dealDate, price?.jeonse?.dealDate, price?.wolse?.dealDate].filter(Boolean).sort().at(-1) || "";

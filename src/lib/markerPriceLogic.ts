@@ -102,7 +102,7 @@ export async function buildR2MarkerPriceForApartment(
   onRows?: (rows: TransactionRow[]) => void,
 ): Promise<MarkerPrices> {
   const lawdCode = resolveLawdCode(apartment);
-  if (!hasVerifiedSales(String(apartment.id)) && !hasSiteLinks(String(apartment.id)) && (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district) || !normalizeJibun(apartment.jibun))) {
+  if (!hasVerifiedSales(String(apartment.id)) && !hasSiteLinks(String(apartment.id)) && (!lawdCode || !normalizeDong(apartment.umd_nm || apartment.district))) {
     return { sale: null, jeonse: null, wolse: null };
   }
   const { fromDate } = getDateWindow(60);

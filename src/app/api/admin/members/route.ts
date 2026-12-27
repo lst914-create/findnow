@@ -67,6 +67,8 @@ export async function PATCH(request: NextRequest) {
     case "refund": {
       const amount = Number(body.amount);
       if (!Number.isFinite(amount) || amount <= 0) return NextResponse.json({ error: "환불 금액을 입력해 주세요." }, { status: 400 });
+      const remaining=record.payments.reduce((sum,p)=>sum+p.amount,0);
+      if(!Number.isSafeInteger(amount)||amount>remaining)return NextResponse.json({error:"환불 가능 금액을 확인해 주세요."},{status:409});
       applyRefund(record, { amount, method, memo, endNow: body.endNow === true });
       break;
     }

@@ -24,6 +24,7 @@ export async function POST(request: NextRequest) {
   }
   const order = record?.pending_order;
   if (!record || !order || order.order_id !== orderId) return NextResponse.json({ error: "주문 정보를 찾지 못했습니다." }, { status: 404 });
+  if(order.refunded_amount===order.amount)return NextResponse.json({error:"이미 환불된 주문입니다."},{status:409});
   if (order.amount !== amount) return NextResponse.json({ error: "결제 금액이 주문 금액과 다릅니다." }, { status: 400 });
 
   try {

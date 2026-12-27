@@ -3,7 +3,8 @@ import Link from "next/link";
 import SearchTrail from "@/components/SearchTrail";
 import {officialNotices} from "@/lib/subscriptionIndex";
 import {pageMetadata} from "@/lib/seo";
-import {supplyNote,computeStatusAndDDay} from "@/lib/applyhome";
+import NoticeSupply from "@/components/NoticeSupply";
+import {computeStatusAndDDay} from "@/lib/applyhome";
 
 export const dynamic="force-dynamic";
 type Props={params:Promise<{id:string}>};
@@ -39,7 +40,7 @@ export default async function Page({params}:Props){
  <dl className="my-6 rounded-2xl bg-slate-50 p-5 text-sm">
  {Object.entries({"모집공고일":n.recruitDate,"공급 규모":n.totalUnits?n.totalUnits+"세대":null,"접수 기간":[n.receptStartDate,n.receptEndDate].filter(Boolean).join(" ~ "),"당첨자 발표":n.winnerAnnounceDate,"입주 예정":n.moveInMonth,"시공사":n.company,"공고번호":n.pblancNo}).map(([k,v])=>v?<div key={k} className="flex gap-3 py-2"><dt className="w-24 shrink-0 text-slate-500">{k}</dt><dd className="font-semibold">{v}</dd></div>:null)}
  </dl>
- {supplyNote(n.totalUnits,n.models)&&<p className="mb-4 text-sm text-slate-600">{supplyNote(n.totalUnits,n.models)}</p>}
+ <NoticeSupply notice={n} models={n.models}/>
  {!!n.models?.length&&<table className="w-full text-right text-sm"><caption className="text-left font-bold text-lg pb-4">주택형별 공급 정보</caption><thead><tr><th className="text-left">주택형</th><th>일반</th><th>특별</th><th>최고가(만원)</th></tr></thead><tbody>
  {n.models.map((m,i)=><tr key={i} className="border-t border-slate-200"><td className="py-3 text-left">{m.houseType}</td><td>{m.supplyUnits}</td><td>{m.specialSupplyUnits}</td><td>{m.topPriceManwon>0?m.topPriceManwon.toLocaleString("ko-KR"):"–"}</td></tr>)}
  </tbody></table>}

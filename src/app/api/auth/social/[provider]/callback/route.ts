@@ -60,7 +60,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pro
   try {
     const redirectUri = `${authBaseUrl(request)}/api/auth/social/${provider}/callback`;
     const user = provider === "kakao" ? await kakaoUser(code, redirectUri) : await naverUser(code, state);
-    const { account, created } = await upsertSocialAccount({ provider, ...user });
+    const { account, created } = await upsertSocialAccount({ acquisition: request.cookies.get("findnow_acq")?.value, provider, ...user });
     const response = back(`auth=${created ? "joined" : "ok"}&via=${provider}`);
     await setSessionCookie(response, account.id);
     return response;

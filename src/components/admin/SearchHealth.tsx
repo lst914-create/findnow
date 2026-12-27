@@ -23,7 +23,7 @@ export default function SearchHealth(){
  <h3 className="font-bold">구글 검색 실적</h3>
  {!r.google?<p>검색 실적 미수집 · 서비스 계정 연결 및 점검 오류를 확인하세요.</p>:<>
  <p>최근 7일 집계 · 노출 {sum("impressions")}회 · 클릭 {sum("clicks")}회</p>
- {r.inspected!=null&&<p>이번 검사 {r.inspected}개 중 색인 통과 {r.passed}개</p>}
+ {r.inspected && r.passed!=null?<p>표본 색인 통과율 {(100*r.passed/r.inspected).toFixed(1)}% ({r.passed}/{r.inspected})</p>:<p>Google 색인 검사 결과 없음 · 연결 및 검사 상태 확인 필요</p>}
  {r.issues?.map(x=><p className="break-all" key={x.url}>{x.reason} · {x.url}</p>)}
  {([["날짜",days],["검색어 · 28일",r.google.query],["페이지 · 28일",r.google.page]] as const).map(([label,rows])=><details key={label}><summary>{label}</summary>
  <table className="w-full text-right"><thead><tr><th className="text-left">{label}</th><th>노출</th><th>클릭</th><th>클릭률</th><th>순위</th></tr></thead><tbody>{rows?.map(x=><tr key={x.keys[0]}><td className="max-w-40 break-all text-left">{x.keys[0]}</td><td>{x.impressions}</td><td>{x.clicks}</td><td>{(x.ctr*100).toFixed(1)}%</td><td>{x.position.toFixed(1)}</td></tr>)}</tbody></table></details>)}</>}

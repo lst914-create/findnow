@@ -22,7 +22,8 @@ function priceLabel(models:{topPriceManwon:number}[]=[]){
 }
 export async function generateMetadata({params}:Props){
  const {n,path}=await lookup(params);
- return pageMetadata(path,n.name+" "+n.detailType+" 분양가·청약 일정 · "+n.recruitDate,
+ const label=/임대/.test(n.rentType+" "+n.name)?"공급금액":"분양가";
+ return pageMetadata(path,n.name+" "+n.detailType+" "+label+"·청약 일정 · "+n.recruitDate,
    [n.address,"주택형별 최고 공급금액 "+priceLabel(n.models),n.totalUnits+"세대",n.receptStartDate+" ~ "+n.receptEndDate,"주택형별 공급금액과 당첨자 발표 일정"].join(" · "));
 }
 export default async function Page({params}:Props){
@@ -34,7 +35,7 @@ export default async function Page({params}:Props){
  <p className="mt-10 text-sm font-bold text-indigo-700">{n.region} · {n.detailType} · {status}</p>
  <h1 className="mt-2 text-3xl font-black break-keep">{n.name}</h1>
  <p className="mt-3">{n.address}</p>
- {priceLabel(n.models)&&<div className="mt-6 rounded-2xl bg-blue-50 p-5"><h2 className="font-semibold text-sm">분양가 · 주택형별 최고 공급금액</h2><p className="mt-1 text-xl text-blue-800 font-bold">{priceLabel(n.models)}</p></div>}
+ {priceLabel(n.models)&&<div className="mt-6 rounded-2xl bg-blue-50 p-5"><h2 className="font-semibold text-sm">{/임대/.test(n.rentType+" "+n.name)?"임대 공고":"분양가"} · 주택형별 최고 공급금액</h2><p className="mt-1 text-xl text-blue-800 font-bold">{priceLabel(n.models)}</p></div>}
  <dl className="my-6 rounded-2xl bg-slate-50 p-5 text-sm">
  {Object.entries({"모집공고일":n.recruitDate,"공급 규모":n.totalUnits?n.totalUnits+"세대":null,"접수 기간":[n.receptStartDate,n.receptEndDate].filter(Boolean).join(" ~ "),"당첨자 발표":n.winnerAnnounceDate,"입주 예정":n.moveInMonth,"시공사":n.company,"공고번호":n.pblancNo}).map(([k,v])=>v?<div key={k} className="flex gap-3 py-2"><dt className="w-24 shrink-0 text-slate-500">{k}</dt><dd className="font-semibold">{v}</dd></div>:null)}
  </dl>

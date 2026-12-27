@@ -1,3 +1,4 @@
+import SearchTrail from "@/components/SearchTrail";
 import {dongPath} from "@/lib/dongUrl";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -56,6 +57,7 @@ export default async function RegionApartmentsPage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
+      <SearchTrail items={[["홈","/"],["지역별 아파트","/apt"],[place,"/apt/region/"+region.code]]}/>
       <RegionHeader trail={[{ href: "/", label: "홈" }, { href: "/apt", label: "지역별 아파트" }, { label: place }]} />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <h1 className="text-2xl font-black text-slate-900">{place} 아파트 실거래가</h1>

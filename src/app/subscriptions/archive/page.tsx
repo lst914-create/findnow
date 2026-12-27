@@ -13,7 +13,7 @@ function url(page:number,q=""){
 }
 export async function generateMetadata({searchParams}:Props){
  const {q,page}=await searchParams;
- if(q)return {title:"분양 공고 검색",robots:{index:false,follow:true}};
+ if(q)return {title:"분양 공고 검색",alternates:{canonical:path},robots:{index:false,follow:true}};
  return pageMetadata(url(Number(page)||1),"전국 아파트 분양가·청약 공고 모음 "+(Number(page)||1),"청약홈 모집공고일 순으로 마감된 공고와 무순위 청약까지 주택형별 최고 공급금액을 확인하세요.");
 }
 const norm=(s:string)=>s.toLowerCase().replace(/\s/g,"");

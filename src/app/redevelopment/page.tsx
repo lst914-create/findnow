@@ -262,7 +262,7 @@ export default function RedevelopmentPage() {
 
   return (
     <div className="flex flex-col h-[calc(100dvh-4rem)] md:h-[100dvh] bg-slate-50 overflow-hidden font-sans">
-      {/* 1. 글로벌 헤더 (GNB) */}
+      <h1 className="sr-only">전국 재개발·재건축 정비사업 지도</h1>
       <header className="h-14 md:h-16 bg-white border-b border-slate-200 px-3 md:px-5 flex items-center justify-between shrink-0 z-30 shadow-sm">
         <div className="flex items-center gap-3 lg:gap-6 min-w-0">
           <Link href="/" className="flex items-center gap-2 group shrink-0">

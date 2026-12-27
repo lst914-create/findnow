@@ -173,6 +173,20 @@ export function isRentalOnlyApt(apt: any): boolean {
   return RENTAL_ONLY_REGEX.test(name);
 }
 
+/** 계약일이 오늘부터 한 달(31일) 안인지. "2026-10-10"과 "26.10.10"을 모두 받는다. */
+export function isWithinLastMonth(date: unknown, now = Date.now()): boolean {
+  const [y, m, d] = (String(date || "").match(/\d+/g) || []).map(Number);
+  if (!y || !m) return false;
+  const time = new Date(y < 100 ? 2000 + y : y, m - 1, d || 1).getTime();
+  return now - time <= 32 * 86400000;
+}
+
+/** 대표가격이 어떤 거래의 평균인지. 마지막 거래가 한 달보다 오래됐으면 "최근 1개월"이라고 하지 않는다. */
+export function priceBasisText(date: string, count: number): string {
+  if (isWithinLastMonth(date)) return count > 1 ? `최근 1개월 ${count}건 평균 (최근 거래 ${date})` : `최근 1개월 1건 (${date})`;
+  return count > 1 ? `마지막 거래(${date}) 전 1개월 ${count}건 평균` : `마지막 거래 1건 (${date})`;
+}
+
 export function calculateRepresentativePrice(apt: any, trades: any[] = []): RepresentativePriceResult {
   const isRentalOnly = isRentalOnlyApt(apt);
   if (isRentalOnly) {

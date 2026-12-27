@@ -13,7 +13,12 @@ const sourceById = new Map(sources.map(t => [t.id,t]));
 const originalAliases: Record<string,string> = aliases;
 const siteId = (id: string) => points[id] ? id.replace(/^molit-/, 'site-') : id;
 export const siteAliases: Record<string,string> = {...aliases,...matches};
-for (const id of Object.keys(points)) siteAliases[id] = siteId(id);
+const redirects: Record<string,string> = repairs.redirects;
+// 지도 위치가 있어도 다른 단지로 합치기로 확인한 곳은 합친 단지를 따른다 (예전 site- 주소도 함께)
+for (const id of Object.keys(points)) {
+  if (redirects[id]) siteAliases[siteId(id)] = redirects[id];
+  else siteAliases[id] = siteId(id);
+}
 for (const id of Object.keys(siteAliases)) {
   let owner = siteAliases[id];
   const seen = new Set([id]);
@@ -29,7 +34,7 @@ const rawTransactionSites: Site[] = sources.flatMap<Site>(t => {
   const fixed = coordinates[t.id];
   if (fixed && !siteAliases[t.id]) return [{...t,lat:fixed[0],lng:fixed[1]}];
   const point = points[t.id];
-  if (point) return [{...t,id:siteId(t.id),name:labels[t.id] || t.name,lat:point[0],lng:point[1]}];
+  if (point && !redirects[t.id]) return [{...t,id:siteId(t.id),name:labels[t.id] || t.name,lat:point[0],lng:point[1]}];
   return siteAliases[t.id] ? [] : [t];
 });
 rawTransactionSites.push(...(repairs.newSites as unknown as Site[]));

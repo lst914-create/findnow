@@ -1,3 +1,6 @@
+import {permanentRedirect} from "next/navigation";
+import {projectPath,resolveProject} from "@/lib/renewalUrl";
+import {pageMetadata} from "@/lib/seo";
 import {onbid,openBids} from '@/lib/onbid';
 import RenewalMarket from "@/components/RenewalMarket";
 import Link from "next/link";
@@ -14,11 +17,29 @@ function News({item:n}:{item:Notice}){
   </article>;
 }
 const normalize=(v:string)=>v.replace(/\s/g,"").toLowerCase();
+export async function generateMetadata({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+  const params=await searchParams;
+  const path="/redevelopment/updates";
+  if(params.tab==="onbid")return pageMetadata(path+"?tab=onbid","전국 정비구역 온비드 공매","정비구역별 입찰 진행 및 예정 물건과 공매 일정을 확인하세요.");
+  const projects=params.tab==="projects";
+  const query=new URLSearchParams();
+  if(projects)query.set("tab","projects");
+  if(projects&&renewalTypes.some(t=>t===params.kind))query.set("kind",String(params.kind));
+  const page=Number(params.page);
+  if(Number.isSafeInteger(page)&&page>1)query.set("page",String(page));
+  const title=(projects?"전국 정비사업 목록":"전국 정비사업 고시·공고")+(query.has("kind")?" · "+query.get("kind"):"")+(query.has("page")?" · "+page+"페이지":"");
+  return {...pageMetadata(path+(query.size?"?"+query:""),title,"지역별 정비사업 현황과 지자체의 최신 고시 원문을 확인하세요."),...(params.q?{robots:{index:false,follow:true}}:{})};
+}
+
 export default async function Updates({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
   const params=await searchParams;
   const db=await ledger().catch(()=>null);
   if(!db)return <p className="p-8">전국 자료를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.</p>;
   const q=String(params.q||"").slice(0,80),term=normalize(q);
+  if(params.tab==='projects'&&/^project:[a-f0-9]{32}$/.test(q)){
+    const target=resolveProject(db,q);
+    if(target)permanentRedirect(projectPath(target.id));
+  }
   if(params.tab==='onbid'){
     const data=await onbid();
     const list=Object.values(db.projects).map(t=>({t,n:new Set(openBids(data,t.id)?.map(x=>x.no)).size})).filter(x=>x.n).sort((a,b)=>b.n-a.n);
@@ -26,7 +47,7 @@ export default async function Updates({searchParams}:{searchParams:Promise<Recor
       <Link className="text-blue-700" href="/redevelopment">← 정비사업 지도</Link>
       <h1 className="my-4 font-bold text-xl">정비구역 내 온비드 공매</h1>
       <p className="text-sm text-slate-600">{openBids(data,'')===null?'최신 자료 조회 불가':list.length+'개 사업 · 대표 지번이 구역 안에 있는 입찰 진행·예정 물건'}</p>
-      {list.map(({t,n})=><div key={t.id} className="mt-5"><Link className="font-bold text-blue-700" href={'?tab=projects&q='+encodeURIComponent(t.id)}>{t.province} {t.district} · {t.name} ({n}건) ↗</Link>
+      {list.map(({t,n})=><div key={t.id} className="mt-5"><Link className="font-bold text-blue-700" href={projectPath(t.id)}>{t.province} {t.district} · {t.name} ({n}건) ↗</Link>
       <RenewalMarket id={t.id}/></div>)}
     </main>;
   }
@@ -68,7 +89,7 @@ export default async function Updates({searchParams}:{searchParams:Promise<Recor
         </summary>
         {projectId===t.id&&!history&&<RenewalMarket id={t.id}/>}
         <p className="mt-3 text-sm">{t.address} {point?.lat&&point?.lng?<a className="text-blue-700" target="_blank" rel="noopener noreferrer" href={"https://map.kakao.com/link/map/"+encodeURIComponent(t.name)+","+point.lat+","+point.lng}>위치 보기 ↗</a>:null}</p>
-        <Link prefetch={false} className="text-blue-700 text-xs" href={"?tab=projects&q="+encodeURIComponent(t.id)}>사업 고유 링크 ↗</Link>
+        <Link prefetch={false} className="text-blue-700 text-xs" href={history?"?tab=projects&q="+encodeURIComponent(t.id):projectPath(t.id)}>사업 상세보기 →</Link>
         {t.reports?.map((r,i)=><a key={i} href={r.link} target="_blank" rel="noopener noreferrer" className="block mt-2 text-xs text-blue-800">{labels[r.source]||"공식 자료"} · {r.stage} {r.date} ↗</a>)}
         <h2 className="mt-4 text-sm font-bold">명칭 이력</h2>
         {names.map((h,i)=><p key={i} className="mt-1 text-xs">{h.day} 확인 · {h.source?labels[h.source.split(":")[0]]||"공식 자료":"이전 원장"} · {h.name}</p>)}

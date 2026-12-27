@@ -1,5 +1,6 @@
 "use client";
 
+import { projectPath } from "@/lib/renewalUrl";
 import RenewalMarket from "./RenewalMarket";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { RedevelopmentZone, RedevelopmentTransaction } from "@/lib/redevelopment";
@@ -36,6 +37,7 @@ export default function RedevelopmentDetailView({
   const [activeSection, setActiveSection] = useState<string>("section-trades");
   // 통합 원장에서 만든 구역: 세대수·시공사·분담금 같은 사업성 지표가 없다.
   const registry = zone.registry;
+  const projectId = registry?.uid || zone.permanentProjectId;
   const stageText = registry?.closed ? registry.stageLabel : registry?.displayStage || zone.status;
   const stageDateText = zone.statusDate && zone.statusDate !== "-" ? zone.statusDate : "";
   const sections = useMemo(
@@ -265,6 +267,7 @@ export default function RedevelopmentDetailView({
             <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight truncate">
               {zone.name}
             </h2>
+            {projectId && <a className="text-xs font-semibold text-blue-700" href={projectPath(projectId)}>사업 상세·고시 원문 보기 →</a>}
           </div>
           <button
             onClick={onClose}

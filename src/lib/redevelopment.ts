@@ -150,6 +150,7 @@ export interface RedevelopmentCalcMetrics {
 }
 
 export interface RedevelopmentZone {
+  permanentProjectId?: string;
   id: string;
   name: string;
   type: "재개발" | "재건축" | "신속통합기획" | "모아타운" | "공공재개발";

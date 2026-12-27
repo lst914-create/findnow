@@ -29,7 +29,12 @@ export function renewalView(){
 export async function mergeRenewalView(zones:RedevelopmentZone[]){
   const view=await renewalView();
   if(!view)return zones;
-  return zones.flatMap(z=>{
+  const ids=new Map<string,string | undefined>();
+  for(const p of view.catalog || []){
+    if(p.site)ids.set(p.site,ids.has(p.site)?undefined:p.id);
+  }
+  return zones.flatMap(zone=>{
+    const z={...zone,permanentProjectId:ids.get(zone.id)};
     const row=view.sites[z.id];
     if(!row)return [z];
     const newer=row.date&&row.date>=String(z.statusDate||"").replaceAll(".","-");

@@ -1,3 +1,4 @@
+import { reviewPlanningNotice } from "./review-planning-notice";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -208,6 +209,9 @@ function classifyRecord(sourceId: string, row: SourceRow, title: string): { revi
 
   if (hasProjectTerm) return { reviewClass: "likely_redevelopment", reviewReasons: reasons };
   if (!hasGeneralPlanOnly && hasStageTerm && hasZoneLikeName) {
+    // 일반 도시계획의 '자동차', '운동장', '토지구획' 등도 동·지구명으로 추출된다.
+    const result = reviewPlanningNotice(title, content, pick(row, ["ANCMNT_MNG_CD"]));
+    if (result) return result;
     return { reviewClass: "needs_review", reviewReasons: ["사업 단계·구역명 형태는 있으나 정비사업 유형을 확인할 키워드가 없음"] };
   }
   return {
@@ -240,7 +244,7 @@ function makeRecord(sourceId: string, sourceName: string, publisher: string, sco
   const stage = pick(row, sourceId === "busan-maintenance-api" ? ["step", "사업추진단계"] : ["현사업추진단계", "추진단계", "진행단계", "진행단계내용", "사업추진단계", "사업단계", "PRGRS_STP_CN"]) || extractStatusFromNotice(`${projectName} ${pick(row, ["내용", "CN", "고시내용"])}`) || "";
   // Avoid assigning unrelated planning notices to a project just because their short title
   // happens to resemble a known zone. Only explicitly relevant records can be auto-matched.
-  const matchedZoneIds = review.reviewClass === "likely_redevelopment" ? matchExistingZones(projectName, province, municipality) : [];
+  const matchedZoneIds = review.reviewClass === "likely_redevelopment" && sourceRecordId !== "11000NTC197412101326" ? matchExistingZones(projectName, province, municipality) : [];
   return {
     id,
     sourceId,

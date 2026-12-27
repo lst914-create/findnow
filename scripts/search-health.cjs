@@ -45,15 +45,15 @@ async function google(){
    const links=await locs(map);
    report.counts[map.slice(base.length)]=links.length;
    for(const link of links){
-    const key=decodeURI(link);
-    if(!link.startsWith(base+'/')||seen.has(key))throw Error('Invalid or duplicate '+link);
+    const key=decodeURI(new URL(link).href);
+    if(new URL(link).origin!==base||seen.has(key))throw Error('Invalid or duplicate '+link);
     seen.add(key);
    }
    const url=links[Math.floor(Date.now()/86400000)%links.length];
    const html=await fetchText(url);
    const canonical=html.match(/<link[^>]*rel="canonical"[^>]*href="([^"]+)"/i)?.[1];
    report.samples.push({url,canonical});
-   if(!canonical||decodeURI(canonical)!==decodeURI(url)||/<meta[^>]*name="robots"[^>]*noindex/i.test(html))throw Error('Check indexing '+url);
+   if(!canonical||decodeURI(new URL(canonical).href)!==decodeURI(new URL(url).href)||/<meta[^>]*name="robots"[^>]*noindex/i.test(html))throw Error('Check indexing '+url);
   });
  });
  await check(async()=>{

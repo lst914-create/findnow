@@ -92,13 +92,25 @@ export function metricsFor(input: CompareInput, area: number): CompareMetrics {
 /** 최근 60개월 월평균. 거래가 없는 달은 비워 두고 선만 잇는다. */
 export function monthlySeries(inputs: CompareInput[], areas: number[], now = new Date()): Array<Record<string, string | number>> {
   const averages = inputs.map((input, i) => monthlyAverages(input.trades.filter(inArea(areas[i])), (t) => Number(t.dealAmount), tradeDate));
-  return Array.from({ length: 60 }, (_, index) => {
+  const rows = Array.from({ length: 60 }, (_, index) => {
     const date = new Date(now.getFullYear(), now.getMonth() - 59 + index, 1);
     const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
     const row: Record<string, string | number> = { month: month.replace("-", ".") };
-    inputs.forEach((input, i) => { const hit = averages[i].get(month); if (hit) row[input.apt.id] = hit.amount; });
     return row;
   });
+  // Keep display-only extensions separate from the actual monthly observations.
+  inputs.forEach(({ apt }, i) => {
+    const first = rows.find(row => averages[i].has(String(row.month).replace(".", "-")));
+    if (!first) return;
+    let source = first.month;
+    for (const row of rows) {
+      const hit = averages[i].get(String(row.month).replace(".", "-"));
+      if (hit) source = row.month;
+      row[apt.id] = averages[i].get(String(source).replace(".", "-"))!.amount;
+      if (!hit) row["source:" + apt.id] = source;
+    }
+  });
+  return rows;
 }
 
 export const eok = (manwon: number) =>

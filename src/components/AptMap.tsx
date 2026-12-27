@@ -633,7 +633,7 @@ export default function AptMap({
 
     // 백그라운드 비동기로 내 위치(GPS) 조회 → 지도가 이미 화면(대치동)에 뜬 상태에서 부드럽게 내 위치로 이동(panTo)
     // 접속할 때마다 권한 창을 띄우지 않도록: 이미 '허용'된 브라우저면 조용히 새로 고치고,
-    // 저장된 위치가 있거나 최근에 차단했다면 묻지 않는다 (🎯 버튼을 누르면 다시 묻는다)
+    // 권한이 없거나 확인되지 않으면 🎯 버튼을 누를 때만 요청한다
     if (!center && !highlightId) {
       const hadSaved = Boolean(geoResolvedRef.current);
       void shouldAutoLocate().then((ok) => {

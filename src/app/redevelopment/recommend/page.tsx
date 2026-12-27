@@ -165,13 +165,7 @@ export default function RedevelopmentRecommendPage() {
   const subZones = recommendedZones.slice(1, 5);
 
   // 투자/실거주 라벨
-  const investRatioLabel = useMemo(() => {
-    if (investRatio >= 90) return "순수 투자 100% (시세차익 극대화)";
-    if (investRatio >= 70) return "투자 중심 70% : 실거주 30%";
-    if (investRatio >= 40 && investRatio <= 60) return "투자 50% : 실거주 50% (황금 밸런스)";
-    if (investRatio >= 20) return "실거주 중심 70% : 투자 30%";
-    return "실거주 100% (쾌적한 주거환경/입주 우선)";
-  }, [investRatio]);
+  const investRatioLabel = `실거주 ${100 - investRatio}% · 투자 ${investRatio}%`;
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-20">
@@ -392,17 +386,19 @@ export default function RedevelopmentRecommendPage() {
 
               {/* 비율 슬라이더 및 프리셋 */}
               <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-4">
-                <div className="flex items-center justify-between text-xs font-extrabold">
-                  <span className="text-emerald-700">🏡 실거주 {100 - investRatio}%</span>
-                  <span className="text-blue-700 text-sm font-black px-2.5 py-1 bg-white rounded-lg border border-slate-200 shadow-2xs">
-                    {investRatioLabel}
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 text-center text-xs font-extrabold">
+                  <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap text-emerald-700"><span aria-hidden>🏡</span>실거주</span>
+                  <span className="rounded-lg border border-slate-200 bg-white px-2 py-1 font-black tabular-nums text-blue-700 shadow-2xs sm:text-sm">
+                    {100 - investRatio}% : {investRatio}%
                   </span>
-                  <span className="text-blue-700">📈 투자 {investRatio}%</span>
+                  <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap text-blue-700"><span aria-hidden>📈</span>투자</span>
                 </div>
 
                 {/* 인터랙티브 슬라이더 */}
                 <input
                   type="range"
+                  aria-label="투자 비중"
+                  aria-valuetext={investRatioLabel}
                   min="0"
                   max="100"
                   step="10"

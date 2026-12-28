@@ -40,8 +40,16 @@ const SITE_JSON_LD = {
       "@id": `${SITE_URL}/#organization`,
       name: SITE_NAME,
       alternateName: SITE_ALT_NAME,
+      legalName: "정품온리원",
       url: `${SITE_URL}/`,
       logo: `${SITE_URL}/opengraph-image`,
+      email: "lst914@gmail.com",
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        email: "lst914@gmail.com",
+        availableLanguage: "Korean",
+      },
     },
   ],
 };

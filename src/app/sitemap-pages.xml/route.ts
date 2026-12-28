@@ -1,8 +1,25 @@
 import { urlset } from "@/lib/sitemapXml";
 
+// 애드센스·검색 품질 유지를 위해 중복 쿼리 URL, 비주제(/lost-found), 얇은 도구성 화면은 사이트맵에서 제외한다.
 const PATHS = [
-  "", "/search", "/compare", "/apt", "/redevelopment", "/redevelopment/recommend", "/redevelopment/updates", "/redevelopment/updates?tab=projects", "/redevelopment/updates?tab=onbid", "/subscriptions", "/subscriptions/calendar", "/subscriptions/archive", "/rankings",
-  "/regional", "/insights", "/news", "/market-sentiment", "/land-permits", "/lost-found", "/field-visit", "/upgrade", "/community", "/pricing", "/data", "/terms", "/privacy",
+  "",
+  "/apt",
+  "/redevelopment",
+  "/redevelopment/updates",
+  "/subscriptions",
+  "/subscriptions/calendar",
+  "/subscriptions/archive",
+  "/rankings",
+  "/regional",
+  "/insights",
+  "/news",
+  "/market-sentiment",
+  "/land-permits",
+  "/about",
+  "/contact",
+  "/data",
+  "/terms",
+  "/privacy",
 ];
 
 export function GET() {

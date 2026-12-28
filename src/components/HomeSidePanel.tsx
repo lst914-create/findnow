@@ -192,6 +192,33 @@ export default function HomeSidePanel() {
 
       <TodayNews />
 
+      <section aria-labelledby="home-guides" className="space-y-2">
+        <div className="flex items-baseline justify-between">
+          <h2 id="home-guides" className="text-base font-extrabold text-slate-900">추천 부동산 가이드</h2>
+          <Link href="/insights" className="text-[11px] font-bold text-slate-400 hover:text-slate-600">전체 보기 →</Link>
+        </div>
+        <ul className="divide-y divide-slate-100">
+          <li>
+            <Link href="/insights/first-time-homebuyer-checklist" className="block rounded-lg px-1 py-2 -mx-1 hover:bg-slate-50">
+              <span className="block text-[13px] font-semibold leading-snug text-slate-800">생애최초 내 집 마련 7단계 체크리스트</span>
+              <span className="mt-0.5 block text-[11px] text-slate-400">대출·세금·계약 · 예산부터 등기까지</span>
+            </Link>
+          </li>
+          <li>
+            <Link href="/insights/redevelopment-contribution-guide" className="block rounded-lg px-1 py-2 -mx-1 hover:bg-slate-50">
+              <span className="block text-[13px] font-semibold leading-snug text-slate-800">재개발·재건축 추가분담금과 비례율 읽는 법</span>
+              <span className="mt-0.5 block text-[11px] text-slate-400">재개발·정비사업 · 권리가액 계산 예시</span>
+            </Link>
+          </li>
+          <li>
+            <Link href="/insights/apt-supply-volume-market-guide" className="block rounded-lg px-1 py-2 -mx-1 hover:bg-slate-50">
+              <span className="block text-[13px] font-semibold leading-snug text-slate-800">아파트 입주 물량이 매매·전세에 미치는 영향</span>
+              <span className="mt-0.5 block text-[11px] text-slate-400">실거래·시세 · 생활권 수급 점검</span>
+            </Link>
+          </li>
+        </ul>
+      </section>
+
       <section aria-labelledby="home-about" className="rounded-2xl bg-slate-50 p-4">
         <h2 id="home-about" className="text-sm font-extrabold text-slate-900">찾아줘는 어떤 곳인가요?</h2>
         <p className="mt-1.5 text-xs leading-relaxed text-slate-600 break-keep">
@@ -199,6 +226,8 @@ export default function HomeSidePanel() {
           지도를 움직이면 그 지역 단지의 최근 실거래가가 표시되고, 단지를 누르면 시세 흐름과 상세 정보를 볼 수 있어요.
         </p>
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-bold text-brand-600">
+          <Link href="/about" className="hover:underline">사이트 소개</Link>
+          <Link href="/contact" className="hover:underline">문의하기</Link>
           <button type="button" onClick={() => setSupportOpen(true)}>💬 고객센터 (자동 안내)</button>
         </div>
       </section>

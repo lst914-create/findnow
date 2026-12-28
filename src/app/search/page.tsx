@@ -231,12 +231,13 @@ function ApartmentSearchContent() {
   const { prices: cardPrices, loading: cardPricesLoading, error: cardPricesError } = useR2MarkerPrices(rawVisibleCardApartments);
   const visibleCardApartments = useMemo(
     () =>
-      [...rawVisibleCardApartments].sort(
+      // 자연어 검색은 거리·일치도 순서와 가격 대안의 위치를 그대로 유지한다.
+      nlpExplanation ? rawVisibleCardApartments : [...rawVisibleCardApartments].sort(
         (a, b) =>
           getApartmentPriceTier(a, cardPrices[a.id]) -
           getApartmentPriceTier(b, cardPrices[b.id])
       ),
-    [rawVisibleCardApartments, cardPrices]
+    [rawVisibleCardApartments, cardPrices, nlpExplanation]
   );
   // 휴대폰에서 목록/지도 중 어느 쪽을 보여 줄지 (PC는 둘 다 나란히)
   const [mobileView, setMobileView] = useState<"map" | "list">("map");

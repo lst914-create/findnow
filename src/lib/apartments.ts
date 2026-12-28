@@ -31,6 +31,7 @@ export interface Apartment {
   nature_score: number;   // 없으면 0
   tags?: string[];
   image_url?: string;
+  searchOrigin?: { name: string; meters: number };
   station?: string;
   station_dist?: string;
   walk_minutes?: number;

@@ -380,9 +380,8 @@ export async function searchApartmentsWithNlp(
         if (!apt.lat || !apt.lng) continue;
         const distM = getDistanceMeters(stationLoc.lat, stationLoc.lng, apt.lat, apt.lng);
         if (distM > maxM) continue;
-        const walkMin = Math.round(distM / 80);
         distById[apt.id] = distM;
-        list.push({ ...apt, walk_minutes: walkMin, station: stationLoc.name, station_dist: `${stationLoc.name} 도보 ${walkMin}분 (${distM}m)` });
+        list.push({ ...apt, searchOrigin: { name: stationLoc.name, meters: distM } });
       }
       return list.sort((a, b) => distById[a.id] - distById[b.id]);
     };
@@ -486,6 +485,7 @@ export async function searchApartmentsWithNlp(
         ? `${formatManwon(queryInfo.priceMinManwon)} ~ ${formatManwon(queryInfo.priceMaxManwon)}`
         : "";
   const placeName = stationLoc?.name;
+  const distanceOrder = placeName ? `${placeName}에서 가까운 순서` : "";
   const locationLabel = placeName ? `${placeName} 반경 ${km(radius)}` : keywords.length ? keywords.slice(0, 3).join(" · ") : "전국";
   const attrLabels = [
     queryInfo.minPyeong ? `${queryInfo.minPyeong}~${queryInfo.maxPyeong}평` : "",
@@ -497,7 +497,7 @@ export async function searchApartmentsWithNlp(
   const focus: SearchExplanation["focus"] = [{
     key: "loc", icon: "📍", label: "위치", value: locationLabel,
     note: placeName
-      ? (radiusExpanded ? `도보 ${walkMinLimit}분(${km(baseRadius)}) 안에서 조건에 맞는 단지가 적어 넓혔어요` : `도보 약 ${walkMinLimit}분 거리 기준 · 가까운 순`)
+      ? (radiusExpanded ? `도보 ${walkMinLimit}분(${km(baseRadius)}) 안에서 조건에 맞는 단지가 적어 넓혔어요` : `직선거리순 · 도보 약 ${walkMinLimit}분 기준`)
       : keywords.length ? "단지명·동네·역 이름이 일치하는 단지" : "위치 조건 없음",
   }];
   if (hasPrice) focus.push({ key: "price", icon: "💰", label: "가격", value: `${dealType} ${priceLabel}`, note: `${queryInfo.tradeType ? "" : "거래 유형이 없어 매매로 봤어요 · "}최근 5년 대표 실거래가 기준` });
@@ -526,10 +526,10 @@ export async function searchApartmentsWithNlp(
     verdict = {
       tone: matchCount < 3 ? "relaxed" : "match",
       title: `${placeName ? placeName + " 근처에서 " : ""}${priceLabel} ${dealType} 가능한 단지 ${matchCount}곳을 찾았어요`,
-      message: `실거래가 확인된 ${withPrice}곳 중 ${dealType} 대표가가 ${priceLabel}인 단지만 남겼어요. 찾은 단지의 가격대는 ${fmt(lo)}${lo !== hi ? ` ~ ${fmt(hi)}` : ""}이고, ${placeName ? "역에서 가까운 순서" : "검색어 일치도 순서"}로 보여드려요.${matchCount < 3 && alternativeIds.length ? " 결과가 적어 가격이 가장 가까운 단지도 함께 보여드려요." : ""}`,
+      message: `실거래가 확인된 ${withPrice}곳 중 ${dealType} 대표가가 ${priceLabel}인 단지만 남겼어요. 찾은 단지의 가격대는 ${fmt(lo)}${lo !== hi ? ` ~ ${fmt(hi)}` : ""}이고, ${distanceOrder || "검색어 일치도 순서"}로 보여드려요.${matchCount < 3 && alternativeIds.length ? " 결과가 적어 가격이 가장 가까운 단지도 함께 보여드려요." : ""}`,
     };
   } else {
-    verdict = { tone: "info", title: `${locationLabel}에서 ${matchCount}개 단지를 찾았어요`, message: `${hasAttr ? `${attrLabels.join("·")} 조건을 적용했어요. ` : ""}${placeName ? "역에서 가까운 순서로" : "검색어와 많이 일치하는 순서로"} 보여드려요. 가격을 함께 적으면(예: "5억 이하") 실거래가로 걸러 드려요.` };
+    verdict = { tone: "info", title: `${locationLabel}에서 ${matchCount}개 단지를 찾았어요`, message: `${hasAttr ? `${attrLabels.join("·")} 조건을 적용했어요. ` : ""}${distanceOrder || "검색어와 많이 일치하는 순서"}로 보여드려요. 가격을 함께 적으면(예: "5억 이하") 실거래가로 걸러 드려요.` };
   }
 
   if (missingName) verdict = { ...verdict, tone: "relaxed", message: `"${missingName}" 이름의 단지는 찾지 못해 ${named.regionWords.join(" ")} 지역 단지를 보여드려요. ${verdict.message}` };

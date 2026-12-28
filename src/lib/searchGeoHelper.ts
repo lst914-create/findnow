@@ -10,6 +10,8 @@ export interface GeoLocation {
 }
 
 // 수도권 주요 지하철역, 명문 학군(고교/중교) 및 랜드마크 고속 오프라인 캐시
+const resolvedPlaces = new Map<string, GeoLocation>();
+
 export const KNOWN_STATIONS: Record<string, { lat: number; lng: number }> = {
   // 🏫 주요 학교 및 학군 거점
   동화고등학교: { lat: 37.60768, lng: 127.16300 },
@@ -212,6 +214,8 @@ export async function resolveStationOrPlace(query: string): Promise<GeoLocation 
 
   // 1. 고속 오프라인 캐시 확인
   for (const cand of candidates) {
+    const cached = resolvedPlaces.get(cand);
+    if (cached) return cached;
     if (KNOWN_STATIONS[cand]) {
       return {
         name: cand,
@@ -245,7 +249,8 @@ export async function resolveStationOrPlace(query: string): Promise<GeoLocation 
               lng: data.lng,
               address: data.address,
             };
-            KNOWN_STATIONS[cand] = { lat: loc.lat, lng: loc.lng };
+            if (resolvedPlaces.size >= 500) resolvedPlaces.clear();
+            resolvedPlaces.set(cand, loc);
             return loc;
           }
         }
@@ -272,7 +277,8 @@ export async function resolveStationOrPlace(query: string): Promise<GeoLocation 
               lng: parseFloat(top.x),
               address: top.road_address_name || top.address_name,
             };
-            KNOWN_STATIONS[cand] = { lat: loc.lat, lng: loc.lng };
+            if (resolvedPlaces.size >= 500) resolvedPlaces.clear();
+            resolvedPlaces.set(cand, loc);
             return loc;
           }
         }

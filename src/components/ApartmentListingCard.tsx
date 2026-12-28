@@ -177,9 +177,9 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
             <span className="mt-0.5 text-[11px] text-blue-700">{apt.school_dist || ""}</span>
           </div>
           <div className="flex flex-col justify-between rounded-xl border border-indigo-100/70 bg-indigo-50/70 p-2.5">
-            <span className="text-[10px] text-slate-400">🚇 가까운 지하철역</span>
-            <span className="mt-1 truncate font-bold text-indigo-900">{apt.station || "1.5km 안에 역 없음"}</span>
-            <span className="mt-0.5 text-[11px] text-indigo-700">{apt.walk_minutes ? `도보 약 ${apt.walk_minutes}분` : ""}</span>
+            <span className="text-[10px] text-slate-400">{apt.searchOrigin ? "📍 검색 기준점" : "🚇 가까운 지하철역"}</span>
+            <span className="mt-1 truncate font-bold text-indigo-900">{apt.searchOrigin?.name || apt.station || "1.5km 안에 역 없음"}</span>
+            <span className="mt-0.5 text-[11px] text-indigo-700">{apt.searchOrigin ? `직선 ${apt.searchOrigin.meters.toLocaleString("ko-KR")}m` : apt.walk_minutes ? `도보 약 ${apt.walk_minutes}분` : ""}</span>
           </div>
         </div>
       </div>

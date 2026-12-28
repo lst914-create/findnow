@@ -16,9 +16,11 @@ export default function SiteFooter({ compact = false }: { compact?: boolean } = 
           <Link href="/" className="text-lg font-black tracking-tight text-slate-900">찾아줘</Link>
           <nav aria-label="정책 및 데이터 안내" className="mt-3">
             <ul className="space-y-2 text-xs">
+              <li><Link className="hover:text-blue-700" href="/about">찾아줘 소개</Link></li>
+              <li><Link className="hover:text-blue-700" href="/contact">문의하기</Link></li>
               <li><Link className="hover:text-blue-700" href="/data">데이터 출처·갱신 기준</Link></li>
-              <li><Link className="hover:text-blue-700" href="/terms">이용 안내</Link></li>
-              <li><Link className="hover:text-blue-700" href="/privacy">개인정보 처리문서</Link></li>
+              <li><Link className="hover:text-blue-700" href="/terms">이용약관</Link></li>
+              <li><Link className="hover:text-blue-700" href="/privacy">개인정보 처리방침</Link></li>
             </ul>
           </nav>
         </div>

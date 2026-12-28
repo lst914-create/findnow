@@ -42,7 +42,11 @@ export default function DataInfoPage() {
         <h2 className="text-base font-extrabold text-slate-900">가격 표시 읽는 법</h2>
         <p>지도 가격은 면적·거래유형별 최근 거래를 요약한 값일 수 있으며, 특정 매물의 호가나 확정 감정가가 아닙니다. 전월세 추정치, 계산된 거리·점수, 사용자가 입력한 정보는 공식 실거래 신고값과 구분되어야 합니다.</p>
       </section>
-      <Link href="/terms" className="inline-block font-bold text-blue-700 underline underline-offset-2">서비스 이용 안내 보기 →</Link>
+      <div className="flex flex-wrap gap-4">
+        <Link href="/about" className="inline-block font-bold text-blue-700 underline underline-offset-2">찾아줘 소개 보기 →</Link>
+        <Link href="/contact" className="inline-block font-bold text-blue-700 underline underline-offset-2">데이터 오류 제보·문의 →</Link>
+        <Link href="/terms" className="inline-block font-bold text-blue-700 underline underline-offset-2">서비스 이용약관 보기 →</Link>
+      </div>
     </InfoPageLayout>
   );
 }

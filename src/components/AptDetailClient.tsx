@@ -153,6 +153,26 @@ function filledFacilities(text?: string | null): string | null {
   return String(text || "").replace(/[^\s(),]+\(\s*\)/g, "").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, "") || null;
 }
 
+function ApartmentListLink() {
+  const [destination, setDestination] = useState("/");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("from") !== "commute") return;
+    setDestination("/commute");
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("commute:list") || "null");
+      if (typeof saved?.path === "string" && saved.path.startsWith("/commute?")) {
+        setDestination(saved.path);
+      }
+    } catch { /* 저장소를 사용할 수 없으면 직장 찾기로 돌아간다. */ }
+  }, []);
+  return (
+    <Link href={destination} replace={destination !== "/"} prefetch={false}
+      className="flex shrink-0 items-center whitespace-nowrap gap-2 text-slate-500 hover:text-blue-600 font-semibold text-sm transition-colors">
+      <span>←</span><span>목록</span>
+    </Link>
+  );
+}
+
 export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY_TRANSACTIONS, initialRents = EMPTY_TRANSACTIONS, initialCoverageAvailable = false, initialCoverageComplete = false, initialNearbyApts = [], summary = null, regionCode = null }: { apt: any; summary?: AptSummary | null; regionCode?: string | null; initialTrades?: any[]; initialRents?: any[]; initialCoverageAvailable?: boolean; initialCoverageComplete?: boolean; initialNearbyApts?: Array<{ id: string; a: any; dist: number }>; }) {
   const apt = initialApt;
 
@@ -1109,10 +1129,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
       {/* Sticky Header */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
-          <Link href="/" className="flex shrink-0 items-center whitespace-nowrap gap-2 text-slate-500 hover:text-blue-600 font-semibold text-sm transition-colors">
-            <span>←</span>
-            <span>목록</span>
-          </Link>
+          <ApartmentListLink />
           <div className="flex items-center gap-2 min-w-0">
             <div className="text-sm font-bold text-slate-900 truncate max-w-[160px] sm:max-w-xs">{apt.name}</div>
           </div>
@@ -1295,7 +1312,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         ? `전체 평형${apt.area_pyeong ? ` (${apt.area_pyeong}평형 기준)` : ""}`
                         : `${selectedArea}형 기준`)
                     : (priceStatsSummary.isFromRealTxs && priceStatsSummary.latestTx
-                      ? `${filteredApiTrades.some(t => t.isRight) ? "매매·권리 포함" : "매매 기준"} · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · ${priceBasisText(priceStatsSummary.latestTx.date, priceStatsSummary.monthCount || 1)}`
+                      ? <>{`${filteredApiTrades.some(t => t.isRight) ? "매매·권리 포함" : "매매 기준"} · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`}`}<span className="mt-0.5 block break-keep">{priceBasisText(priceStatsSummary.latestTx.date, priceStatsSummary.monthCount || 1)}</span></>
                       : (priceStatsSummary.hasBaselinePrice
                         ? `매매 기준 · ${selectedArea === "전체" ? (apt.area_pyeong ? `${apt.area_pyeong}평형` : "전체 평형") : `${selectedArea}형`} · 단지 기준 시세`
                         : `국토교통부 실거래가 공개시스템 기준 · 최근 신고 내역 없음`))}

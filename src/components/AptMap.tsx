@@ -192,6 +192,8 @@ export default function AptMap({
   const [kaptInfo, setKaptInfo] = useState<{ householdCount?: number; builtYear?: number } | null>(null);
 
   const [isMapReady, setIsMapReady] = useState(false);
+  const [access, setAccess] = useState<MapAccess | "error" | null>(null);
+
   const [activeTab, setActiveTab] = useState<"지도" | "주변" | "거리" | "분석">("지도");
   const [mapType, setMapType] = useState<"ROADMAP" | "HYBRID">("ROADMAP");
   const [currentRegion, setCurrentRegion] = useState<string>("수도권 주요 단지");
@@ -214,6 +216,44 @@ export default function AptMap({
   });
 
   // 단지 카드가 열려 있는 동안 하단 비교 바를 숨긴다. 가격을 아직 못 받은 핀을 눌렀으면 그 단지만 먼저 받는다.
+  useEffect(() => {
+    if (!isMapReady || activeTab !== "분석" || !mapRef.current) return;
+    const map = mapRef.current;
+    const events = window.kakao.maps.event;
+    let timer: ReturnType<typeof setTimeout>;
+    let pending: AbortController | undefined;
+    let last = "";
+    const refresh = () => {
+      const point = map.getCenter();
+      const query = `lat=${point.getLat().toFixed(5)}&lng=${point.getLng().toFixed(5)}`;
+      if (query === last) return;
+      last = query;
+      pending?.abort();
+      clearTimeout(timer);
+      setAccess(null);
+      const controller = new AbortController();
+      pending = controller;
+      timer = setTimeout(async () => {
+        try {
+          const response = await fetch("/api/infra-summary?" + query, { signal: controller.signal });
+          if (!response.ok) throw Error("infra");
+          const data = await response.json();
+          if (!Array.isArray(data.schools) || !Array.isArray(data.subways)) throw Error("infra");
+          if (!controller.signal.aborted) setAccess(data);
+        } catch {
+          if (!controller.signal.aborted) setAccess("error");
+        }
+      }, 250);
+    };
+    refresh();
+    events.addListener(map, "idle", refresh);
+    return () => {
+      clearTimeout(timer);
+      pending?.abort();
+      events.removeListener(map, "idle", refresh);
+    };
+  }, [activeTab, isMapReady]);
+
   useEffect(() => {
     setMapCardOpen(Boolean(selectedApt));
     if (!selectedApt || knownPrice(selectedApt.id) !== undefined) return;
@@ -2022,7 +2062,7 @@ export default function AptMap({
               : 0;
 
           return (
-            <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:w-80 z-[25] rounded-2xl bg-white/95 backdrop-blur-md shadow-xl border border-slate-200 p-4">
+            <div className="absolute bottom-16 left-3 right-3 max-h-[calc(100%-5rem)] overflow-y-auto overscroll-contain md:bottom-4 md:max-h-[calc(100%-2rem)] sm:right-auto sm:w-80 z-[25] rounded-2xl bg-white/95 backdrop-blur-md shadow-xl border border-slate-200 p-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-bold text-indigo-600">{currentRegion} 화면 분석</p>
@@ -2039,6 +2079,28 @@ export default function AptMap({
                 </button>
               </div>
 
+              <section className="mt-3 rounded-xl bg-slate-50 p-3 text-xs">
+                <h4 className="mb-2 font-bold text-slate-700">학교·지하철 <span className="ml-1 text-[11px] font-medium text-slate-500">지도 중심에서 직선거리</span></h4>
+                {!access || access === "error" ? (
+                  <p role="status">{access === "error" ? "주변 정보를 불러오지 못했습니다." : "주변 시설 확인 중…"}</p>
+                ) : (
+                  <dl className="space-y-2">
+                    {["초등학교", "중학교", "고등학교", "지하철역"].map(label => {
+                      const subway = label === "지하철역";
+                      const place = subway ? access.subways[0] : access.schools.find(s => s.type === label);
+                      return (
+                        <div key={label} className="flex items-center gap-2">
+                          <dt className="w-12 shrink-0 text-slate-500">{label}</dt>
+                          <dd className="flex flex-1 items-center justify-between gap-1 break-keep font-semibold text-slate-800">
+                            {place ? <>{place.name}<span className="shrink-0 tabular-nums text-indigo-700">{place.distanceMeters.toLocaleString("ko-KR")}m</span></>
+                              : !subway && access.schoolLookupFailed ? "조회 실패" : "검색 결과 없음"}
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                )}
+              </section>
               {valid.length === 0 ? (
                 <p className="mt-3 text-xs text-slate-500">
                   현재 화면에 실거래 시세가 있는 단지가 없습니다. 지도를 이동하거나 축소해 보세요.
@@ -2319,3 +2381,10 @@ export default function AptMap({
     </div>
   );
 }
+
+
+type MapAccess = {
+  schools: { type: string; name: string; distanceMeters: number }[];
+  subways: { name: string; distanceMeters: number }[];
+  schoolLookupFailed?: boolean;
+};

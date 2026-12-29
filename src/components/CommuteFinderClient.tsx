@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Place = { id: string; name: string; category: string; address: string; lat: number; lng: number };
 type Result = {
@@ -115,6 +115,29 @@ export default function CommuteFinderClient() {
     setPlaces([]);
   };
 
+  const firstLoad = useRef(true);
+  const savedScroll = useRef<number | null>(null);
+  const resultKey = useRef("");
+
+  function rememberList() {
+    if (!company || !results || !resultKey.current) return;
+    try {
+      sessionStorage.setItem("commute:list", JSON.stringify({
+        path: resultKey.current, results, stats, sort, shown, y: window.scrollY, at: Date.now(),
+      }));
+    } catch { /* 저장 공간이 부족해도 상세 화면으로 이동한다. */ }
+  }
+
+  useEffect(() => {
+    if (savedScroll.current === null || !results) return;
+    const y = savedScroll.current;
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: y, behavior: "instant" });
+      savedScroll.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [results]);
+
   // 회사·조건이 바뀌면 다시 찾는다.
   useEffect(() => {
     if (!company) return;
@@ -123,7 +146,24 @@ export default function CommuteFinderClient() {
       minPy: String(py.min), maxPy: String(py.max), hh: String(households), age: String(age),
     });
     const share = new URLSearchParams({ c: company.name, addr: company.address, lat: company.lat.toFixed(5), lng: company.lng.toFixed(5), mode, budget: String(budget), minutes: String(minutes), py: pyeong, hh: String(households), age: String(age) });
-    router.replace(`/commute?${share.toString()}`, { scroll: false });
+    const path = `/commute?${share.toString()}`;
+    if (location.pathname + location.search !== path) router.replace(path, { scroll: false });
+    if (firstLoad.current) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem("commute:list") || "null");
+        if (saved?.path === path && Array.isArray(saved.results) && Date.now() - saved.at < 30 * 60_000) {
+          resultKey.current = path;
+          savedScroll.current = saved.y;
+          setResults(saved.results);
+          setStats(saved.stats);
+          setShown(saved.shown);
+          setSort(saved.sort);
+          setLoading(false);
+          return;
+        }
+      } catch { /* 저장된 목록을 읽지 못하면 다시 조회한다. */ }
+    }
+    firstLoad.current = false;
     let alive = true;
     const timer = window.setTimeout(() => {
       setLoading(true);
@@ -133,6 +173,7 @@ export default function CommuteFinderClient() {
           const data = (await response.json()) as { results?: Result[]; stats?: Stats; error?: string };
           if (!alive) return;
           if (!response.ok) { setError(data.error || "검색하지 못했습니다."); return; }
+          resultKey.current = path;
           setResults(data.results || []);
           setStats(data.stats || null);
           setShown(24);
@@ -214,7 +255,7 @@ export default function CommuteFinderClient() {
               <p className="truncate text-sm font-black text-violet-900">🏢 {company.name}</p>
               {company.address && <p className="truncate text-xs text-violet-700">{company.address}</p>}
             </div>
-            <button type="button" onClick={() => { setCompany(null); setResults(null); setStats(null); setQuery(""); }} className="shrink-0 text-xs font-bold text-violet-700 underline">바꾸기</button>
+            <button type="button" onClick={() => { router.replace("/commute", { scroll: false }); setCompany(null); setResults(null); setStats(null); setQuery(""); }} className="shrink-0 text-xs font-bold text-violet-700 underline">바꾸기</button>
           </div>
         ) : (
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -330,9 +371,9 @@ export default function CommuteFinderClient() {
               </div>
               {best && (
                 <ul className="mt-4 space-y-1.5 text-sm">
-                  <li>🚗 가장 가까운 곳: <Link href={`/apt/${best.fastest.id}`} className="font-black underline">{best.fastest.name}</Link> · {best.fastest.carMinutes != null ? `${best.fastest.carMinutes}분` : `약 ${best.fastest.estMinutes}분`} · {formatManwon(best.fastest.price)}</li>
-                  <li>💸 가장 저렴한 곳: <Link href={`/apt/${best.cheapest.id}`} className="font-black underline">{best.cheapest.name}</Link> · {formatManwon(best.cheapest.price)} · {best.cheapest.pyeong}평</li>
-                  {best.newest && <li>✨ 가장 새 아파트: <Link href={`/apt/${best.newest.id}`} className="font-black underline">{best.newest.name}</Link> · {best.newest.builtYear}년 · {formatManwon(best.newest.price)}</li>}
+                  <li>🚗 가장 가까운 곳: <Link onNavigate={rememberList} href={`/apt/${best.fastest.id}?from=commute`} className="font-black underline">{best.fastest.name}</Link> · {best.fastest.carMinutes != null ? `${best.fastest.carMinutes}분` : `약 ${best.fastest.estMinutes}분`} · {formatManwon(best.fastest.price)}</li>
+                  <li>💸 가장 저렴한 곳: <Link onNavigate={rememberList} href={`/apt/${best.cheapest.id}?from=commute`} className="font-black underline">{best.cheapest.name}</Link> · {formatManwon(best.cheapest.price)} · {best.cheapest.pyeong}평</li>
+                  {best.newest && <li>✨ 가장 새 아파트: <Link onNavigate={rememberList} href={`/apt/${best.newest.id}?from=commute`} className="font-black underline">{best.newest.name}</Link> · {best.newest.builtYear}년 · {formatManwon(best.newest.price)}</li>}
                 </ul>
               )}
               {!results.length && (
@@ -355,7 +396,7 @@ export default function CommuteFinderClient() {
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                   {sorted.slice(0, shown).map((r) => (
                     <li key={r.id}>
-                      <Link href={`/apt/${r.id}`} className="block h-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md active:scale-[0.99]">
+                      <Link onNavigate={rememberList} href={`/apt/${r.id}?from=commute`} className="block h-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md active:scale-[0.99]">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <p className="truncate text-base font-black text-slate-900">{r.name}</p>

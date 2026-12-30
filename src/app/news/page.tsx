@@ -9,6 +9,7 @@ import {
   type NewsTopicKey,
 } from "@/lib/realEstateNews";
 import { getMarketSentiment, latestValue } from "@/lib/marketSentiment";
+import { NOINDEX } from "@/lib/indexability";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,8 @@ export const metadata: Metadata = {
   description:
     "매일 아침 정책·제도, 시세·거래, 분양·청약, 재개발·재건축, 전월세·대출 분야에서 가장 많이 보도된 부동산 뉴스 5건을 골라 전해 드립니다.",
   alternates: { canonical: "/news" },
+  // 다른 언론사 기사로 가는 링크 모음이라 검색 결과에는 내보내지 않는다
+  ...NOINDEX,
 };
 
 const TOPIC_STYLE: Record<NewsTopicKey, { chip: string; panel: string; accent: string }> = {

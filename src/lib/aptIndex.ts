@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { APARTMENTS_DATA, APARTMENT_ID_ALIASES, type Apartment } from "@/lib/apartments";
 import { resolveLawdCode, type MarkerPrices } from "@/lib/markerPriceLogic";
 import { getR2MarkerPriceIndex } from "@/lib/r2TransactionArchive";
+import { isSparseApt } from "@/lib/sparseApts";
 
 export const SITEMAP_PAGE_SIZE = 10_000;
 
@@ -94,4 +95,9 @@ export function getSitemapApartments() {
   });
   snapshot = { expires: Date.now() + 600_000, rows };
   return rows;
+}
+
+/** 사이트맵에 넣을 단지. 단지 페이지의 noindex와 같은 기준으로 거래가 한두 건뿐인 소규모 단지를 뺀다. */
+export async function getIndexableApartments() {
+  return (await getSitemapApartments()).filter((a) => !isSparseApt(a.id, a.lastmod));
 }

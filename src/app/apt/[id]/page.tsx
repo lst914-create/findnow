@@ -1,3 +1,4 @@
+import { isSparseApt } from "@/lib/sparseApts";
 import SearchTrail from "@/components/SearchTrail";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Metadata } from "next";
@@ -43,9 +44,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title,
     description,
     alternates: { canonical: url },
-    // 5년간 신고된 거래가 하나도 없는 단지는 보여 줄 내용이 없어 색인에서 뺀다. 거래가 들어오면 자동으로 풀린다.
+    // 5년간 신고된 거래가 하나도 없거나 한두 건뿐인 소규모 단지는 보여 줄 내용이 없어 색인에서 뺀다. 거래가 들어오면 자동으로 풀린다.
     // 저장소를 못 읽은 때(summary가 null)에는 빼지 않는다.
-    ...(summary && !summary.hasDeals ? { robots: { index: false, follow: true } } : {}),
+    ...(summary && (!summary.hasDeals || isSparseApt(apt.id, summary.lastDeal)) ? { robots: { index: false, follow: true } } : {}),
     openGraph: { title: `${title} | 찾아줘`, description, url, type: "website", siteName: "찾아줘", locale: "ko_KR" },
   };
 }

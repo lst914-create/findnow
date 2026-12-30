@@ -51,6 +51,14 @@ function headlinePrice(id: string, rows: Record<string, unknown>[]): AptSummary[
   return { amount: rep.priceNum, count: rep.recent1MonthCount || 1, areaSqm: Number(latest.excluUseAr), date: `${latest.dealYear}-${pad(latest.dealMonth)}-${pad(latest.dealDay)}` };
 }
 
+function lastDealOf(rows: Record<string, unknown>[]): string | null {
+  const pad = (v: unknown) => String(v).padStart(2, "0");
+  return rows
+    .filter((r) => !r.isCanceled && !String(r.cdealDay || "").trim())
+    .map((r) => `${r.dealYear}-${pad(r.dealMonth)}-${pad(r.dealDay)}`)
+    .sort().at(-1) || null;
+}
+
 const loadSummary = unstable_cache(async (id: string): Promise<AptSummary> => {
   const target = findTransactionTarget(id);
   const lawdCode = target ? resolveLawdCode(target) : "";
@@ -66,6 +74,7 @@ const loadSummary = unstable_cache(async (id: string): Promise<AptSummary> => {
     sales: recent(data.trades, "dealAmount"),
     jeonse: recent(data.rents.filter((r) => !Number(r.monthlyRent)), "depositAmount"),
     hasDeals: data.trades.length + data.rents.length + data.rights.length > 0,
+    lastDeal: lastDealOf([...data.trades, ...data.rents, ...data.rights]),
     asOf: received ? new Date(new Date(received).getTime() + 9 * 3600_000).toISOString().slice(0, 10) : null,
   };
 }, ["apt-summary-v3"], { revalidate: DAY });

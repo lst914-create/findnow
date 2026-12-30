@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 /** 네이버 서치어드바이저 등이 RSS를 찾도록 모든 페이지 <head>에 넣는 링크. alternates를 덮어쓰는 페이지도 함께 넣어야 사라지지 않는다. */
-export const RSS_ALTERNATE = { "application/rss+xml": [{ url: "/rss.xml", title: "찾아줘 부동산 가이드·뉴스" }] };
+export const RSS_ALTERNATE = { "application/rss+xml": [{ url: "/rss.xml", title: "찾아줘 부동산 가이드" }] };
 
 /**
  * 페이지별 제목·설명·canonical. 루트 layout의 metadataBase로 canonical은 https://findnow.co.kr/... 절대 주소가 된다.

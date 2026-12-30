@@ -18,6 +18,8 @@ export interface AptSummary {
   jeonse: SummaryDeal[];
   /** 최근 5년 안에 신고된 매매·전월세·입주권이 하나라도 있는지 */
   hasDeals: boolean;
+  /** 취소되지 않은 거래 중 가장 최근 계약일. 예전에 저장된 요약에는 없을 수 있다 */
+  lastDeal?: string | null;
   /** 이 지역 실거래를 국토교통부에서 마지막으로 받은 날 (YYYY-MM-DD) */
   asOf: string | null;
 }

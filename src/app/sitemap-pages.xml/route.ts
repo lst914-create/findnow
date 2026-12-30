@@ -12,7 +12,6 @@ const PATHS = [
   "/rankings",
   "/regional",
   "/insights",
-  "/news",
   "/market-sentiment",
   "/land-permits",
   "/about",

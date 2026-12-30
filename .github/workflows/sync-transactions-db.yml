@@ -76,14 +76,6 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run seed:apartment-identities
-      - name: Verify previously missing apartment markers
-        if: success() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'seed-identities')
-        env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-        run: npx tsx scripts/verify-apartment-linking.ts
       - name: Verify persistent apartment identity registry in R2
         if: success()
         env:
@@ -114,6 +106,14 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run build:marker-index
+      # 지도 가격을 새로 만든 뒤에 대조한다. 만들기 전에 하면 새 거래가 들어온 날마다 "가격 불일치"로 실패한다.
+      - name: Verify previously missing apartment markers
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+        run: npx tsx scripts/verify-apartment-linking.ts
 
   # 미연결 거래 재매칭은 4시간 넘게 걸려, 예전에는 이 단계 때문에 순위·지도 가격이 낮 1시에야 나왔다.
   # 이제 순위(marker-index)를 먼저 만든 뒤 따로 돌린다. 오늘 연결된 거래는 다음 날 순위에 반영된다.

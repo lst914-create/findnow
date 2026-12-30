@@ -214,15 +214,33 @@ export async function getR2TransactionArchiveBytes(): Promise<number> {
   return totalBytes;
 }
 
-async function readJsonObject<T>(key: string, fallback: T): Promise<T> {
+type ReadThrough = (key: string, fetchText: () => Promise<string | null>) => Promise<string | null>;
+let readThrough: ReadThrough | null = null;
+
+/** 전국 집계가 이미 받아 둔 원문을 다시 쓰도록 읽기를 가로챈다 (r2ArchiveBundle). 사이트 서버에서는 쓰지 않는다. */
+export function setR2ReadThrough(next: ReadThrough | null): void {
+  readThrough = next;
+}
+
+async function readObjectText(key: string): Promise<string | null> {
   const response = await requestObject("GET", key);
-  if (response.status === 404) return fallback;
+  if (response.status === 404) return null;
   if (!response.ok) {
     throw new Error(`R2 읽기 실패 (${key}): ${response.status} ${response.statusText}`);
   }
   const compressed = Buffer.from(await response.arrayBuffer());
   try {
-    return JSON.parse(gunzipSync(compressed).toString("utf8")) as T;
+    return gunzipSync(compressed).toString("utf8");
+  } catch (error) {
+    throw new Error(`R2 압축 데이터 해석 실패 (${key}): ${String(error)}`);
+  }
+}
+
+async function readJsonObject<T>(key: string, fallback: T): Promise<T> {
+  const text = readThrough ? await readThrough(key, () => readObjectText(key)) : await readObjectText(key);
+  if (text === null) return fallback;
+  try {
+    return JSON.parse(text) as T;
   } catch (error) {
     throw new Error(`R2 압축 데이터 해석 실패 (${key}): ${String(error)}`);
   }
@@ -331,11 +349,31 @@ function withSeenAt(row: TransactionRow, prior: TransactionRow | undefined, toda
   return stored;
 }
 
+/** 매번 새로 찍히는 연결 시각을 뺀 내용. 항목 순서가 달라도 같은 거래면 같은 값이 나온다. */
+function rowContent(row: TransactionRow): string {
+  return JSON.stringify(Object.entries(row)
+    .filter(([key, value]) => key !== "apartment_match_at" && value !== undefined)
+    .sort(([left], [right]) => (left < right ? -1 : 1)));
+}
+
+/** 받은 거래로 갱신한다. 이미 같은 내용이면 저장된 행을 그대로 두며, 하나라도 달라졌는지 돌려준다. */
+export function applyRowUpdates(merged: Map<string, TransactionRow>, updates: TransactionRow[], today = kstDate()): boolean {
+  let changed = false;
+  for (const row of updates) {
+    const prior = merged.get(rowIdentity(row));
+    const next = withSeenAt(row, prior, today);
+    if (prior && rowContent(prior) === rowContent(next)) continue;
+    merged.set(rowIdentity(row), next);
+    changed = true;
+  }
+  return changed;
+}
+
 async function mergeRows(key: string, updates: TransactionRow[]): Promise<void> {
   const existing = await readJsonObject<TransactionRow[]>(key, []);
   const merged = new Map(existing.map((row) => [rowIdentity(row), row]));
-  const today = kstDate();
-  for (const row of updates) merged.set(rowIdentity(row), withSeenAt(row, merged.get(rowIdentity(row)), today));
+  // 최근 두 달을 매일 다시 받으므로 대부분은 어제와 같다. 바뀐 파일만 써야 저장소 쓰기 한도를 넘지 않는다.
+  if (!applyRowUpdates(merged, updates)) return;
   const sorted = [...merged.values()].sort((a, b) =>
     String(b.deal_date).localeCompare(String(a.deal_date)) || String(a.id).localeCompare(String(b.id))
   );
@@ -387,8 +425,8 @@ export async function upsertTransactionsToR2(rows: TransactionRow[]): Promise<nu
     const existing = await readJsonObject<TransactionRow[]>(objectKey, []);
     const resolvedIds = matchedIdsByLawdYear.get(groupKey) || new Set<string>();
     const merged = new Map(existing.filter((row) => !resolvedIds.has(rowIdentity(row))).map((row) => [rowIdentity(row), row]));
-    const today = kstDate();
-    for (const row of unmatched.get(groupKey) || []) merged.set(rowIdentity(row), withSeenAt(row, merged.get(rowIdentity(row)), today));
+    const removed = merged.size !== existing.length;
+    if (!applyRowUpdates(merged, unmatched.get(groupKey) || []) && !removed) return;
     const records = [...merged.values()].sort((a, b) =>
       String(b.deal_date).localeCompare(String(a.deal_date)) || String(a.id).localeCompare(String(b.id))
     );
@@ -421,8 +459,15 @@ export async function getApartmentTransactionsFromR2(
 
 /** Lists archive keys for offline materialization jobs; never downloads object bodies. */
 export async function listR2TransactionObjectKeys(prefix: string): Promise<string[]> {
+  return [...(await listR2ObjectEtags(prefix)).keys()];
+}
+
+/** 파일 이름과 ETag(내용이 바뀌면 달라지는 값) 목록 */
+export async function listR2ObjectEtags(prefix: string): Promise<Map<string, string>> {
   assertR2TransactionArchiveConfigured();
-  const keys: string[] = [];
+  const unescapeXml = (value: string) => value
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, "&");
+  const etags = new Map<string, string>();
   let continuationToken = "";
   let isTruncated = false;
   do {
@@ -431,16 +476,14 @@ export async function listR2TransactionObjectKeys(prefix: string): Promise<strin
     const response = await requestObject("GET", "", undefined, query);
     if (!response.ok) throw new Error(`R2 객체 목록 실패: ${response.status} ${response.statusText}`);
     const xml = await response.text();
-    const blocks = xml.match(/<Key>[\s\S]*?<\/Key>/gi) || [];
-    for (const block of blocks) {
-      const key = block.replace(/^<Key>/i, "").replace(/<\/Key>$/i, "")
-        .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
-      keys.push(key);
+    for (const block of xml.match(/<Contents>[\s\S]*?<\/Contents>/gi) || []) {
+      const key = block.match(/<Key>([\s\S]*?)<\/Key>/i)?.[1];
+      if (key) etags.set(unescapeXml(key), unescapeXml(block.match(/<ETag>([\s\S]*?)<\/ETag>/i)?.[1] || ""));
     }
     isTruncated = /<IsTruncated>true<\/IsTruncated>/i.test(xml);
     continuationToken = xml.match(/<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/i)?.[1] || "";
   } while (isTruncated && continuationToken);
-  return keys;
+  return etags;
 }
 
 export async function getR2MarkerPriceIndex(lawdCode: string): Promise<R2MarkerPriceIndex | null> {

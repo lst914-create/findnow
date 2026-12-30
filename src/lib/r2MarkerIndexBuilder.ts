@@ -13,11 +13,15 @@ import {
 } from "@/lib/markerPriceLogic";
 import { RANKINGS_KEY, TradeRankingCollector } from "@/lib/tradeRankings";
 import { RegionPriceCollector, regionPriceKey } from "@/lib/regionPrice";
+import { ArchiveBundle } from "@/lib/r2ArchiveBundle";
 import {
   assertR2TransactionArchiveConfigured,
-  listR2TransactionObjectKeys,
+  getR2RawObject,
+  listR2ObjectEtags,
   putR2JsonObject,
+  putR2RawObject,
   saveR2MarkerPriceIndex,
+  setR2ReadThrough,
   type R2MarkerPriceIndex,
 } from "@/lib/r2TransactionArchive";
 
@@ -63,9 +67,9 @@ export async function buildR2MarkerIndexes(
   onProgress({ ...progress });
 
   const wantedYears = new Set(getDateWindow(60).years.map(String));
-  const keys = await listR2TransactionObjectKeys("transactions/apartments/");
+  const etags = await listR2ObjectEtags("transactions/");
   const yearsByApartment = new Map<string, Set<number>>();
-  for (const key of keys) {
+  for (const key of etags.keys()) {
     const match = key.match(/^transactions\/apartments\/([^/]+)\/(\d{4})\.json\.gz$/);
     if (!match || !wantedYears.has(match[2])) continue;
     const canonicalId = (apartmentIdAliases as Record<string, string>)[match[1]] || match[1];
@@ -78,11 +82,19 @@ export async function buildR2MarkerIndexes(
   for (const id of byId.keys()) {
     if (repairImports[id] || hasVerifiedSales(id)) yearsByApartment.set(id,new Set(getDateWindow(60).years));
   }
-  const targets = [...yearsByApartment.entries()];
+  // 시군구별로 읽기 묶음 하나를 열고 닫으므로, 같은 시군구 단지끼리 모아서 처리한다
+  const targetsByLawd = new Map<string, [string, Set<number>][]>();
+  for (const target of yearsByApartment) {
+    const lawdCode = lawdById.get(target[0]);
+    if (!lawdCode) continue;
+    if (!targetsByLawd.has(lawdCode)) targetsByLawd.set(lawdCode, []);
+    targetsByLawd.get(lawdCode)!.push(target);
+  }
+  const targets = [...targetsByLawd.values()].flat();
   progress.stage = "materializing";
   progress.apartmentsWithR2Rows = targets.length;
   onProgress({ ...progress });
-  let cursor = 0;
+  const reads = { reused: 0, fetched: 0, absent: 0 };
   const rankings = new TradeRankingCollector();
   const regionPrices = new RegionPriceCollector();
   const reverse = new Map<string,string[]>();
@@ -90,9 +102,11 @@ export async function buildR2MarkerIndexes(
     if (!reverse.has(owner)) reverse.set(owner, []);
     reverse.get(owner)!.push(alias);
   }
-  await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, async () => {
-    while (cursor < targets.length) {
-      const [aptId, years] = targets[cursor++];
+  const buildLawd = (group: [string, Set<number>][]) => {
+   let cursor = 0;
+   return Promise.all(Array.from({ length: Math.min(concurrency, group.length) }, async () => {
+    while (cursor < group.length) {
+      const [aptId, years] = group[cursor++];
       const apt = byId.get(aptId);
       const lawdCode = lawdById.get(aptId);
       if (apt && lawdCode) {
@@ -110,7 +124,21 @@ export async function buildR2MarkerIndexes(
         onProgress({ ...progress });
       }
     }
-  }));
+   }));
+  };
+  try {
+    for (const [lawdCode, group] of targetsByLawd) {
+      const bundle = await new ArchiveBundle({ get: getR2RawObject, put: putR2RawObject }, etags, lawdCode).open();
+      setR2ReadThrough((key, fetchText) => bundle.read(key, fetchText));
+      await buildLawd(group);
+      setR2ReadThrough(null);
+      await bundle.close();
+      for (const name of ["reused", "fetched", "absent"] as const) reads[name] += bundle.stats[name];
+    }
+  } finally {
+    setR2ReadThrough(null);
+  }
+  console.log(`거래 파일 ${reads.reused.toLocaleString()}개 재사용, ${reads.fetched.toLocaleString()}개 새로 읽음, 없는 파일 ${reads.absent.toLocaleString()}개 건너뜀`);
 
   if(progress.failedApartments>0)throw Error("Incomplete price rebuild. Preserving published indexes.");
   progress.stage = "saving_indexes";

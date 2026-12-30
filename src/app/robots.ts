@@ -18,6 +18,8 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: "*", allow: "/", disallow: [...PRIVATE_PATHS, "/compare?"] },
       // 카카오톡 등에 비교 링크를 공유할 때 미리보기가 나오도록 허용
       { userAgent: ["kakaotalk-scrap", "facebookexternalhit", "Twitterbot"], allow: "/", disallow: PRIVATE_PATHS },
+      // 애드센스 심사·광고용 로봇
+      { userAgent: "Mediapartners-Google", allow: "/", disallow: PRIVATE_PATHS },
       // 검색 결과에 쓰이지 않는 수집 로봇. GoogleOther는 구글 검색용 Googlebot과 별개다.
       { userAgent: ["GoogleOther", "AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "DataForSeoBot"], disallow: "/" },
     ],

@@ -188,14 +188,10 @@ export default function HomeSidePanel() {
         ))}
       </nav>
 
-      <PopularApartments />
-
-      <TodayNews />
-
-      <section aria-labelledby="home-guides" className="space-y-2">
+      <section aria-labelledby="home-guides" className="space-y-2 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
         <div className="flex items-baseline justify-between">
           <h2 id="home-guides" className="text-base font-extrabold text-slate-900">추천 부동산 가이드</h2>
-          <Link href="/insights" className="text-[11px] font-bold text-slate-400 hover:text-slate-600">전체 보기 →</Link>
+          <Link href="/insights" className="text-xs font-bold text-indigo-700 hover:underline">전체 보기 →</Link>
         </div>
         <ul className="divide-y divide-slate-100">
           <li>
@@ -218,6 +214,10 @@ export default function HomeSidePanel() {
           </li>
         </ul>
       </section>
+
+      <PopularApartments />
+
+      <TodayNews />
 
       <section aria-labelledby="home-about" className="rounded-2xl bg-slate-50 p-4">
         <h2 id="home-about" className="text-sm font-extrabold text-slate-900">찾아줘는 어떤 곳인가요?</h2>

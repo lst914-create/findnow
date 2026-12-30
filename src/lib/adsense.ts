@@ -1,5 +1,5 @@
 /**
- * Google 애드센스 게시자 ID (공개 값). /ads.txt와 모든 페이지 <head>의 애드센스 코드·소유 확인 메타 태그에 쓰인다.
+ * Google 애드센스 게시자 ID (공개 값). /ads.txt와 공통 소유 확인 메타 태그, 가이드 본문 광고에 쓰인다.
  * 바꿔야 하면 Vercel 환경 변수 NEXT_PUBLIC_ADSENSE_CLIENT("ca-pub-…" 또는 "pub-…")가 이 기본값보다 우선한다.
  */
 const DEFAULT_PUBLISHER = "pub-8425825902902122";

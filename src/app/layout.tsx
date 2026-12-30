@@ -133,10 +133,6 @@ export default function RootLayout({
           strategy="beforeInteractive"
         />
         <CanonicalLink />
-        {/* 애드센스 코드: next/script가 아닌 일반 태그여야 애드센스 크롤러가 초기 HTML에서 찾는다 */}
-        {ADSENSE_CLIENT && (
-          <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`} crossOrigin="anonymous" />
-        )}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD).replace(/</g, "\\u003c") }} />
       </head>
       <body className="min-h-full flex flex-col font-sans pb-16 md:pb-0">

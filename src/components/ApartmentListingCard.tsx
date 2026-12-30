@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Apartment } from "@/lib/apartments";
 import { getApartmentHighlightFeature } from "@/lib/apartmentHighlight";
+import { aptPriceImage } from "@/lib/aptPriceImage";
 import { formatPriceToUk, isRentalOnlyApt } from "@/lib/representativePrice";
 import AptCardActionButtons from "@/components/AptCardActionButtons";
 import type { R2MarkerPrices, R2MarkerTrade } from "@/hooks/useR2MarkerPrices";
@@ -67,13 +68,6 @@ function monthlyRentLabel(trade: R2MarkerTrade | null | undefined, priceResolved
 export default function ApartmentListingCard({ apt, price, loadingPrices, priceError }: ApartmentListingCardProps) {
   const feature = getApartmentHighlightFeature(apt);
   const isRentalOnly = isRentalOnlyApt(apt);
-  const priceAnchor = (apt.price_min || apt.price_max || 0);
-  const image = apt.image_url || (
-    priceAnchor >= 300000 ? "/apt-tier-ultra.jpg"
-      : priceAnchor >= 200000 ? "/apt-tier-premium.jpg"
-        : priceAnchor >= 100000 ? "/apt-tier-mid.jpg"
-          : "/apt-tier-standard.jpg"
-  );
   const year = apt.built_year || undefined;
   const currentYear = new Date().getFullYear();
   const parkingRatio = apt.parkingRatio || (apt.parking_total && apt.household_count
@@ -82,6 +76,9 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
   const priceResolved = price !== undefined;
   // 단지 자료의 대표 실거래가 (최신 실거래 기준) — 실시간 값을 받기 전 초기 화면에 쓴다
   const staticSale = (apt.is_real_price || apt.isRealPrice) && Number(apt.avgPrice) > 0 ? formatPriceToUk(Number(apt.avgPrice)) : undefined;
+  // 가격을 받기 전에는 그림을 비워 두어, 받은 뒤 다른 가격대 그림으로 바뀌며 깜빡이지 않게 한다
+  const knownPrice = price?.sale?.amount || (staticSale ? Number(apt.avgPrice) : 0);
+  const image = knownPrice || priceResolved || !loadingPrices ? aptPriceImage(knownPrice) : null;
   const saleLabel = isRentalOnly ? "임대전용" : amountLabel(price?.sale, priceResolved, loadingPrices, priceError, staticSale);
   const jeonseLabel = amountLabel(price?.jeonse, priceResolved, loadingPrices, priceError);
   // 전세가율은 같은 평형·비슷한 시기(1년 안) 거래끼리만 비교한다. 평형이 다르면 전세가 매매보다 높아 보일 수 있다.
@@ -103,13 +100,15 @@ export default function ApartmentListingCard({ apt, price, loadingPrices, priceE
       onTouchStart={() => preloadApartmentTransactions(apt.id, { name: apt.name, region: apt.region, district: apt.district })}
       className="group relative bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col"
     >
-      <div className="relative h-[150px] overflow-hidden">
-        <img
-          src={image}
-          alt={apt.name}
-          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          loading="lazy"
-        />
+      <div className="relative h-[150px] overflow-hidden bg-slate-300">
+        {image && (
+          <img
+            src={image}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            loading="lazy"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/75 via-slate-800/30 to-transparent" />
         <AptCardActionButtons apt={apt} className="absolute top-3 left-3" />
         <div className="absolute inset-x-3 bottom-3 text-white">

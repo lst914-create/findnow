@@ -28,7 +28,7 @@ import { isWatched, setCompareIds, toggleWatchlist } from "@/lib/watchlistStore"
 import { compareHref } from "@/lib/compareFlow";
 import CompareButton from "@/components/compare/CompareButton";
 import NearbyRedevelopmentSection from "@/components/apt-detail/NearbyRedevelopmentSection";
-import AptHeroImage from "@/components/apt-detail/AptHeroImage";
+import { aptPriceImage } from "@/lib/aptPriceImage";
 import SupplyVolumeSection from "@/components/apt-detail/SupplyVolumeSection";
 import CommercialDistrictSection from "@/components/apt-detail/CommercialDistrictSection";
 import RealtorAdSection from "@/components/apt-detail/RealtorAdSection";
@@ -1155,13 +1155,8 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
         {/* Hero Image */}
         <div className="relative h-[260px] sm:h-[380px] rounded-3xl overflow-hidden shadow-xl">
-          <AptHeroImage
-            imageUrl={apt.image_url}
-            name={apt.name}
-            lat={Number(apt.lat) || null}
-            lng={Number(apt.lng) || null}
-            address={apt.road_address || apt.jibun_address || [apt.region, apt.district, apt.jibun].filter(Boolean).join(" ")}
-          />
+          {/* 평형·탭을 바꿔도 그림이 바뀌지 않도록 단지 대표 매매가로 고른다 */}
+          <img src={aptPriceImage(summary?.price?.amount || (apt.is_real_price || apt.isRealPrice ? Number(apt.avgPrice) : 0))} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-6">
             <div className="text-white">
               <div className="flex flex-wrap gap-2 mb-2">
@@ -1177,6 +1172,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               <p className="text-slate-300 text-sm mt-1">📍 {apt.region}</p>
             </div>
           </div>
+          <span className="absolute right-3 top-3 rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-semibold text-white/90">참고 이미지</span>
         </div>
 
         {/* ===== 시세/실거래 섹션 ===== */}

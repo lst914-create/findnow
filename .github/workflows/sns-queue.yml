@@ -1,5 +1,6 @@
 name: SNS scheduled posts
 # daily/queue.json 에 적힌 게시물을 정해진 시각이 지나면 인스타그램에 올립니다 (Claude 없이 스크립트만).
+# 07:00 KST 정각에는 Cloudflare Worker(marketing/sns/cloudflare)가 workflow_dispatch로 깨웁니다. 매시 예약은 그게 빠졌을 때의 대비.
 on:
   schedule:
     - cron: '5 * * * *'   # 매시 5분
@@ -12,7 +13,7 @@ concurrency:
 jobs:
   queue:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: marketing/sns/deepdive

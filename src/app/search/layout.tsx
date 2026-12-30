@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import PageGuide from "@/components/PageGuide";
 import { pageMetadata } from "@/lib/seo";
 
 // 페이지별 제목·설명·canonical (기본 사이트 제목 대신 검색 결과에 이 페이지 이름이 보이도록)
@@ -9,5 +10,10 @@ export const metadata = pageMetadata(
 );
 
 export default function SearchLayout({ children }: { children: ReactNode }) {
-  return children;
+  return (
+    <>
+      {children}
+      <PageGuide page="search" />
+    </>
+  );
 }

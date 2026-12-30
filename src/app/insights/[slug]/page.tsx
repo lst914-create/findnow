@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Script from "next/script";
+import { ADSENSE_CLIENT } from "@/lib/adsense";
 import { notFound } from "next/navigation";
+import { ArticleFooter, ArticleTable } from "@/components/ArticleExtras";
 import {
   getArticleImages,
   INSIGHT_ARTICLES,
@@ -61,6 +64,10 @@ export default async function InsightDetailPage({
     notFound();
   }
 
+  // 관리자가 같은 주소에 등록한 글도 기본 가이드와 구분한다.
+  const showAds = !article.isCustom && article.sections.some(
+    section => section.paragraphs.some(paragraph => paragraph.trim().length > 0)
+  );
   const allArticles = await getAllInsightArticles();
   const images = getArticleImages(article);
   const relatedArticles = allArticles
@@ -93,6 +100,13 @@ export default async function InsightDetailPage({
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      {showAds && ADSENSE_CLIENT && (
+        <Script
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+          strategy="afterInteractive"
+          crossOrigin="anonymous"
+        />
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -137,9 +151,11 @@ export default async function InsightDetailPage({
               {article.category}
             </Link>
             <span className="text-slate-400">·</span>
-            <time dateTime={article.updatedAt} className="text-slate-500">
-              업데이트 {article.updatedAt}
-            </time>
+            <Link href="/about" className="font-semibold text-slate-600 hover:underline">찾아줘</Link>
+            <time dateTime={article.publishedAt} className="text-slate-500">발행 {article.publishedAt}</time>
+            {article.updatedAt !== article.publishedAt && (
+              <time dateTime={article.updatedAt} className="text-slate-500">수정 {article.updatedAt}</time>
+            )}
             <span className="text-slate-400">·</span>
             <span className="text-slate-500">약 {article.readMinutes}분 읽기</span>
           </div>
@@ -195,6 +211,7 @@ export default async function InsightDetailPage({
                     <p key={paragraph}>{paragraph}</p>
                   ))}
                 </div>
+                {section.table && <ArticleTable table={section.table} />}
                 {section.bullets && section.bullets.length > 0 && (
                   <ul className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
                     {section.bullets.map((bullet) => (
@@ -224,7 +241,9 @@ export default async function InsightDetailPage({
             ))}
           </div>
 
-          <section className="mt-10 rounded-2xl border border-slate-200 bg-slate-900 p-6 text-white">
+          <ArticleFooter article={article} />
+
+          <section className="mt-6 rounded-2xl border border-slate-200 bg-slate-900 p-6 text-white">
             <p className="text-xs font-bold text-blue-300">FINDNOW DATA TOOL</p>
             <h2 className="mt-1 text-lg font-extrabold">
               {article.relatedTool.label}

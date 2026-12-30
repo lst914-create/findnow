@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import LostFoundClient from "@/components/LostFoundClient";
+import PageGuide from "@/components/PageGuide";
 
 export const metadata: Metadata = {
   title: "우리 동네 분실물 찾기 — 버스·택시·지하철 습득물 검색",
@@ -11,8 +12,11 @@ export const metadata: Metadata = {
 
 export default function LostFoundPage() {
   return (
-    <Suspense>
-      <LostFoundClient />
-    </Suspense>
+    <>
+      <Suspense>
+        <LostFoundClient />
+      </Suspense>
+      <PageGuide page="lostFound" />
+    </>
   );
 }

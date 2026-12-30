@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import CompareClient from "@/components/compare/CompareClient";
+import PageGuide from "@/components/PageGuide";
 import { APARTMENTS_DATA, getCanonicalApartmentId } from "@/lib/apartments";
 import { RSS_ALTERNATE } from "@/lib/seo";
 import { MAX_COMPARE_COUNT } from "@/types/watchlist";
@@ -21,5 +22,10 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function ComparePage({ searchParams }: Props) {
-  return <CompareClient initialApts={await readApartments(searchParams)} />;
+  return (
+    <>
+      <CompareClient initialApts={await readApartments(searchParams)} />
+      <PageGuide page="compare" />
+    </>
+  );
 }

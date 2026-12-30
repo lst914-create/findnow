@@ -1,3 +1,6 @@
+import { withExtras } from "./articleExtras";
+import { DATA_ARTICLES } from "./dataArticles";
+
 export type InsightCategory =
   | "실거래·시세"
   | "재개발·정비사업"
@@ -11,10 +14,22 @@ export interface InsightImage {
   caption?: string;
 }
 
+export interface InsightTable {
+  caption: string;
+  head: string[];
+  rows: string[][];
+}
+
+export interface InsightSource {
+  label: string;
+  url: string;
+}
+
 export interface InsightSection {
   heading: string;
   paragraphs: string[];
   bullets?: string[];
+  table?: InsightTable;
 }
 
 export interface InsightArticle {
@@ -35,6 +50,10 @@ export interface InsightArticle {
     description: string;
   };
   isCustom?: boolean;
+  /** 공식 확인처 */
+  sources?: InsightSource[];
+  /** 직접 집계한 글의 자료와 계산 방법 */
+  method?: { source: string; note: string };
 }
 
 export const INSIGHT_IMAGE_PRESETS: Array<{ label: string; src: string }> = [
@@ -58,7 +77,7 @@ export const INSIGHT_CATEGORIES: InsightCategory[] = [
   "지역·입지",
 ];
 
-export const INSIGHT_ARTICLES: InsightArticle[] = [
+const BASE_ARTICLES: InsightArticle[] = [
   {
     slug: "real-estate-price-guide",
     title: "아파트 실거래가 해석법: 1층 제외 최근 거래월 평균을 보는 이유",
@@ -85,7 +104,7 @@ export const INSIGHT_ARTICLES: InsightArticle[] = [
       {
         heading: "2. 왜 1층 거래를 제외하고 평균을 계산할까?",
         paragraphs: [
-          "같은 단지, 같은 전용면적(예: 전용 84㎡)이라 하더라도 층수와 향에 따라 가격 차이가 발생합니다. 특히 1층 세대는 보행자 시선 노출, 일조량 부족, 방범 우려 등의 이유로 로열층 대비 5~15%가량 낮은 가격에 거래되는 경향이 뚜렷합니다.",
+          "같은 단지, 같은 전용면적(예: 전용 84㎡)이라 하더라도 층수와 향에 따라 가격 차이가 발생합니다. 특히 1층 세대는 보행자 시선 노출, 일조량 부족, 방범 우려 등의 이유로 로열층 대비 4~13%가량 낮은 가격에 거래되는 경향이 뚜렷합니다.",
           "만약 최근 한 달간 15층(10.2억), 12층(10.0억), 1층(8.6억) 세 건이 거래되었다면 1층을 포함한 단순 평균은 9.6억으로 내려가 실제 기준층 시세보다 낮아 보일 수 있습니다. 1층 거래를 제외하고 최근 거래월 평균을 산출하면 일반 세대 기준의 실질 시세(10.1억)를 훨씬 정확하게 파악할 수 있습니다.",
         ],
         bullets: [
@@ -267,7 +286,7 @@ export const INSIGHT_ARTICLES: InsightArticle[] = [
           "또한 배우자의 혼인 전 주택 소유 이력이나 과거 분양권 보유 이력도 무주택 기간 산정에 영향을 줄 수 있으므로, 청약 신청 전 정부24·청약홈에서 세대원 전원의 주택 소유 이력을 미리 조회해 두는 것이 안전합니다.",
         ],
         bullets: [
-          "만 30세 미만 미혼자는 청약을 오래 넣었더라도 무주택 기간이 0년(2점)으로 계산됩니다.",
+          "만 30세 미만 미혼자는 청약을 오래 넣었더라도 무주택 기간 점수가 0점입니다(혼인한 경우 제외).",
           "해외에 90일 이상 연속 체류 중이거나 최근 체류 이력이 있는 경우 '해당 지역 우선공급' 거주 요건에서 제외될 수 있습니다.",
         ],
       },
@@ -408,6 +427,7 @@ export const INSIGHT_ARTICLES: InsightArticle[] = [
         heading: "1. LTV와 DSR 중 더 적은 금액이 최종 한도",
         paragraphs: [
           "주택담보대출을 받을 때는 두 가지 문턱을 모두 통과해야 합니다. 예를 들어 10억 원짜리 아파트에 LTV 70%가 적용되면 담보 기준 최대 7억 원까지 가능해 보이지만, 연소득과 금리를 대입한 DSR 40% 기준에서 최대 4억 5천만 원까지만 나온다면 실제 대출 가능 금액은 4억 5천만 원이 됩니다.",
+          "수도권과 규제지역은 여기에 한 가지가 더 있습니다. 2025년부터 집값 구간에 따라 주택담보대출 총액 자체에 상한(예: 6억 원)이 적용되고, 규제지역은 LTV도 더 낮습니다. 지역과 시기에 따라 기준이 바뀌므로 계약 전에 은행에서 지금 한도를 확인하세요.",
           "특히 스트레스 DSR이 적용되는 시기에는 실제 대출 금리에 가산 금리를 더해 한도를 계산하므로, 본인이 예상한 금액보다 한도가 5~10%가량 적게 나올 수 있음을 감안해야 합니다.",
         ],
       },
@@ -873,14 +893,14 @@ export const INSIGHT_ARTICLES: InsightArticle[] = [
     keyTakeaways: [
       "재개발은 도로·공원 같은 정비기반시설이 열악한 지역 전체를 개발하며, 재건축은 기반시설은 양호하지만 노후 아파트를 다시 짓는 사업입니다.",
       "재개발은 토지등소유자가 일정 요건 하에 대부분 조합원이 되지만, 재건축은 조합 설립에 동의한 소유자에게만 조합원 자격이 주어집니다.",
-      "재건축에는 초과이익환수제와 안전진단 절차가 핵심 변수로 작용하고, 재개발은 임대주택 의무비율과 권리산정기준일 확인이 특히 중요합니다.",
+      "재건축에는 초과이익환수제와 재건축진단(옛 안전진단) 절차가 핵심 변수로 작용하고, 재개발은 임대주택 의무비율과 권리산정기준일 확인이 특히 중요합니다.",
     ],
     sections: [
       {
         heading: "1. 대상 지역과 사업 성격의 차이",
         paragraphs: [
           "재개발은 노후·불량 단독주택·다세대·다가구 밀집지처럼 도로·상하수도·공원 등 기반시설이 부족한 구역을 묶어 주거환경을 전면 정비하는 사업입니다. 공익적 성격이 강해 일정 비율의 임대주택을 의무적으로 공급하고, 도로·공원 등 기부채납 부담이 따릅니다.",
-          "반면 재건축은 이미 기반시설이 갖춰진 노후 아파트나 연립주택 단지를 철거하고 새 단지로 짓는 사업입니다. 공공성보다 소유주들의 주거 개선 및 재산권 행사 성격이 상대적으로 강하지만, 안전진단 통과와 재건축초과이익환수제(재초환) 같은 별도 규제가 변수로 작용합니다.",
+          "반면 재건축은 이미 기반시설이 갖춰진 노후 아파트나 연립주택 단지를 철거하고 새 단지로 짓는 사업입니다. 공공성보다 소유주들의 주거 개선 및 재산권 행사 성격이 상대적으로 강하지만, 재건축진단(옛 안전진단)과 재건축초과이익환수제(재초환) 같은 별도 규제가 변수로 작용합니다.",
         ],
       },
       {
@@ -890,7 +910,7 @@ export const INSIGHT_ARTICLES: InsightArticle[] = [
         ],
         bullets: [
           "재개발: 구역 지정, 권리산정기준일, 현금청산 위험 여부 우선 점검",
-          "재건축: 안전진단·정비계획 용적률·대지지분·초과이익환수제 여부 점검",
+          "재건축: 재건축진단·정비계획 용적률·대지지분·초과이익환수제 여부 점검",
           "공통: 공사비 상승에 따른 비례율 하락과 예상 추가분담금 시나리오 비교",
         ],
       },
@@ -908,6 +928,9 @@ export const INSIGHT_ARTICLES: InsightArticle[] = [
     },
   },
 ];
+
+/** 실거래를 직접 집계한 글을 먼저 보여 준다 */
+export const INSIGHT_ARTICLES: InsightArticle[] = [...DATA_ARTICLES, ...BASE_ARTICLES.map(withExtras)];
 
 const DEFAULT_IMAGES_BY_SLUG: Record<string, InsightImage[]> = {
   "real-estate-price-guide": [
@@ -988,7 +1011,7 @@ const DEFAULT_IMAGES_BY_SLUG: Record<string, InsightImage[]> = {
   ],
   "redevelopment-vs-reconstruction": [
     { src: "/images/apts/mapo.png", alt: "재개발 정비사업 신축 단지", caption: "재개발은 기반시설 정비 성격이 강하며 임대주택 의무비율 등이 적용됩니다." },
-    { src: "/images/apts/daechi.png", alt: "재건축 검토 노후 아파트 단지", caption: "재건축은 대지지분과 용적률, 안전진단 및 초과이익환수제가 핵심 변수입니다." },
+    { src: "/images/apts/daechi.png", alt: "재건축 검토 노후 아파트 단지", caption: "재건축은 대지지분과 용적률, 재건축진단 및 초과이익환수제가 핵심 변수입니다." },
   ],
 };
 
@@ -996,6 +1019,8 @@ export function getArticleImages(article: InsightArticle): InsightImage[] {
   if (article.images && article.images.length > 0) {
     return article.images;
   }
+  // 집계 글은 내용과 상관없는 사진 대신 표만 보여 준다
+  if (article.method) return [];
   return (
     DEFAULT_IMAGES_BY_SLUG[article.slug] || [
       { src: "/images/apts/banpo.png", alt: article.title },

@@ -127,7 +127,7 @@ export default function CompareClient({ initialApts }: { initialApts: Apartment[
       {cells.map((cell, i) => (
         <div key={apts[i].id} className="min-w-0 text-center">
           <div className={`break-keep text-sm font-extrabold ${i === best ? "text-indigo-600" : "text-slate-800"}`}>{cell.main}</div>
-          {cell.sub && <div className="mt-0.5 break-keep text-[11px] text-slate-500">{cell.sub}</div>}
+          {cell.sub && <div className="mt-0.5 whitespace-pre-line break-keep text-[11px] text-slate-500">{cell.sub}</div>}
         </div>
       ))}
     </div>
@@ -226,7 +226,7 @@ export default function CompareClient({ initialApts }: { initialApts: Apartment[
                 {!result.active.same && row("평형", result.metrics.map((m) => ({ main: m.area ? `${Math.floor(m.area)}㎡` : "-", sub: m.pyeong ? `약 ${m.pyeong}평` : undefined })))}
                 {row("매매", result.metrics.map((m, i) => ({ main: m.sale ? eok(m.sale) : "거래 없음", sub: m.sale ? `${monthText(m.saleDate)}${result.inputs[i].rightsOnly ? " · 분양·입주권" : ""}` : undefined })), result.active.same ? bestIndex(result.metrics.map((m) => m.sale), "low") : -1)}
                 {row("평당 가격", result.metrics.map((m) => ({ main: m.perPyeong ? `${m.perPyeong.toLocaleString()}만원` : "-" })), bestIndex(result.metrics.map((m) => m.perPyeong), "low"))}
-                {row("전세", result.metrics.map((m) => ({ main: m.jeonse ? eok(m.jeonse) : "거래 없음", sub: m.jeonse ? `${monthText(m.jeonseDate)}${m.jeonseRatio ? ` · 전세가율 ${m.jeonseRatio}%` : ""}` : undefined })))}
+                {row("전세", result.metrics.map((m) => ({ main: m.jeonse ? eok(m.jeonse) : "거래 없음", sub: m.jeonse ? `${monthText(m.jeonseDate)}${m.jeonseRatio ? `\n전세가율 ${m.jeonseRatio}%` : ""}` : undefined })))}
                 {row("가까운 역", result.stations.map((s) => ({ main: s ? distance(s.distanceMeters) : "정보 없음", sub: s?.name })), bestIndex(result.stations.map((s) => s?.distanceMeters), "low"))}
                 {row("초등학교", result.schools.map((s) => ({ main: s ? distance(s.distanceMeters) : "정보 없음", sub: s?.name })), bestIndex(result.schools.map((s) => s?.distanceMeters), "low"))}
                 {row("준공", apts.map((a) => ({ main: a.approval_date || (a.built_year ? `${a.built_year}년` : "미확인") })), bestIndex(apts.map((a) => a.built_year), "high"))}

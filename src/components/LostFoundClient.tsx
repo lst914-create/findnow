@@ -105,7 +105,7 @@ function ItemCard({ item, open, onToggle }: { item: LostFoundItem; open: boolean
       {open && (
         <div>
           <HowToClaim item={item} />
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={share} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
               {copied ? "✓ 링크 복사됨" : "🔗 가족·친구에게 공유"}
             </button>
@@ -249,7 +249,7 @@ export default function LostFoundClient() {
           </label>
         </section>
 
-        <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="space-y-3">
             {shared && (
               <div>

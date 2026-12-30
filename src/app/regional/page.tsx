@@ -143,6 +143,9 @@ export default function RegionalInfoPage() {
   const [sido, setSido] = useState("서울");
   const [sigungu, setSigungu] = useState("강남구");
   const [selectedCategory, setSelectedCategory] = useState<RegionalCategory | "all">("all");
+  const [searchOpen, setSearchOpen] = useState(false); // 휴대폰에서 검색창을 펼쳤는지
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (searchOpen) searchInputRef.current?.focus(); }, [searchOpen]);
   const [searchKeyword, setSearchKeyword] = useState("");
   const [places, setPlaces] = useState<RegionalPlace[]>([]);
   const [loading, setLoading] = useState(true);
@@ -407,80 +410,83 @@ export default function RegionalInfoPage() {
 
       {/* 3. 컨트롤 바 (지역 선택, 카테고리 탭, 검색바) */}
       <section className="bg-white border-b border-slate-200/80 sticky top-16 z-20 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 space-y-3">
-
-          {/* 아파트 찾기와 동일한 2단계 드롭다운 지역 선택 */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-slate-500 flex items-center gap-1 shrink-0">
-              <span>📍</span> 지역 선택:
-            </span>
-            <div className="flex items-center gap-2">
-              {/* 1단계: 시·도 선택 */}
-              <select
-                value={sido}
-                onChange={(e) => handleSidoChange(e.target.value)}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all cursor-pointer"
-              >
-                {Object.keys(NATIONWIDE_REGIONS).map((s) => (
-                  <option key={s} value={s}>
-                    {s} ({NATIONWIDE_REGIONS[s].fullName})
-                  </option>
-                ))}
-              </select>
-
-              {/* 2단계: 시·군·구 선택 */}
-              <select
-                value={sigungu}
-                onChange={(e) => setSigungu(e.target.value)}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all cursor-pointer"
-              >
-                <option value="전체">시·군·구 전체</option>
-                {NATIONWIDE_REGIONS[sido]?.sigungus.map((sg) => (
-                  <option key={sg} value={sg}>{sg}</option>
-                ))}
-              </select>
-            </div>
+        {/* 스크롤해도 따라오는 영역이라 휴대폰에서는 두 줄(지역+돋보기 / 분류)로 낮게 둔다. 넓은 화면은 한 줄 */}
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center gap-2 px-4 py-2 sm:px-6 lg:flex-nowrap lg:gap-3 lg:py-2.5">
+          {/* 지역 선택: 시·도 → 시·군·구 */}
+          <div className="order-1 flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+            <select
+              aria-label="시·도 선택"
+              value={sido}
+              onChange={(e) => handleSidoChange(e.target.value)}
+              className="min-w-0 flex-1 sm:flex-none truncate bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all cursor-pointer"
+            >
+              {Object.keys(NATIONWIDE_REGIONS).map((s) => (
+                <option key={s} value={s}>{NATIONWIDE_REGIONS[s].fullName}</option>
+              ))}
+            </select>
+            <select
+              aria-label="시·군·구 선택"
+              value={sigungu}
+              onChange={(e) => setSigungu(e.target.value)}
+              className="min-w-0 flex-1 sm:flex-none truncate bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all cursor-pointer"
+            >
+              <option value="전체">시·군·구 전체</option>
+              {NATIONWIDE_REGIONS[sido]?.sigungus.map((sg) => (
+                <option key={sg} value={sg}>{sg}</option>
+              ))}
+            </select>
           </div>
 
-          {/* 카테고리 탭 & 검색창 */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
-            {/* 카테고리 탭 */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none text-xs font-bold">
-              {CATEGORY_TABS.map((tab) => (
-                <button
-                  key={tab.value}
-                  onClick={() => setSelectedCategory(tab.value as any)}
-                  className={`px-3 py-1.5 rounded-xl whitespace-nowrap border transition-all cursor-pointer flex items-center gap-1.5 ${
-                    selectedCategory === tab.value
-                      ? "bg-blue-50 border-blue-300 text-blue-700 shadow-2xs font-extrabold"
-                      : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-                  }`}
-                >
-                  <span>{tab.icon}</span>
-                  <span>{tab.label}</span>
-                </button>
-              ))}
-            </div>
+          {/* 휴대폰: 돋보기를 누르면 검색창이 펼쳐진다 */}
+          <button
+            type="button"
+            onClick={() => setSearchOpen((v) => !v)}
+            aria-expanded={searchOpen}
+            aria-controls="regional-search"
+            aria-label={searchOpen ? "장소 검색 닫기" : "장소 검색 열기"}
+            className={`order-2 flex h-9 w-10 shrink-0 items-center justify-center rounded-xl border text-sm sm:hidden ${searchOpen || searchKeyword ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-slate-50"}`}
+          >
+            {searchOpen ? "✕" : "🔍"}
+          </button>
 
-            {/* 검색 폼 */}
-            <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-80">
-              <input
-                type="text"
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-                placeholder="장소명, 스타필드, 호수공원, 카페 검색..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-14 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all placeholder:text-slate-400"
-              />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
-                🔍
-              </span>
+          {/* 검색 폼 */}
+          <form id="regional-search" onSubmit={(e) => { handleSearchSubmit(e); setSearchOpen(false); }} className={`relative order-3 w-full sm:ml-auto sm:block sm:w-64 lg:order-4 lg:shrink-0 ${searchOpen ? "" : "hidden"}`}>
+            <input
+              ref={searchInputRef}
+              type="text"
+              aria-label="장소 검색"
+              value={searchKeyword}
+              onChange={(e) => setSearchKeyword(e.target.value)}
+              placeholder="장소명, 호수공원, 카페 검색..."
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-14 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all placeholder:text-slate-400"
+            />
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
+              🔍
+            </span>
+            <button
+              type="submit"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 bg-slate-900 hover:bg-blue-600 text-white text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer font-semibold"
+            >
+              검색
+            </button>
+          </form>
+
+          {/* 카테고리 탭 */}
+          <div className="order-4 flex w-full min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] text-xs font-bold lg:order-2 lg:w-auto lg:flex-1">
+            {CATEGORY_TABS.map((tab) => (
               <button
-                type="submit"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 bg-slate-900 hover:bg-blue-600 text-white text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer font-semibold"
+                key={tab.value}
+                onClick={() => setSelectedCategory(tab.value as any)}
+                className={`shrink-0 px-3 py-1.5 rounded-xl whitespace-nowrap border transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedCategory === tab.value
+                    ? "bg-blue-50 border-blue-300 text-blue-700 shadow-2xs font-extrabold"
+                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
               >
-                검색
+                <span>{tab.icon}</span>
+                <span>{tab.label}</span>
               </button>
-            </form>
+            ))}
           </div>
         </div>
       </section>

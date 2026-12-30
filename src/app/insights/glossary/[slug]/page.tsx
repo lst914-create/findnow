@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findGlossaryEntry, GLOSSARY, GLOSSARY_UPDATED, relatedGlossary } from "@/data/glossary";
 import { SITE_URL } from "@/lib/site";
+import { NOINDEX } from "@/lib/indexability";
 import GlossaryHeader from "../GlossaryHeader";
 
 export function generateStaticParams() {
@@ -17,6 +18,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${entry.term} 뜻 — 부동산 용어사전`,
     description: `${entry.term}: ${entry.short}. ${entry.paragraphs[0] ?? ""}`.slice(0, 160),
+    // 한 용어당 몇 문장뿐이라 검색 결과에는 사전 목록만 내보낸다
+    ...NOINDEX,
     alternates: { canonical: `/insights/glossary/${encodeURIComponent(entry.slug)}` },
   };
 }

@@ -6,6 +6,7 @@ import { projectPath, resolveProject } from "@/lib/renewalUrl";
 import { renewalType } from "@/lib/renewalTypes";
 import { REDEVELOPMENT_DATA } from "@/lib/redevelopment";
 import { pageMetadata } from "@/lib/seo";
+import { isRichProject, NOINDEX } from "@/lib/indexability";
 import { SITE_URL } from "@/lib/site";
 import RenewalMarket from "@/components/RenewalMarket";
 
@@ -32,7 +33,7 @@ export async function generateMetadata({params}: Props) {
   const { t, area, type, notices, path } = await load((await params).id);
   const title = [area, t.name, t.name.includes(type) ? "" : type].filter(Boolean).join(" ");
   const summary = [t.stage, notices[0]?.title].filter(Boolean).join(" · ");
-  return pageMetadata(path, title + " 진행 현황·고시", (title + "의 사업 위치와 추진 현황, 관련 고시 원문을 확인하세요. " + summary).slice(0,160));
+  return { ...pageMetadata(path, title + " 진행 현황·고시", (title + "의 사업 위치와 추진 현황, 관련 고시 원문을 확인하세요. " + summary).slice(0,160)), ...(isRichProject(t, reportLabels) ? {} : NOINDEX) };
 }
 
 export default async function Project({params}: Props) {

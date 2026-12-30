@@ -8,6 +8,7 @@ import { findRegion, getRegionPrices, lastDealDate } from "@/lib/aptIndex";
 
 import { areaText, dotDate, manwonText } from "@/lib/aptSummaryTypes";
 import { pageMetadata } from "@/lib/seo";
+import { MIN_DONG_APTS, NOINDEX } from "@/lib/indexability";
 
 interface PageProps {
   params: Promise<{ code: string; dong:string }>;
@@ -26,11 +27,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if(!dongPath(code,dong)||!region?.apts.some(a=>a.district===dong)) notFound();
   if (!region) return { title: "지역을 찾을 수 없습니다", robots: { index: false } };
   const place = region.name === region.sido ? region.sido : `${region.sido} ${region.name}`;
-  return pageMetadata(
+  const prices = await getRegionPrices(region.codes);
+  const traded = region.apts.filter(a => a.district === dong && lastDealDate(prices[a.id])).length;
+  return { ...pageMetadata(
     dongPath(code,dong),
     `${place} ${dong} 아파트 매매·전세 실거래가`,
     `${place} ${dong} 아파트 단지를 모았습니다. 단지마다 최근 매매·전세 실거래가와 세대수, 준공연도를 확인하세요.`,
-  );
+  ), ...(traded >= MIN_DONG_APTS ? {} : NOINDEX) };
 }
 
 export default async function RegionApartmentsPage({ params }: PageProps) {

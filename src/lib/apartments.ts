@@ -176,7 +176,8 @@ function normalizeApartment(raw: Record<string, unknown>): Apartment {
     // '신축'은 준공 5년 이내만. 원본 태그에는 1990년대 단지에도 '신축'이 붙은 곳이 2천여 곳 있다.
     tags: ((raw.tags as string[]) || undefined)?.filter((tag) =>
       tag !== "신축" || (typeof raw.built_year === "number" && raw.built_year >= new Date().getFullYear() - 5)),
-    image_url: (raw.image_url as string) || undefined,
+    // 원본 목록에는 실제 단지가 아닌 무료 사진(Unsplash)과 여러 단지가 함께 쓰는 그림이 들어 있어 쓰지 않는다. 없으면 상세 화면이 로드뷰를 보여 준다.
+    image_url: /unsplash\.com|^\/images\/apts\//.test(String(raw.image_url || "")) ? undefined : (raw.image_url as string) || undefined,
     station: (raw.station as string) || undefined,
     station_dist: (raw.station_dist as string) || undefined,
     walk_minutes: (raw.walk_minutes as number) || undefined,

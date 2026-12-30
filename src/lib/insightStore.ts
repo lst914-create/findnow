@@ -2,6 +2,7 @@ import {
   INSIGHT_ARTICLES,
   type InsightArticle,
 } from "@/data/insightArticles";
+import { withRevision } from "@/data/customRevisions";
 import {
   getR2JsonObject,
   isR2TransactionArchiveConfigured,
@@ -26,7 +27,7 @@ export async function getAllInsightArticles(): Promise<InsightArticle[]> {
   if (custom.length === 0) return INSIGHT_ARTICLES;
   const customSlugs = new Set(custom.map((item) => item.slug));
   return [
-    ...custom,
+    ...custom.map(withRevision),
     ...INSIGHT_ARTICLES.filter((item) => !customSlugs.has(item.slug)),
   ];
 }

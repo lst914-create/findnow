@@ -5,7 +5,9 @@ import { SIDO_LIST, SIGUNGU_MAP } from "@/lib/regionData";
 
 /** "서울 강남구" 같은 노출 지역을 시·도 / 시·군·구 두 칸으로 고른다. 시·군·구를 비우면 시·도 전체. */
 export function RegionSelect({ value, onChange, label = "노출 지역" }: { value: string; onChange: (region: string) => void; label?: string }) {
-  const [sido, sigungu = ""] = value.split(" ");
+  const [sido, ...rest] = value.split(" ");
+  // 단지 자료에는 "고양시 덕양구", 목록에는 "고양덕양구"로 적혀 있다
+  const sigungu = rest.join(" ").replace(/시 (?=\S+구$)/, "");
   const sidoOk = SIDO_LIST.some((s) => s.code === sido && s.code !== "전체");
   const current = sidoOk ? sido : "";
   const districts = current ? SIGUNGU_MAP[current] || [] : [];
@@ -70,14 +72,14 @@ export function ApartmentPicker({ region, value, onPick, placeholder = "단지 �
       <p className="mb-1.5 text-xs font-bold text-slate-500">🏢 {label}{region ? ` (${region} 안에서 검색)` : ""}</p>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} aria-label={`${label} 검색`} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
       {term.length >= 2 && (
-        <ul className="mt-2 max-h-60 divide-y overflow-auto rounded-xl border border-slate-200 bg-white">
+        <ul className="mt-2 max-h-72 divide-y divide-slate-100 overflow-auto rounded-xl border border-slate-200 bg-white">
           {loading && !items.length && <li className="px-4 py-3 text-sm text-slate-400">찾는 중…</li>}
-          {!loading && !items.length && <li className="px-4 py-3 text-sm text-slate-500">{region ? `${region}에서 ` : ""}&lsquo;{term}&rsquo; 단지를 찾지 못했습니다.{region ? " 노출 지역을 넓혀 보세요." : ""}</li>}
+          {!loading && !items.length && <li className="px-4 py-3 text-sm text-slate-500">{region ? `${region}에서 ` : ""}&lsquo;{term}&rsquo; 단지를 찾지 못했습니다.{region ? " 지역을 넓혀 보세요." : ""}</li>}
           {items.map((a) => (
             <li key={a.id}>
-              <button type="button" onClick={() => onPick(a)} className="flex w-full items-baseline gap-2 px-4 py-2.5 text-left transition hover:bg-slate-50 active:scale-[0.99]">
-                <span className="text-sm font-bold text-slate-900">{a.name}</span>
-                <span className="truncate text-xs text-slate-500">{a.region} {a.district}</span>
+              <button type="button" onClick={() => onPick(a)} className="block w-full px-4 py-2.5 text-left transition hover:bg-slate-50 active:scale-[0.99]">
+                <span className="block break-keep text-sm font-bold text-slate-900">{a.name}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">{a.region} {a.district}</span>
               </button>
             </li>
           ))}

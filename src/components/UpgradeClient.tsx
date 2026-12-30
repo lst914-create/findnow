@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ApartmentPicker } from "@/components/PartnerFormPickers";
+import { ApartmentPicker, RegionSelect } from "@/components/PartnerFormPickers";
 import { loadApartmentTransactions, type ApartmentTransactionsPayload } from "@/lib/apartmentTransactionsClient";
 import type { Apartment } from "@/lib/apartments";
 import { areaChoices, metricsFor, monthlySeries, type CompareInput, type CompareMetrics } from "@/lib/compareAnalysis";
@@ -84,6 +84,8 @@ function AreaChips({ home }: { home: ReturnType<typeof useHome> }) {
 }
 
 export default function UpgradeClient() {
+  const [homeRegion, setHomeRegion] = useState("");
+  const [targetRegion, setTargetRegion] = useState("");
   const [homeApt, setHomeApt] = useState<Picked | null>(null);
   const [targetApt, setTargetApt] = useState<Picked | null>(null);
   const home = useHome(homeApt), target = useHome(targetApt);
@@ -112,7 +114,8 @@ export default function UpgradeClient() {
 
         <section className={box}>
           <h2 className="text-lg font-black text-slate-900">1. 지금 사는 집</h2>
-          <ApartmentPicker label="지금 사는 단지" hint="" region="" value={homeApt} onPick={(apt) => { setHomeApt(apt); if (apt) setF((old) => ({ ...old, regulatedWhenBought: isRegulated(apt.region) })); }} />
+          {!homeApt && <RegionSelect label="지금 사는 지역" value={homeRegion} onChange={setHomeRegion} />}
+          <ApartmentPicker label="지금 사는 단지" hint={homeRegion ? "" : "지역을 먼저 고르면 그 안에서만 찾아요."} region={homeRegion} value={homeApt} onPick={(apt) => { setHomeApt(apt); if (apt) setF((old) => ({ ...old, regulatedWhenBought: isRegulated(apt.region) })); }} />
           {homeApt && <>
             <AreaChips home={home} />
             <div className="grid grid-cols-2 gap-3">
@@ -143,7 +146,8 @@ export default function UpgradeClient() {
 
         <section className={box}>
           <h2 className="text-lg font-black text-slate-900">3. 가고 싶은 집</h2>
-          <ApartmentPicker label="옮기고 싶은 단지" hint="" region="" value={targetApt} onPick={setTargetApt} />
+          {!targetApt && <RegionSelect label="옮기고 싶은 지역" value={targetRegion} onChange={setTargetRegion} />}
+          <ApartmentPicker label="옮기고 싶은 단지" hint={targetRegion ? "" : "지역을 먼저 고르면 그 안에서만 찾아요."} region={targetRegion} value={targetApt} onPick={setTargetApt} />
           {targetApt ? <>
             <AreaChips home={target} />
             <Money label="옮길 집 시세" value={targetNow} onChange={(value) => setTargetPrice({ key: targetKey, value })} />

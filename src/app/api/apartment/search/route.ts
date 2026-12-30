@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { APARTMENTS_DATA } from "@/lib/apartments";
+import { inPickedRegion } from "@/lib/pickedRegion";
 import { suggestApartments } from "@/lib/aptNameMatch";
 
 /**
@@ -11,10 +12,10 @@ const plain = (v: string) => v.replace(/\s+/g, "").toLocaleLowerCase("ko-KR");
 
 export async function GET(request: NextRequest) {
   const q = plain((request.nextUrl.searchParams.get("q") || "").slice(0, 40));
-  const region = plain((request.nextUrl.searchParams.get("region") || "").slice(0, 40));
+  const region = (request.nextUrl.searchParams.get("region") || "").trim().slice(0, 40);
   if (q.length < 2) return NextResponse.json({ items: [] });
-  const pool = region ? APARTMENTS_DATA.filter((a) => plain(a.region).startsWith(region)) : APARTMENTS_DATA;
-  const items = suggestApartments((request.nextUrl.searchParams.get("q") || "").slice(0, 40), pool, 20)
+  const pool = region ? APARTMENTS_DATA.filter((a) => inPickedRegion(a, region)) : APARTMENTS_DATA;
+  const items = suggestApartments((request.nextUrl.searchParams.get("q") || "").slice(0, 40), pool, region ? 60 : 20)
     .map((a) => ({ id: a.id, name: a.name, region: a.region, district: a.district }));
   return NextResponse.json({ items }, { headers: { "Cache-Control": "public, max-age=600, s-maxage=86400, stale-while-revalidate=86400" } });
 }

@@ -10,7 +10,9 @@ import {
   sentimentLabel,
   seriesFor,
   type SentimentDataset,
+  type SentimentRegion,
 } from "@/lib/marketSentiment";
+import RegionNavSelect, { type NavRegion } from "@/components/RegionNavSelect";
 import SentimentChart from "./SentimentChart";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +39,19 @@ const KIND_TEXT: Record<Kind, { name: string; color: string; desc: string }> = {
     desc: "전세를 내놓으려는 사람보다 구하려는 사람이 많을수록 지수가 올라갑니다.",
   },
 };
+
+/** 원본의 "서울>강북지역>도심권" 이름을 큰 지역과 세부 권역으로 나눈다. 광주·전남은 원본에서 한 묶음이지만 시·도로 따로 고르게 한다. */
+function groupRegions(regions: SentimentRegion[]) {
+  const isTop = (r: SentimentRegion) => !r.fullName.includes(">") || r.fullName.startsWith("전남광주>");
+  const WIDE = ["전국", "수도권", "지방권"];
+  const MORE = /^(\d대광역시|\d개도|전남광주)$/;
+  const groupOf = (r: SentimentRegion) => (WIDE.includes(r.fullName) ? "전국·권역" : MORE.test(r.fullName) ? "그 밖의 묶음" : "시·도");
+  const tops = regions.filter(isTop).map((region) => ({
+    region, group: groupOf(region), subs: regions.filter((r) => !isTop(r) && r.fullName.startsWith(`${region.fullName}>`)),
+  }));
+  const order = ["전국·권역", "시·도", "그 밖의 묶음"];
+  return tops.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+}
 
 async function loadData(): Promise<SentimentDataset | null> {
   const data = await getMarketSentiment();
@@ -107,7 +122,6 @@ export default async function MarketSentimentPage({
   const jeonse = latestValue(series.jeonse);
   const latestDate = data.dates.at(-1) ?? "";
   const featured = FEATURED_REGION_IDS.map((id) => data.regions.find((r) => r.id === id)).filter((r) => r != null);
-  const others = data.regions.filter((r) => !FEATURED_REGION_IDS.includes(r.id));
 
   const href = (next: { region?: string; type?: Kind }) => {
     const q = new URLSearchParams();
@@ -118,6 +132,15 @@ export default async function MarketSentimentPage({
     const s = q.toString();
     return s ? `/market-sentiment?${s}` : "/market-sentiment";
   };
+
+  const navRegions = groupRegions(data.regions).map(({ region, group, subs }): NavRegion => ({
+    value: region.id,
+    label: region.fullName === "전남광주" ? "광주·전남" : regionLabel(region),
+    group,
+    href: href({ region: region.id }),
+    subs: subs.map((r) => ({ value: r.id, label: r.fullName.split(">").slice(1).join(" · "), href: href({ region: r.id }) })),
+  }));
+  const current = navRegions.find((r) => r.value === regionId || r.subs.some((s) => s.value === regionId))!;
 
   const recent = data.dates
     .map((date, i) => ({ date, sale: series.sale[i], jeonse: series.jeonse[i] }))
@@ -135,36 +158,11 @@ export default async function MarketSentimentPage({
           <p className="text-xs font-semibold text-slate-500">※ 출처: 한국부동산원 R-ONE 주간 아파트 수급동향</p>
         </div>
         <p className="mt-2 text-sm text-slate-600 sm:text-base">{KIND_TEXT[kind].desc} 100이 기준이에요.</p>
+        <p className="mt-1 text-xs text-slate-500">월요일 기준으로 조사해 그 주 목요일쯤 발표돼요.</p>
 
-        <nav aria-label="지역 선택" className="mt-6 flex flex-wrap gap-1.5">
-          {featured.map((r) => (
-            <Link
-              key={r.id}
-              href={href({ region: r.id })}
-              className={`rounded-full border px-3.5 py-1.5 text-sm font-bold ${
-                r.id === regionId ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-              }`}
-            >
-              {regionLabel(r)}
-            </Link>
-          ))}
+        <nav aria-label="지역 선택" className="mt-6">
+          <RegionNavSelect key={regionId} regions={navRegions} top={current.value} sub={regionId === current.value ? "" : regionId} topLabel="지역" subLabel="세부 권역" emptySub="세부 권역 없음" />
         </nav>
-        <details className="mt-2 text-sm">
-          <summary className="cursor-pointer font-semibold text-slate-500">다른 권역·도 보기</summary>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {others.map((r) => (
-              <Link
-                key={r.id}
-                href={href({ region: r.id })}
-                className={`rounded-full border px-3 py-1 text-xs font-bold ${
-                  r.id === regionId ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-600"
-                }`}
-              >
-                {r.fullName.replace(/>/g, " · ")}
-              </Link>
-            ))}
-          </div>
-        </details>
 
         <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
           <div className="grid grid-cols-2 gap-2 sm:w-96">
@@ -266,7 +264,7 @@ export default async function MarketSentimentPage({
             <li>한국부동산원이 매주 표본 중개업소에 수요와 공급 중 어느 쪽이 많은지 물어 0~200 사이 값으로 만든 지수예요.</li>
             <li>100보다 크면 사려는(전세를 구하려는) 사람이, 100보다 작으면 팔려는(전세를 내놓으려는) 사람이 더 많다는 뜻이에요.</li>
             <li>가격보다 먼저 움직이는 경우가 많아 시장 분위기가 바뀌는 신호로 봐요. 다만 실제 거래량·실거래가와 함께 보는 것이 좋아요.</li>
-            <li>매주 목요일 오후에 새 주 자료가 올라오며, 이 페이지도 그때 갱신돼요.</li>
+            <li>월요일 기준 조사 결과가 보통 그 주 목요일 오후에 발표되고, 이 페이지는 매일 오후 새 자료가 있는지 확인해요.</li>
           </ul>
           <p className="mt-4">
             <Link href="/rankings" className="font-bold text-blue-600 hover:underline">

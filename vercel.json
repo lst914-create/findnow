@@ -10,7 +10,7 @@
     },
     {
       "path": "/api/cron/market-sentiment",
-      "schedule": "0 8 * * 4"
+      "schedule": "0 8 * * *"
     }
   ],
   "functions": {

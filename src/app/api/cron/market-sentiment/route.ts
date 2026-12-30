@@ -6,7 +6,8 @@ export const maxDuration = 120;
 
 /**
  * GET /api/cron/market-sentiment
- * 매주 목요일 오후(KST) 한국부동산원 주간 매매·전세 수급동향을 받아 R2에 저장합니다.
+ * 매일 오후 5시(KST) 한국부동산원 주간 매매·전세 수급동향을 받아 R2에 저장합니다.
+ * 발표는 매주 목요일이지만 연휴로 늦어지거나 한 번 실패해도 다음 날 채워지도록 매일 확인합니다.
  * ?full=1 이면 2012년부터 전부 다시 받습니다.
  */
 export async function GET(request: NextRequest) {

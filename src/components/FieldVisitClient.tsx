@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import FieldVisitReport from "@/components/FieldVisitReport";
+import FieldVisitSample from "@/components/FieldVisitSample";
 import { ApartmentPicker, RegionSelect } from "@/components/PartnerFormPickers";
 import { VISIT_CHECKS, VISIT_KINDS, VISIT_PURPOSES, VISIT_STATUS, VISIT_TIERS, visitTier, type MyVisit, type VisitKind, type VisitTier } from "@/lib/fieldVisitTypes";
 import { MethodPicker, startVisitCheckout, type CheckoutMethod } from "@/lib/tossCheckout";
@@ -91,6 +92,7 @@ export default function FieldVisitClient() {
           <button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => setTab("mine")} className={`flex-1 rounded-xl py-3 text-sm font-extrabold ${tab === "mine" ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-600"}`}>내 요청{visits?.length ? ` ${visits.length}` : ""}</button>
         </div>
 
+        {tab === "write" && <FieldVisitSample />}
         {tab === "write" ? (
           <RequestForm accepting={accepting} onSaved={(visit, error) => { setVisits((old) => [visit, ...(old || []).filter((v) => v.id !== visit.id)]); setPayError(error); setTab("mine"); window.scrollTo({ top: 0 }); }} />
         ) : (

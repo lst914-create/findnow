@@ -112,7 +112,7 @@ const CACHE_TTL_MS = 30 * 60 * 1000; // 30분 캐시
 // ==================== API 서비스 ====================
 
 function getApiKey(): string | null {
-  return process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY || null;
+  return process.env.DATA_GO_KR_API_KEY || null;
 }
 
 /**
@@ -227,8 +227,7 @@ export async function fetchStoresNearby(
   // SDSC 미등록 또는 에러 시 카카오 로컬 실시간 API 연동
   const kakaoKey = (
     process.env.KAKAO_REST_API_KEY ||
-    process.env.NEXT_PUBLIC_KAKAO_REST_KEY ||
-    "4d7cd3190ca38a795008ebd7cc053820"
+    ""
   ).trim();
 
   try {
@@ -430,5 +429,5 @@ export function analyzeCommercialArea(
 }
 
 export function isStoreApiActive(): boolean {
-  return !!(process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY);
+  return !!(process.env.DATA_GO_KR_API_KEY);
 }

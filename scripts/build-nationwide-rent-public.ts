@@ -8,7 +8,7 @@ const masterData: any[] = JSON.parse(fs.readFileSync(masterPath, "utf-8"));
 const apiKey =
   process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY ||
   process.env.DATA_GO_KR_API_KEY ||
-  "w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D";
+  "";
 
 interface RawRent {
   aptNm: string;

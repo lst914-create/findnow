@@ -14,7 +14,7 @@ const ROOT = 'c:/Users/PC/Desktop/streamlit-detail-page/chajwo';
 const MASTER_PATH = path.join(ROOT, 'src/lib/apartments-master.json');
 const LOG_PATH = path.join(ROOT, 'scripts/recover-gwangju-jeonnam.log');
 
-const API_KEY = 'w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D';
+const API_KEY = (process.env.DATA_GO_KR_API_KEY || "");
 
 const logLines = [];
 function log(msg) {

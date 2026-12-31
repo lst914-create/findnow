@@ -46,7 +46,7 @@ const compact = (s: string) => s.toUpperCase().replace(/[\s\-]/g, "");
 
 /** LH 공고 목록 API로 같은 공고를 찾아 상세 페이지의 팸플릿·공고문 파일을 꺼낸다. */
 async function lhDocuments(n: NoticeLike): Promise<SubscriptionDocument[]> {
-  const key = process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY;
+  const key = process.env.DATA_GO_KR_API_KEY;
   const place = placeToken(n.name);
   if (!key || place.length < 2) return [];
   const recruit = n.recruitDate ? new Date(n.recruitDate) : new Date();

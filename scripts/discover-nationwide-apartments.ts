@@ -82,7 +82,7 @@ function extractUmd(address: string): { district: string; umd_nm: string } {
 
 async function main() {
   loadEnvLocal();
-  const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_REST_KEY || process.env.KAKAO_REST_API_KEY || "4d7cd3190ca38a795008ebd7cc053820";
+  const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_REST_KEY || process.env.KAKAO_REST_API_KEY || "";
 
   const master: any[] = JSON.parse(fs.readFileSync(MASTER_PATH, "utf8"));
   const jibunLookup: Record<string, string> = fs.existsSync(JIBUN_PATH)

@@ -5,7 +5,7 @@ const masterPath = path.resolve(__dirname, '../src/lib/apartments-master.json');
 const rawData = fs.readFileSync(masterPath, 'utf8');
 const apartments = JSON.parse(rawData);
 
-const KAKAO_KEY = '4d7cd3190ca38a795008ebd7cc053820';
+const KAKAO_KEY = (process.env.KAKAO_REST_API_KEY || "");
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

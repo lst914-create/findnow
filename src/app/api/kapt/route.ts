@@ -32,7 +32,6 @@ async function handleGet(req: NextRequest) {
 
   const rawKey =
     process.env.DATA_GO_KR_API_KEY ||
-    process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY ||
     "";
   const apiKey = decodeURIComponent(rawKey);
 

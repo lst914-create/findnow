@@ -6,7 +6,7 @@ fs.readFileSync('.env.local', 'utf8').split('\n').forEach(line => {
   if (match) env[match[1]] = (match[2]||'').trim().replace(/^['"]|['"]$/g, '');
 });
 
-const KAKAO_KEY = env.KAKAO_REST_API_KEY || env.NEXT_PUBLIC_KAKAO_REST_KEY || '4d7cd3190ca38a795008ebd7cc053820';
+const KAKAO_KEY = env.KAKAO_REST_API_KEY || env.NEXT_PUBLIC_KAKAO_REST_KEY || "";
 
 async function testKakaoSearch() {
   const query = '다산동 아파트';

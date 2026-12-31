@@ -1,5 +1,5 @@
 const fs = require('fs');
-const RAW_KEY = 'w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D';
+const RAW_KEY = (process.env.DATA_GO_KR_API_KEY || "");
 const API_KEY = encodeURIComponent(decodeURIComponent(RAW_KEY));
 
 function normalizeJibun(raw) {

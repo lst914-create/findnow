@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const apiKey = "w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D";
+const apiKey = (process.env.DATA_GO_KR_API_KEY || "");
 
 // 정규화 함수
 function normalizeAptName(name) {

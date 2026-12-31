@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const apiKey = '4d7cd3190ca38a795008ebd7cc053820';
+const apiKey = (process.env.KAKAO_REST_API_KEY || "");
 const masterPath = path.join(__dirname, '../src/lib/apartments-master.json');
 const data = JSON.parse(fs.readFileSync(masterPath, 'utf8'));
 

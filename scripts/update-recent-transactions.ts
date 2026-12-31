@@ -4,7 +4,7 @@ import * as path from "path";
 const masterPath = path.resolve(__dirname, "../src/lib/apartments-master.json");
 const masterData = JSON.parse(fs.readFileSync(masterPath, "utf-8"));
 
-const apiKey = "w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D";
+const apiKey = (process.env.DATA_GO_KR_API_KEY || "");
 
 interface TradeItem {
   aptNm: string;

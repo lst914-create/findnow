@@ -23,7 +23,7 @@ const OUTPUT_MASTER = path.join(ROOT, 'src/lib/apartments-master.json');
 const OUTPUT_LOOKUP = path.join(ROOT, 'src/lib/jibun-lookup.json');
 const LOG_PATH = path.join(ROOT, 'scripts/jibun-build.log');
 
-const API_KEY = 'w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D';
+const API_KEY = (process.env.DATA_GO_KR_API_KEY || "");
 const CONCURRENCY = 5;   // 동시 요청 수
 const DELAY_MS = 120;    // 요청 간 딜레이
 

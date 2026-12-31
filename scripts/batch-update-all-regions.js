@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 const MASTER_PATH = path.join(__dirname, '../src/lib/apartments-master.json');
-const RAW_KEY = 'w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D';
+const RAW_KEY = (process.env.DATA_GO_KR_API_KEY || "");
 const API_KEY = encodeURIComponent(decodeURIComponent(RAW_KEY));
 
 // region → LAWD 코드 매핑 (전국)

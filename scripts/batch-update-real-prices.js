@@ -4,7 +4,7 @@ const path = require('path');
 const masterPath = path.resolve(__dirname, '../src/lib/apartments-master.json');
 const masterData = JSON.parse(fs.readFileSync(masterPath, 'utf8'));
 
-const apiKey = "w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D";
+const apiKey = (process.env.DATA_GO_KR_API_KEY || "");
 const encodedKey = encodeURIComponent(decodeURIComponent(apiKey));
 
 // 주요 핵심 45개 시·군·구 (더미 단지 집중 지역)

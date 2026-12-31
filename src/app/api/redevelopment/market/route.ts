@@ -10,7 +10,7 @@ export async function POST(req:Request){
  if(!auth||!/^Bearer [a-f0-9]{64}$/.test(auth))return new Response(null,{status:403});
  const job=await get<Job|null>(base+'job.json.gz',null);
  if(!job||job.expires<Date.now()||auth!=='Bearer '+job.token)return new Response(null,{status:403});
- const key=process.env.KAKAO_REST_API_KEY||process.env.NEXT_PUBLIC_KAKAO_REST_KEY;
+ const key=process.env.KAKAO_REST_API_KEY;
  if(!key)return new Response(null,{status:503});
  await put(base+'job.json.gz',null);
  const results=[];

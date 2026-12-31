@@ -258,8 +258,7 @@ export async function resolveStationOrPlace(query: string): Promise<GeoLocation 
         // 서버 환경에서는 카카오 Local REST API 직접 호출
         const apiKey =
           process.env.KAKAO_REST_API_KEY ||
-          process.env.NEXT_PUBLIC_KAKAO_REST_KEY ||
-          "4d7cd3190ca38a795008ebd7cc053820";
+          "";
 
         const url = `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent(cand)}&size=1`;
         const res = await fetch(url, {

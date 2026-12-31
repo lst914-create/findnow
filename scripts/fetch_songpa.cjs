@@ -1,7 +1,7 @@
 const https = require('https');
 const fs = require('fs');
 
-const apiKey = 'w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D';
+const apiKey = (process.env.DATA_GO_KR_API_KEY || "");
 const lawdCd = '11710'; // 송파구
 
 const TARGETS = [

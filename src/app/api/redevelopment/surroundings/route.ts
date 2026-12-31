@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
     return NextResponse.json({ error: "lat, lng가 필요합니다." }, { status: 400 });
   }
-  const key = process.env.KAKAO_REST_API_KEY || process.env.NEXT_PUBLIC_KAKAO_REST_KEY || "";
+  const key = process.env.KAKAO_REST_API_KEY || "";
   if (!key) return NextResponse.json({ schools: [], transit: [] });
   const at = `x=${lng}&y=${lat}&sort=distance`;
 

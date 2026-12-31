@@ -4,7 +4,7 @@ import * as path from "path";
 const masterPath = path.resolve(__dirname, "../src/lib/apartments-master.json");
 const data = JSON.parse(fs.readFileSync(masterPath, "utf-8"));
 
-const KAKAO_KEY = "4d7cd3190ca38a795008ebd7cc053820";
+const KAKAO_KEY = (process.env.KAKAO_REST_API_KEY || "");
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function cleanAptName(raw: string): string {

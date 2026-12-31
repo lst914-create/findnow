@@ -64,7 +64,7 @@ function setCache<T>(key: string, data: T, ttlMs = 3600 * 1000): void {
 }
 
 function getRoneApiKey(): string | null {
-  return process.env.RONE_API_KEY || process.env.NEXT_PUBLIC_RONE_API_KEY || null;
+  return process.env.RONE_API_KEY || null;
 }
 
 interface RoneDataRow {

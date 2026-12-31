@@ -56,9 +56,7 @@ function getKakaoKey(): string {
   const key =
     process.env.KAKAO_REST_API_KEY ||
     process.env.KAKAO_API_KEY ||
-    process.env.NEXT_PUBLIC_KAKAO_REST_KEY ||
-    process.env.NEXT_PUBLIC_KAKAO_API_KEY ||
-    "4d7cd3190ca38a795008ebd7cc053820";
+    "";
   return key.trim();
 }
 
@@ -71,8 +69,7 @@ export function getTourApiKey(): string {
     process.env.TOUR_API_KEY ||
     process.env.KTO_API_KEY ||
     process.env.DATA_GO_KR_API_KEY ||
-    process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY ||
-    "w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D";
+    "";
 
   if (!rawKey) return "";
   try {

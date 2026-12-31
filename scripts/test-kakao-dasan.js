@@ -5,7 +5,7 @@ fs.readFileSync('.env.local', 'utf8').split('\n').forEach(line => {
   if (match) env[match[1]] = (match[2]||'').trim().replace(/^['"]|['"]$/g, '');
 });
 
-const KAKAO_KEY = env.KAKAO_REST_API_KEY || '4d7cd3190ca38a795008ebd7cc053820';
+const KAKAO_KEY = env.KAKAO_REST_API_KEY || "";
 
 async function testDasan() {
   const query = '남양주시 다산동 아파트';

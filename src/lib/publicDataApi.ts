@@ -479,7 +479,7 @@ export function findLawdCode(region: string, district = ""): { region: string; c
  * 국토교통부 아파트 매매 실거래가 API 호출
  */
 export async function fetchMolitTradeData(lawdCd: string, dealYmd: string): Promise<MolitTradeRecord[]> {
-  const rawKey = process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY;
+  const rawKey = process.env.DATA_GO_KR_API_KEY;
   if (!rawKey) return [];
   const apiKey = rawKey.includes("%") ? rawKey : encodeURIComponent(rawKey);
 
@@ -526,7 +526,7 @@ export async function fetchMolitTradeData(lawdCd: string, dealYmd: string): Prom
  * 국토교통부 아파트 전월세 실거래가 API 호출
  */
 export async function fetchMolitRentData(lawdCd: string, dealYmd: string): Promise<MolitRentRecord[]> {
-  const rawKey = process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY;
+  const rawKey = process.env.DATA_GO_KR_API_KEY;
   if (!rawKey) return [];
   const apiKey = rawKey.includes("%") ? rawKey : encodeURIComponent(rawKey);
 

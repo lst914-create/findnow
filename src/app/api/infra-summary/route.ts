@@ -107,7 +107,6 @@ async function handleGet(request: NextRequest) {
 
   const kakaoKey =
     process.env.KAKAO_REST_API_KEY ||
-    process.env.NEXT_PUBLIC_KAKAO_REST_KEY ||
     "";
 
   if (!kakaoKey) {

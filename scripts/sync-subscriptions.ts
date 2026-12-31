@@ -7,7 +7,7 @@
  * - 오피스텔/도시형 (getUrbtyOfctlLttotPblancDetail) (100개)
  * - 주요 공고의 모델 분양가 사전 병합
  * 
- * 실행: npx tsx scripts/sync-subscriptions.ts
+ * 실행: npm run sync:subscriptions
  */
 
 import fs from "fs";
@@ -15,7 +15,7 @@ import path from "path";
 
 const API_KEY =
   process.env.DATA_GO_KR_API_KEY ||
-  "w9iCzz0a9bHCdvlFLmOvVtA78NPktsoY3YIcAeQSSMbh%2FKpkxYz0AOokaJxZaO%2BMICURNdUrUpFznmKtumOvOA%3D%3D";
+  "";
 
 function normalizeDateStr(dateStr?: string | null): string {
   if (!dateStr) return "";

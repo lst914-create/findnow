@@ -2843,9 +2843,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           aptId={apt.id}
           aptName={apt.name}
           apt={apt}
-          infraSchools={infraData?.schools}
           infraData={infraData}
+          infraLoading={infraPending}
           trades={ordinaryTrades || []}
+          rents={apiRents || []}
+          dealsLoading={txLoadingNow}
         />
 
         {/* ===== 주변 개발호재: 철도·도로·건설 (가치 분석 밑) ===== */}

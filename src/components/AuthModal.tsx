@@ -73,7 +73,7 @@ export default function AuthModal({
           </div>
           <div className="flex items-center gap-2 text-slate-700 font-medium">
             <span className="text-emerald-500 font-bold">✓</span>
-            <span>구역별 예상 분담금 및 비례율 시뮬레이션</span>
+            <span>조합이 알려 준 감정가·비례율로 분담금 계산</span>
           </div>
         </div>
 

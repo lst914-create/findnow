@@ -50,20 +50,6 @@ export function SupplyVolumeSection({ aptId, aptName }: Props) {
   const totalUnits = radiusData?.totalUnits ?? units.reduce((acc, u) => acc + u.totalUnits, 0);
   const maxPeriodUnits = Math.max(...periods.map((p) => p.totalUnits), 1);
 
-  // 공급 충격 지수 계산 (반경 km당 세대 수 / 1000 기준)
-  const radiusKm = radius / 1000;
-  const densityPerKm = totalUnits > 0 ? Math.round(totalUnits / radiusKm) : 0;
-  const supplyPressure: { level: string; label: string; color: string; bg: string; desc: string } =
-    densityPerKm === 0
-      ? { level: "낮음", label: "공급 여유", color: "text-emerald-700", bg: "bg-emerald-50", desc: "인근 공급이 적어 기존 단지 가격 방어에 유리합니다." }
-      : densityPerKm < 1000
-        ? { level: "낮음", label: "공급 여유", color: "text-emerald-700", bg: "bg-emerald-50", desc: "공급 압박이 낮아 기존 단지의 가격 안정성이 높습니다." }
-        : densityPerKm < 3000
-          ? { level: "보통", label: "적정 공급", color: "text-amber-700", bg: "bg-amber-50", desc: "일반적인 공급 수준으로 시세에 큰 영향을 미치지 않습니다." }
-          : densityPerKm < 6000
-            ? { level: "높음", label: "공급 주의", color: "text-orange-700", bg: "bg-orange-50", desc: "입주 집중 시 단기 전세가 하락 가능성에 유의하세요." }
-            : { level: "매우 높음", label: "공급 과잉 위험", color: "text-red-700", bg: "bg-red-50", desc: "대규모 입주 물량으로 인해 전세·매매가 동반 하락 위험이 있습니다." };
-
   return (
     <div id="supply-volume" className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-24">
       {/* Header */}
@@ -77,15 +63,10 @@ export function SupplyVolumeSection({ aptId, aptName }: Props) {
               {!loading && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 whitespace-nowrap">
                 {`총 ${totalUnits.toLocaleString()}세대`}
               </span>}
-              {!loading && totalUnits > 0 && (
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${supplyPressure.bg} ${supplyPressure.color} whitespace-nowrap`}>
-                  {supplyPressure.label}
-                </span>
-              )}
             </div>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            {aptName} 주변 아파트 인허가·청약홈 분양 기준 향후 입주 물량과 공급 충격도를 점검합니다.
+            {aptName} 주변 아파트 인허가·청약홈 분양 기준 앞으로 입주할 물량입니다. 시기가 공고되지 않은 곳은 시기 미정으로 적습니다.
           </p>
         </div>
 
@@ -135,7 +116,7 @@ export function SupplyVolumeSection({ aptId, aptName }: Props) {
             <div className="text-3xl mb-2">📋</div>
             <p className="text-sm font-bold text-slate-700">반경 {(radius / 1000).toFixed(1)}km 내 대규모 입주 예정 물량이 없습니다</p>
             <p className="text-xs text-slate-400 mt-1">
-              신규 분양·입주 물량이 적어 인근 기존 단지의 전세가 및 매매가 공급 압박이 비교적 낮습니다.
+              청약홈 공고와 정비사업 계획에서 확인된 물량 기준입니다.
             </p>
             <Link
               href="/subscriptions"
@@ -146,19 +127,6 @@ export function SupplyVolumeSection({ aptId, aptName }: Props) {
           </div>
         ) : (
           <div className="space-y-6">
-            {/* 공급 충격 지수 요약 배너 */}
-            <div className={`flex items-start gap-3 p-3.5 rounded-2xl border ${supplyPressure.bg}`}>
-              <div className={`text-xl shrink-0 mt-0.5`}>
-                {supplyPressure.level === "낮음" ? "✅" : supplyPressure.level === "보통" ? "📊" : supplyPressure.level === "높음" ? "⚠️" : "🚨"}
-              </div>
-              <div>
-                <div className={`text-xs font-extrabold ${supplyPressure.color}`}>
-                  공급 충격 지수: {supplyPressure.level} ({densityPerKm.toLocaleString()}세대/km)
-                </div>
-                <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{supplyPressure.desc}</p>
-              </div>
-            </div>
-
             {/* 연도·분기별 공급 막대그래프 */}
             {periods.length > 0 && (
               <div>
@@ -262,7 +230,7 @@ export function SupplyVolumeSection({ aptId, aptName }: Props) {
                           </div>
                         </div>
                         <div className="text-slate-500 mt-1 flex items-center gap-1.5 text-[11px] sm:text-xs whitespace-nowrap overflow-hidden text-ellipsis">
-                          <span className="shrink-0">{p.expectedMoveIn} 입주예정</span>
+                          <span className="shrink-0">{p.expectedMoveIn ? `${p.expectedMoveIn} 입주예정` : "입주 시기 미정"}</span>
                           <span className="shrink-0">· 직선 {p.distanceM < 1000 ? `${p.distanceM}m` : `${(p.distanceM / 1000).toFixed(1)}km`}</span>
                           {p.developer && (
                             <span className="truncate">· {p.developer}</span>

@@ -32,8 +32,11 @@ function getRadiusBucket(distM: number): RadiusBucket {
   return 5;
 }
 
-/** 연월(YYYY-MM)을 분기 문자열로 변환 */
+export const UNKNOWN_PERIOD = "시기 미정";
+
+/** 연월(YYYY-MM)을 분기 문자열로 변환. 연도만 알면 연도만, 모르면 "시기 미정" */
 function toPeriodQuarter(ym: string): string {
+  if (!/^\d{4}-\d{2}$/.test(ym)) return ym || UNKNOWN_PERIOD;
   const [y, m] = ym.split("-").map(Number);
   const q = Math.ceil(m / 3);
   return `${y}-Q${q}`;
@@ -41,12 +44,12 @@ function toPeriodQuarter(ym: string): string {
 
 /** "2027년 5월" 또는 "2027-05" 형식을 "YYYY-MM"으로 정규화 */
 function parseExpectedMoveIn(text?: string): string {
-  if (!text) return "2027-06";
+  if (!text) return "";
   const match = text.match(/(\d{4})[^\d]*(\d{1,2})/);
   if (match) {
     return `${match[1]}-${String(match[2]).padStart(2, "0")}`;
   }
-  return text.slice(0, 7);
+  return text.match(/^\d{4}/)?.[0] ?? "";
 }
 
 // 주소 -> 좌표 지오코딩 캐시
@@ -167,7 +170,7 @@ export async function computeSupplyVolume(params: {
 
     for (const notice of candidateNotices) {
       const moveIn = parseExpectedMoveIn(notice.moveInMonth);
-      if (moveIn < periodStart || moveIn > periodEnd) continue;
+      if (moveIn && (moveIn < periodStart.slice(0, moveIn.length) || moveIn > periodEnd)) continue;
 
       // 무순위/잔여/줍줍 공고 여부 판별
       const isRemndr = notice.type === "무순위" || notice.detailType?.includes("무순위") || notice.detailType?.includes("잔여");
@@ -273,15 +276,15 @@ export async function computeSupplyVolume(params: {
     const distM = haversineM(baseLat, baseLng, apt.lat, apt.lng);
     if (distM > maxRadiusM) continue;
 
-    // 단지명에 2028년08월예정과 같은 표기가 있으면 해당 년월 추출, 없으면 6월 기본값
+    // 단지명에 2028년08월예정과 같은 표기가 있으면 해당 연월, 없으면 아는 만큼(연도)만 쓴다
     const dateMatch = apt.name.match(/(\d{4})년\s*(\d{1,2})월/);
-    let expectedMoveIn = `${apt.built_year ?? 2026}-06`;
+    let expectedMoveIn = apt.built_year ? String(apt.built_year) : "";
     if (dateMatch) {
       expectedMoveIn = `${dateMatch[1]}-${dateMatch[2].padStart(2, "0")}`;
     }
 
     // 이미 지난 시점의 입주는 배제 (앞으로 입주 예정만)
-    if (expectedMoveIn < periodStart || expectedMoveIn > periodEnd) continue;
+    if (expectedMoveIn && (expectedMoveIn < periodStart.slice(0, expectedMoveIn.length) || expectedMoveIn > periodEnd)) continue;
 
     // 청약홈 공고 또는 이미 추가된 단지와 중복 여부 확인
     const normApt = normalizeAptName(apt.name);
@@ -360,7 +363,7 @@ export async function computeSupplyVolume(params: {
             saleUnits,
             rentalUnits: zone.rentalUnits || 0,
             remndrUnits: 0,
-            expectedMoveIn: zone.status === "착공" ? "2026-12" : zone.status === "사업승인" ? "2029-06" : "2028-12",
+            expectedMoveIn: "", // 공고 전이라 입주 시기를 알 수 없다
             address: zone.address || `${zone.region} ${zone.district}`,
             lat: zone.lat,
             lng: zone.lng,

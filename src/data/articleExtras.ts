@@ -1,4 +1,14 @@
-import type { InsightArticle, InsightSection, InsightSource } from "./insightArticles";
+import { FINANCE_GUIDES } from "./guides/finance";
+import { LOCATION_GUIDES } from "./guides/location";
+import { PRICE_GUIDES } from "./guides/price";
+import { REDEVELOPMENT_GUIDES } from "./guides/redevelopment";
+import { SUBSCRIPTION_GUIDES } from "./guides/subscription";
+import type { GuideBody } from "./guides/types";
+import type { GuideMeta, InsightArticle, InsightSection, InsightSource } from "./insightArticles";
+
+const GUIDES: Record<string, GuideBody> = {
+  ...PRICE_GUIDES, ...FINANCE_GUIDES, ...REDEVELOPMENT_GUIDES, ...SUBSCRIPTION_GUIDES, ...LOCATION_GUIDES,
+};
 
 /** 기본 가이드에 덧붙이는 공식 확인처와, 2026-12-31에 집계한 실거래 분석 문단 */
 const SITE = {
@@ -89,13 +99,18 @@ const EXTRAS: Record<string, Extra> = {
 
 const REVISED = "2026-12-31";
 
-export function withExtras(article: InsightArticle): InsightArticle {
-  const extra = EXTRAS[article.slug];
-  if (!extra) return article;
-  return {
-    ...article,
-    updatedAt: REVISED,
-    sources: extra.sources,
-    sections: extra.section ? [...article.sections, extra.section] : article.sections,
-  };
+/** 읽는 시간: 한국어 1분에 약 500자 */
+function readMinutes(sections: InsightSection[]): number {
+  const length = sections.reduce((sum, s) => sum + s.paragraphs.join("").length + (s.bullets ?? []).join("").length
+    + (s.table ? s.table.rows.flat().join("").length : 0), 0);
+  return Math.max(1, Math.round(length / 500));
+}
+
+/** 제목 정보에 본문, 실거래 분석 문단, 공식 확인처를 붙인다 */
+export function withExtras(meta: GuideMeta): InsightArticle {
+  const guide = GUIDES[meta.slug];
+  if (!guide) throw new Error(`가이드 본문이 없습니다: ${meta.slug}`);
+  const extra = EXTRAS[meta.slug];
+  const sections = extra?.section ? [...guide.sections, extra.section] : guide.sections;
+  return { ...meta, ...guide, sections, readMinutes: readMinutes(sections), updatedAt: REVISED, sources: extra?.sources };
 }

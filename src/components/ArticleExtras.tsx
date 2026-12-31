@@ -2,21 +2,23 @@ import Link from "next/link";
 import type { InsightArticle, InsightTable } from "@/data/insightArticles";
 
 export function ArticleTable({ table }: { table: InsightTable }) {
+  // 설명이 들어간 칸은 왼쪽, 숫자 칸은 오른쪽으로 맞춘다
+  const align = table.head.map((_, i) => i === 0 || table.rows.some((row) => (row[i] ?? "").length > 14) ? "text-left" : "text-right");
   return (
     <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200">
       <table className="w-full text-sm tabular-nums">
         <caption className="border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-xs font-bold text-slate-600 sm:px-4">{table.caption}</caption>
         <thead>
           <tr className="border-b border-slate-200 text-slate-500">
-            {table.head.map((cell, i) => <th key={i} scope="col" className={`px-3 py-2 text-xs font-bold sm:px-4 ${i ? "text-right" : "text-left"}`}>{cell}</th>)}
+            {table.head.map((cell, i) => <th key={i} scope="col" className={`px-3 py-2 text-xs font-bold sm:px-4 ${align[i]}`}>{cell}</th>)}
           </tr>
         </thead>
         <tbody>
           {table.rows.map((row, r) => (
             <tr key={r} className="border-b border-slate-100 last:border-0">
               {row.map((cell, i) => i
-                ? <td key={i} className="px-3 py-2 text-right text-slate-800 sm:px-4">{cell}</td>
-                : <th key={i} scope="row" className="px-3 py-2 text-left font-semibold text-slate-900 sm:px-4">{cell}</th>)}
+                ? <td key={i} className={`px-3 py-2 break-keep text-slate-800 sm:px-4 ${align[i]}`}>{cell}</td>
+                : <th key={i} scope="row" className="px-3 py-2 text-left break-keep font-semibold text-slate-900 sm:px-4">{cell}</th>)}
             </tr>
           ))}
         </tbody>
@@ -29,6 +31,12 @@ export function ArticleTable({ table }: { table: InsightTable }) {
 export function ArticleFooter({ article }: { article: InsightArticle }) {
   return (
     <section aria-label="자료와 작성 정보" className="mt-10 space-y-4 rounded-2xl bg-slate-50 p-5 text-sm leading-6 text-slate-600 break-keep">
+      {article.basis && (
+        <div>
+          <h2 className="font-extrabold text-slate-900">이 글의 기준</h2>
+          <p className="mt-1.5">{article.basis}</p>
+        </div>
+      )}
       {article.method && (
         <div>
           <h2 className="font-extrabold text-slate-900">자료와 계산 방법</h2>

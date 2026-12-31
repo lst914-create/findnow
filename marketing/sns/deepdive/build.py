@@ -5,12 +5,32 @@ posts/<이름>.json 에 조사한 내용을 채운 뒤 실행합니다.
     python build.py posts/armusee.json --no-video
 결과: ../out/deepdive-<slug>/
 """
-import argparse, asyncio, json, pathlib, shutil, subprocess
+import argparse, asyncio, datetime as dt, json, pathlib, shutil, subprocess, urllib.request
 
 HERE = pathlib.Path(__file__).parent
+MUSIC = HERE.parent / 'assets' / 'music'
+# 릴스 배경음 (Pixabay, assets/music/CREDITS.md). 분위기가 번갈아 나오게 차분한 비트·밝은 곡 순서.
+TRACKS = ['smooth', 'big-picture', 'chill-vlog', 'radiant-sun']
 
 
-async def render(out, video):
+def music_for(post):
+    """날짜 순으로 곡을 돌림. post.music 으로 지정 가능. 파일은 공개 저장소에 두지 않고 R2(sns/music/)에서 받음."""
+    name = post.get('music') or TRACKS[dt.date.today().toordinal() % len(TRACKS)]
+    f = MUSIC / f'{name}.mp3'
+    if not f.exists():
+        try:
+            import upload_ig
+            r2 = upload_ig.R2(upload_ig.env())
+            MUSIC.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(urllib.request.urlopen(r2.presign(f'sns/music/{name}.mp3'), timeout=60).read())
+        except Exception as e:
+            print('배경음을 못 받아 무음으로 만듭니다:', e)
+            return None
+    print('배경음:', name)
+    return f
+
+
+async def render(out, video, music=None):
     from playwright.async_api import async_playwright
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -41,7 +61,9 @@ async def render(out, video):
             dur, fps = await pg.evaluate('DURATION'), 30
             ff = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error',
                 '-f', 'image2pipe', '-framerate', str(fps), '-i', '-',
-                '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-shortest',
+                *(['-stream_loop', '-1', '-i', str(music), '-map', '0:v', '-map', '1:a',
+                   '-af', f'volume=0.45,afade=t=in:d=0.6,afade=t=out:st={max(dur - 1.8, 0):.2f}:d=1.8', '-b:a', '160k']
+                  if music else ['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo']), '-shortest',
                 '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-crf', '18',
                 '-c:a', 'aac', '-movflags', '+faststart', str(out / 'shorts.mp4')], stdin=subprocess.PIPE)
             for f in range(int(fps * dur)):
@@ -72,7 +94,8 @@ def main():
     (out / 'post.js').write_text('window.POST=' + json.dumps(post, ensure_ascii=False) + ';', encoding='utf-8')
     cap = HERE / 'posts' / (pathlib.Path(a.post).stem + '.caption.txt')
     if cap.exists(): shutil.copy(cap, out / 'caption.txt')
-    asyncio.run(render(out, not a.no_video and (out / 'shorts.html').exists()))
+    video = not a.no_video and (out / 'shorts.html').exists()
+    asyncio.run(render(out, video, music_for(post) if video else None))
     for f in tmp:
         (out / f).unlink(missing_ok=True)
     print('done:', out)

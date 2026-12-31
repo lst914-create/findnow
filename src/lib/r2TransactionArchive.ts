@@ -498,6 +498,9 @@ export async function saveR2MarkerPriceIndex(lawdCode: string, index: R2MarkerPr
   if(!index.complete||!Object.keys(index.prices).length||old&&(
     Object.keys(index.prices).length<Object.keys(old.prices).length*.95||
     sales(index)<sales(old)*.95))throw Error("Marker coverage check failed "+lawdCode);
+  // 가격이 그대로면 다시 쓰지 않는다. 사이트가 7일 지난 색인을 버리므로(marker-prices) 사흘에 한 번은 시각을 새로 찍는다.
+  if(old?.complete&&old.version===index.version&&JSON.stringify(old.prices)===JSON.stringify(index.prices)&&
+    Date.now()-Date.parse(old.generatedAt)<3*24*3600_000)return;
   if(old)await writeJsonObject(`quality/marker-backup/${lawdCode}.json.gz`,old);
   await writeJsonObject(`transactions/marker-index/v7/${lawdCode}.json.gz`, index);
 }
@@ -521,6 +524,19 @@ export async function markTransactionMonthInR2(
   await writeJsonObject(key, coverage);
 }
 
+/** 한 지역에서 받은 여러 달·유형의 기록을 한 번에 적는다 (달·유형마다 쓰면 하루 2천 번이 넘는다). */
+export async function markTransactionMonthsInR2(
+  lawdCode: string,
+  marks: { dealMonth: string; tradeType: string; entry: TransactionCoverageEntry }[]
+): Promise<void> {
+  if (!marks.length) return;
+  assertR2TransactionArchiveConfigured();
+  const key = `transactions/coverage/${lawdCode}.json.gz`;
+  const coverage = await readJsonObject<TransactionCoverage>(key, {});
+  for (const { dealMonth, tradeType, entry } of marks) (coverage[dealMonth] ||= {})[tradeType] = entry;
+  await writeJsonObject(key, coverage);
+}
+
 export async function getUnmatchedTransactionsFromR2(lawdCode: string, year: string): Promise<TransactionRow[]> {
   assertR2TransactionArchiveConfigured();
   return readJsonObject<TransactionRow[]>(`transactions/unmatched/${lawdCode}/${year}.json.gz`, []);
@@ -540,6 +556,9 @@ export async function upsertSourceApartmentEntitiesToR2(
     updated_at: "",
     entities: {},
   });
+  // 마지막으로 본 시각만 달라진 것은 바뀐 내용이 아니다
+  const content = () => JSON.stringify(index.entities, (name, value) => (name === "last_seen_at" ? undefined : value));
+  const before = content();
   for (const entity of incoming) {
     const prior = index.entities[entity.id];
     index.entities[entity.id] = {
@@ -552,6 +571,7 @@ export async function upsertSourceApartmentEntitiesToR2(
       ])].slice(0, 5),
     };
   }
+  if (content() === before) return;
   index.updated_at = new Date().toISOString();
   await writeJsonObject(key, index);
 }

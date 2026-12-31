@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isCronRequest } from "@/lib/cronRequest";
 import { publishMarketSentiment } from "@/lib/marketSentiment";
 
 export const dynamic = "force-dynamic";
@@ -11,13 +12,7 @@ export const maxDuration = 120;
  * ?full=1 이면 2012년부터 전부 다시 받습니다.
  */
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    const isVercelCron = request.headers.get("user-agent")?.includes("vercel-cron");
-    if (!isVercelCron) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-  }
+  if (!isCronRequest(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
     const data = await publishMarketSentiment({ full: request.nextUrl.searchParams.get("full") === "1" });

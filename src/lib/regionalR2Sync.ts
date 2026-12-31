@@ -20,7 +20,7 @@ import {
 } from "@/lib/regionalApi";
 
 const TOUR_API_BASE = "https://apis.data.go.kr/B551011/KorService2";
-const R2_REGIONAL_SYNC_TTL_MS = 6 * 60 * 60 * 1000; // 6시간마다 R2 동기화 확인
+const R2_REGIONAL_SYNC_TTL_MS = 24 * 60 * 60 * 1000; // 하루 한 번 R2 동기화 확인
 
 interface R2RegionalCache {
   version: number;

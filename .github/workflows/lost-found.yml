@@ -2,7 +2,8 @@ name: Lost and Found Sync
 
 on:
   schedule:
-    - cron: "37 */6 * * *"
+    # 04:37 KST 하루 한 번
+    - cron: "37 19 * * *"
   workflow_dispatch:
 
 permissions:

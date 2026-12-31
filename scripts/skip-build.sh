@@ -7,10 +7,7 @@ head="${VERCEL_GIT_COMMIT_SHA:-HEAD}"
 # 환경변수를 바꾸고 같은 커밋을 다시 배포하는 경우
 if [ -z "$prev" ] || [ "$prev" = "$head" ]; then exit 1; fi
 
-# 사이트 서버가 직접 쓰는 scripts 파일 (src/app/api/cron/daily-sync)
-used="scripts/daily-sync-transactions.ts"
-if git diff --quiet "$prev" "$head" -- . ':(exclude)marketing' ':(exclude).github' ':(exclude)scripts' \
-  && git diff --quiet "$prev" "$head" -- "$used"; then
+if git diff --quiet "$prev" "$head" -- . ':(exclude)marketing' ':(exclude).github' ':(exclude)scripts'; then
   echo "사이트 파일이 바뀌지 않아 배포를 건너뜁니다."
   exit 0
 fi

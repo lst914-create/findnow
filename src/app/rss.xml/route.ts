@@ -5,7 +5,7 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
  * GET /rss.xml — 네이버 서치어드바이저·RSS 리더용 피드.
  * 부동산 가이드 글을 새 글 순서로 싣는다. (뉴스 페이지는 검색 대상이 아니라 싣지 않는다)
  */
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const escape = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");

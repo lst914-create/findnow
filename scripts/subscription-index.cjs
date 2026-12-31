@@ -49,9 +49,13 @@ async function collect(kind,parse,models=false){
    if(!n.models?.length||!n.models.some(m=>m.topPriceManwon>0)||!n.receptStartDate||!n.receptEndDate||n.receptStartDate>n.receptEndDate||!n.totalUnits)throw Error('Review notice '+n.id);
   }
   const backup='subscriptions/official/backups/'+Date.now()+'.json.gz';
-  await put(backup,old);
-  if(JSON.stringify(await get(backup,null))!==JSON.stringify(old))throw Error('Backup verification failed');
-  await put('subscriptions/official/v1/previous.json.gz',old);
+  // 날마다 달라지는 남은 날짜 표시만 바뀌었으면 백업 사본을 새로 남기지 않는다
+  const content=v=>JSON.stringify(v,(k,x)=>['dDayText','status','statusBadgeColor'].includes(k)?undefined:x);
+  if(content(old)!==content(result)){
+   await put(backup,old);
+   if(JSON.stringify(await get(backup,null))!==JSON.stringify(old))throw Error('Backup verification failed');
+   await put('subscriptions/official/v1/previous.json.gz',old);
+  }
   await put(key,result);
   if(JSON.stringify(await get(key,null))!==JSON.stringify(result)){await put(key,old);throw Error('Readback failed, reverted');}
  }

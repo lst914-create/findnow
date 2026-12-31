@@ -13,6 +13,7 @@ import {
   getApartmentIdentityRegistry,
   learnApartmentIdentity,
   normalizeOfficialAptSeq,
+  registryContent,
   saveApartmentIdentityRegistry,
   type ApartmentIdentityRegistry,
 } from "../src/lib/apartmentIdentityRegistry";
@@ -24,7 +25,7 @@ import {
   getR2JsonObject,
   getUnmatchedTransactionsFromR2,
   listR2TransactionObjectKeys,
-  markTransactionMonthInR2,
+  markTransactionMonthsInR2,
   putR2JsonObject,
   replaceUnmatchedTransactionsInR2,
   upsertSourceApartmentEntitiesToR2,
@@ -52,7 +53,7 @@ const REQUEST_TIMEOUT_MS = 30_000;
 // 연결 실패로 연달아 이만큼의 지역이 실패하면 API 장애로 보고 이번 실행을 일찍 끝낸다.
 const MAX_CONSECUTIVE_NETWORK_FAILURES = 6;
 // API 장애로 멈추면 이만큼 쉬었다가 남은 지역부터 다시 한다 (분 단위, 차례로)
-const OUTAGE_RETRY_MINUTES = [5, 15, 30];
+const OUTAGE_RETRY_MINUTES = [5, 15, 30, 45];
 // 지역별 마지막 최신화 시각. 오래된 지역부터 처리해, 하루에 다 못 돌아도 다음 날 이어서 돌게 한다.
 const REFRESH_STATE_KEY = "transactions/sync-state/v1/refresh.json";
 
@@ -556,7 +557,7 @@ async function rematchUnmatchedTransactions(
   let linked = 0;
   let catalogReviewPending = 0;
   let sourceOnlyLinked = 0;
-  const registryBefore = JSON.stringify(registry.entries);
+  const registryBefore = registryContent(registry);
   const rowsByYear = new Map<string, any[]>();
   for (const year of years) rowsByYear.set(year, await getUnmatchedTransactionsFromR2(lawdCode, year));
 
@@ -644,7 +645,7 @@ async function rematchUnmatchedTransactions(
   };
   await Promise.all(Array.from({ length: Math.min(4, matchedKeys.length) }, () => scanMatchedObjects()));
   console.log(`  [${lawdCode}] 기존 연결 이력 대조 ${scannedObjects}개 객체 · 식별키 신규/충돌 ${seededIdentities}개`);
-  if (JSON.stringify(registry.entries) !== registryBefore) await saveApartmentIdentityRegistry(registry);
+  if (registryContent(registry) !== registryBefore) await saveApartmentIdentityRegistry(registry);
 
   for (const year of years) {
     const existing = rowsByYear.get(year) || [];
@@ -818,6 +819,15 @@ async function main() {
       ));
     }
 
+    // 매일 도는 최신화는 지역마다 한 번만 적는다. 이어받기(--resume)는 중간에 끊겨도 남도록 바로 적는다.
+    const marks: Parameters<typeof markTransactionMonthsInR2>[1] = [];
+    const flushMarks = async () => { if (marks.length) await markTransactionMonthsInR2(lawdCode, marks.splice(0)); };
+    const mark = async (dealMonth: string, tradeType: string, entry: (typeof marks)[number]["entry"]) => {
+      marks.push({ dealMonth, tradeType, entry });
+      if (resume) await flushMarks();
+    };
+
+    try {
     for (const dealMonth of monthsList) {
       if (storageLimitHit) return;
       for (const endpoint of endpoints) {
@@ -846,7 +856,7 @@ async function main() {
           });
           const storedRowhouse = linkedRows.length ? await upsertTransactionsToR2(linkedRows) : 0;
           // 원본 대비 저장 건수가 다른 것이 정상이므로(일반 빌라 제외) 별도 거래유형 키로 기록한다.
-          await markTransactionMonthInR2(lawdCode, dealMonth, endpoint.type, {
+          await mark(dealMonth, endpoint.type, {
             total_count: result.totalCount,
             stored_count: storedRowhouse,
             page_count: result.pageCount,
@@ -857,7 +867,7 @@ async function main() {
           continue;
         }
         let unmatched = 0;
-        const registryBefore = JSON.stringify(identityRegistry.entries);
+        const registryBefore = registryContent(identityRegistry);
         for (const row of result.records) {
           const strong = findStrongApartmentMatch(row, candidates, validAptIds);
           const uniqueParcel = strong.apartmentId ? null : findUniqueApartmentParcelMatch(row, candidates, validAptIds);
@@ -892,9 +902,9 @@ async function main() {
           }
         }
 
-        if (JSON.stringify(identityRegistry.entries) !== registryBefore) await saveApartmentIdentityRegistry(identityRegistry);
+        if (registryContent(identityRegistry) !== registryBefore) await saveApartmentIdentityRegistry(identityRegistry);
         const storedCount = await upsertTransactionsToR2(result.records);
-        await markTransactionMonthInR2(lawdCode, dealMonth, endpoint.type, {
+        await mark(dealMonth, endpoint.type, {
           total_count: result.totalCount,
           stored_count: storedCount,
           page_count: result.pageCount,
@@ -905,6 +915,9 @@ async function main() {
         console.log(`  ${dealMonth} ${endpoint.type}: 원본 ${result.totalCount}, 저장 ${storedCount}, 미연결 ${unmatched}, 사유 ${JSON.stringify(matchReasons)}, 페이지 ${result.pageCount}`);
       }
     }
+    } finally {
+      await flushMarks();
+    }
   };
 
   // 최근 N개월 최신화(--resume·재연결이 아닌 일상 수집)는 마지막으로 성공한 지 오래된 지역부터 처리한다.
@@ -912,7 +925,7 @@ async function main() {
   const refreshState: Record<string, string> = trackRefresh
     ? await getR2JsonObject<Record<string, string>>(REFRESH_STATE_KEY, {}).catch(() => ({}))
     : {};
-  // --stale-hours=12: 그 시간 안에 이미 최신화한 지역은 건너뛴다 (낮에 한 번 더 도는 보충 실행용)
+  // --stale-hours=12: 그 시간 안에 이미 최신화한 지역은 건너뛴다 (손으로 다시 돌릴 때)
   const staleHours = Number(args.find((arg) => arg.startsWith("--stale-hours="))?.split("=")[1] || 0);
   const isFresh = (code: string) => staleHours > 0 && !!refreshState[code] && Date.now() - Date.parse(refreshState[code]) < staleHours * 3600_000;
   const queue = trackRefresh

@@ -1,4 +1,4 @@
-/** 분실물 자료를 새로 모아 R2에 저장한다. GitHub Actions(lost-found.yml)가 6시간마다 실행한다. */
+/** 분실물 자료를 새로 모아 R2에 저장한다. GitHub Actions(lost-found.yml)가 하루 한 번 실행한다. */
 import { getR2JsonObject } from "../src/lib/r2TransactionArchive";
 import { LOST_FOUND_KEY, refreshLostFound, type LostFoundSnapshot } from "../src/lib/lostFound";
 

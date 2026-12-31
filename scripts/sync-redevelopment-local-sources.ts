@@ -76,7 +76,17 @@ function loadEnvLocal() {
   }
 }
 
+const sha256 = (value: Buffer | string) => createHash("sha256").update(value).digest("hex");
+/** 받을 때마다 달라지는 시각과 실행 기록. 이것만 바뀐 자료는 새 사본을 남기지 않는다. */
+const RUN_FIELDS = new Set(["fetchedAt", "observedAt", "lastObservedAt", "lastFetchedAt", "lastEvidenceFetchedAt", "lastCheckedAt", "lastSuccessfulAt", "contentChanged", "changeState"]);
+const contentJson = (value: unknown) => JSON.stringify(value, (name, item) => (RUN_FIELDS.has(name) ? undefined : item));
+/** 서울 UPIS는 같은 행을 날마다 다른 순서로 준다. 고시 관리번호(날짜로 시작)가 최근인 것부터로 순서를 고정한다. */
+const newestFirst = (rows: SourceRow[]) => rows.map((row) => [JSON.stringify(row), row] as const).sort((a, b) => (a[0] > b[0] ? -1 : a[0] < b[0] ? 1 : 0)).map(([, row]) => row);
+
 async function archiveAndVerifySourceFile(key: string, bytes: Buffer, expectedSha256: string): Promise<void> {
+  // 이름이 내용 해시라, 같은 원문이 이미 있으면 다시 쓰지 않는다
+  const kept = await getR2GzippedSourceFile(key).catch(() => null);
+  if (kept && sha256(kept) === expectedSha256) return;
   await putR2GzippedSourceFile(key, bytes);
   const stored = await getR2GzippedSourceFile(key);
   if (!stored) throw new Error(`R2 원문 사후 읽기 실패: ${key}`);
@@ -295,11 +305,12 @@ async function fetchSeoulNotices(key: string, source: (typeof REDEVELOPMENT_SOUR
     if (!result.row?.length || (totalCount && rows.length >= totalCount)) break;
   }
   if (!rows.length) throw new Error("서울 UPIS API에서 공개 행을 받지 못했습니다.");
-  const records = rows.map((row) => makeRecord(source.id, source.name, source.publisher, "local", source.sourceUrl, row, fetchedAt));
+  const ordered = newestFirst(rows);
+  const records = ordered.map((row) => makeRecord(source.id, source.name, source.publisher, "local", source.sourceUrl, row, fetchedAt));
   const dates = records.map((record) => dateOnly(record.issuedAt)).filter(Boolean).sort();
   return {
     records,
-    bytes: Buffer.from(JSON.stringify(rows), "utf8"),
+    bytes: Buffer.from(JSON.stringify(ordered), "utf8"),
     headers: [...new Set(rows.flatMap((row) => Object.keys(row)))].sort(),
     dateMin: dates[0] || null,
     dateMax: dates.at(-1) || null,
@@ -377,7 +388,7 @@ async function fetchBusanMaintenanceApi(key: string, source: (typeof REDEVELOPME
     source.id, source.name, source.publisher, "local", source.sourceUrl, row, fetchedAt,
     createHash("sha256").update([pick(row, ["areaName", "areaNm", "zoneName", "구역명", "사업명"]), pick(row, ["location", "loc", "address", "위치", "소재지", "주소"]), pick(row, ["businessEntities", "businessEntity", "사업주체"])].join("|"), "utf8").digest("hex")
   ));
-  return { records, bytes: Buffer.from(JSON.stringify({ sourceUrl: source.sourceUrl, fetchedAt, totalCount: totalCount || rows.length, pages }), "utf8"), headers: [...new Set(rows.flatMap((row) => Object.keys(row)))].sort() };
+  return { records, bytes: Buffer.from(JSON.stringify({ sourceUrl: source.sourceUrl, totalCount: totalCount || rows.length, pages }), "utf8"), headers: [...new Set(rows.flatMap((row) => Object.keys(row)))].sort() };
 }
 
 async function fetchIncheonMaintenanceApi(endpoint: string, key: string, source: (typeof REDEVELOPMENT_SOURCE_CATALOG)[number], fetchedAt: string): Promise<{ records: LocalSourceRecord[]; bytes: Buffer; headers: string[]; totalCount: number }> {
@@ -427,7 +438,7 @@ async function fetchIncheonMaintenanceApi(endpoint: string, key: string, source:
     source.id, source.name, source.publisher, "local", source.sourceUrl, row, fetchedAt,
     createHash("sha256").update([pick(row, ["구명", "구별", "구청", "자치구"]), pick(row, ["구역명"]), pick(row, ["위치"]), pick(row, ["사업유형"])].join("|"), "utf8").digest("hex")
   ));
-  return { records, bytes: Buffer.from(JSON.stringify({ sourceUrl: source.sourceUrl, fetchedAt, totalCount: totalCount || rows.length, pages }), "utf8"), headers: [...new Set(rows.flatMap((row) => Object.keys(row)))].sort(), totalCount: totalCount || rows.length };
+  return { records, bytes: Buffer.from(JSON.stringify({ sourceUrl: source.sourceUrl, totalCount: totalCount || rows.length, pages }), "utf8"), headers: [...new Set(rows.flatMap((row) => Object.keys(row)))].sort(), totalCount: totalCount || rows.length };
 }
 
 async function fetchOfficialStandardFile(fetchedAt: string): Promise<{ records: LocalSourceRecord[]; bytes: Buffer; metadata: { sourceUrl: string; fileUrl: string; sourceModifiedAt: string | null; sourceDataDateMin: string | null; sourceDataDateMax: string | null; fileRowCount: number; fileSha256: string; headers: string[] } }> {
@@ -714,7 +725,7 @@ async function main() {
       excludedWithoutEvidence: sourceRecords.filter((record) => record.reviewClass === "not_redevelopment").length,
     }];
   }));
-  const sourceDigests = Object.fromEntries(sources.map((source) => [source.id, createHash("sha256").update(JSON.stringify(deduplicated.filter((record) => record.sourceId === source.id))).digest("hex")]));
+  const sourceDigests = Object.fromEntries(sources.map((source) => [source.id, sha256(contentJson(deduplicated.filter((record) => record.sourceId === source.id)))]));
   for (const source of sources) {
     const currentDigest = sourceDigests[source.id];
     const previousDigest = previousSnapshot?.sourceDigests?.[source.id];
@@ -733,7 +744,6 @@ async function main() {
             : currentDigest !== previousDigest ? "changed" : "no_change";
   }
   const digest = createHash("sha256").update(JSON.stringify({ sourceDigests, matchCounts, reviewCounts, sourceReviewCounts, localityAuditUnits: LOCAL_MUNICIPALITY_AUDIT_UNITS.map((unit) => unit.id), totalUnique: deduplicated.length })).digest("hex");
-  const databaseKey = `${DATABASE_VERSION_PREFIX}/${digest}.json.gz`;
   const coverageUnits = LOCAL_GOVERNMENT_COVERAGE_UNITS.map((unit) => {
     const localSourceIds = new Set(REDEVELOPMENT_SOURCE_CATALOG.filter((source) => source.scope === "local").map((source) => source.id));
     const provinceRecords = redevelopmentCandidates.filter((record) =>
@@ -982,6 +992,7 @@ async function main() {
     previousStage: String(event.previous?.stage || ""),
     currentStage: String(event.current?.stage || ""),
   }));
+  const databaseKey = `${DATABASE_VERSION_PREFIX}/${sha256(contentJson([projects, deduplicated.filter((record) => record.reviewClass !== "not_redevelopment"), municipalityCoverage, municipalityAudit]))}.json.gz`;
   const database = {
     schemaVersion: 1,
     generatedAt: fetchedAt,
@@ -1023,10 +1034,10 @@ async function main() {
     records: deduplicated,
     policy: "원문 파일과 정규화 레코드를 함께 보관합니다. UPIS 전체 공고는 정비사업 키워드로 분류하며, 미분류·일반 공고는 지도 사업 후보에서 제외합니다. 후보 매칭만으로 지도 경계나 사업 단계를 자동 변경하지 않습니다.",
   };
-  const existing = await getR2JsonObject<{ sourceDigest?: string } | null>(MANIFEST_KEY, null);
+  const existing = await getR2JsonObject<{ sourceDigest?: string; databaseKey?: string; changeHistoryKey?: string } | null>(MANIFEST_KEY, null);
   if (existing?.sourceDigest !== digest) await putR2JsonObject(`redevelopment/local-sources/v1/snapshots/${digest}.json.gz`, snapshot);
-  await putR2JsonObject(databaseKey, database);
-  await putR2JsonObject(historyKey, history);
+  if (existing?.databaseKey !== databaseKey) await putR2JsonObject(databaseKey, database);
+  if (existing?.changeHistoryKey !== historyKey) await putR2JsonObject(historyKey, history);
   const completedAt = new Date().toISOString();
   const runHealth = {
     status: sourceFailures.length === 0 && allRecords.length > 0 ? "success" : "failed",

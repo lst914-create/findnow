@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isCronRequest } from "@/lib/cronRequest";
 import { syncRecentModifiedTourPlaces } from "@/lib/regionalR2Sync";
 
 export const dynamic = "force-dynamic";
@@ -10,13 +11,7 @@ export const maxDuration = 60;
  * R2 지역정보(여행지·랜드마크) 캐시를 증분 최신화합니다.
  */
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    const isVercelCron = request.headers.get("user-agent")?.includes("vercel-cron");
-    if (!isVercelCron) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-  }
+  if (!isCronRequest(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
     const result = await syncRecentModifiedTourPlaces();

@@ -38,7 +38,7 @@ type RoneRow = {
 };
 
 function roneKey(): string {
-  const key = process.env.RONE_API_KEY || process.env.NEXT_PUBLIC_RONE_API_KEY;
+  const key = process.env.RONE_API_KEY;
   if (!key) throw new Error("RONE_API_KEY가 설정되지 않았습니다.");
   return key;
 }
@@ -132,7 +132,8 @@ export async function publishMarketSentiment(options: { full?: boolean } = {}) {
   const [saleRows, jeonseRows] = await Promise.all([fetchTable(SALE_TABLE, startWeek), fetchTable(JEONSE_TABLE, startWeek)]);
   if (!base && saleRows.length === 0) throw new Error("R-ONE에서 수급동향 데이터를 받지 못했습니다.");
   const dataset = mergeRows(base, saleRows, jeonseRows);
-  await putR2JsonObject(R2_KEY, dataset);
+  // 발표는 주 1회라 대부분의 날은 그대로다
+  if (JSON.stringify(dataset) !== JSON.stringify(base)) await putR2JsonObject(R2_KEY, dataset);
   memo = { at: Date.now(), data: dataset };
   return dataset;
 }

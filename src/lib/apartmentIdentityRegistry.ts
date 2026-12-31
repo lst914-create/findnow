@@ -41,6 +41,12 @@ export async function saveApartmentIdentityRegistry(registry: ApartmentIdentityR
   await putR2JsonObject(`transactions/identity-registry/v1/${registry.lawd_code}.json.gz`, registry);
 }
 
+/** 연결 내용만 비교할 때 쓴다. 볼 때마다 바뀌는 시각·횟수는 뺀다. */
+export function registryContent(registry: ApartmentIdentityRegistry): string {
+  return JSON.stringify(registry.entries, (name, value) =>
+    name === "last_seen_at" || name === "observations" || name === "updated_at" ? undefined : value);
+}
+
 /** Persist deterministic source-to-catalog links; conflicting source IDs are quarantined. */
 export function learnApartmentIdentity(
   registry: ApartmentIdentityRegistry,

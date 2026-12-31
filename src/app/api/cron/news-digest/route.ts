@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isCronRequest } from "@/lib/cronRequest";
 import { publishNewsDigest } from "@/lib/realEstateNews";
 
 export const dynamic = "force-dynamic";
@@ -10,13 +11,7 @@ export const maxDuration = 60;
  * ?force=1 이면 오늘 것이 이미 있어도 다시 만듭니다.
  */
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    const isVercelCron = request.headers.get("user-agent")?.includes("vercel-cron");
-    if (!isVercelCron) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-  }
+  if (!isCronRequest(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
     const digest = await publishNewsDigest({ force: request.nextUrl.searchParams.get("force") === "1" });

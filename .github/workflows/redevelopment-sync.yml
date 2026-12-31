@@ -1,18 +1,7 @@
 name: Redevelopment National Baseline Sync
 
 on:
-  push:
-    branches: [master]
-    paths:
-      - ".github/workflows/redevelopment-sync.yml"
-      - "scripts/sync-nationwide-redevelopment.ts"
-      - "scripts/sync-redevelopment-local-sources.ts"
-      - "src/lib/redevelopmentSourceCatalog.ts"
-      - "scripts/renewal-*"
-      - "scripts/renewal_document.py"
-      - "scripts/municipal-updates.py"
-      - "scripts/municipal-feed.cjs"
-      - "scripts/official-plan-export.py"
+  # 하루 한 번만 돈다. 수집 코드를 고친 직후 바로 반영하려면 손으로 실행한다 (workflow_dispatch).
   schedule:
     # 매일 한국 시간 04:17: 정시 부하를 피하고 전국 원천 변경 감지
     - cron: '17 19 * * *'
@@ -63,6 +52,17 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run sync:redevelopment
+
+      - name: Summarize reported trades per zone
+        if: always()
+        continue-on-error: true
+        env:
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+        run: npx tsx scripts/zone-market.ts
 
       - name: Collect Local Government Sources with Provenance
         if: always()

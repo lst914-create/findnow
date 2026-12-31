@@ -14,7 +14,7 @@ import { getR2JsonObject, putR2JsonObject } from "@/lib/r2TransactionArchive";
 
 export const LOST_FOUND_KEY = "public-data/lost-found/v1/latest.json.gz";
 /** 이보다 오래되면 다음 요청 뒤에 새로 모은다 */
-export const LOST_FOUND_STALE_MS = 6 * 3600_000;
+export const LOST_FOUND_STALE_MS = 36 * 3600_000;
 
 import type { LostFoundItem, LostFoundSnapshot, LostFoundSource } from "@/lib/lostFoundTypes";
 export type { LostFoundItem, LostFoundSnapshot, LostFoundSource };
@@ -117,7 +117,7 @@ const ymd = (d: Date) => new Date(d.getTime() + 9 * 3600_000).toISOString().slic
 const tag = (xml: string, name: string) => xml.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))?.[1]?.trim() || "";
 
 async function collectPolice(): Promise<{ available: boolean; items: LostFoundItem[] }> {
-  const key = process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY;
+  const key = process.env.DATA_GO_KR_API_KEY;
   if (!key) return { available: false, items: [] };
   const now = new Date();
   const items: LostFoundItem[] = [];
@@ -162,7 +162,7 @@ const LOST112_AREA: Record<string, string> = Object.fromEntries([
 
 /** 전국 시·도를 돌며 모은다. 끝내 못 받은 시·도는 이전 자료를 그대로 쓰고, 모두 실패하면 오류를 낸다. */
 async function collectLost112(path: string, areaParam: string, days: number, read: (xml: string, sido: string) => LostFoundItem | null, previous: LostFoundItem[]): Promise<LostFoundItem[]> {
-  const key = (process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY)?.trim();
+  const key = (process.env.DATA_GO_KR_API_KEY)?.trim();
   if (!key) throw new Error("DATA_GO_KR_API_KEY 없음");
   const serviceKey = /%[0-9A-F]{2}/i.test(key) ? key : encodeURIComponent(key);
   const now = new Date();
@@ -281,7 +281,7 @@ export async function loadLostFound(): Promise<{ data: LostFoundSnapshot | null;
   }
   const data = memory.data;
   const age = data ? Date.now() - Date.parse(data.updatedAt) : Infinity;
-  // 비어 있는 묶음(키 미설정·API 장애)은 6시간을 기다리지 않고 10분 뒤 다시 모은다
+  // 비어 있는 묶음(키 미설정·API 장애)은 하루를 기다리지 않고 10분 뒤 다시 모은다
   const stale = !data || age > LOST_FOUND_STALE_MS || (data.items.length === 0 && age > 10 * 60_000);
   return { data, stale };
 }

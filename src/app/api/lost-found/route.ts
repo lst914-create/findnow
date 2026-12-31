@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  *
  * 공공 습득물(서울 대중교통·경찰청)과 커뮤니티 "분실·발견" 글을 함께 돌려준다.
  * 기본은 아직 보관 중인 물건만. all=1이면 찾아간 물건도 포함.
- * 응답은 주소별로 CDN에 30분 보관한다. 6시간 지난 데이터는 응답을 보낸 뒤 새로 모은다.
+ * 응답은 주소별로 CDN에 30분 보관한다. 자료는 하루 한 번 자동 작업이 모은다. 그 작업이 빠져 36시간이 지났을 때만 응답을 보낸 뒤 새로 모은다.
  */
 type CommunityPost = { id: string; subBadge?: string; title: string; content: string; author: string; createdAt: string; targetType?: string; targetId?: string; targetName?: string; comments?: unknown[] };
 export type NeighborPost = { id: string; title: string; excerpt: string; author: string; createdAt: string; place?: string; href: string; comments: number };

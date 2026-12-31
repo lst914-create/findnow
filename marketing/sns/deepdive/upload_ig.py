@@ -173,8 +173,8 @@ def main():
     post = json.loads(post_path.read_text(encoding='utf-8'))
     d = OUT / f"deepdive-{post['slug']}"
     cards = sorted((d / 'cards').glob('*.png'))
-    if '--reel' not in sys.argv and not 2 <= len(cards) <= 10:
-        raise SystemExit(f'카드가 {len(cards)}장입니다. 인스타 캐러셀은 2~10장만 됩니다.')
+    if '--reel' not in sys.argv and not 1 <= len(cards) <= 10:
+        raise SystemExit(f'카드가 {len(cards)}장입니다. 인스타는 1장(사진) 또는 2~10장(캐러셀)만 됩니다.')
     caption = (d / 'caption.txt').read_text(encoding='utf-8').strip()
     if (d / 'narration.m4a').exists():  # 공개 음성 모델 라이선스: AI 음성임을 밝힘
         import narrate
@@ -205,6 +205,10 @@ def main():
         return
 
     ig = IG(e)
+    if len(urls) == 1:  # 한 장짜리(궁금증 노트 등): 사진 게시물
+        car = ig.call('POST', f'{ig.uid}/media', image_url=urls[0], caption=caption)['id']
+        ig.wait(car, '사진')
+        return publish(ig, car, post, hist, hist_p, rec)
     children = []
     for i, u in enumerate(urls, 1):
         cid = ig.call('POST', f'{ig.uid}/media', image_url=u, is_carousel_item='true')['id']
@@ -214,6 +218,10 @@ def main():
         ig.wait(cid, f'카드 {i}')
     car = ig.call('POST', f'{ig.uid}/media', media_type='CAROUSEL', children=','.join(children), caption=caption)['id']
     ig.wait(car, '캐러셀')
+    publish(ig, car, post, hist, hist_p, rec)
+
+
+def publish(ig, car, post, hist, hist_p, rec):
     media = ig.call('POST', f'{ig.uid}/media_publish', creation_id=car)['id']
     link = ig.call('GET', media, fields='permalink').get('permalink')
     print('게시 완료:', link)

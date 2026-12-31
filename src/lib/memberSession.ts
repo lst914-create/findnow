@@ -12,10 +12,18 @@ export async function memberForRequest(request: NextRequest): Promise<MemberReco
     accountFromRequest(request).catch(() => null),
   ]);
   const fromAccount = account ? await getMemberForAccount(account.id).catch(() => null) : null;
+  if (fromAccount?.test) return fromAccount; // 테스트 계정은 바꾼 역할을 그대로 보여 준다
   const live = (m: MemberRecord | null) => Boolean(m && ["active", "grace"].includes(memberStatus(m)));
   if (live(fromAccount)) return fromAccount;
   if (live(fromCookie)) return fromCookie;
   return fromCookie || fromAccount;
+}
+
+/** 테스트로 올린 매물·쿠폰을 함께 보여 줄 요청인지: 주소에 test=1이 있고, 실제로 테스트 계정으로 로그인했을 때만 */
+export async function isTestViewer(request: NextRequest) {
+  if (request.nextUrl.searchParams.get("test") !== "1") return false;
+  const account = await accountFromRequest(request).catch(() => null);
+  return Boolean(account && (await getMemberForAccount(account.id).catch(() => null))?.test);
 }
 
 /** 파트너 노출은 멤버십 기간을 따라간다: 이용 중이면 active, 아니면 expired. */

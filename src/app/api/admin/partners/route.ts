@@ -24,18 +24,20 @@ export async function GET(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   if (!await isAdminRequest(request)) return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   if (!partnerStoreConfigured()) return NextResponse.json({ error: "Cloudflare R2 저장소 설정이 없습니다." }, { status: 503 });
-  let body: { kind?: string; id?: string; status?: string; verified?: boolean; membershipStatus?: string };
+  let body: { kind?: string; id?: string; status?: string; verified?: boolean; membershipStatus?: string; reason?: string };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
   if (!body.id || (body.kind !== "profile" && body.kind !== "post") || (!body.status && !body.membershipStatus && typeof body.verified !== "boolean")) return NextResponse.json({ error: "대상과 변경할 상태가 필요합니다." }, { status: 400 });
   const allowed = body.kind === "profile" ? ["pending", "approved", "rejected", "suspended"] : ["pending", "approved", "rejected", "archived"];
   if (body.status && !allowed.includes(body.status)) return NextResponse.json({ error: "허용되지 않는 검수 상태입니다." }, { status: 400 });
   if (body.membershipStatus && !["inactive", "active", "expired"].includes(body.membershipStatus)) return NextResponse.json({ error: "허용되지 않는 이용 상태입니다." }, { status: 400 });
+  // 반려할 때 적은 사유는 신청한 본인 화면에 보인다. 다른 상태로 바꾸면 지운다.
+  const note = body.status === "rejected" && typeof body.reason === "string" ? body.reason.trim().slice(0, 300) || null : null;
   try {
     const now = new Date().toISOString();
     if (body.kind === "profile") {
       const profile = await getPartnerProfile(body.id);
       if (!profile) return NextResponse.json({ error: "대상을 찾을 수 없습니다." }, { status: 404 });
-      if (body.status) { profile.status = body.status as typeof profile.status; profile.reviewed_at = now; }
+      if (body.status) { profile.status = body.status as typeof profile.status; profile.reviewed_at = now; profile.review_note = note; }
       if (body.membershipStatus) profile.membership_status = body.membershipStatus as typeof profile.membership_status;
       if (typeof body.verified === "boolean") profile.verified = body.verified;
       profile.updated_at = now; await savePartnerProfile(profile);
@@ -45,7 +47,7 @@ export async function PATCH(request: NextRequest) {
     }
     const post = await getPartnerPost(body.id);
     if (!post) return NextResponse.json({ error: "대상을 찾을 수 없습니다." }, { status: 404 });
-    if (body.status) post.status = body.status as typeof post.status;
+    if (body.status) { post.status = body.status as typeof post.status; post.review_note = note; }
     post.updated_at = now; await savePartnerPost(post);
     return NextResponse.json({ ok: true, record: { id: post.id, status: post.status } });
   } catch (error) {

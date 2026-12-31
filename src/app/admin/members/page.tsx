@@ -11,7 +11,7 @@ type Member = {
   days_left: number | null; auto_renew: boolean; renewal_requested_at: string | null; amount_due: number; payments: Payment[]; memo: string; created_at: string;
 };
 type Summary = { pending: number; active: number; grace: number; expiringIn7Days: number; renewalRequests: number; revenueThisMonth: number };
-type Account = { id: string; name: string; email: string; provider: string; created_at: string; last_login_at: string; member: { id: string; plan: PaidPlan; status: Member["status"]; period_end: string | null } | null };
+type Account = { id: string; name: string; email: string; provider: string; created_at: string; last_login_at: string; member: { id: string; test?: boolean; plan: PaidPlan; status: Member["status"]; period_end: string | null } | null };
 type PartnerOption = { id: string; role: "realtor" | "business"; display_name: string; email: string; status: string };
 
 const GRANT_PLANS: { plan: PaidPlan; label: string; tone: string }[] = [
@@ -239,6 +239,24 @@ function GrantPanel({ accounts, partners, onDone }: { accounts: Account[]; partn
     finally { setBusy(false); }
   }
 
+  async function toggleTest() {
+    if (!picked) return;
+    const on = !picked.member?.test;
+    if (!window.confirm(on
+      ? `${picked.name}(${picked.email || PROVIDER_LABEL[picked.provider]}) 계정을 테스트 계정으로 지정할까요? 마이페이지에서 유료회원·공인중개사·소상공인으로 바꿔 가며 쓸 수 있습니다.`
+      : `${picked.name} 계정의 테스트를 해제할까요? 지정하기 전 등급으로 돌아가고, 테스트로 올린 내용은 멈춥니다.`)) return;
+    setBusy(true); setMsg(null);
+    try {
+      const response = await fetch("/api/admin/members", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: on ? "test_on" : "test_off", accountId: picked.id }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "바꾸지 못했습니다.");
+      setMsg({ ok: true, text: on ? `${picked.name}님을 테스트 계정으로 지정했습니다. 그 계정으로 로그인해 마이페이지에서 역할을 바꿔 보세요.` : `${picked.name}님의 테스트를 해제했습니다.` });
+      setPicked(null);
+      await onDone();
+    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "바꾸지 못했습니다." }); }
+    finally { setBusy(false); }
+  }
+
   const field = "rounded-lg border px-2 py-1.5 text-sm";
   return (
     <section className="rounded-2xl border border-violet-200 bg-white p-5 shadow-sm">
@@ -247,7 +265,7 @@ function GrantPanel({ accounts, partners, onDone }: { accounts: Account[]; partn
         <p className="text-xs text-slate-500">가입 계정 {accounts.length.toLocaleString()}명 · 결제 없이 유료 기능을 열어 줍니다 (기록은 &lsquo;무료 부여 ₩0&rsquo;으로 남습니다)</p>
       </div>
 
-      <div className="mt-3 grid gap-4 lg:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div>
           <p className="mb-1 text-xs font-bold text-slate-500">① 회원 선택</p>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름·이메일로 가입 계정 검색" className="w-full rounded-xl border px-3 py-2 text-sm" />
@@ -261,6 +279,7 @@ function GrantPanel({ accounts, partners, onDone }: { accounts: Account[]; partn
                     <span className="block truncate text-sm font-bold">{a.name}</span>
                     <span className="block truncate text-xs text-slate-500">{a.email || "이메일 없음"} · 가입 {day(a.created_at)}</span>
                   </span>
+                  {a.member?.test && <span className="shrink-0 rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-bold text-white">테스트</span>}
                   {a.member && (a.member.status === "active" || a.member.status === "grace")
                     ? <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">{PLAN_PRICES[a.member.plan].label} ~{day(a.member.period_end)}</span>
                     : <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">일반</span>}
@@ -296,6 +315,9 @@ function GrantPanel({ accounts, partners, onDone }: { accounts: Account[]; partn
           <input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="메모 (예: 초기 협력 중개사 6개월 무료)" className="w-full rounded-xl border px-3 py-2 text-sm" />
           <button type="button" disabled={!picked || busy} onClick={() => void grant()} className="w-full rounded-xl bg-violet-600 py-2.5 text-sm font-black text-white transition active:scale-[0.98] disabled:opacity-40">
             {busy ? "저장 중…" : "무료로 권한 열기"}
+          </button>
+          <button type="button" disabled={!picked || busy} onClick={() => void toggleTest()} className="w-full rounded-xl border border-violet-300 py-2.5 text-sm font-black text-violet-700 transition active:scale-[0.98] disabled:opacity-40">
+            {picked?.member?.test ? "테스트 계정 해제" : "테스트 계정으로 지정"}
           </button>
           {msg && <p role="status" className={`rounded-xl px-3 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}>{msg.text}</p>}
         </div>

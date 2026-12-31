@@ -16,7 +16,7 @@ async function verifiedPartnerBadge(req: NextRequest, partnerId: unknown) {
   const secret = req.headers.get("x-partner-secret");
   if (typeof partnerId !== "string" || !partnerId || !secret) return null;
   const profile = await getPartnerProfile(partnerId).catch(() => null);
-  if (!profile || !partnerSecretMatches(profile, secret) || profile.status !== "approved" || !partnerMembershipLive(profile)) return null;
+  if (!profile || profile.is_test || !partnerSecretMatches(profile, secret) || profile.status !== "approved" || !partnerMembershipLive(profile)) return null;
   return { author: profile.display_name, badge: profile.role === "business" ? (profile.verified ? "동네 인증 상점" : "로컬 파트너") : (profile.verified ? "인증 중개사" : "중개 파트너"), partnerId: profile.id };
 }
 

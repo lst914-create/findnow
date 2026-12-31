@@ -1,5 +1,6 @@
 "use client";
 
+import { withTestView } from "@/lib/testView";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import { RegionalPlace, RegionalCategory, getCategoryLabel } from "@/lib/regionalApi";
@@ -243,7 +244,7 @@ export default function RegionalInfoPage() {
     fetch(`/api/lost-found?${lostFoundQuery}&limit=6`)
       .then((r) => r.json()).then((d) => { if (active) setFound({ kept: d.kept || 0, items: d.items || [] }); }).catch(() => { if (active) setFound({ kept: 0, items: [] }); });
     const regionWord = sigungu === "전체" ? sido : sigungu.replace(/(시|군|구)$/, "");
-    fetch(`/api/partners?role=business&region=${encodeURIComponent(regionWord)}`)
+    fetch(withTestView(`/api/partners?role=business&region=${encodeURIComponent(regionWord)}`))
       .then((r) => r.json())
       .then((d: { partners?: { id: string; display_name: string; category?: string | null; lat?: number | null; lng?: number | null; region: string; tagline?: string }[]; posts?: { id: string; partner_id: string; kind: string; title: string; ends_at?: string | null }[] }) => {
         if (!active) return;

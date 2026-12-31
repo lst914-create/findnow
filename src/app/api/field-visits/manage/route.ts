@@ -34,6 +34,7 @@ export async function PATCH(request: NextRequest) {
   if (!visit) return fail("요청서를 찾을 수 없습니다. 요청자가 삭제했을 수 있어요.", 404);
 
   if (body.action === "accept") {
+    if (partner.is_test) return fail("테스트 계정은 실제 고객의 임장 요청을 맡을 수 없습니다.", 403);
     if (visit.status !== "open") return fail("다른 중개사가 먼저 맡았거나 취소된 요청입니다.", 409);
     Object.assign(visit, { status: "accepted", partner_id: partner.id, partner_name: partner.display_name, partner_phone: partner.phone, accepted_at: new Date().toISOString() });
     await saveFieldVisit(visit);

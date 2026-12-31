@@ -4,6 +4,7 @@
 // localStorage 등급(데모 계정)으로는 유료 기능이 열리지 않는다.
 import { useEffect, useState } from "react";
 import type { FeatureKey, PaidPlan } from "@/lib/entitlements";
+import { setTestView } from "@/lib/testView";
 
 export type MembershipStatus = "pending" | "active" | "grace" | "expired" | "canceled" | "suspended";
 export type MembershipPayment = { id: string; kind: "payment" | "refund"; amount: number; method: string; cycle: "monthly" | "yearly" | null; paid_at: string; period_start: string | null; period_end: string | null };
@@ -11,6 +12,8 @@ export type Membership = {
   id: string; plan: PaidPlan; cycle: "monthly" | "yearly"; name: string; email: string; phone: string; partner_id: string | null;
   status: MembershipStatus; features: FeatureKey[]; period_start: string | null; period_end: string | null; days_left: number | null;
   auto_renew: boolean; renewal_requested_at: string | null; amount_due: number; payments: MembershipPayment[]; created_at: string;
+  /** 관리자가 지정한 테스트 계정 */
+  test_account?: boolean;
   /** 토스페이먼츠 결제 주문 (가상계좌 입금 대기 등) */
   pending_order?: {
     order_id: string; amount: number; cycle: "monthly" | "yearly"; method: string; status: "ready" | "waiting_deposit" | "paid" | "failed"; created_at: string;
@@ -35,7 +38,7 @@ export function refreshMembership(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
   inflight ||= fetch("/api/membership/me", { cache: "no-store", credentials: "same-origin" })
     .then((response) => (response.ok ? response.json() : { member: null }))
-    .then((data: { member: Membership | null }) => publish(data.member))
+    .then((data: { member: Membership | null }) => { setTestView(Boolean(data.member?.test_account)); publish(data.member); })
     .catch(() => publish(current.member))
     .finally(() => { inflight = null; });
   return inflight;

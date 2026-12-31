@@ -15,6 +15,53 @@ type Issued = { payment: { amount: number }; partnerEmail: string | null; newPar
 
 const PLAN_NAME: Record<PaidPlan, string> = { premium: "프리미엄", realtor: "공인중개사", business: "로컬 비즈니스" };
 
+/** 결제를 받지 않는 동안의 파트너 가입: 신청서만 접수하고, 운영자가 승인하면서 이용을 열어 준다. */
+function PartnerFreeApply({ role, prefill, onClose }: { role: "realtor" | "business"; prefill: { name?: string; email?: string; phone?: string }; onClose: () => void }) {
+  const [value, setValue] = useState<PartnerSignupValue>(() => emptyPartnerSignup(prefill));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  async function submit(event: FormEvent) {
+    event.preventDefault(); setError("");
+    const problem = partnerSignupProblem(value);
+    if (problem) { setError(problem); return; }
+    setBusy(true);
+    try {
+      const response = await fetch("/api/partners", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role, ...partnerSignupPayload(value) }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "신청을 저장하지 못했습니다.");
+      localStorage.setItem(`chajwo_partner_manager_${role}`, JSON.stringify({ id: data.id, secret: data.managementSecret }));
+      setDone(true);
+    } catch (e) { setError(e instanceof Error ? e.message : "신청을 저장하지 못했습니다."); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-3 sm:p-4" role="dialog" aria-modal="true" aria-label="파트너 가입">
+      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto overflow-x-hidden rounded-3xl bg-white p-4 text-slate-900 shadow-2xl sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-black">{done ? "가입 신청이 접수됐습니다" : `${PLAN_NAME[role]} 파트너 가입`}</h2>
+            {!done && <p className="mt-1 text-sm text-slate-500">지금은 결제 없이 신청을 받아요. 운영자가 자격을 확인하면 이용을 열어 드려요.</p>}
+          </div>
+          <button type="button" onClick={onClose} className="rounded-full bg-slate-100 px-3 py-1.5 text-sm" aria-label="닫기">✕</button>
+        </div>
+        {done ? (
+          <div className="mt-4 space-y-4 text-sm leading-6">
+            <p>파트너 센터에서 검수 결과를 볼 수 있어요. 다른 기기에서는 <b>{value.email}</b>과 방금 정한 비밀번호로 로그인하세요.</p>
+            <Link href={role === "realtor" ? "/dashboard/realtor" : "/dashboard/merchant"} onClick={onClose} className="block rounded-xl bg-blue-600 py-3 text-center font-black text-white">파트너 센터에서 진행 상황 보기</Link>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="mt-4 space-y-3">
+            <PartnerSignupFields role={role} value={value} onChange={setValue} />
+            {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+            <button disabled={busy} className="w-full rounded-xl bg-blue-600 py-3.5 font-black text-white disabled:opacity-50">{busy ? "접수 중…" : "가입 신청하기"}</button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function MembershipApplyModal({ plan, cycle: initialCycle, open, onClose, prefill }: Props) {
   const { member } = useMembership();
   const partner = plan !== "premium";
@@ -84,6 +131,9 @@ export default function MembershipApplyModal({ plan, cycle: initialCycle, open, 
   if (needAuth) {
     return <UnifiedAuthModal isOpen initialMode={needAuth} initialRole={plan} onClose={() => { setNeedAuth(null); onClose(); }} />;
   }
+
+  // 결제를 받을 수 없어도 중개사·로컬 파트너의 자격 검수 신청은 결제 없이 받는다
+  if (partner && online === false && !issued) return <PartnerFreeApply role={plan as "realtor" | "business"} prefill={base} onClose={onClose} />;
 
   // 결제를 받을 수 없으면 가입·로그인을 시키기 전에 먼저 알린다
   if (online === false && !issued) {

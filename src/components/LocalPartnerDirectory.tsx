@@ -1,5 +1,6 @@
 "use client";
 
+import { withTestView } from "@/lib/testView";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
@@ -33,7 +34,7 @@ export default function LocalPartnerDirectory() {
     const q = params.get("region") || "";
     const c = params.get("category") || "";
     const timer = window.setTimeout(() => { setRegion(q); setCategory(c); }, 0);
-    fetch("/api/partners?role=business", { cache: "no-store" }).then((r) => r.json())
+    fetch(withTestView("/api/partners?role=business"), { cache: "no-store" }).then((r) => r.json())
       .then((data) => { setPartners(data.partners || []); setPosts(data.posts || []); })
       .catch(() => undefined).finally(() => setLoading(false));
     return () => window.clearTimeout(timer);

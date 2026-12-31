@@ -1,5 +1,6 @@
 "use client";
 
+import { withTestView } from "@/lib/testView";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import PartnerInquiryModal from "@/components/PartnerInquiryModal";
@@ -29,7 +30,7 @@ export default function HomeCareSection({ aptId, aptName, lat, lng, dong }: { ap
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/partners?role=business").then((r) => r.json()).then((d) => {
+    fetch(withTestView("/api/partners?role=business")).then((r) => r.json()).then((d) => {
       if (!alive) return;
       const dongKey = (dong || "").replace(/(동|읍|면|리)$/, "");
       const grouped: Record<string, Nearby[]> = {};

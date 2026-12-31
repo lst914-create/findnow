@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import type {Auction} from '@/lib/onbid';
+import {withTestView} from '@/lib/testView';
 import PartnerInquiryModal from '@/components/PartnerInquiryModal';
 const track=(adId:string,action:'view'|'click'|'contact')=>{void fetch('/api/ads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adId,action}),keepalive:true}).catch(()=>undefined)};
 const stamp=(s:string)=>s?.replace(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)$/,'$1.$2.$3 $4:$5');
@@ -15,7 +16,7 @@ export default function RenewalMarket({id}:{id:string}){
    fetch('/api/redevelopment/market?type=onbid&id='+encodeURIComponent(id),{signal:controller.signal})
     .then(r=>r.ok?r.json():null).then(data=>{if(!controller.signal.aborted)setBids(data)})
     .catch(()=>{if(!controller.signal.aborted)setBids(null)});
-   fetch('/api/redevelopment/market?id='+encodeURIComponent(id),{signal:controller.signal})
+   fetch(withTestView('/api/redevelopment/market?id='+encodeURIComponent(id)),{signal:controller.signal})
     .then(r=>r.ok?r.json():null).then(data=>{if(!controller.signal.aborted){setItems(data);for(const t of (data||[]) as Listing[])track(t.id,'view')}})
     .catch(()=>{if(!controller.signal.aborted)setItems(null)});
    return ()=>controller.abort();

@@ -2,6 +2,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import type { RealtorAd, AdImpression, AdSlotPosition } from "@/types/report";
+import { isTestViewer } from "@/lib/memberSession";
 import { getPartnerPost, getPartnerProfile, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, savePartnerEvent, partnerMembershipLive, isPublicPartner } from "@/lib/partnerStore";
 
 const VISITOR_COOKIE = "findnow_partner_visitor";
@@ -10,8 +11,8 @@ export async function GET(req: NextRequest) {
   const slot = req.nextUrl.searchParams.get("slot") as AdSlotPosition | null;
   const aptId = req.nextUrl.searchParams.get("aptId");
   try {
-    const [profiles, posts] = await Promise.all([listPartnerProfiles(), listPartnerPosts()]);
-    const profileById = new Map(profiles.filter((profile) => profile.role === "realtor" && profile.status === "approved" && partnerMembershipLive(profile) && isPublicPartner(profile)).map((profile) => [profile.id, profile]));
+    const [profiles, posts, testViewer] = await Promise.all([listPartnerProfiles(), listPartnerPosts(), isTestViewer(req)]);
+    const profileById = new Map(profiles.filter((profile) => profile.role === "realtor" && profile.status === "approved" && partnerMembershipLive(profile) && isPublicPartner(profile, testViewer)).map((profile) => [profile.id, profile]));
     const ads: RealtorAd[] = [];
     for (const post of posts) {
       const profile = profileById.get(post.partner_id);

@@ -1,11 +1,11 @@
 import {listPartnerPosts,listPartnerProfiles,partnerMembershipLive, isPublicPartner,partnerStoreConfigured} from './partnerStore';
 import {renewalView} from './renewalView';
 
-export async function renewalListings(){
+export async function renewalListings(testViewer=false){
  const view=await renewalView();
  if(!view?.catalog||!partnerStoreConfigured())return null;
  const [posts,profiles]=await Promise.all([listPartnerPosts(),listPartnerProfiles()]);
- const sellers=new Map(profiles.filter(p=>p.role==='realtor'&&p.status==='approved'&&partnerMembershipLive(p)&&isPublicPartner(p)).map(p=>[p.id,p]));
+ const sellers=new Map(profiles.filter(p=>p.role==='realtor'&&p.status==='approved'&&partnerMembershipLive(p)&&isPublicPartner(p,testViewer)).map(p=>[p.id,p]));
  const catalog=new Map(view.catalog.map(t=>[t.id,t]));
  return posts.flatMap(post=>{
    if(post.kind!=='listing'||post.status!=='approved'||!post.renewal_id||!sellers.has(post.partner_id))return [];

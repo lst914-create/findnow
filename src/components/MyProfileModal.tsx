@@ -5,6 +5,7 @@ import Link from "next/link";
 import { UserProfile, UserRole } from "@/types/auth";
 import { isRealAccount, saveStoredUser } from "@/lib/authStore";
 import WithdrawPanel from "@/components/WithdrawPanel";
+import TestRolePanel from "@/components/TestRolePanel";
 import MembershipStatusCard from "@/components/MembershipStatusCard";
 import MembershipApplyModal from "@/components/MembershipApplyModal";
 import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
@@ -204,6 +205,8 @@ export default function MyProfileModal({
                 )}
               </div>
             </div>
+
+            <TestRolePanel />
 
             {/* 결제가 확인된 멤버십 (서버 원장 기준) */}
             <MembershipStatusCard onApply={() => setTab("upgrade")} />

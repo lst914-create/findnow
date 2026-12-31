@@ -28,6 +28,8 @@ export type MemberRecord = {
   memo: string; created_at: string; updated_at: string;
   /** 카카오·네이버·이메일 계정과 연결된 멤버십 (관리자 무료 부여 등). 로그인만 하면 권한이 열린다. */
   account_id?: string | null;
+  /** 관리자가 지정한 테스트 계정. 역할별로 만든 테스트 파트너와, 해제할 때 되돌릴 원래 멤버십을 담는다. */
+  test?: { partners: Partial<Record<"realtor" | "business", string>>; before: Pick<MemberRecord, "plan" | "partner_id" | "admin_state" | "auto_renew" | "period_start" | "period_end"> | null } | null;
   /** 토스페이먼츠로 진행 중이거나 마지막으로 진행한 결제 주문 */
   pending_order?: PendingOrder | null;
 };
@@ -132,6 +134,26 @@ export function applyComplimentary(record: MemberRecord, input: { months: number
   });
 }
 
+/** 테스트 계정의 역할을 바꾼다. 결제 기록은 남기지 않고 이용 상태만 켜고 끈다. */
+export function setTestRole(record: MemberRecord, role: PaidPlan | "general") {
+  if (!record.test) return;
+  record.auto_renew = false;
+  if (role === "general") { endMembershipNow(record); record.partner_id = null; return; }
+  const now = new Date().toISOString();
+  record.plan = role;
+  record.partner_id = role === "premium" ? null : record.test.partners[role] ?? null;
+  record.admin_state = "open";
+  record.period_start = now;
+  record.period_end = addMonths(now, 120);
+}
+
+/** 테스트 계정 해제: 지정하기 전 멤버십으로 되돌린다 (없었으면 일반 회원). */
+export function endTestAccount(record: MemberRecord) {
+  const before = record.test?.before;
+  if (before) Object.assign(record, before); else { endMembershipNow(record); record.partner_id = null; }
+  record.test = null;
+}
+
 /** 지금 이용을 끝낸다 (무료 부여 회수 등). 기록은 남는다. */
 export function endMembershipNow(record: MemberRecord) {
   const now = new Date().toISOString();
@@ -156,10 +178,11 @@ export function expectedAmount(plan: PaidPlan, cycle: BillingCycle) {
 export function publicMember(record: MemberRecord, now = Date.now()) {
   const status = memberStatus(record, now);
   const rest: Partial<MemberRecord> = { ...record };
-  delete rest.access_key_hash; delete rest.memo;
+  delete rest.access_key_hash; delete rest.memo; delete rest.test;
   const order = record.pending_order;
   return {
-    ...(rest as Omit<MemberRecord, "access_key_hash" | "memo">),
+    ...(rest as Omit<MemberRecord, "access_key_hash" | "memo" | "test">),
+    test_account: Boolean(record.test),
     // 웹훅 검증용 secret·paymentKey는 브라우저에 내리지 않는다
     pending_order: order ? { order_id: order.order_id, amount: order.amount, cycle: order.cycle, method: order.method, status: order.status, created_at: order.created_at, virtual_account: order.virtual_account ?? null } : null,
     payments: record.payments.map((payment) => { const copy: Partial<MemberPayment> = { ...payment }; delete copy.memo; return copy as Omit<MemberPayment, "memo">; }),

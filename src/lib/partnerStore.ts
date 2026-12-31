@@ -15,10 +15,14 @@ export type PartnerProfile = {
   membership_status: "inactive" | "active" | "expired"; membership_expires_at?: string | null; verified: boolean;
   /** 지도 브랜드 핀: 주소를 좌표로 바꿔 저장하고, 약력·커리큘럼·메뉴판 같은 소개를 함께 보여 준다. */
   lat?: number | null; lng?: number | null; pin_title?: string | null; pin_details?: string | null; reviewed_at: string | null; created_at: string; updated_at: string;
+  /** 반려 사유 (운영자가 적고 본인에게만 보인다) */
+  review_note?: string | null;
   /** 비밀번호 없이 접수된 예전 신청을 새 신청이 대신했을 때(운영자 승인 후), 새 신청의 ID */
   replaced_by?: string | null;
   /** 이 새 신청이 대신하겠다고 요청한 예전 신청 ID들 — 운영자가 승인해야 실제로 대체된다 */
   replaces?: string[] | null;
+  /** 테스트 계정이 만든 파트너. 방문자에게는 절대 보이지 않는다. */
+  is_test?: boolean;
 };
 export type PartnerPost = {
   id: string; partner_id: string; kind: "listing" | "coupon" | "event" | "banner"; title: string; body: string; region: string;
@@ -29,6 +33,10 @@ export type PartnerPost = {
   photos?: string[];
   /** 아파트 매물의 거래유형·가격·면적·타입·동·층 (예전 매물에는 없다) */
   listing?: ListingDetail | null;
+  /** 대상 단지·정비사업 이름 (검수·관리 화면 표시용, 예전 게시물에는 없다) */
+  target_name?: string | null;
+  /** 반려 사유 (운영자가 적고 본인에게만 보인다) */
+  review_note?: string | null;
   created_at: string; updated_at: string;
 };
 
@@ -47,7 +55,8 @@ export function partnerMembershipLive(profile: Pick<PartnerProfile, "membership_
   return !profile.membership_expires_at || Date.parse(profile.membership_expires_at) + 3 * 86400000 > now;
 }
 /** 방문자에게 보여 줄 파트너인지: 연락처를 공개했고, 시험용 번호(010-0000-0000)로 만든 계정이 아니어야 한다. */
-export function isPublicPartner(profile: Pick<PartnerProfile, "public_contact" | "phone">) {
+export function isPublicPartner(profile: Pick<PartnerProfile, "public_contact" | "phone" | "is_test">, testViewer = false) {
+  if (profile.is_test) return testViewer && Boolean(profile.public_contact);
   return Boolean(profile.public_contact) && !/^010?0{7,8}$/.test(String(profile.phone || "").replace(/\D/g, ""));
 }
 export function partnerStoreConfigured() { return isR2TransactionArchiveConfigured(); }
@@ -144,7 +153,7 @@ export async function listPartnerEventsSince(days: number) {
   return results;
 }
 export function safePartnerProfile(profile: PartnerProfile) {
-  const { manager_secret_hash: _secret, session_secret_hashes: _sessions, login_password_hash: _password, email: _email, license_number: _license, business_number: _businessNumber, ...safe } = profile;
+  const { manager_secret_hash: _secret, session_secret_hashes: _sessions, login_password_hash: _password, email: _email, license_number: _license, business_number: _businessNumber, review_note: _note, replaces: _replaces, replaced_by: _replacedBy, ...safe } = profile;
   return safe;
 }
 export function safePartnerOwnerProfile(profile: PartnerProfile) {
@@ -173,7 +182,7 @@ export const isLegacyPartner = (profile: Pick<PartnerProfile, "login_password_ha
 export function findDuplicatePartner(profiles: PartnerProfile[], candidate: DuplicateCandidate) {
   // 로그인할 수 없는 예전 신청은 막지 않는다 — 다시 신청하면 '대체 요청'이 기록되고, 운영자 승인 때 대체된다(claimLegacyPartners)
   return profiles
-    .filter((profile) => profile.status !== "rejected" && !isLegacyPartner(profile) && isDuplicatePartner(profile, candidate))
+    .filter((profile) => !profile.is_test && profile.status !== "rejected" && !isLegacyPartner(profile) && isDuplicatePartner(profile, candidate))
     .sort((x, y) => x.created_at.localeCompare(y.created_at))[0] ?? null;
 }
 
@@ -188,7 +197,7 @@ export async function autoRejectDuplicatePartners(profiles: PartnerProfile[]) {
   for (const profile of ordered) {
     // 운영자가 직접 "다시 검수 대기로" 돌린 신청(reviewed_at 있음)은 건드리지 않는다
     // 대체 요청이 있는 새 신청은 그 예전 신청 때문에 자동 반려하지 않는다 (운영자가 승인 여부를 판단)
-    const original = profile.status === "pending" && !profile.reviewed_at ? kept.find((other) => other.status !== "rejected" && !profile.replaces?.includes(other.id) && isDuplicatePartner(other, profile)) : undefined;
+    const original = profile.status === "pending" && !profile.is_test && !profile.reviewed_at ? kept.find((other) => !other.is_test && other.status !== "rejected" && !profile.replaces?.includes(other.id) && isDuplicatePartner(other, profile)) : undefined;
     if (original) {
       const now = new Date().toISOString();
       const rejected = { ...profile, status: "rejected" as const, reviewed_at: now, updated_at: now };

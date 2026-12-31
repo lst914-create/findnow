@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { listingSpecLabel, type ListingDetail } from "@/lib/partnerListing";
 
 type Row = Record<string, unknown> & { id: string; status: string; role?: string; display_name?: string; title?: string; created_at?: string };
 type Change = { status?: string; verified?: boolean; membershipStatus?: string };
-type Action = { key: string; label: string; change: Change; tone: "green" | "blue" | "dark" | "outline" | "danger"; done: string; confirm?: string };
+type Action = { key: string; label: string; change: Change; tone: "green" | "blue" | "dark" | "outline" | "danger"; done: string; confirm?: string; askReason?: boolean };
 
 const dateFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const fmt = (value: unknown) => (typeof value === "string" && value ? dateFormat.format(new Date(value)) : "-");
@@ -43,19 +44,19 @@ function profileActions(row: Row): Action[] {
   if (row.status === "pending") return [
     { key: "approve-verify", label: "승인 + 인증 배지", change: { status: "approved", verified: true }, tone: "green", done: `'${name}' 신청을 승인하고 인증 배지를 붙였습니다.` },
     { key: "approve", label: "승인만", change: { status: "approved", verified: false }, tone: "blue", done: `'${name}' 신청을 승인했습니다.` },
-    { key: "reject", label: "반려", change: { status: "rejected", verified: false }, tone: "danger", done: `'${name}' 신청을 반려했습니다.`, confirm: `'${name}' 신청을 반려할까요? 반려하면 공개되지 않습니다.` },
+    { key: "reject", label: "반려", change: { status: "rejected", verified: false }, tone: "danger", done: `'${name}' 신청을 반려했습니다.`, askReason: true },
   ];
   const linked = Boolean(row.member);
   if (row.status === "approved") {
     const payment: Action[] = linked ? [] : [active
       ? { key: "deactivate", label: "이용 중지", change: { membershipStatus: "inactive" }, tone: "outline", done: `'${name}' 이용을 중지했습니다. 노출과 게시가 멈춥니다.`, confirm: `'${name}' 이용을 중지할까요? 프로필과 게시물 노출이 바로 멈춥니다.` }
-      : { key: "activate", label: "결제 확인 · 이용 시작", change: { membershipStatus: "active" }, tone: "dark", done: `'${name}' 결제를 확인하고 이용을 시작했습니다.` }];
+      : { key: "activate", label: "이용 시작", change: { membershipStatus: "active" }, tone: "dark", done: `'${name}' 이용을 시작했습니다.` }];
     return [
     ...payment,
     row.verified
       ? { key: "unverify", label: "인증 배지 해제", change: { verified: false }, tone: "outline", done: `'${name}'의 인증 배지를 해제했습니다.`, confirm: `'${name}'의 인증 배지를 해제할까요?` }
       : { key: "verify", label: "인증 배지 붙이기", change: { verified: true }, tone: "green", done: `'${name}'에 인증 배지를 붙였습니다.` },
-    { key: "reject", label: "승인 취소(반려)", change: { status: "rejected", verified: false, membershipStatus: "inactive" }, tone: "danger", done: `'${name}' 승인을 취소하고 반려했습니다.`, confirm: `'${name}' 승인을 취소하고 반려할까요? 이용과 노출이 모두 멈춥니다.` },
+    { key: "reject", label: "승인 취소(반려)", change: { status: "rejected", verified: false, membershipStatus: "inactive" }, tone: "danger", done: `'${name}' 승인을 취소하고 반려했습니다.`, confirm: `'${name}' 승인을 취소하고 반려할까요? 이용과 노출이 모두 멈춥니다.`, askReason: true },
   ];
   }
   return [
@@ -67,7 +68,7 @@ function postActions(row: Row): Action[] {
   const name = String(row.title || "게시물");
   if (row.status === "pending") return [
     { key: "approve", label: "공개 승인", change: { status: "approved" }, tone: "green", done: `'${name}'을(를) 공개했습니다.` },
-    { key: "reject", label: "반려", change: { status: "rejected" }, tone: "danger", done: `'${name}'을(를) 반려했습니다.`, confirm: `'${name}'을(를) 반려할까요?` },
+    { key: "reject", label: "반려", change: { status: "rejected" }, tone: "danger", done: `'${name}'을(를) 반려했습니다.`, askReason: true },
   ];
   if (row.status === "approved") return [
     { key: "archive", label: "노출 중지", change: { status: "archived" }, tone: "outline", done: `'${name}' 노출을 중지했습니다.`, confirm: `'${name}' 노출을 중지할까요?` },
@@ -103,9 +104,15 @@ export default function AdminPartnersPage() {
 
   async function run(kind: "profile" | "post", row: Row, action: Action) {
     if (action.confirm && !window.confirm(action.confirm)) return;
+    let reason = "";
+    if (action.askReason) {
+      const typed = window.prompt(`'${row.display_name || row.title}' 반려 사유를 적어 주세요. 신청한 분의 파트너 센터에 그대로 보입니다. (비워 두면 사유 없이 반려)`, "");
+      if (typed === null) return;
+      reason = typed;
+    }
     setBusy({ id: row.id, key: action.key }); setError("");
     try {
-      const response = await fetch("/api/admin/partners", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, id: row.id, ...action.change }) });
+      const response = await fetch("/api/admin/partners", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, id: row.id, ...action.change, reason }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "저장하지 못했습니다.");
       const fresh = await fetchAll();
@@ -156,6 +163,7 @@ export default function AdminPartnersPage() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">{row.role === "realtor" ? "공인중개사" : "로컬 파트너"}</span>
+            {row.is_test ? <span className="rounded-full bg-violet-600 px-2.5 py-1 text-xs font-bold text-white">테스트</span> : null}
             <Badge map={REVIEW} value={row.status} />
             {row.status === "approved" && <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${row.verified ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-slate-50 text-slate-500 ring-slate-200"}`}>{row.verified ? "✓ 인증 배지" : "인증 배지 없음"}</span>}
             {row.status === "approved" && <Badge map={MEMBERSHIP} value={String(row.membership_status || "inactive")} />}
@@ -164,6 +172,7 @@ export default function AdminPartnersPage() {
           <p className="text-sm text-slate-600">담당 {String(row.owner_name)} · {String(row.region)} · {String(row.phone)} · {String(row.email)}</p>
           {row.address ? <p className="text-sm text-slate-500">주소 {String(row.address)}</p> : null}
           <p className="mt-1 text-sm">{String(row.tagline)}</p>
+          {row.review_note ? <p className="mt-1 text-xs font-bold text-rose-700">반려 사유: {String(row.review_note)}</p> : null}
           {Array.isArray(row.replaces) && row.replaces.length > 0 && row.status !== "rejected" && (() => {
             const olds = (row.replaces as string[]).map((id) => partners.find((p) => p.id === id)).filter(Boolean) as Row[];
             return (
@@ -181,7 +190,7 @@ export default function AdminPartnersPage() {
               <span>💳 요금제 {m.cycle === "yearly" ? "연간" : "월간"} · <b>{label}</b>{m.period_end ? ` · ~${fmt(m.period_end)}` : ""} · 입금자명 {m.depositor}</span>
               <Link href="/admin/members" className="font-bold text-blue-700 underline">결제 확인은 회원·결제 관리에서 →</Link>
             </p>;
-          })() : row.status !== "rejected" ? <p className="mt-2 text-xs text-slate-500">요금제 신청 없음 (예전 방식 신청) · 입금 확인 후 아래 버튼으로 이용을 시작하세요</p> : null}
+          })() : row.status !== "rejected" ? <p className="mt-2 text-xs text-slate-500">결제 없이 접수된 신청 · 승인한 뒤 이용 시작을 누르면 매물을 등록할 수 있어요</p> : null}
           <p className="mt-2 text-xs text-slate-500">
             {row.role === "realtor" ? "중개사무소 등록번호" : "사업자등록번호"} {String(row.license_number || row.business_number || "미입력")} · 신청 {fmt(row.created_at)}
             {row.reviewed_at ? ` · 마지막 처리 ${fmt(row.reviewed_at)}` : ""}
@@ -197,12 +206,15 @@ export default function AdminPartnersPage() {
     <article key={row.id} className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-5 transition ${flash === row.id ? "ring-2 ring-emerald-400" : ""} ${busy?.id === row.id ? "opacity-60" : ""}`}>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-bold text-blue-700">{({ listing: "매물", coupon: "쿠폰", event: "이벤트", banner: "오픈 배너" } as Record<string, string>)[String(row.kind)] || String(row.kind)}{row.apartment_id ? ` · 단지 ${String(row.apartment_id)}` : ""}{row.ends_at ? ` · ~${String(row.ends_at).slice(0, 10)}` : ""}</span>
+          <span className="text-xs font-bold text-blue-700">{({ listing: "매물", coupon: "쿠폰", event: "이벤트", banner: "오픈 배너" } as Record<string, string>)[String(row.kind)] || String(row.kind)}{row.target_name || row.apartment_id ? ` · ${String(row.target_name || row.apartment_id)}` : ""}{row.ends_at ? ` · ~${String(row.ends_at).slice(0, 10)}` : ""}</span>
           <Badge map={REVIEW} value={row.status} />
         </div>
         <h3 className="mt-1 font-black">{row.title}</h3>
-        <p className="text-sm text-slate-600">{String(row.region)} · 등록 {fmt(row.created_at)}</p>
-        <p className="mt-1 text-sm">{String(row.body)}</p>
+        {row.price_text ? <p className="font-black text-blue-700">{String(row.price_text)}{row.listing && listingSpecLabel(row.listing as ListingDetail) ? <span className="ml-2 text-sm font-normal text-slate-600">{listingSpecLabel(row.listing as ListingDetail)}</span> : null}</p> : null}
+        <p className="text-sm text-slate-600">{String(partners.find((p) => p.id === row.partner_id)?.display_name || "알 수 없는 파트너")} · {String(row.region)} · 등록 {fmt(row.created_at)}{row.updated_at !== row.created_at ? ` · 변경 ${fmt(row.updated_at)}` : ""}</p>
+        <p className="mt-1 whitespace-pre-wrap text-sm">{String(row.body)}</p>
+        {row.contact_url ? <p className="mt-1 break-all text-xs text-slate-500">문의 링크 {String(row.contact_url)}</p> : null}
+        {row.review_note ? <p className="mt-1 text-xs font-bold text-rose-700">반려 사유: {String(row.review_note)}</p> : null}
         {Array.isArray(row.photos) && row.photos.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto">{(row.photos as string[]).map((ref, i) => <a key={ref} href={`/api/partner-photos?p=${encodeURIComponent(ref)}`} target="_blank" rel="noreferrer" className="shrink-0">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/api/partner-photos?p=${encodeURIComponent(ref)}`} alt={`첨부 사진 ${i + 1}`} className="h-20 w-20 rounded-lg border object-cover" /></a>)}</div>}
       </div>
       {actionButtons("post", row, postActions(row))}
@@ -225,7 +237,7 @@ export default function AdminPartnersPage() {
 
         <nav className="grid grid-cols-3 gap-3 text-center">
           <a href="#pending" className="rounded-2xl border bg-white p-4 shadow-sm"><p className="text-xs font-bold text-slate-500">검수 대기</p><p className={`mt-1 text-2xl font-black ${pendingPartners.length ? "text-amber-600" : "text-slate-400"}`}>{pendingPartners.length}</p></a>
-          <a href="#approved" className="rounded-2xl border bg-white p-4 shadow-sm"><p className="text-xs font-bold text-slate-500">결제 확인 대기</p><p className={`mt-1 text-2xl font-black ${awaitingPayment ? "text-blue-600" : "text-slate-400"}`}>{awaitingPayment}</p></a>
+          <a href="#approved" className="rounded-2xl border bg-white p-4 shadow-sm"><p className="text-xs font-bold text-slate-500">이용 시작 대기</p><p className={`mt-1 text-2xl font-black ${awaitingPayment ? "text-blue-600" : "text-slate-400"}`}>{awaitingPayment}</p></a>
           <a href="#approved" className="rounded-2xl border bg-white p-4 shadow-sm"><p className="text-xs font-bold text-slate-500">이용 중 파트너</p><p className="mt-1 text-2xl font-black text-emerald-600">{approvedPartners.filter((p) => p.membership_status === "active").length}</p></a>
         </nav>
 
@@ -237,7 +249,7 @@ export default function AdminPartnersPage() {
 
         <section id="approved" className="scroll-mt-6 space-y-3">
           <h2 className="text-xl font-black">승인된 파트너 <span className="text-base font-bold text-slate-500">· {approvedPartners.length}곳</span></h2>
-          <p className="-mt-2 text-sm text-slate-500">입금을 확인하면 <strong>결제 확인 · 이용 시작</strong>을 누르세요. 결제 확인이 남은 곳이 위에 나옵니다.</p>
+          <p className="-mt-2 text-sm text-slate-500"><strong>이용 시작</strong>을 눌러야 매물 등록과 노출이 열립니다. 아직 시작하지 않은 곳이 위에 나옵니다.</p>
           {approvedPartners.length ? approvedPartners.map(partnerCard) : <p className="rounded-xl bg-white p-5 text-sm text-slate-500">아직 승인된 파트너가 없습니다.</p>}
         </section>
 

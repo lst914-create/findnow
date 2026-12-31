@@ -1,5 +1,6 @@
 "use client";
 
+import { withTestView } from "@/lib/testView";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import PartnerInquiryModal from "@/components/PartnerInquiryModal";
@@ -21,8 +22,8 @@ export default function LocalPartnerStrip({ aptId, aptName, lat, lng, dong }: { 
 
   useEffect(() => {
     let alive = true;
-    fetch(`/api/local-banners?aptId=${encodeURIComponent(aptId)}`).then((r) => r.json()).then((d) => { if (alive) setBanners(d.banners || []); }).catch(() => undefined);
-    fetch("/api/partners?role=business").then((r) => r.json()).then((d) => {
+    fetch(withTestView(`/api/local-banners?aptId=${encodeURIComponent(aptId)}`)).then((r) => r.json()).then((d) => { if (alive) setBanners(d.banners || []); }).catch(() => undefined);
+    fetch(withTestView("/api/partners?role=business")).then((r) => r.json()).then((d) => {
       if (!alive) return;
       const dongKey = (dong || "").replace(/(동|읍|면)$/, "");
       const rows = ((d.partners || []) as Partner[]).map((p) => ({ ...p, distance: lat && lng && p.lat && p.lng ? meters({ lat, lng }, { lat: p.lat, lng: p.lng }) : null }))

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isTestViewer } from "@/lib/memberSession";
 import { fetchKakaoCoordinate } from "@/lib/kakaoLocalApi";
 import { authenticatePartner, buildPartnerApplication, duplicatePartnerMessage, findDuplicatePartner, getPartnerProfile, hashPartnerPassword, verifyPartnerPassword, partnerPasswordProblem, partnerSecretMatches, listPartnerEventsSince, listPartnerPosts, listPartnerProfiles, partnerStoreConfigured, claimLegacyPartners, safePartnerOwnerProfile, safePartnerProfile, savePartnerProfile, partnerMembershipLive, isPublicPartner } from "@/lib/partnerStore";
 
@@ -21,13 +22,14 @@ export async function GET(request: NextRequest) {
     const role = request.nextUrl.searchParams.get("role");
     if (role !== "realtor" && role !== "business") return NextResponse.json({ error: "role must be realtor or business" }, { status: 400 });
     const region = request.nextUrl.searchParams.get("region")?.trim().toLocaleLowerCase();
-    const profiles = (await listPartnerProfiles()).filter((profile) => profile.role === role && profile.status === "approved" && partnerMembershipLive(profile) && isPublicPartner(profile) && (!region || profile.region.toLocaleLowerCase().includes(region)));
+    const testViewer = await isTestViewer(request);
+    const profiles = (await listPartnerProfiles()).filter((profile) => profile.role === role && profile.status === "approved" && partnerMembershipLive(profile) && isPublicPartner(profile, testViewer) && (!region || profile.region.toLocaleLowerCase().includes(region)));
     const ids = new Set(profiles.map((profile) => profile.id));
     const now = Date.now();
     const posts = (await listPartnerPosts()).filter((post) => ids.has(post.partner_id) && post.status === "approved" && (!post.ends_at || Date.parse(post.ends_at) > now));
     // 공개 목록만 CDN에 5분 둔다 (파트너 본인용 응답은 위에서 따로 돌려주므로 캐시되지 않는다).
-    return NextResponse.json({ partners: profiles.map((profile) => ({ ...safePartnerProfile(profile), phone: profile.phone })), posts }, {
-      headers: { "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=3600" },
+    return NextResponse.json({ partners: profiles.map((profile) => ({ ...safePartnerProfile(profile), phone: profile.phone })), posts: posts.map(({ review_note: _note, ...post }) => { void _note; return post; }) }, {
+      headers: { "Cache-Control": testViewer ? "private, no-store" : "public, max-age=60, s-maxage=300, stale-while-revalidate=3600" },
     });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "파트너 자료를 불러오지 못했습니다." }, { status: 503 });
@@ -84,6 +86,15 @@ export async function PATCH(request: NextRequest) {
     const pinTitle = t("pinTitle", 60), pinDetails = t("pinDetails", 3000);
     if (pinTitle !== undefined) profile.pin_title = pinTitle || null;
     if (pinDetails !== undefined) profile.pin_details = pinDetails || null;
+  }
+  const phone = t("phone", 40), region = t("region", 120);
+  if (phone !== undefined) {
+    if (!/^\d{8,12}$/.test(phone.replace(/[-\s()]/g, ""))) return NextResponse.json({ error: "연락처를 확인해 주세요." }, { status: 400 });
+    profile.phone = phone;
+  }
+  if (region !== undefined) {
+    if (!region) return NextResponse.json({ error: "활동 지역을 입력해 주세요." }, { status: 400 });
+    profile.region = region;
   }
   const tagline = t("tagline", 500);
   if (tagline) profile.tagline = tagline;

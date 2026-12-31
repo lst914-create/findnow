@@ -1,3 +1,5 @@
+import {NextRequest} from 'next/server';
+import {isTestViewer} from '@/lib/memberSession';
 import {renewalView} from '@/lib/renewalView';
 import {renewalListings} from '@/lib/renewalListings';
 import {base,onbid,openBids} from '@/lib/onbid';
@@ -19,7 +21,7 @@ export async function POST(req:Request){
  }
  return Response.json(results);
 }
-export async function GET(req:Request){
+export async function GET(req:NextRequest){
  const params=new URL(req.url).searchParams;
  const q=params.get('q')?.replace(/\s/g,'').slice(0,60);
  const view=await renewalView();
@@ -32,6 +34,6 @@ export async function GET(req:Request){
  const data=await onbid(),items=openBids(data,view?.redirects?.[id]||id);
  return Response.json({at:data?.at,items},{status:items?200:503});
  }
- const items=await renewalListings().catch(()=>null);
+ const items=await renewalListings(await isTestViewer(req)).catch(()=>null);
  return items?Response.json(items.filter(t=>t.project===id||t.site===id)):Response.json([],{status:503});
 }

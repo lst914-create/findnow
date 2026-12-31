@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { RealtorAd } from "@/types/report";
+import { withTestView } from "@/lib/testView";
 import PartnerInquiryModal from "@/components/PartnerInquiryModal";
 import { guessListingDeal, listingPriceLabel, listingSpecLabel, type ListingDeal } from "@/lib/partnerListing";
 
@@ -48,7 +49,7 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    fetch(`/api/ads?slot=apt_detail_top&aptId=${encodeURIComponent(aptId)}`)
+    fetch(withTestView(`/api/ads?slot=apt_detail_top&aptId=${encodeURIComponent(aptId)}`))
       .then((res) => res.json())
       .then((json) => {
         if (!cancelled) setAds(json.ads || []);

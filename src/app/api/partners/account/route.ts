@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ connected: true, id: linked.id, secret, membership }, { headers: noStore });
   }
 
-  if (body.action !== "register") return NextResponse.json({ connected: false, reason: "needs_profile", membership, account: { name: account.name, email: account.email } }, { headers: noStore });
+  if (body.action !== "register") return NextResponse.json({ connected: false, reason: "needs_profile", test: Boolean(member.test), membership, account: { name: account.name, email: account.email } }, { headers: noStore });
 
   // 사무소·사업장 정보 등록: 파트너 로그인 비밀번호는 쓰지 않으므로(계정 로그인으로 들어옴) 임의 값으로 채운다
   const form = body.partner && typeof body.partner === "object" ? { ...(body.partner as Record<string, unknown>) } : {};
@@ -52,12 +52,14 @@ export async function POST(request: NextRequest) {
   form.publicContact = true;
   const built = buildPartnerApplication(form, role);
   if ("error" in built) return NextResponse.json({ error: built.error }, { status: 400 });
-  const duplicate = findDuplicatePartner(await listPartnerProfiles(), built.profile);
+  if (member.test) built.profile.is_test = true;
+  const duplicate = member.test ? null : findDuplicatePartner(await listPartnerProfiles(), built.profile);
   if (duplicate) return NextResponse.json({ error: duplicatePartnerMessage(duplicate), duplicate: true }, { status: 409 });
   const secret = newPartnerSecret();
   built.profile.session_secret_hashes = [hashPartnerSecret(secret)];
   await savePartnerProfile(built.profile);
-  await claimLegacyPartners(built.profile).catch(() => undefined);
+  if (member.test) member.test.partners[role] = built.profile.id;
+  else await claimLegacyPartners(built.profile).catch(() => undefined);
   member.partner_id = built.profile.id;
   member.memo = [member.memo, `${new Date().toISOString().slice(0, 10)} 계정 로그인으로 파트너 정보 등록 (${built.profile.display_name})`].filter(Boolean).join("\n").slice(-2000);
   await saveMember(member);

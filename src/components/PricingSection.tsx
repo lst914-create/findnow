@@ -52,7 +52,7 @@ export default function PricingSection({
         <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-3xl mx-auto sm:whitespace-nowrap">
           전국 실거래 흐름, 단지 비교, 입지·정비사업 분석을 하나의 PRO 멤버십으로 이용할 수 있습니다.
         </p>
-        <p className="mt-3 text-xs font-bold text-amber-300">{online === false ? "지금은 새 유료 멤버십 신청을 받지 않고 있어요. 무료 기능은 그대로 이용할 수 있습니다." : "카드·휴대폰·가상계좌·계좌이체로 결제하면 바로 이용 기간이 시작됩니다. 만료 전에 연장 안내를 드립니다."}</p>
+        <p className="mt-3 text-xs font-bold text-amber-300">{online === false ? "지금은 새 유료 멤버십 신청을 받지 않고 있어요. 무료 기능은 그대로 이용할 수 있고, 공인중개사·로컬 파트너는 결제 없이 가입 신청을 받습니다." : "카드·휴대폰·가상계좌·계좌이체로 결제하면 바로 이용 기간이 시작됩니다. 만료 전에 연장 안내를 드립니다."}</p>
         {member && (
           <p className="mt-2 text-xs text-slate-300">내 멤버십: <b>{PRICING_PLANS.find((p) => p.id === member.plan)?.name}</b> · {STATUS_LABEL[member.status]}
             {member.period_end ? ` · ${member.period_end.slice(0, 10)}까지` : ""}</p>

@@ -28,9 +28,9 @@ async function call<T>(url: string, credentials: Credentials, init?: RequestInit
 }
 
 /** 유료 파트너 운영 도구: 문의함, 고객 DB·주간 리포트(중개사), 지도 핀(로컬), 커뮤니티 인증 뱃지 안내. */
-export default function PartnerTools({ role, credentials, profile, live }: { role: "realtor" | "business"; credentials: Credentials; profile: Profile; live: boolean }) {
+export default function PartnerTools({ role, credentials, profile, live, onProfile }: { role: "realtor" | "business"; credentials: Credentials; profile: Profile; live: boolean; onProfile: (profile: Profile) => void }) {
   const tabs = role === "realtor"
-    ? [["inbox", "1:1 상담함"], ["visits", "임장 요청"], ["customers", "고객 DB"], ["report", "주간 동향 리포트"], ["community", "커뮤니티 뱃지"]] as const
+    ? [["inbox", "1:1 상담함"], ["visits", "임장 요청"], ["customers", "고객 DB"], ["report", "주간 동향 리포트"], ["office", "사무소 정보"], ["community", "커뮤니티 뱃지"]] as const
     : [["inbox", "주민 Q&A"], ["pin", "지도 브랜드 핀"], ["community", "커뮤니티 뱃지"]] as const;
   const [tab, setTab] = useState<string>("inbox");
   const [unread, setUnread] = useState(0);
@@ -48,6 +48,7 @@ export default function PartnerTools({ role, credentials, profile, live }: { rol
       </div>
       <div className="mt-5">
         {tab === "inbox" && <Inbox role={role} credentials={credentials} onUnread={setUnread} />}
+        {tab === "office" && <OfficeEditor credentials={credentials} profile={profile} onSaved={onProfile} />}
         {tab === "visits" && <FieldVisitDesk credentials={credentials} live={live} />}
         {tab === "customers" && <Customers credentials={credentials} />}
         {tab === "report" && <Report credentials={credentials} region={String(profile.region || "")} />}
@@ -250,6 +251,32 @@ function Report({ credentials, region: initialRegion }: { credentials: Credentia
       {error && <p className="rounded-xl bg-rose-50 p-3 text-rose-700">{error}</p>}
       {report && !loading && <ReportBody report={report} />}
     </div>
+  );
+}
+
+/** 공개되는 사무소 정보 수정 (사무소명·등록번호는 검수한 값이라 운영자만 바꾼다) */
+function OfficeEditor({ credentials, profile, onSaved }: { credentials: Credentials; profile: Profile; onSaved: (profile: Profile) => void }) {
+  const [value, setValue] = useState({ phone: String(profile.phone || ""), region: String(profile.region || ""), tagline: String(profile.tagline || "") });
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function save(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setMessage("");
+    try {
+      const data = await call<{ profile: Profile }>("/api/partners", credentials, { method: "PATCH", body: JSON.stringify({ partnerId: credentials.id, ...value }) });
+      onSaved(data.profile);
+      setMessage("저장했습니다. 공개 화면에는 몇 분 안에 반영됩니다.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "저장하지 못했습니다."); }
+    finally { setBusy(false); }
+  }
+  return (
+    <form onSubmit={save} className="space-y-3 text-sm">
+      <label className="block"><span className="text-xs font-bold text-slate-500">연락처 (매물의 전화 문의로 연결)</span><input required type="tel" className={input} value={value.phone} onChange={(e) => setValue({ ...value, phone: e.target.value })} maxLength={40} /></label>
+      <label className="block"><span className="text-xs font-bold text-slate-500">활동 지역</span><input required className={input} value={value.region} onChange={(e) => setValue({ ...value, region: e.target.value })} maxLength={120} placeholder="예: 서울 강남구 대치동" /></label>
+      <label className="block"><span className="text-xs font-bold text-slate-500">사무소 소개</span><textarea required className={`${input} min-h-24`} value={value.tagline} onChange={(e) => setValue({ ...value, tagline: e.target.value })} maxLength={500} /></label>
+      <button disabled={busy} className="rounded-xl bg-blue-600 px-5 py-2.5 font-bold text-white disabled:opacity-50">저장</button>
+      {message && <p role="status" className="text-slate-600">{message}</p>}
+      <p className="text-xs text-slate-400">사무소명과 등록번호는 검수한 정보라 바꾸려면 고객센터로 문의해 주세요.</p>
+    </form>
   );
 }
 

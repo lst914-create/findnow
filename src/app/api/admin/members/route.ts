@@ -3,8 +3,8 @@ import { isAdminRequest } from "@/lib/adminAuth";
 import { randomUUID } from "node:crypto";
 import { getAccount, listAccounts } from "@/lib/accountStore";
 import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
-import { applyComplimentary, applyPayment, applyRefund, endMembershipNow, expectedAmount, getMember, getMemberForAccount, hashAccessKey, linkMemberToAccount, listMembers, memberStatus, memberStoreConfigured, newAccessKey, publicMember, saveMember } from "@/lib/memberStore";
-import { getPartnerProfile, listPartnerProfiles } from "@/lib/partnerStore";
+import { applyComplimentary, applyPayment, applyRefund, endMembershipNow, endTestAccount, setTestRole, expectedAmount, getMember, getMemberForAccount, hashAccessKey, linkMemberToAccount, listMembers, memberStatus, memberStoreConfigured, newAccessKey, publicMember, saveMember } from "@/lib/memberStore";
+import { getPartnerProfile, listPartnerProfiles, savePartnerProfile } from "@/lib/partnerStore";
 import { syncPartnerFromMember } from "@/lib/memberSession";
 
 const GRANT_MONTHS = [1, 3, 6, 12, 24, 120];
@@ -36,11 +36,11 @@ export async function GET(request: NextRequest) {
       const m = linked.get(a.id);
       return {
         id: a.id, name: a.name, email: a.email, provider: a.provider, created_at: a.created_at, last_login_at: a.last_login_at,
-        member: m ? { id: m.id, plan: m.plan, status: memberStatus(m, now), period_end: m.period_end } : null,
+        member: m ? { id: m.id, test: Boolean(m.test), plan: m.plan, status: memberStatus(m, now), period_end: m.period_end } : null,
       };
     });
   const partners = (await listPartnerProfiles().catch(() => []))
-    .filter((p) => p.status !== "rejected")
+    .filter((p) => p.status !== "rejected" && !p.is_test)
     .map((p) => ({ id: p.id, role: p.role, display_name: p.display_name, email: p.email, status: p.status }));
   return NextResponse.json({ members: rows, summary, accounts, partners }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -101,9 +101,10 @@ export async function POST(request: NextRequest) {
   if (!memberStoreConfigured()) return NextResponse.json({ error: "회원 저장소가 설정되지 않았습니다." }, { status: 503 });
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
-  if (body.action !== "grant") return NextResponse.json({ error: "지원하지 않는 작업입니다." }, { status: 400 });
+  if (body.action !== "grant" && body.action !== "test_on" && body.action !== "test_off") return NextResponse.json({ error: "지원하지 않는 작업입니다." }, { status: 400 });
   const account = typeof body.accountId === "string" ? await getAccount(body.accountId) : null;
   if (!account) return NextResponse.json({ error: "가입 계정을 찾을 수 없습니다." }, { status: 404 });
+  if (body.action !== "grant") return setTestAccount(account, body.action === "test_on");
   const plan = body.plan as PaidPlan;
   if (!PLAN_PRICES[plan]) return NextResponse.json({ error: "부여할 권한을 선택해 주세요." }, { status: 400 });
   const months = Number(body.months);
@@ -117,6 +118,7 @@ export async function POST(request: NextRequest) {
   const memo = typeof body.memo === "string" && body.memo.trim() ? body.memo.trim().slice(0, 300) : "관리자 무료 부여";
 
   let record = await getMemberForAccount(account.id);
+  if (record?.test) return NextResponse.json({ error: "테스트 계정입니다. 테스트를 해제한 뒤 권한을 주세요." }, { status: 409 });
   const now = new Date().toISOString();
   if (record && record.plan !== plan) {
     // 다른 권한으로 바꿀 때는 지금부터 새 기간을 센다 (이전 요금제 기간을 이어 쓰지 않는다)
@@ -141,4 +143,31 @@ export async function POST(request: NextRequest) {
   await saveMember(record);
   await syncPartner(record).catch(() => undefined);
   return NextResponse.json({ member: { ...publicMember(record), memo: record.memo, payments: record.payments } }, { status: 201 });
+}
+
+/** 가입 계정을 테스트 계정으로 지정하거나 해제한다. 해제하면 원래 멤버십으로 돌아가고 테스트 파트너는 멈춘다. */
+async function setTestAccount(account: NonNullable<Awaited<ReturnType<typeof getAccount>>>, on: boolean) {
+  let record = await getMemberForAccount(account.id);
+  if (on && !record?.test) {
+    const now = new Date().toISOString();
+    const before = record ? { plan: record.plan, partner_id: record.partner_id, admin_state: record.admin_state, auto_renew: record.auto_renew, period_start: record.period_start, period_end: record.period_end } : null;
+    record ??= {
+      id: randomUUID(), plan: "premium", cycle: "monthly", name: account.name, email: account.email, phone: account.phone || "",
+      partner_id: null, access_key_hash: hashAccessKey(newAccessKey()), admin_state: "open", auto_renew: false, renewal_requested_at: null,
+      period_start: null, period_end: null, payments: [], memo: "", created_at: now, updated_at: now,
+    };
+    record.test = { partners: {}, before };
+    setTestRole(record, "premium");
+    await linkMemberToAccount(record, account.id);
+    await saveMember(record);
+  } else if (!on && record?.test) {
+    for (const id of Object.values(record.test.partners)) {
+      const partner = await getPartnerProfile(id).catch(() => null);
+      if (partner?.is_test) await savePartnerProfile({ ...partner, status: "suspended", updated_at: new Date().toISOString() });
+    }
+    endTestAccount(record);
+    await saveMember(record);
+    await syncPartner(record).catch(() => undefined);
+  }
+  return NextResponse.json({ test: on });
 }

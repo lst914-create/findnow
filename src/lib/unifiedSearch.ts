@@ -22,7 +22,7 @@ const PRICE_LOOKUP_LIMIT = 360;
  * 지도 마커와 같은 R2 대표 실거래가(최근 5년)로 단지별 가격을 가져온다. 브라우저에서만 동작하고,
  * 실패하면 null을 돌려 호출부가 단지 정보의 가격으로 대신 판단하게 한다.
  */
-import { filterByRegionWords, searchByName, squashName } from "./aptNameMatch";
+import { BRAND_IN_NAME, filterByRegionWords, searchByName, squashName } from "./aptNameMatch";
 
 export async function lookupDealPrices(apts: Apartment[], dealType: DealType): Promise<Record<string, number> | null> {
   if (typeof window === "undefined" || !apts.length) return null;
@@ -311,7 +311,8 @@ export async function executeUnifiedSearch(rawQuery: string, apartments: Apartme
     return (n.includes(nameKey) || (n.length >= 4 && nameKey.includes(n))) && hitRegions.some((region) => sameArea(region, area));
   };
   const wantsRedev = intent.detectedDomains.includes("redev"), wantsSubs = intent.detectedDomains.includes("subscription");
-  const missingName = named.matches && !named.matches.length && named.regionWords.length ? named.nameWords.join(" ") : "";
+  // 아파트 이름을 적었는데 그런 단지가 없으면, 지역을 적지 않았어도 못 찾았다고 알린다
+  const missingName = named.matches && !named.matches.length && !intent.detectedDomains.includes("regional") && (named.regionWords.length || BRAND_IN_NAME.test(nameKey) || /(아파트|단지)$/.test(rawQuery.trim())) ? named.nameWords.join(" ") : "";
   const preferRegion = Boolean(nameHits) || Boolean(regionKeyword || named.regionWords.length) && !intent.stationName && !hasExplicitPlaceSignal(rawQuery);
   const placeLoc = preferRegion ? null : await resolveStationOrPlace(stationName || rawQuery);
   const walkLimit = maxWalkMinutes || 15;
@@ -514,7 +515,7 @@ export async function executeUnifiedSearch(rawQuery: string, apartments: Apartme
     const targetRegionForApi = regionKeyword || "서울";
     const keywordForApi = cleanKeywords.join(" ") || (intent.primaryDomain === "regional" ? "관광 명소" : "");
     // 지역도 없고 장소를 찾는 말도 아니면(예: 단지 이름만) 엉뚱한 서울 명소를 붙이지 않는다
-    const wantsPlaces = (Boolean(regionKeyword) && !complexIntent) || intent.detectedDomains.includes("regional");
+    const wantsPlaces = (Boolean(regionKeyword) && !complexIntent && !missingName) || intent.detectedDomains.includes("regional");
     const places = !wantsPlaces ? [] : await getRegionalPlaces(targetRegionForApi, "all", keywordForApi);
     if (places && places.length > 0) {
       matchedRegional = places;
@@ -536,7 +537,14 @@ export async function executeUnifiedSearch(rawQuery: string, apartments: Apartme
       { key: "name", icon: "🏢", label: "찾은 단지", value: first.name, note: `${first.region} ${first.district}` },
       ...explanation.focus.filter((f) => f.key === "price"),
     ];
-    if (!hasPrice) {
+    if (named.similar && !hasPrice) {
+      explanation.funnel = [];
+      explanation.verdict = {
+        tone: "relaxed",
+        title: `"${rawQuery.trim()}" 이름과 똑같은 단지는 없어요`,
+        message: `이름이 똑같은 단지는 없어서, 이름과 지역이 가장 비슷한 단지${nameHits!.length > 1 ? ` ${nameHits!.length}곳을` : "를"} 보여드려요. 찾는 단지가 맞는지 주소를 확인해 주세요.`,
+      };
+    } else if (!hasPrice) {
       explanation.funnel = [];
       explanation.verdict = {
         tone: "match",
@@ -545,7 +553,7 @@ export async function executeUnifiedSearch(rawQuery: string, apartments: Apartme
       };
     }
   }
-  if (missingName) explanation.verdict = { ...explanation.verdict, tone: "relaxed", message: `"${missingName}" 이름의 단지는 찾지 못해 ${named.regionWords.join(" ")} 지역 단지를 보여드려요. ${explanation.verdict.message}` };
+  if (missingName) explanation.verdict = { ...explanation.verdict, tone: "relaxed", message: `"${missingName}" 이름의 단지는 찾지 못했어요. ${named.regionWords.length ? `${named.regionWords.join(" ")} 지역 단지를 대신 보여드려요. ` : ""}${explanation.verdict.message}` };
 
   // 요약 타이틀 및 뱃지 생성
   let summaryTitle = "";
@@ -569,7 +577,7 @@ export async function executeUnifiedSearch(rawQuery: string, apartments: Apartme
   }
   if (complexIntent && !wantsRedev && !wantsSubs) {
     summaryBadge = "🏢 아파트 단지";
-    summaryTitle = nameHits!.length === 1 ? nameHits![0].name : `"${rawQuery}" 단지 검색 결과`;
+    summaryTitle = nameHits!.length === 1 && !named.similar ? nameHits![0].name : `"${rawQuery}" 단지 검색 결과`;
   }
   const located0 = matchedApts.find((a) => a.lat && a.lng);
   const center = !complexIntent && usedPlace && placeLoc ? { lat: placeLoc.lat, lng: placeLoc.lng } : located0 ? { lat: located0.lat!, lng: located0.lng! } : null;

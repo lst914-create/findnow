@@ -188,7 +188,7 @@ export default function UnifiedSearchResultsView({
               {summaryTitle}
             </h2>
             <p className="text-xs @2xl:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-              {nameOnly ? explanation.verdict.message : explanation.focus.filter((f) => f.key !== "type").map((f) => `${f.label} ${f.value}`).join(" · ") || "아파트 실거래, 재개발 정비사업 구역, 청약홈 분양 공고, 지역 명소 데이터를 통합해 찾았어요."}
+              {nameOnly || /찾지 못했어요|정확히 맞는 곳은 없어/.test(explanation.verdict.message) ? explanation.verdict.message : explanation.focus.filter((f) => f.key !== "type").map((f) => `${f.label} ${f.value}`).join(" · ") || "아파트 실거래, 재개발 정비사업 구역, 청약홈 분양 공고, 지역 명소 데이터를 통합해 찾았어요."}
             </p>
           </div>
 

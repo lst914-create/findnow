@@ -151,6 +151,9 @@ def reel(e, post, d, caption, hist, hist_p, rec):
         rec = {'id': post.get('id', ''), 'slug': post['slug'], 'name': post['name']}
         hist.append(rec)
     rec['reel'] = {'mediaId': media, 'permalink': link, 'uploadedAt': dt.datetime.now().isoformat(timespec='minutes')}
+    if post.get('format') == 'story':  # 릴스만 올리는 부동산 이야기
+        rec.update(uploaded=True, uploadedAt=rec['reel']['uploadedAt'], mediaId=media, permalink=link, format='story',
+                   topic=post.get('topic', post['name']))
     hist_p.write_text(json.dumps(hist, ensure_ascii=False, indent=1), encoding='utf-8')
 
 

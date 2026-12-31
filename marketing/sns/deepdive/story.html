@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>찾아줘 부동산 이야기 릴스</title>
+<style>
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+body{font-family:"Pretendard Variable",Pretendard,sans-serif;color:#fff;letter-spacing:-0.04em;-webkit-font-smoothing:antialiased;word-break:keep-all}
+y{color:#ffd84d;font-style:normal}
+.beat{position:absolute;inset:0;opacity:0;overflow:hidden}
+.beat .bg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(40px) brightness(.45)}
+.beat .ph{position:absolute;inset:0;overflow:hidden}
+.beat .ph img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%}
+.beat .ph.fit img{object-fit:contain}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.15) 26%,rgba(0,0,0,0) 45%,rgba(0,0,0,.25) 60%,rgba(0,0,0,.82) 100%);z-index:5;pointer-events:none}
+.top{position:absolute;left:72px;right:72px;top:96px;z-index:20;display:flex;justify-content:space-between;align-items:center;font-size:42px;font-weight:900;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.logo{width:66px;height:66px;border-radius:18px;background:#2f5bff;display:inline-grid;place-items:center;margin-right:16px;font-size:38px;vertical-align:middle;text-shadow:none}
+.series{font-size:34px;font-weight:800;color:#ffd84d}
+.hook{position:absolute;left:72px;right:72px;top:220px;z-index:20;font-size:92px;line-height:1.14;font-weight:900;letter-spacing:-0.05em;text-shadow:0 4px 28px rgba(0,0,0,.6)}
+.sub{position:absolute;left:60px;right:60px;top:1180px;z-index:20;text-align:center}
+.sub span{display:inline;font-size:62px;line-height:1.5;font-weight:800;background:rgba(0,0,0,.62);padding:6px 20px;box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:8px}
+.cr{position:absolute;right:28px;top:1500px;z-index:20;font-size:24px;color:rgba(255,255,255,.75);font-weight:600;max-width:900px;text-align:right}
+.bar{position:absolute;left:0;top:0;height:14px;background:#ffd84d;width:0;z-index:50}
+.end{position:absolute;inset:0;background:#2f5bff;z-index:30;opacity:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 80px}
+.end .t{font-size:84px;font-weight:900;line-height:1.2}
+.end .s{font-size:48px;font-weight:700;margin-top:36px;line-height:1.45;color:#dbe3ff}
+.end .url{display:inline-block;margin-top:56px;background:#fff;color:#2f5bff;font-weight:900;font-size:84px;padding:26px 60px}
+.end .b{display:inline-block;margin-top:40px;background:#16181d;padding:22px 40px;font-size:52px;font-weight:900;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div id="root"></div>
+<div class="shade"></div>
+<div class="top"><div><span class="logo">F</span>찾아줘</div><div class="series" id="series"></div></div>
+<div class="hook" id="hook"></div>
+<div class="sub" id="sub"></div>
+<div class="cr" id="cr"></div>
+<div class="end" id="end"></div>
+<script src="post.js"></script>
+<script src="photos.js"></script>
+<script>
+// 부동산 이야기 릴스: POST.beats = [{photo, text, sec?, pan?:[x0,y0,s0,x1,y1,s1], fit?:true, credit?}]
+const P=window.POST, S=P.story;
+const img=k=>/^https?:/.test(k)?k:PH[k]?src(k,1080,1920):`https://images.unsplash.com/${LIB[k]}?w=1080&h=1920&fit=crop&q=80&auto=format`;
+const beats=S.beats.map(b=>({...b,sec:b.sec||3.6}));
+let t0=0;for(const b of beats){b.s=t0;t0+=b.sec;b.e=t0}
+const END=S.endSec||4.5;
+window.DURATION=t0+END;
+document.getElementById('root').innerHTML=beats.map((b,i)=>`<div class="beat" id="b${i}">${b.fit?`<div class="bg" style="background-image:url('${img(b.photo)}')"></div>`:''}<div class="ph${b.fit?' fit':''}"><img src="${img(b.photo)}"></div></div>`).join('');
+document.getElementById('series').textContent=S.series||'부동산 이야기';
+document.getElementById('hook').innerHTML=S.hook;
+document.getElementById('end').innerHTML=`<div class="t">${S.endTitle||'우리 동네 재건축·재개발,<br><y>지금 어디까지</y> 왔을까?'}</div>
+ <div class="s">${S.endSub||'전국 재개발 구역과 청약 일정,<br>주변 실거래까지 한 곳에서'}</div>
+ <div class="url">findnow.co.kr</div><div class="b">팔로우하고 다음 이야기 보기</div>`;
+const ease=x=>{x=Math.min(Math.max(x,0),1);return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2};
+const lerp=(a,b,p)=>a+(b-a)*p;
+window.render=function(t){
+  document.getElementById('bar').style.width=Math.min(t/DURATION,1)*100+'%';
+  let cur=null;
+  beats.forEach((b,i)=>{
+    const el=document.getElementById('b'+i);
+    const fadeIn=Math.min((t-b.s)/.45,1), fadeOut=i<beats.length-1?1:1;
+    const on=t>=b.s&&t<b.e+.45;
+    el.style.opacity=on?(i===0?1:Math.max(0,fadeIn)):0;
+    el.style.zIndex=i;
+    if(on){const p=ease((t-b.s)/(b.sec+.45));const z=b.pan||[0,0,1.06,0,0,1.16];
+      el.querySelector('.ph img').style.transform=`translate(${lerp(z[0],z[3],p)}px,${lerp(z[1],z[4],p)}px) scale(${lerp(z[2],z[5],p)})`;}
+    if(t>=b.s&&t<b.e)cur=b;
+  });
+  const sub=document.getElementById('sub'),cr=document.getElementById('cr');
+  if(cur){const k=Math.min((t-cur.s)/.25,1);sub.innerHTML=`<span>${cur.text}</span>`;sub.style.opacity=k;sub.style.transform=`translateY(${(1-k)*20}px)`;cr.textContent=cur.credit||'자료사진';}
+  const e=document.getElementById('end'),ep=Math.min(Math.max((t-(DURATION-END))/.5,0),1);
+  e.style.opacity=ep;['hook','sub','cr'].forEach(id=>document.getElementById(id).style.opacity=id==='sub'&&cur?(1-ep)*(+sub.style.opacity||1):1-ep);
+};
+render(0);
+</script>
+</body>
+</html>

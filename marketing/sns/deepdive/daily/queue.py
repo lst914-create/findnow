@@ -47,9 +47,11 @@ def main():
             return
         x = items[0]  # 한 번에 한 건 (나머지는 다음 시간에)
         subprocess.run([sys.executable, 'build.py', x['post']], cwd=HERE, check=True)  # 카드 + 릴스 영상
-        r = subprocess.run([sys.executable, 'upload_ig.py', x['post']], cwd=HERE, capture_output=True, text=True, encoding='utf-8')
+        story = json.loads((HERE / x['post']).read_text(encoding='utf-8')).get('format') == 'story'
+        # 부동산 이야기는 릴스만, 청약은 캐러셀 + 릴스
+        r = subprocess.run([sys.executable, 'upload_ig.py', x['post'], *(['--reel'] if story else [])], cwd=HERE, capture_output=True, text=True, encoding='utf-8')
         print(r.stdout, r.stderr)
-        if r.returncode == 0:  # 릴스는 덤: 실패해도 캐러셀 게시는 성공으로 둠
+        if r.returncode == 0 and not story:  # 릴스는 덤: 실패해도 캐러셀 게시는 성공으로 둠
             rr = subprocess.run([sys.executable, 'upload_ig.py', x['post'], '--reel'], cwd=HERE, capture_output=True, text=True, encoding='utf-8')
             print(rr.stdout, rr.stderr)
         if r.returncode == 0 or '이미 게시했습니다' in (r.stdout + r.stderr):
@@ -61,6 +63,10 @@ def main():
         save(q)
         if r.returncode != 0 and not x.get('postedAt'):
             raise SystemExit('게시 실패: ' + x['error'])
+        return
+    if '--has' in sys.argv:  # 그 시각에 이미 예약된 게 있으면 1
+        at = dt.datetime.fromisoformat(sys.argv[sys.argv.index('--has') + 1])
+        print(int(any(dt.datetime.fromisoformat(x['at']) == at for x in q)))
         return
     for x in q:
         print(('완료 ' if x.get('done') else '대기 ') + x['at'], x['post'], x.get('error', ''))

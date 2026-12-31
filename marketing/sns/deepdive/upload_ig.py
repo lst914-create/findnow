@@ -176,6 +176,10 @@ def main():
     if '--reel' not in sys.argv and not 2 <= len(cards) <= 10:
         raise SystemExit(f'카드가 {len(cards)}장입니다. 인스타 캐러셀은 2~10장만 됩니다.')
     caption = (d / 'caption.txt').read_text(encoding='utf-8').strip()
+    if (d / 'narration.m4a').exists():  # 공개 음성 모델 라이선스: AI 음성임을 밝힘
+        import narrate
+        if 'AI 음성' not in caption:
+            caption += '\n\n' + narrate.AI_NOTE
     if len(caption) > 2200 or caption.count('#') > 30:
         raise SystemExit(f'캡션이 인스타 제한을 넘습니다 (글자 {len(caption)}/2200, 해시태그 {caption.count("#")}/30).')
     hist_p = HERE / 'history.json'

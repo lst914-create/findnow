@@ -37,7 +37,7 @@ jobs:
           python-version: '3.12'
       - name: Install renderer
         run: |
-          pip install --quiet playwright pillow pypdf imageio-ffmpeg
+          pip install --quiet playwright pillow pypdf imageio-ffmpeg supertonic
           python -m playwright install --with-deps chromium
           sudo apt-get install -y -qq fonts-noto-cjk > /dev/null
       - name: Plan (게시 시각·종류)

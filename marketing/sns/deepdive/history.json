@@ -124,5 +124,21 @@
    "permalink": "https://www.instagram.com/reel/Dhjl6FpMRys/",
    "uploadedAt": "2026-12-30T02:35"
   }
+ },
+ {
+  "id": "story-mapo-apartment",
+  "slug": "story-mapo-apartment-20270101",
+  "name": "마포아파트 이야기",
+  "reel": {
+   "mediaId": "17920929381665628",
+   "permalink": "https://www.instagram.com/reel/DhodFzjJ7EX/",
+   "uploadedAt": "2026-12-31T23:55"
+  },
+  "uploaded": true,
+  "uploadedAt": "2026-12-31T23:55",
+  "mediaId": "17920929381665628",
+  "permalink": "https://www.instagram.com/reel/DhodFzjJ7EX/",
+  "format": "story",
+  "topic": "마포아파트"
  }
 ]

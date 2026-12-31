@@ -14,7 +14,8 @@
  {
   "post": "posts/story-mapo.json",
   "at": "2027-01-01T07:00:00+09:00",
-  "done": false
+  "done": true,
+  "postedAt": "2026-12-31T23:55+00:00"
  },
  {
   "post": "posts/quick-jeonse-check.json",

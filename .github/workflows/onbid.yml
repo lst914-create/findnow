@@ -1,7 +1,8 @@
 name: Onbid nationwide real estate
 on:
   schedule:
-    - cron: '8,23,38,53 * * * *'
+    # 매일 한국 시간 오전 6시 23분 (UTC 전날 21:23)
+    - cron: '23 21 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,10 +12,10 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm

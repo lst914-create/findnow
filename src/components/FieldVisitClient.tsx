@@ -92,7 +92,6 @@ export default function FieldVisitClient() {
           <button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => setTab("mine")} className={`flex-1 rounded-xl py-3 text-sm font-extrabold ${tab === "mine" ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-600"}`}>내 요청{visits?.length ? ` ${visits.length}` : ""}</button>
         </div>
 
-        {tab === "write" && <FieldVisitSample />}
         {tab === "write" ? (
           <RequestForm accepting={accepting} onSaved={(visit, error) => { setVisits((old) => [visit, ...(old || []).filter((v) => v.id !== visit.id)]); setPayError(error); setTab("mine"); window.scrollTo({ top: 0 }); }} />
         ) : (
@@ -184,6 +183,7 @@ function RequestForm({ accepting, onSaved }: { accepting: boolean; onSaved: (vis
   }, [kind, target, zone]);
 
   function pickKind(next: VisitKind) {
+    if (next === kind) return;
     setKind(next); setChecks([]); setApt(null); setTarget(""); setZone(null); setZones([]);
   }
 
@@ -212,6 +212,15 @@ function RequestForm({ accepting, onSaved }: { accepting: boolean; onSaved: (vis
     <form onSubmit={submit} className="space-y-6 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
       {!accepting && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900">지금은 새 임장 요청을 받지 않고 있어요.</p>}
       <fieldset>
+        <legend className="mb-2 text-sm font-extrabold text-slate-900">어떤 곳인가요?</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {VISIT_KINDS.map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)} className={`rounded-xl border px-3 py-3 text-sm font-bold ${kind === k ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600"}`}>{ICONS[k]} {k}</button>
+          ))}
+        </div>
+      </fieldset>
+      <FieldVisitSample key={kind} kind={kind} />
+      <fieldset>
         <legend className="mb-2 text-sm font-extrabold text-slate-900">어떤 임장이 필요한가요?</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {(Object.keys(VISIT_TIERS) as VisitTier[]).map((t) => (
@@ -222,15 +231,6 @@ function RequestForm({ accepting, onSaved }: { accepting: boolean; onSaved: (vis
           ))}
         </div>
         <p className="mt-2 text-xs text-slate-500">부가세 포함, 한 번만 결제해요.</p>
-      </fieldset>
-
-      <fieldset>
-        <legend className="mb-2 text-sm font-extrabold text-slate-900">어떤 곳인가요?</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {VISIT_KINDS.map((k) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)} className={`rounded-xl border px-3 py-3 text-sm font-bold ${kind === k ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600"}`}>{ICONS[k]} {k}</button>
-          ))}
-        </div>
       </fieldset>
 
       <div className="space-y-3">

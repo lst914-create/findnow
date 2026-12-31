@@ -313,6 +313,20 @@ export default function SubscriptionsContent({initial}:{initial:SubscriptionNoti
               <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
                 전국 아파트 분양 & 청약 정보
               </h1>
+              <Link
+                href="/subscriptions/diagnosis"
+                className="group mt-4 flex max-w-2xl flex-col gap-3 rounded-2xl border border-white/20 bg-gradient-to-r from-indigo-600 to-violet-600 p-4 shadow-sm transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <h2 className="break-keep text-lg font-black leading-snug">나에게 딱 맞는 청약 찾기</h2>
+                  <p className="mt-1 break-keep text-xs leading-5 text-indigo-50 sm:text-sm">
+                    청약 가점과 1순위·특별공급 가능성을 확인해 보세요.
+                  </p>
+                </div>
+                <span className="flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-white px-4 text-sm font-black text-indigo-700 group-hover:bg-indigo-50">
+                  3분 진단 시작 →
+                </span>
+              </Link>
               <Link href="/subscriptions/archive" className="inline-block mt-3 text-sm font-semibold text-white underline underline-offset-4">마감 포함 전체 분양가·청약 공고 검색 →</Link>
               <p className="text-sm sm:text-base text-slate-300 mt-2 max-w-2xl leading-relaxed">
                 모집공고일부터 특별공급, 1순위 접수, 당첨자 발표일, 주택형별 최고 분양가 및 무순위(줍줍) 잔여세대까지 가장 빠르게 확인하세요.
@@ -716,25 +730,6 @@ export default function SubscriptionsContent({initial}:{initial:SubscriptionNoti
       </main>
       </>
       )}
-
-      {/* 5-1. 나에게 맞는 청약 진단 */}
-      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 pb-10">
-        <Link
-          href="/subscriptions/diagnosis"
-          className="group flex flex-col gap-4 rounded-3xl bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white shadow-sm transition-shadow hover:shadow-lg sm:flex-row sm:items-center sm:justify-between sm:p-8"
-        >
-          <div>
-            <p className="text-xs font-extrabold tracking-widest text-indigo-200">청약 진단</p>
-            <h2 className="mt-1 text-xl font-black sm:text-2xl">나에게 딱 맞는 청약 확인하기</h2>
-            <p className="mt-2 text-sm leading-relaxed text-indigo-100">
-              10가지 조건만 입력하면 청약 가점, 민간·공공분양 1순위 여부, 특별공급 가능성을 3분 만에 알려드려요.
-            </p>
-          </div>
-          <span className="shrink-0 rounded-2xl bg-white px-5 py-3 text-center text-sm font-black text-indigo-700 transition-transform group-hover:translate-x-0.5">
-            3분 진단 시작 →
-          </span>
-        </Link>
-      </section>
 
       {/* 6. 상세 모달 */}
       <SubscriptionDetailModal

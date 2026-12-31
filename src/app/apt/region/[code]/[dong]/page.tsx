@@ -1,3 +1,4 @@
+import { byReportedPrice, priceOrderLabel } from "@/lib/regionPriceOrder";
 import SearchTrail from "@/components/SearchTrail";
 import {dongPath} from "@/lib/dongUrl";
 import type { Metadata } from "next";
@@ -53,10 +54,11 @@ export default async function RegionApartmentsPage({ params }: PageProps) {
     <RegionHeader trail={[{href:"/apt",label:"지역별 아파트"},{href:parent,label:place},{label:dong}]} />
     <main className="mx-auto max-w-5xl px-4 py-8">
       <h1 className="text-2xl font-black">{place} {dong} 아파트 실거래가</h1>
+        <p className="mt-2 text-xs font-semibold text-indigo-700">{priceOrderLabel}</p>
       <section className="mt-5 rounded-2xl bg-white p-5">
         <h2 className="font-bold">최근 5년 거래 단지 {apts.length}곳</h2>
             <ul className="mt-2 divide-y divide-slate-100">
-              {[...apts].sort((a, b) => (b.household_count || 0) - (a.household_count || 0) || a.name.localeCompare(b.name, "ko")).map((apt) => {
+              {[...apts].sort(byReportedPrice(prices)).map((apt) => {
                 const price = prices?.[apt.id];
                 const facts = [
                   apt.household_count ? `${apt.household_count.toLocaleString()}세대` : null,

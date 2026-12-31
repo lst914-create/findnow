@@ -1,4 +1,4 @@
-# 찾아줘 인스타 게시 알람 (07:00 KST에 GitHub sns-queue.yml 실행)
+# 찾아줘 인스타 게시 알람 (07:00·12:00 KST에 GitHub sns-queue.yml 실행)
 # 배포: npx wrangler deploy   ·  토큰: npx wrangler secret put GH_TOKEN
 name = "findnow-sns-alarm"
 main = "worker.js"
@@ -6,4 +6,4 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 [triggers]
-crons = ["0 22 * * *"]  # UTC 22:00 = KST 07:00
+crons = ["0 22 * * *", "0 3 * * *"]  # KST 07:00(릴스·카드뉴스), 12:00(궁금증 노트)

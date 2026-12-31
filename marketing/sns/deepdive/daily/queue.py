@@ -47,11 +47,12 @@ def main():
             return
         x = items[0]  # 한 번에 한 건 (나머지는 다음 시간에)
         subprocess.run([sys.executable, 'build.py', x['post']], cwd=HERE, check=True)  # 카드 + 릴스 영상
-        story = json.loads((HERE / x['post']).read_text(encoding='utf-8')).get('format') == 'story'
-        # 부동산 이야기는 릴스만, 청약은 캐러셀 + 릴스
+        fmt = json.loads((HERE / x['post']).read_text(encoding='utf-8')).get('format')
+        story = fmt == 'story'
+        # 부동산 이야기는 릴스만, 궁금증 노트는 사진 한 장, 청약은 캐러셀 + 릴스
         r = subprocess.run([sys.executable, 'upload_ig.py', x['post'], *(['--reel'] if story else [])], cwd=HERE, capture_output=True, text=True, encoding='utf-8')
         print(r.stdout, r.stderr)
-        if r.returncode == 0 and not story:  # 릴스는 덤: 실패해도 캐러셀 게시는 성공으로 둠
+        if r.returncode == 0 and fmt not in ('story', 'quick'):  # 릴스는 덤: 실패해도 캐러셀 게시는 성공으로 둠
             rr = subprocess.run([sys.executable, 'upload_ig.py', x['post'], '--reel'], cwd=HERE, capture_output=True, text=True, encoding='utf-8')
             print(rr.stdout, rr.stderr)
         if r.returncode == 0 or '이미 게시했습니다' in (r.stdout + r.stderr):

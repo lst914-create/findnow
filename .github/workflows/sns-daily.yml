@@ -53,7 +53,7 @@ jobs:
           echo "at=$AT" >> "$GITHUB_OUTPUT"; echo "kind=$KIND" >> "$GITHUB_OUTPUT"; echo "has=$HAS" >> "$GITHUB_OUTPUT"
           echo "qat=$QAT" >> "$GITHUB_OUTPUT"; echo "quick=$QUICK" >> "$GITHUB_OUTPUT"; echo "qhas=$QHAS" >> "$GITHUB_OUTPUT"
           echo "다음 게시: $AT · 종류: $KIND · 이미 예약됨: $HAS" >> "$GITHUB_STEP_SUMMARY"
-          echo "궁금증 노트: $QAT · 만들 날: $QUICK · 이미 예약됨: $QHAS" >> "$GITHUB_STEP_SUMMARY""
+          echo "궁금증 노트: $QAT · 만들 날: $QUICK · 이미 예약됨: $QHAS" >> "$GITHUB_STEP_SUMMARY"
       - name: Write today's post (Claude)
         if: ${{ steps.plan.outputs.has != '1' }}
         uses: anthropics/claude-code-action@v1

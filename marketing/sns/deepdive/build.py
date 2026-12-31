@@ -30,7 +30,7 @@ def music_for(post):
     return f
 
 
-async def render(out, video, music=None):
+async def render(out, video, music=None, voice=None):
     from playwright.async_api import async_playwright
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -62,7 +62,8 @@ async def render(out, video, music=None):
             dur, fps = await pg.evaluate('DURATION'), 30
             ff = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error',
                 '-f', 'image2pipe', '-framerate', str(fps), '-i', '-',
-                *(['-stream_loop', '-1', '-i', str(music), '-map', '0:v', '-map', '1:a',
+                *(['-i', str(voice), '-map', '0:v', '-map', '1:a', '-b:a', '128k'] if voice else
+                  ['-stream_loop', '-1', '-i', str(music), '-map', '0:v', '-map', '1:a',
                    '-af', f'volume=0.45,afade=t=in:d=0.6,afade=t=out:st={max(dur - 1.8, 0):.2f}:d=1.8', '-b:a', '160k']
                   if music else ['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo']), '-shortest',
                 '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-crf', '18',
@@ -83,6 +84,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('post')
     ap.add_argument('--no-video', action='store_true')
+    ap.add_argument('--preview-tts', action='store_true', help='나레이션 미리보기(내 PC 전용, 게시 금지)')
     a = ap.parse_args()
     post = json.loads(pathlib.Path(a.post).read_text(encoding='utf-8'))
     out = HERE.parent / 'out' / f"deepdive-{post['slug']}"
@@ -100,11 +102,18 @@ def main():
     for v in (post.get('photos') or {}).values():  # 직접 찍은 사진: deepdive/photos/<파일명>
         if (HERE / 'photos' / v).is_file():
             shutil.copy(HERE / 'photos' / v, out / v); tmp.append(v)
+    video = not a.no_video and (out / 'shorts.html').exists()
+    voice = None
+    if video and post.get('format') == 'story':  # 이야기 릴스는 음악 대신 나레이션 (장면 길이를 음성에 맞춤)
+        import narrate, upload_ig
+        try:
+            voice = narrate.narrate(post, out, upload_ig.env(), a.preview_tts)
+        except Exception as e:
+            print('나레이션 실패, 배경음으로 만듭니다:', e)
     (out / 'post.js').write_text('window.POST=' + json.dumps(post, ensure_ascii=False) + ';', encoding='utf-8')
     cap = HERE / 'posts' / (pathlib.Path(a.post).stem + '.caption.txt')
     if cap.exists(): shutil.copy(cap, out / 'caption.txt')
-    video = not a.no_video and (out / 'shorts.html').exists()
-    asyncio.run(render(out, video, music_for(post) if video else None))
+    asyncio.run(render(out, video, music_for(post) if video and not voice else None, voice))
     for f in tmp:
         (out / f).unlink(missing_ok=True)
     print('done:', out)

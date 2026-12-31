@@ -85,12 +85,12 @@ async function handleGet(req: NextRequest) {
     const parkingGround = Number(dtlItem?.kaptdPcnt) || 0;
     const parkingUnderground = Number(dtlItem?.kaptdPcntu) || 0;
     const parkingTotal = parkingGround + parkingUnderground;
-    // K-apt가 일부 단지의 세대수(kaptdaCnt)를 평형 구간마다 중복 집계한다 (예: 다산한강반도유보라 2,523세대 ↔ 호수 1,262).
-    // 세대수가 호수의 1.5배를 넘으면 호수를 실제 세대수로 쓴다.
+    // K-apt의 세대수(kaptdaCnt)는 같은 세대를 두 평형 구간에 겹쳐 더한 단지가 많다 (예: 월배1차 아이파크 1,350 ↔ 호수 1,296).
+    // 호수가 더 작으면 호수를 실제 세대수로 쓴다. scripts/refresh-kapt-basics.cjs와 같은 규칙.
     const reportedHouseholds = Number(baseItem?.kaptdaCnt) || 0;
     const roomCount = Number(baseItem?.hoCnt) || 0;
     const households =
-      roomCount > 0 && (!reportedHouseholds || reportedHouseholds > roomCount * 1.5)
+      roomCount > 0 && (!reportedHouseholds || roomCount < reportedHouseholds)
         ? roomCount
         : reportedHouseholds;
     const parkingRatio =

@@ -88,6 +88,9 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
     };
   }, [aptId, radiusKm]);
 
+  // 자료를 못 받았는데 0개·0세대로 적으면 없는 곳으로 읽힌다
+  if (!loading && !data) return null;
+
   return (
     <div className="bg-gradient-to-br from-slate-900 via-slate-850 to-slate-800 rounded-3xl p-6 sm:p-7 text-white shadow-xl border border-slate-750">
       {/* 헤더 & 반경 토글 */}

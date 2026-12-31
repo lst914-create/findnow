@@ -82,6 +82,7 @@ import masterApartments from "./apartments-master.json";
 import apartmentOverrides from "./apartment-overrides.json";
 import apartmentFacts from "./apartment-facts.json";
 import nearbyPoints from "./nearby-points.json";
+import siteRepairs from "./site-repairs.json";
 import {siteAliases as apartmentIdAliases, transactionSites as molitSourceApartments} from "./transactionSites";
 
 export const APARTMENT_ID_ALIASES: Record<string, string> = {
@@ -105,6 +106,9 @@ export function getApartmentIdsForCanonicalId(apartmentId: string): string[] {
   return [canonicalId, ...(APARTMENT_IDS_BY_CANONICAL_ID[canonicalId] || [])];
 }
 
+/** K-apt 지번이 예전 것이라 위치가 어긋난 단지. 실거래에 적힌 지번의 위치를 쓴다. */
+const MOVED = siteRepairs.moved as unknown as Record<string, [number, number]>;
+
 /** K-apt에서 확인한 값만 담는다: [사용승인일(YYYYMMDD) 또는 연도, 세대수, 동 수, 최고층]. 0은 모름. */
 const VERIFIED_FACTS = apartmentFacts as unknown as Record<string, [number, number, number, number]>;
 
@@ -116,8 +120,10 @@ function keepVerified(raw: Record<string, unknown>): Record<string, unknown> {
   if (!/^(kapt|kakao)-/.test(String(raw.id || ""))) return raw;
   const [use, households, dongs, top] = VERIFIED_FACTS[String(raw.id)] || [0, 0, 0, 0];
   const day = use > 9999 ? String(use) : "";
+  const moved = MOVED[String(raw.id)];
   return {
     ...raw,
+    ...(moved ? { lat: moved[0], lng: moved[1] } : {}),
     built_year: use ? Number(String(use).slice(0, 4)) : null,
     approval_date: day ? `${day.slice(0, 4)}.${day.slice(4, 6)}.${day.slice(6, 8)}` : undefined,
     household_count: households,

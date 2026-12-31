@@ -15,12 +15,12 @@ export default function FloorPlans({ id, onRemove, name, place }: { id: string; 
   }, [url]);
   const plan = plans?.[index];
   if (!plan) {
-    // 직접 검수해 올린 평면도가 없는 단지: 빈칸으로 숨기지 말고, 평면도를 볼 수 있는 곳을 안내한다.
+    // 직접 올린 평면도가 없는 단지: 없다고 적지 말고, 평면도를 볼 수 있는 곳을 안내한다.
     if (!name || plans === null) return null;
     const query = encodeURIComponent(`${place ? place + " " : ""}${name}`);
     return <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h3 className="font-bold text-lg">주택형별 평면도</h3>
-      <p className="mt-1 text-sm text-slate-500">이 단지는 아직 검수된 평면도가 없습니다. 평면도는 건설사·관리주체의 저작물이라 허락받은 자료만 직접 게시하고, 그 전에는 아래에서 확인할 수 있어요.</p>
+      <h3 className="font-bold text-lg">평면도 볼 수 있는 곳</h3>
+      <p className="mt-1 text-sm text-slate-500">평면도는 건설사 저작물이라 허락받은 단지만 직접 싣고 있어요. 이 단지는 아래에서 볼 수 있어요.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <a href={`https://m.land.naver.com/search/result/${query}`} target="_blank" rel="noopener noreferrer"
           className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm hover:bg-slate-50">

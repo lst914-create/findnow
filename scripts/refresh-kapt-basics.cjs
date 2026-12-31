@@ -3,6 +3,7 @@
  * K-apt 기본정보로 단지 목록(src/lib/apartments-master.json)의 세대수·사용승인연도·동 수·최고층을 바로잡는다.
  *
  *   node scripts/refresh-kapt-basics.cjs fetch   # K-apt에서 받아 scripts/data/kapt-basics.json에 쌓는다 (중단 후 다시 실행하면 이어서 받음)
+ *   node scripts/refresh-kapt-basics.cjs recheck # 호수(ho)를 아직 안 받은 단지 중 세대수가 부풀었을 수 있는 곳을 다시 받는다 (큰 단지부터, 이어서 받기 가능)
  *   node scripts/refresh-kapt-basics.cjs apply   # 확인된 값만 src/lib/apartment-facts.json에 쓴다 (사이트는 이 값만 보여 준다)
  *
  * 키: .env.local 의 DATA_GO_KR_API_KEY (또는 NEXT_PUBLIC_DATA_GO_KR_API_KEY)
@@ -47,11 +48,16 @@ async function fetchOne(key, code) {
       if (/PER_SECOND/.test(text)) { await sleep(5000 * (attempt + 1)); continue; }
       if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS/.test(text)) return { limit: true };
       const json = JSON.parse(text);
-      const item = json?.response?.body?.item;
+      // 공공데이터포털 장애 응답(HTTP_ERROR 등)은 "자료 없는 단지"가 아니다. 기록하지 않고 멈춰서 다음에 다시 받는다.
+      if (!json?.response?.body) {
+        if (attempt < 2) { await sleep(3000); continue; }
+        return { down: true };
+      }
+      const item = json.response.body.item;
       if (!item) return { missing: true };
       return {
-        // 세대수가 호수의 1.5배를 넘으면 평형 구간마다 중복 집계된 것이라 호수를 쓴다 (/api/kapt와 같은 규칙)
-        hh: Number(item.hoCnt) > 0 && (!Number(item.kaptdaCnt) || Number(item.kaptdaCnt) > Number(item.hoCnt) * 1.5) ? Number(item.hoCnt) : Number(item.kaptdaCnt) || 0,
+        hh: Number(item.kaptdaCnt) || 0,
+        ho: Number(item.hoCnt) || 0,
         use: String(item.kaptUsedate || ""),
         dong: Number(item.kaptDongCnt) || 0,
         top: Number(item.kaptTopFloor) || 0,
@@ -67,13 +73,29 @@ async function fetchOne(key, code) {
   return null;
 }
 
-async function fetchAll() {
+/**
+ * K-apt의 세대수(kaptdaCnt)는 평형 구간별 세대수를 더한 값인데, 같은 세대를 두 구간에 겹쳐 적은 단지가 많다
+ * (예: 청라호수공원 한신더휴 898 + 898 = 1,796, 실제 898). 호수(hoCnt)가 더 작으면 호수를 쓴다. /api/kapt와 같은 규칙.
+ */
+const buckets = (k) => [k.m60, k.m85, k.m135, k.m136].filter(Boolean);
+const overlaps = (k) => new Set(buckets(k)).size < buckets(k).length;
+function households(k) {
+  // 호수를 아직 못 받았는데 겹쳐 적힌 것으로 보이면, 같은 값은 한 번만 더한다 (호수를 받은 91곳 중 87곳이 이 값과 같았다)
+  if (k.ho === undefined) return overlaps(k) ? Math.min([...new Set(buckets(k))].reduce((a, b) => a + b, 0), k.hh || Infinity) : k.hh || 0;
+  return k.ho > 0 && (!k.hh || k.ho < k.hh) ? k.ho : k.hh || 0;
+}
+
+/** recheck: 이미 받은 단지의 호수를 채운다. 구간이 하나뿐이면 겹칠 수 없어 건너뛴다. */
+async function fetchAll(recheck = false) {
   const key = apiKey();
   const master = JSON.parse(fs.readFileSync(MASTER, "utf8"));
   const cache = loadCache();
-  const todo = master.filter((a) => String(a.id).startsWith("kapt-") && !cache[a.id]).map((a) => a.id);
+  const todo = recheck
+    ? Object.keys(cache).filter((id) => cache[id].hh && cache[id].ho === undefined && buckets(cache[id]).length > 1)
+        .sort((a, b) => Number(overlaps(cache[b])) - Number(overlaps(cache[a])) || cache[b].hh - cache[a].hh)
+    : master.filter((a) => String(a.id).startsWith("kapt-") && !cache[a.id]).map((a) => a.id);
   const rank = new Map(FIRST.map((id, i) => [id, i]));
-  todo.sort((a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity) || 0);
+  if (!recheck) todo.sort((a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity) || 0);
   const remaining = todo.length;
   todo.length = Math.min(todo.length, MAX_PER_RUN);
   console.log(`K-apt 기본정보: 남은 단지 ${remaining}곳 중 이번에 ${todo.length}곳 (이미 받은 곳 ${Object.keys(cache).length})`);
@@ -89,7 +111,12 @@ async function fetchAll() {
         console.log("일일 호출 한도에 걸렸습니다. 내일 다시 실행하면 이어서 받습니다.");
         break;
       }
-      if (result) cache[id] = result;
+      if (result?.down) {
+        stop = true;
+        console.log("K-apt API가 오류를 돌려줍니다. 나중에 다시 실행하면 이어서 받습니다.");
+        break;
+      }
+      if (result && !(recheck && result.missing)) cache[id] = result;
       await sleep(GAP_MS);
       if (++done % 100 === 0) {
         saveCache(cache);
@@ -117,7 +144,7 @@ function apply() {
     if (!k || k.missing) continue;
     const year = /^\d{8}$/.test(k.use) ? Number(k.use.slice(0, 4)) : 0;
     const ok = year >= 1950 && year <= new Date().getFullYear() + 3;
-    facts[id] = [ok ? Number(k.use) : facts[id]?.[0] || 0, k.hh || 0, k.dong || 0, k.top || 0];
+    facts[id] = [ok ? Number(k.use) : facts[id]?.[0] || 0, households(k), k.dong || 0, k.top || 0];
     verified++;
   }
   const sorted = Object.fromEntries(Object.keys(facts).sort().map((id) => [id, facts[id]]));
@@ -127,5 +154,6 @@ function apply() {
 
 const mode = process.argv[2];
 if (mode === "fetch") fetchAll().catch((e) => { console.error(e); process.exit(1); });
+else if (mode === "recheck") fetchAll(true).catch((e) => { console.error(e); process.exit(1); });
 else if (mode === "apply") apply();
-else console.log("사용법: node scripts/refresh-kapt-basics.cjs fetch|apply");
+else console.log("사용법: node scripts/refresh-kapt-basics.cjs fetch|recheck|apply");

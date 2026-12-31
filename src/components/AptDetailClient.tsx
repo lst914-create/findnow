@@ -65,6 +65,18 @@ export function getSupplyPyeongLabel(sqm: number | string): string {
   return `${supplyPyeongFromArea(num)}평`;
 }
 
+/** 날짜·면적·층·금액이 모두 같은 신고는 표에서 똑같은 줄로 반복되므로 한 줄로 묶고 건수를 적는다. 취소된 신고는 따로 둔다. */
+function groupSameDeals(rows: any[]): any[] {
+  const byKey = new Map<string, any>();
+  for (const tx of rows) {
+    const key = [tx.type, tx.date, tx.area, tx.sqm, tx.floorNum, tx.rawPrice, tx.monthlyRent || 0, tx.rightType || "", !!tx.isCanceled].join("|");
+    const same = byKey.get(key);
+    if (same) same.sameCount++;
+    else byKey.set(key, { ...tx, sameCount: 1 });
+  }
+  return [...byKey.values()];
+}
+
 // 지역·태그 기반 버스 노선 정보 생성 (전국 17개 시도 및 지방 주요 단지 실존 노선 연동)
 // 위경도 기반 두 지점 거리 계산 (Haversine, 단위: km)
 // 호갱노노 스타일 정밀 툴팁 (매매/전세 비교 + 갭/전세가율 + 월간 거래량 표시)
@@ -658,10 +670,10 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
   // 가짜 더미 데이터 배제 — 100% 실제 공공데이터 실거래 신고 건만 사용
   const allActiveTxs = useMemo(() => {
-    if (tradeType === "매매") return realSaleTxs;
-    if (tradeType === "전월세") return realRentTxs;
+    if (tradeType === "매매") return groupSameDeals(realSaleTxs);
+    if (tradeType === "전월세") return groupSameDeals(realRentTxs);
     // "매매/전월세" 동시 비교 탭: 매매와 전세를 합치고 계약일자 최신순 정렬
-    return [...realSaleTxs, ...realRentTxs].sort((a, b) => b.date.localeCompare(a.date));
+    return groupSameDeals([...realSaleTxs, ...realRentTxs].sort((a, b) => b.date.localeCompare(a.date)));
   }, [tradeType, realSaleTxs, realRentTxs]);
   const hasRealDataForCurrentTab = allActiveTxs.length > 0;
 
@@ -1627,6 +1639,11 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                                       {tx.rightType}
                                     </span>
                                   )}
+                                  {tx.sameCount > 1 && (
+                                    <span title="날짜·면적·층·금액이 모두 같은 신고를 한 줄로 묶었어요" className="px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-bold bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
+                                      같은 신고 {tx.sameCount}건
+                                    </span>
+                                  )}
                                   {tx.isCanceled ? (
                                     <span className="px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-bold bg-rose-100 text-rose-700 border border-rose-300 whitespace-nowrap">
                                       취소{tx.cancelDate ? ` (${tx.cancelDate})` : ""}
@@ -2465,7 +2482,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     </div>
 
                     {busPending ? (
-                      <p className="animate-pulse rounded-xl bg-slate-50 px-3 py-4 text-xs text-slate-500">가까운 정류소의 버스 노선을 찾고 있어요…</p>
+                      <div className="h-11 animate-pulse rounded-xl bg-slate-100" aria-hidden />
                     ) : busGroups.length > 0 ? (
                       <div className="space-y-4">
                         {busGroups.map((group, gIdx) => (

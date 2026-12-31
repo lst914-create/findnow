@@ -34,7 +34,7 @@ def env():
                     k, v = line.split('=', 1)
                     vals.setdefault(k.strip(), v.strip().strip('"').strip("'"))
     import os
-    vals.update({k: v for k, v in os.environ.items() if k.startswith(('IG_', 'R2_'))})
+    vals.update({k: v for k, v in os.environ.items() if k.startswith(('IG_', 'R2_', 'AZURE_'))})
     return vals
 
 

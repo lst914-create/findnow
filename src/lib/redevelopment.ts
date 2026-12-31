@@ -1836,6 +1836,8 @@ for (const mz of (masterZonesRaw as any[])) {
 type ZoneCorrection = Partial<Pick<RedevelopmentZone, "status" | "statusDate" | "totalUnits" | "generalUnits" | "generalRatio" | "builder">> & { stageNote?: string };
 export const ZONE_CORRECTIONS: Record<string, ZoneCorrection> = {
   "guri-sutaek-e": { status: "착공", statusDate: "2025.12.23", totalUnits: 3022 }, // 구리시 도시재정비센터 구역별 현황
+  "yeouido-sibeom": { status: "건축심의", statusDate: "2025.11.13" }, // 서울플랜+ (통합심의)
+  "junghwa-2": { status: "정비구역지정", statusDate: "" }, // 정비사업 정보몽땅
   "hannam-3": { status: "착공", statusDate: "2026.11.26", totalUnits: 5970, generalUnits: 1063, generalRatio: 18 },
   "hannam-4": { statusDate: "2025.11.14", builder: "삼성물산", generalUnits: 774, generalRatio: 33 },
   "hannam-5": { statusDate: "2026.04.30", totalUnits: 2592, builder: "DL이앤씨", generalUnits: 640, generalRatio: 25 },

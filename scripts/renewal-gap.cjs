@@ -153,4 +153,4 @@ function nationalPairs(p){
  }
  return result;
 }
-module.exports={nationalPairs,district,reconcileCatalog,pairs,stages,revisions,linkNotices};
+module.exports={nationalPairs,district,reconcileCatalog,pairs,stages,revisions,linkNotices,norm};

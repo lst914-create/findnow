@@ -55,7 +55,7 @@ export async function GET(request:Request){
   // 원장 단계가 공식 자료보다 이미 앞서 있으면(공식 목록 대조 보정 포함) 원장 단계를 그대로 쓴다.
   const rankOf=(s:string)=>{const n=normalizeRenewalStage(s);return n.closed?99:n.status?REDEVELOPMENT_STAGES_ORDER.indexOf(n.status):-1};
   const useOfficial=official&&p.stage!=="해제"&&p.stage!=="준공"&&!(p.stageDate&&official.date&&p.stageDate>official.date)&&rankOf(official.stage)>rankOf(p.stage);
-  const stageLabel=useOfficial?official.stage:p.stage;
+  const stageLabel=useOfficial?official.stage:p.stageSource==="outline"?"정비구역지정 (이후 단계 미확인)":p.stage;
   const {status,closed}=normalizeRenewalStage(stageLabel);
   const current=status||"기본계획수립";
   const stageDate=(useOfficial?official.date:p.stageDate)||p.stageDate||"";

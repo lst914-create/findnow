@@ -245,7 +245,7 @@ test('canonical IDs survive source order and retain phase, parcel and notice ide
  const {canonicalize}=require('./renewal-canonical.cjs');
  function run(reverse,prior){
    const t=(id,name,lot)=>({id,name,address:'장위동 '+lot,type:'재개발',district:'성북구',province:'서울특별시',sources:[id],aliases:[name],stage:'착공',notices:[id],boundaries:['k']});
-   const rows=[t('a','장위10구역','68-37'),t('b','장위10재정비촉진','68-37'),t('c','장위4구역','68-37'),t('d','장위10구역','68-38')];
+   const rows=[t('a','장위10구역','68-37'),t('b','장위10재정비촉진','68-37'),t('c','장위4구역','68-37'),t('d','장위10구역','99-38')];
    const d={projects:Object.fromEntries((reverse?rows.reverse():rows).map(x=>[x.id,x])),redirects:{legacy:'b'},identities:{b:'b'},anchors:{},addressIds:{},events:[{id:'b'}],notices:{},summary:{}};
    const v={registry:{k:{uid:'a',relatedIds:['b','c','d']}},markers:[]};
    const e={links:{doc:{ids:['a','b']}},candidates:{},pendingProjects:{},consensus:[],footprints:[],boundaryIndex:{}};
@@ -375,4 +375,38 @@ test('planning is a companion designation only for the same district, name and p
  b.address=a.address;
  assert.equal(pairs({a,b},x=>x.address).length,1);
  stages({a});assert.equal(a.stage,'착공');
+});
+
+test('settled pairs join the same project across sources but never different lots, kinds or finished namesakes',()=>{
+ const {settlePairs}=require('./renewal-settle.cjs');
+ const t=(id,name,type,extra={})=>({id,name,type,province:'서울특별시',district:'성북구',sources:[id+':1'],aliases:[name],notices:[],boundaries:[],stage:'조합설립인가',address:'',...extra});
+ const run=list=>settlePairs(Object.fromEntries(list.map(x=>[x.id,x]))).map(p=>p.join('+')).sort();
+ assert.deepEqual(run([t('seoulPlan','장위4','재개발',{address:'장위동 62-1'}),t('national','장위4구역','1)재개발(주택정비)')]),['seoulPlan+national']);
+ assert.deepEqual(run([t('seoulPlan','장위4','재개발',{address:'장위동 62-1'}),t('seoulCleanup','장위4구역','재개발',{address:'장위동 99'})]),[]);
+ assert.deepEqual(run([t('seoulPlan','장위4','재개발'),t('national','장위4','5)주거환경개선')]),[]);
+ assert.deepEqual(run([t('seoulPlan','현대아파트','재건축',{address:'장위동 1-1'}),t('national','현대아파트','재건축')]),[]);
+ assert.deepEqual(run([t('seoulPlan','장위4','재개발',{stage:'준공'}),t('seoulCleanup','장위4','재개발')]),[]);
+ assert.deepEqual(run([t('seoulPlan','목동14단지','신속통합기획',{address:'신정동 331 일대'}),t('seoulCleanup','목동14단지','재건축',{address:'신정동 331'})]),['seoulPlan+seoulCleanup']);
+});
+test('settled stage follows official reports, ignores partial completion and only steps back on two newer records',()=>{
+ const {settleStages,settleOutlines}=require('./renewal-settle.cjs');
+ const run=(stage,reports,extra={})=>{const t={id:'a',name:'가',type:'재개발',stage,notices:[],boundaries:[],reports,...extra};settleStages({a:t});return [t.stage,t.stageDate]};
+ assert.deepEqual(run('착공',[{source:'seoulPlan',stage:'준공',date:'2026-08-14'}]),['준공','2026-08-14']);
+ assert.deepEqual(run('착공',[{source:'seoulPlan',stage:'준공(일부)',date:'2026-08-14'}]),['착공',undefined]);
+ assert.deepEqual(run('착공',[{source:'local-standard-national',stage:'준공'}]),['착공',undefined]);
+ const lower=[{source:'seoulPlan',stage:'조합설립인가',date:'2026-06-04'},{source:'seoulStats',stage:'조합설립'}];
+ assert.deepEqual(run('착공',lower,{stageDate:'2024-02-08'}),['조합설립인가','2026-06-04']);
+ assert.deepEqual(run('착공',lower.slice(0,1),{stageDate:'2024-02-08'}),['착공','2024-02-08']);
+ assert.deepEqual(run('착공',lower,{stageDate:'2026-09-01'}),['착공','2026-09-01']);
+ assert.equal(run('조합설립인가 추진중(연번부여)',[{source:'seoulCleanup',stage:'조합설립인가'}],{type:'가로주택정비'})[0],'조합설립인가 추진중(연번부여)');
+ const p={a:{id:'a',name:'역촌1',stage:'',notices:['n'],boundaries:['k']},b:{id:'b',name:'나',stage:'',notices:[],boundaries:['k']},c:{id:'c',name:'다',stage:'',notices:[],boundaries:[]}};
+ settleOutlines(p,{n:{title:'역촌1 주택재건축 정비사업 사업시행인가 고시',date:'2009-06-04'}});
+ assert.deepEqual(Object.values(p).map(t=>[t.stage,t.stageSource]),[['사업시행인가','notice'],['정비구역지정','outline'],['',undefined]]);
+});
+test('places never read a zone number as a lot',()=>{
+ const {lots}=require('./renewal-places.cjs');
+ const t=(name,address='')=>({name,address,sources:['national:1']});
+ for(const n of ['문화동6','효목1동7구역','도마·변동6-1','내동2구역'])assert.deepEqual(lots(t(n)),[]);
+ assert.deepEqual(lots(t('사당동252-15일대 역세권활성화사업')).map(l=>[l.dong,l.main,l.sub]),[['사당동','252','15']]);
+ assert.deepEqual(lots({...t('가야5','122-2'),sources:['busan-maintenance-api:1']}),[]);
 });

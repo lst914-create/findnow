@@ -354,6 +354,20 @@ async function main(){
  delete raw.evidenceKey;
  data.sourceKey=dir+'sources/'+hash(raw)+'.json.gz';
  require('./renewal-canonical.cjs').canonicalize(data,view,evidence,published.redirects,landuseLinks.sameZone);
+ // 출처마다 따로 온 단계 가운데 공식 자료가 말하는 가장 앞선 단계로 맞춘다 (scripts/renewal-settle.cjs)
+ const settle=require('./renewal-settle.cjs');
+ const placed=require('./renewal-places.cjs').apply(projects,view,notices);
+ const settled=settle.settleStages(projects,notices);
+ summary.settled={stages:settled.length,outlines:settle.settleOutlines(projects,notices),placed,covered:settle.settleCandidates(evidence.candidates,projects)};
+ view.settled=Object.fromEntries(Object.values(projects).filter(t=>t.stageSource).map(t=>[t.id,t.stage]));
+ for(const [k,r] of Object.entries(view.registry)){
+   const t=projects[r.uid];
+   if(!t?.stageSource)continue;
+   if(settle.ended(t.stage)){hidden.push(k);delete view.registry[k]}
+   else if(t.spatialEvidence!=='planned-parcel-area')r.stage=t.stage;
+ }
+ view.markers=view.markers.filter(m=>!settle.ended(projects[m.id]?.stage||'')).map(m=>({...m,stage:projects[m.id]?.stage||m.stage}));
+ for(const t of Object.values(projects))if(t.site&&t.stageSource)view.sites[t.site]={...view.sites[t.site],stage:t.stage,date:t.stageDate,settled:true};
  for(const k of completedKeys)if(view.registry[k]){hidden.push(k);delete view.registry[k]}
  summary.boundaries=Object.keys(view.registry).length;
  view.catalog=Object.values(projects).map(t=>({id:t.id,site:t.site,name:t.name,region:[t.province,t.district].join(' '),type:t.type,stage:t.stage}));

@@ -60,6 +60,7 @@ export default async function Project({params}: Props) {
       {t.address && <p className="text-sm text-slate-300">{t.address}</p>}
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {t.stage && <strong className="rounded-lg bg-blue-600 px-3 py-2 text-sm">{t.stage}</strong>}
+        {t.stageSource === "outline" && <span className="text-sm text-slate-300">구역 지정까지 확인됨 · 이후 단계는 공식 자료에 없음</span>}
         {t.stageDate && <span className="text-sm">{t.stageDate} 기준</span>}
         {(site || t.point || t.boundaries.length > 0) && <Link className="rounded-lg bg-white px-3 py-2 text-sm font-bold text-blue-800" href={"/redevelopment?zone="+encodeURIComponent(site || t.id)}>지도에서 보기 →</Link>}
       </div>

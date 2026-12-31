@@ -28,6 +28,15 @@ function canonicalize(d,v,e,prior={},sameZone=[]){
    // 같은 구역 근거가 이름보다 강한 경우: 토지이용계획 관리번호·공식 면적이 맞는 도형(same-zone),
    // 고시로만 만든 사업이 다른 사업의 경계를 그대로 겹쳐 가진 경우(shared-outline).
    const stubs=members.filter(noticeOnly),real=members.filter(t=>!noticeOnly(t));
+   // renewal-settle.cjs가 이름·종류·지번·경계를 모두 맞춰 본 짝. 셋 이상 이어질 때 서로 다른 경계가 섞이는 것만 다시 막는다.
+   if(reason==='settled'){
+     if(distinct(t=>t.site).length>1||unique(members.flatMap(t=>t.boundaries)).length>Math.max(...members.map(t=>t.boundaries.length))||members.some(t=>t.stage==='해제')){review.push({a,b,reason});return}
+     const id=root(a);
+     groups.delete(root(b));groups.set(id,members);
+     for(const t of members)parent.set(t.id,id);
+     merged.push({a,b,reason});
+     return;
+   }
    const relaxed=reason==='same-zone'||(reason==='shared-outline'&&stubs.length&&real.length===1&&
     stubs.every(s=>s.boundaries.every(k=>real[0].boundaries.includes(k))));
    if(relaxed){
@@ -73,6 +82,7 @@ function canonicalize(d,v,e,prior={},sameZone=[]){
  for(const [a,b] of pairs(Object.fromEntries([...groups.values()].map(g=>{const t=g.find(x=>lot(x))||g[0];return [t.id,t]})),lot))join(a,b,'planning-parcel');
  for(const [a,b] of require('./renewal-gap.cjs').nationalPairs(p))join(a,b,'ward-official-code');
  for(const {id,owner} of sameZone)join(id,owner,'same-zone');
+ for(const [a,b] of require('./renewal-settle.cjs').settlePairs(p))join(a,b,'settled');
  const oldTargets=new Set(Object.values(prior));
  const owners=new Set(Object.values(v.registry).map(r=>r.uid));
  const rank=t=>Number(!!t.site)*100+Number(prefer.has(t.id))*60+Number(renewalType(t.type)!=='신속통합기획')*35+Number(oldTargets.has(t.id))*50+Number(owners.has(t.id))*20+Number(!!t.point)*2+Number(!!t.address);

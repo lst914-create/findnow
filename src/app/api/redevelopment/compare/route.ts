@@ -4,6 +4,7 @@ import { REDEVELOPMENT_DATA } from "@/lib/redevelopment";
 import { ledger } from "@/lib/renewalLedger";
 import { normalizeRenewalStage } from "@/lib/renewalStage";
 import { renewalView } from "@/lib/renewalView";
+import { attachMarket } from "@/lib/zoneMarket";
 
 /**
  * GET /api/redevelopment/compare?id=<zoneId>&lat=&lng=&type=
@@ -23,10 +24,9 @@ export type CompareColumn = {
   builtYear?: number | null;
   units?: number | null;
   generalRatio?: number | null;
-  areaM2?: number | null;   // 구역 면적
   areaSqm?: number | null;  // 아파트 대표 전용면적
   landPricePerPyeong?: number | null; // 만원/평 (정비구역)
-  priceDisplay?: string | null;
+  medianPrice?: number | null; // 만원 (정비구역 최근 1년 매매의 가운데 값)
   lat: number; lng: number;
   region?: string;          // 아파트 시·군·구 (가격 지역 묶음 조회용)
   station?: { name: string; line: string; distanceM: number } | null;
@@ -48,7 +48,7 @@ async function nearestInfra(lat: number, lng: number) {
   const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
   const hit = infraCache.get(key);
   if (hit && Date.now() - hit.at < 86400000) return hit;
-  const kakaoKey = process.env.KAKAO_REST_API_KEY || process.env.NEXT_PUBLIC_KAKAO_REST_KEY || "";
+  const kakaoKey = process.env.KAKAO_REST_API_KEY || "";
   if (!kakaoKey) return { station: null, school: null };
   const search = async (code: string, radius: number) => {
     const response = await fetch(`https://dapi.kakao.com/v2/local/search/category.json?category_group_code=${code}&x=${lng}&y=${lat}&radius=${radius}&sort=distance&size=15`, {
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
   const baseFamily = family(params.get("type") || "");
 
   // 1) 비슷한 정비사업: 상세 자료가 있는 구역 + 통합 원장 사업 (같은 사업은 한 번만)
-  const [db, view] = await Promise.all([ledger().catch(() => null), renewalView().catch(() => null)]);
+  const [db, view, curated] = await Promise.all([ledger().catch(() => null), renewalView().catch(() => null), attachMarket(REDEVELOPMENT_DATA)]);
   // 원장 사업 ↔ 상세 자료 구역 연결 (같은 사업을 두 번 비교하지 않도록)
   const siteOf = new Map<string, string>();
   for (const row of Object.values(view?.registry || {})) if (row.site) siteOf.set(row.uid, row.site);
@@ -86,14 +86,14 @@ export async function GET(request: NextRequest) {
   const selfSite = selfId ? siteOf.get(selfId) : undefined;
   const detailIds = new Set(REDEVELOPMENT_DATA.map((z) => z.id));
   const zonePeers: (CompareColumn & { score: number })[] = [];
-  for (const z of REDEVELOPMENT_DATA) {
+  for (const z of curated) {
     if (z.id === id || z.id === selfSite || !z.lat || !z.lng) continue;
     const d = meters(base, z);
     if (d > 2500 || d < 30) continue;
     zonePeers.push({
       kind: "zone", id: z.id, name: z.name, href: `/redevelopment?zone=${encodeURIComponent(z.id)}`, label: z.type, distanceM: d,
       stage: z.status, stageDate: z.statusDate, units: z.totalUnits || null, generalRatio: z.generalRatio || null,
-      areaM2: z.zoneAreaM2 || null, landPricePerPyeong: z.avgLandPricePerPyeongManwon || null, priceDisplay: z.recentTradePriceDisplay && z.recentTradePriceDisplay !== "-" ? z.recentTradePriceDisplay : null,
+      landPricePerPyeong: z.market?.landPerPyeong ?? null, medianPrice: z.market?.median ?? null,
       lat: z.lat, lng: z.lng, score: d - (family(z.type) === baseFamily ? 800 : 0) - (z.totalUnits ? 200 : 0),
     });
   }

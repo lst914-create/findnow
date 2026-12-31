@@ -46,7 +46,7 @@ export function stageProgress(status: string) {
   return { index, total: REDEVELOPMENT_STAGES_ORDER.length, next: index >= 0 ? REDEVELOPMENT_STAGES_ORDER[index + 1] || null : null };
 }
 
-/** 단계·규제·노후도·입지로 정한 현장 확인 항목. 자료가 있는 항목만 낸다. */
+/** 단계·입지·시세로 정한 현장 확인 항목. 자료가 있는 항목만 낸다. */
 export function fieldChecklist(zone: RedevelopmentZone): { title: string; detail: string; level: "중요" | "확인" }[] {
   const items: { title: string; detail: string; level: "중요" | "확인" }[] = [];
   const { index } = stageProgress(zone.status);
@@ -55,12 +55,9 @@ export function fieldChecklist(zone: RedevelopmentZone): { title: string; detail
   if (index >= stage("조합설립인가") && index < stage("관리처분인가")) items.push({ level: "중요", title: "조합원 지위 양도 제한", detail: "투기과열지구라면 조합설립인가 이후 매수 시 조합원 지위 승계가 제한될 수 있습니다. 매물의 승계 가능 여부(10년 보유·5년 거주 등 예외)를 중개사에게 서면으로 확인하세요." });
   if (index >= stage("사업시행인가") && index <= stage("관리처분인가")) items.push({ level: "중요", title: "감정평가·분양신청", detail: "종전자산 감정평가와 분양신청 일정을 조합에서 확인하고, 매물의 권리가액·추정 분담금 자료를 요청하세요." });
   if (index >= stage("관리처분인가") && index <= stage("이주철거")) items.push({ level: "중요", title: "이주 일정·이주비 대출", detail: "이주 개시일, 이주비 대출 한도·금리, 잔여 세입자 현황을 확인하세요. 이주 지연은 사업 기간에 직접 영향을 줍니다." });
-  if (zone.landPermit && Object.values(zone.landPermit).some((v) => v === true || v === "예정")) items.push({ level: "중요", title: "토지거래허가", detail: `허가구역(${[zone.landPermit.apartment && "아파트", zone.landPermit.villa && "빌라", zone.landPermit.land && "토지"].filter(Boolean).join("·")})입니다. 실거주 의무와 허가 소요 기간을 계약 일정에 반영하세요.` });
-  if (zone.regulation && (zone.regulation.overheatedArea || zone.regulation.adjustedArea)) items.push({ level: "확인", title: "규제지역 세금·대출", detail: `${zone.regulation.overheatedArea ? "투기과열지구" : "조정대상지역"}입니다. 취득세 중과·LTV 한도를 본인 주택 수 기준으로 계산해 두세요.` });
-  if (zone.zoneStatus) items.push({ level: "확인", title: "노후도 체감", detail: `노후 건축물 ${zone.zoneStatus.deteriorationRate}% · 평균 ${zone.zoneStatus.avgBuildingAge}년. 신축 빌라(지분 쪼개기) 밀집 골목이 있는지 걸으며 확인하세요.` });
   if (zone.nearestStation) items.push({ level: "확인", title: "역까지 실제 동선", detail: `${stationText(zone)}. 경사·횡단보도·출퇴근 시간 혼잡을 직접 걸어서 확인하세요.` });
   if (zone.generalRatio) items.push({ level: "확인", title: "사업성", detail: `일반분양 비율 ${zone.generalRatio}%${zone.totalUnits ? ` · 계획 ${zone.totalUnits.toLocaleString()}세대` : ""}. 비율이 낮을수록 분담금이 커질 수 있으니 조합 추정 비례율을 받아 보세요.` });
-  items.push({ level: "확인", title: "현장 중개사 시세", detail: `대지지분 평당가${zone.avgLandPricePerPyeongManwon ? `(실거래 평균 ${zone.avgLandPricePerPyeongManwon.toLocaleString()}만원)` : ""}와 호가 차이, 급매·입주권 매물 수를 2곳 이상 중개사무소에서 비교하세요.` });
+  items.push({ level: "확인", title: "현장 중개사 시세", detail: `대지지분 평당가${zone.market?.landPerPyeong ? `(최근 1년 실거래 가운데 값 ${zone.market.landPerPyeong.toLocaleString()}만원)` : ""}와 호가 차이, 급매·입주권 매물 수를 2곳 이상 중개사무소에서 비교하세요.` });
   return items;
 }
 

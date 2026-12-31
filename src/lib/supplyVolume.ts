@@ -105,7 +105,7 @@ async function geocodeAddress(address: string): Promise<{ lat: number; lng: numb
   const cleanAddr = address.split("(")[0].trim();
   if (geocodeCache.has(cleanAddr)) return geocodeCache.get(cleanAddr)!;
 
-  const kakaoKey = (process.env.KAKAO_REST_API_KEY || "4d7cd3190ca38a795008ebd7cc053820").trim();
+  const kakaoKey = (process.env.KAKAO_REST_API_KEY || "").trim();
   try {
     const url = `https://dapi.kakao.com/v2/local/search/address.json?query=${encodeURIComponent(cleanAddr)}`;
     const res = await fetch(url, {
@@ -361,7 +361,7 @@ export async function computeSupplyVolume(params: {
             noticeType: "정비사업" as const,
             totalUnits,
             saleUnits,
-            rentalUnits: zone.rentalUnits || 0,
+            rentalUnits: 0,
             remndrUnits: 0,
             expectedMoveIn: "", // 공고 전이라 입주 시기를 알 수 없다
             address: zone.address || `${zone.region} ${zone.district}`,

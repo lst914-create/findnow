@@ -19,8 +19,7 @@ export async function fetchKakaoCoordinate(
 ): Promise<KakaoCoordResult | null> {
   const apiKey =
     process.env.KAKAO_REST_API_KEY ||
-    process.env.NEXT_PUBLIC_KAKAO_REST_KEY ||
-    "4d7cd3190ca38a795008ebd7cc053820";
+    "";
 
   if (!apiKey) {
     console.warn("[KakaoLocal] KAKAO_REST_API_KEY 미설정");

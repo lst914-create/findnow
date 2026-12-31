@@ -1,12 +1,14 @@
 "use client";
 
+import { useZones } from "@/lib/useZones";
+import { eokShort, marketScope } from "@/lib/zoneMarketText";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import type { UnifiedSearchOutput, SearchDomain } from "@/lib/unifiedSearch";
 import type { Apartment } from "@/lib/apartments";
 import ApartmentListingCard from "@/components/ApartmentListingCard";
 import { useR2MarkerPrices } from "@/hooks/useR2MarkerPrices";
-import { RedevelopmentZone } from "@/lib/redevelopment";
+import { REDEVELOPMENT_DATA, type RedevelopmentZone } from "@/lib/redevelopment";
 import { SubscriptionNotice } from "@/lib/applyhome";
 import { RegionalPlace } from "@/lib/regionalApi";
 import { formatBillionPriceText } from "@/lib/representativePrice";
@@ -407,24 +409,19 @@ export default function UnifiedSearchResultsView({
                     <div>
                       <span className="text-slate-400">계획 세대수:</span>
                       <span className="font-bold text-slate-800 ml-1">
-                        {zone.totalUnits?.toLocaleString() || "-"}세대
+                        {zone.totalUnits ? `${zone.totalUnits.toLocaleString()}세대` : "-"}
                       </span>
                     </div>
                     <div>
                       <span className="text-slate-400">시공사:</span>
                       <span className="font-bold text-slate-800 ml-1 truncate">
-                        {zone.builder || "미정"}
+                        {zone.builder || "-"}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-xs">
-                  <span className="text-slate-500 font-medium">최저 투자/실거래</span>
-                  <span className="font-black text-rose-600 text-sm">
-                    {formatBillionPriceText(zone.minInvestmentDisplay || zone.recentTradePriceDisplay || "상세확인")}
-                  </span>
-                </div>
+                <ZonePrice id={zone.id} />
               </Link>
             ))}
           </div>
@@ -509,6 +506,18 @@ export default function UnifiedSearchResultsView({
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+/** 구역의 최근 1년 신고 매매 범위 */
+function ZonePrice({ id }: { id: string }) {
+  const zones = useZones();
+  const market = zones.find((z) => z.id === id)?.market;
+  return (
+    <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between gap-2 text-xs">
+      <span className="text-slate-500 font-medium">{market ? `${marketScope(market)} 1년 매매` : "최근 1년 매매"}</span>
+      <span className="shrink-0 font-black text-rose-600 text-sm">{market ? `${eokShort(market.low)}~${eokShort(market.high)}` : zones === REDEVELOPMENT_DATA ? "불러오는 중" : "자료 없음"}</span>
     </div>
   );
 }

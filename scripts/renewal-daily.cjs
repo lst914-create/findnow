@@ -275,6 +275,8 @@ async function main(){
  const sites={},hidden=[],completedKeys=new Set();
  for(const t of Object.values(projects)){
    const prev=old.projects[t.id];
+   // 직접 정리한 구역은 고시로 확인된 단계만 이어받는다. 바로잡은 단계가 옛 정리값으로 되돌아가지 않게.
+   if(t.site&&!t.notices.some(k=>notices[k]?.date===prev?.stageDate))continue;
    if(prev?.stageDate&&(!t.stageDate||prev.stageDate>t.stageDate)&&
       (prev.stage==='해제'||order[prev.stage]>(order[t.stage]??0))){
      t.stage=prev.stage;t.stageDate=prev.stageDate;

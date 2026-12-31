@@ -3,6 +3,7 @@
 import Skeleton from "@/components/apt-detail/Skeleton";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { INDUSTRY_CATEGORY_META, type IndustryCategoryCode } from "@/types/commercialDistrict";
 
 interface Props {
   aptId: string;
@@ -19,9 +20,8 @@ interface SummaryData {
   redevActiveStage: string;
   supplyUnits: number;
   topSupplyProject?: string;
-  storeCount: number;
+  storeCount: number | null;
   topCategory: string;
-  topCategoryRatio: number;
 }
 
 export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: Props) {
@@ -47,7 +47,7 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
         if (cancelled) return;
         const summary = json?.data;
         if (summary) {
-          const topCat = summary.top_categories?.[0];
+          const topCat = shops?.distribution?.[0] as { code: IndustryCategoryCode; ratio: number } | undefined;
           const zones: { stage: string; plannedUnits?: number }[] = Array.isArray(redev?.zones) ? redev.zones : [];
           const bucket = Array.isArray(supply?.byRadius) ? supply.byRadius.find((b: { radiusM: number }) => b.radiusM === radiusM) : null;
           const supplyUnits = bucket ? Number(bucket.totalUnits) || 0 : summary.supply_units;
@@ -63,14 +63,8 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
             redevActiveStage: topStage ? `최고 ${topStage}` : "-",
             supplyUnits,
             topSupplyProject: supplyUnits > 0 ? (topUnit?.name ? `${topUnit.name} 등` : "인근 분양·입주 예정 단지") : undefined,
-            storeCount: Number(shops?.totalStoreCount) || summary.store_count,
-            topCategory:
-              topCat?.code === "Q"
-                ? "음식·카페"
-                : topCat?.code === "D"
-                ? "소매·쇼핑"
-                : topCat?.name || "생활편의",
-            topCategoryRatio: topCat?.ratio || 0,
+            storeCount: shops ? shops.totalStoreCount : null,
+            topCategory: topCat?.ratio ? `가장 많은 업종: ${INDUSTRY_CATEGORY_META[topCat.code].label} (${topCat.ratio}%)` : "",
           });
         } else {
           setData(null);
@@ -223,15 +217,13 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
               <span className="font-bold flex items-center gap-1.5">
                 <span>☕</span> 상권 인프라
               </span>
-              <span className="text-orange-400 font-semibold">소상공인 SDSC</span>
+              <span className="text-orange-400 font-semibold">카카오 장소 기준</span>
             </div>
             <div className="text-2xl font-black text-white">
-              {loading ? <Skeleton className="h-6 w-24" /> : `${data?.storeCount.toLocaleString() ?? 0}개 점포 확인`}
+              {loading ? <Skeleton className="h-6 w-24" /> : data?.storeCount == null ? "확인 중" : `점포 ${data.storeCount.toLocaleString()}곳`}
             </div>
             <p className="text-xs text-slate-300 mt-1.5">
-              {data && data.storeCount > 0
-                ? `최대 비중: ${data.topCategory} (${data.topCategoryRatio}%)`
-                : loading ? null : "조회 반경 내 등록된 상가가 없어요"}
+              {loading || !data ? null : data.storeCount == null ? "잠시 뒤 다시 확인해 주세요" : data.topCategory || "반경 안에 등록된 점포가 없어요"}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-700/50 flex items-center justify-between text-xs">

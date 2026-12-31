@@ -3,9 +3,10 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { eokShort, marketScope } from "@/lib/zoneMarketText";
 import { REDEVELOPMENT_DATA, RedevelopmentZone } from "@/lib/redevelopment";
 import RedevelopmentDetailView from "@/components/RedevelopmentDetailView";
-import { formatBillionPriceText } from "@/lib/representativePrice";
+
 import { SIGUNGU_MAP, SIDO_LIST } from "@/lib/regionData";
 import {renewalTypes,renewalType} from "@/lib/renewalTypes";
 
@@ -97,10 +98,6 @@ export default function RedevelopmentPage() {
   const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
   const [isRightCollapsed, setIsRightCollapsed] = useState(false);
 
-  // 지자체 공공데이터 실시간 동기화 상태
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [syncStatusMsg, setSyncStatusMsg] = useState<string | null>(null);
-
   // 모바일에서 지도 뷰로 전환 시 카카오맵 relayout 강제 트리거
   useEffect(() => {
     if (mobileViewMode === "map") {
@@ -134,30 +131,6 @@ export default function RedevelopmentPage() {
       document.body.style.width = "";
     };
   }, [selectedZone]);
-
-  const handleSyncPublicData = async () => {
-    setIsSyncing(true);
-    setSyncStatusMsg(null);
-    try {
-      const res = await fetch("/api/redevelopment/sync", { method: "POST" });
-      const data = await res.json();
-      if (data.success) {
-        if (data.updatedZones && Array.isArray(data.updatedZones) && data.updatedZones.length > 0) {
-          setZones(data.updatedZones);
-        }
-        setSyncStatusMsg(
-          `✅ 서울시 UPIS 및 지자체 최신 고시(${data.result?.totalScanned || 0}건)와 동기화 완료되었습니다.`
-        );
-      } else {
-        setSyncStatusMsg("⚠️ 공공데이터 동기화 응답을 받지 못했습니다.");
-      }
-    } catch {
-      setSyncStatusMsg("⚠️ 공공데이터 서버와 통신할 수 없습니다.");
-    } finally {
-      setIsSyncing(false);
-      setTimeout(() => setSyncStatusMsg(null), 6000);
-    }
-  };
 
   // 검색어 입력 시 해당 구역 또는 지역(카카오 지오코딩)으로 지도 중심 자동 이동
   const moveMapToSearch = async (rawQuery: string) => {
@@ -257,7 +230,8 @@ export default function RedevelopmentPage() {
       }
 
       return true;
-    });
+    // 대지지분 평당가가 높은 순. 거래가 모자라 값을 낼 수 없는 구역은 뒤로 보낸다.
+    }).sort((a, b) => (b.market?.landPerPyeong ?? 0) - (a.market?.landPerPyeong ?? 0));
   }, [zones, searchQuery, stageFilter, typeFilter, regionFilter, districtFilter, quickMenuFilter]);
 
   return (
@@ -344,22 +318,6 @@ export default function RedevelopmentPage() {
           </div>
         </div>
       </header>
-
-      {/* 동기화 완료 알림 배너 */}
-      {syncStatusMsg && (
-        <div className="bg-emerald-600 text-white text-xs font-semibold px-4 py-2 flex items-center justify-between shadow-md transition-all animate-fadeIn">
-          <div className="flex items-center gap-2">
-            <span>📡</span>
-            <span>{syncStatusMsg}</span>
-          </div>
-          <button
-            onClick={() => setSyncStatusMsg(null)}
-            className="text-white/80 hover:text-white text-xs font-bold px-1"
-          >
-            ✕
-          </button>
-        </div>
-      )}
 
       {/* 2. 메인 컨텐츠 영역 (2단 or 3단 스플릿) */}
       <div className="flex-1 flex overflow-hidden relative">
@@ -520,7 +478,7 @@ export default function RedevelopmentPage() {
                 <span>
                   정비구역 <strong className="text-blue-600 font-bold">{filteredZones.length}</strong>개
                 </span>
-                <span className="text-[11px] text-slate-400">대지평당가 순</span>
+                <span className="text-[11px] text-slate-400">대지지분 평당가 높은 순</span>
               </div>
 
               {/* 구역 리스트 카드 목록 */}
@@ -563,42 +521,27 @@ export default function RedevelopmentPage() {
 
                       {/* 세대수 & 일반분양 비율 & 시공사 */}
                       <div className="text-xs text-slate-600 font-medium flex items-center gap-2 mb-2 whitespace-nowrap overflow-hidden">
-                        <span className="shrink-0">{zone.totalUnits.toLocaleString()}세대</span>
-                        {zone.generalRatio ? <>
-                        <span className="text-slate-300 shrink-0">•</span>
-                        <span className="text-blue-600 font-semibold shrink-0">
-                          일반분양 {zone.generalRatio}%
-                        </span>
-                        </> : null}
-                        <span className="text-slate-300 shrink-0">•</span>
-                        <span className="text-slate-500 truncate">{zone.builder}</span>
+                        {zone.totalUnits > 0 && <span className="shrink-0">계획 {zone.totalUnits.toLocaleString()}세대</span>}
+                        {zone.generalRatio > 0 && <span className="text-blue-600 font-semibold shrink-0">일반분양 {zone.generalRatio}%</span>}
+                        {zone.builder && <span className="text-slate-500 truncate">{zone.builder}</span>}
                       </div>
 
-                      {/* 핵심 가격 지표 2개 (최근거래 & 대지평당가) */}
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs gap-2">
-                        <div className="shrink-0 whitespace-nowrap">
-                          <span className="text-slate-400 block text-[10px]">최근 실거래</span>
-                          <strong className="text-slate-900 font-bold text-sm">
-                            {formatBillionPriceText(zone.recentTradePriceDisplay)}
-                          </strong>
-                        </div>
+                      {/* 최근 1년 신고 매매 (국토교통부) */}
+                      <div className="flex items-end justify-between pt-2 border-t border-slate-100 text-xs gap-2">
+                        {zone.market ? (
+                          <div className="min-w-0">
+                            <span className="text-slate-500 block text-[11px] truncate">{marketScope(zone.market)} · 1년 {zone.market.count.toLocaleString()}건</span>
+                            <strong className="text-slate-900 font-bold text-sm whitespace-nowrap">{eokShort(zone.market.low)}~{eokShort(zone.market.high)}</strong>
+                          </div>
+                        ) : <span className="text-slate-500 text-[11px]">{zones === REDEVELOPMENT_DATA ? "시세를 불러오는 중" : "최근 1년 매매 자료 없음"}</span>}
                         <div className="text-right shrink-0 whitespace-nowrap">
-                          <span className="text-slate-400 block text-[10px]">대지지분 평당가</span>
-                          <strong className="text-blue-600 font-black text-sm">
-                            {zone.avgLandPricePerPyeongManwon.toLocaleString()}
-                            <span className="text-[10px] font-normal text-slate-500"> 만/평</span>
-                          </strong>
+                          {zone.market?.landPerPyeong ? (
+                            <>
+                              <span className="text-slate-500 block text-[11px]">대지지분 평당가</span>
+                              <strong className="text-blue-600 font-black text-sm">{zone.market.landPerPyeong.toLocaleString()}<span className="text-[11px] font-normal text-slate-500"> 만/평</span></strong>
+                            </>
+                          ) : zone.approvedListingCount ? <span className="text-blue-600 font-bold">매물 {zone.approvedListingCount}건</span> : null}
                         </div>
-                      </div>
-
-                      {/* 투자 메트릭스 요약 (초투 & 매물) */}
-                      <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg whitespace-nowrap">
-                        <span className="shrink-0">
-                          초기투자: <strong className="text-slate-800 font-bold">{formatBillionPriceText(zone.minInvestmentDisplay)}~</strong>
-                        </span>
-                        <span className="shrink-0">
-                          매물 <strong className="text-blue-600 font-bold">{zone.approvedListingCount==null?"—":zone.approvedListingCount+"건"}</strong>
-                        </span>
                       </div>
                     </div>
                   );
@@ -615,7 +558,7 @@ export default function RedevelopmentPage() {
               <div className="p-2.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between shrink-0">
                 <span className="flex items-center gap-1 font-medium">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <strong>출처:</strong> 국토부 실거래가 · 지자체 · 건축물대장
+                  <strong>출처:</strong> 국토교통부 실거래가 · 지자체 고시
                 </span>
                 <span className="text-[10px] text-blue-600 font-semibold bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100">
                   전국 공공데이터

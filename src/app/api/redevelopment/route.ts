@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { REDEVELOPMENT_DATA } from "@/lib/redevelopment";
-import { loadZoneOverridesFromR2 } from "@/lib/redevelopmentSync";
 import {renewalListings} from "@/lib/renewalListings";
 import { mergeRenewalView } from "@/lib/renewalView";
+import { attachMarket } from "@/lib/zoneMarket";
 
 import {onbid,openBids} from '@/lib/onbid';
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
     const query = searchParams.get("q")?.toLowerCase();
 
     // 1. R2에 저장된 최신 단계 및 고시 오버라이드를 마스터 데이터와 병합
-    const [zones,listings,bids]=await Promise.all([loadZoneOverridesFromR2(REDEVELOPMENT_DATA).then(mergeRenewalView),renewalListings().catch(()=>null),onbid()]);
+    const [zones,listings,bids]=await Promise.all([mergeRenewalView(REDEVELOPMENT_DATA).then(attachMarket),renewalListings().catch(()=>null),onbid()]);
     const zonesWithOverrides=zones.map(z=>({...z,auctionCount:openBids(bids,z.id)?new Set(openBids(bids,z.id)?.map(x=>x.no)).size:undefined,approvedListingCount:listings?.filter(item=>item.site===z.id).length}));
 
     // 2. 파라미터 필터링

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { RedevelopmentZone } from "@/lib/redevelopment";
 import type { CompareColumn } from "@/app/api/redevelopment/compare/route";
-import { formatBillionPriceText } from "@/lib/representativePrice";
 import { fetchMarkerPrices } from "@/lib/apartmentTransactionsClient";
 
 type Infra = Pick<CompareColumn, "station" | "school">;
@@ -47,12 +46,11 @@ export default function RenewalCompareTable({ zone }: { zone: RedevelopmentZone 
   if (state === "error" || !data) return <p className="rounded-2xl border border-slate-200 p-4 text-xs text-slate-500">인근 비교 자료를 불러오지 못했습니다.</p>;
   if (!data.peers.length) return <p className="rounded-2xl border border-slate-200 p-4 text-xs text-slate-500">반경 2.5km 안에 비교할 정비구역·아파트가 없습니다.</p>;
 
-  const basePrice = zone.avgLandPricePerPyeongManwon ? `대지 ${Math.round(zone.avgLandPricePerPyeongManwon).toLocaleString()}만/평` : zone.recentTradePriceDisplay && zone.recentTradePriceDisplay !== "-" ? formatBillionPriceText(zone.recentTradePriceDisplay) : null;
   const zones = data.peers.filter((p) => p.kind === "zone").length, apts = data.peers.length - zones;
   const columns: (CompareColumn & { base?: boolean })[] = [
     { kind: "zone", id: zone.id, name: zone.name, href: null, label: typeLabel, distanceM: null, stage: zone.status, stageDate: zone.statusDate,
-      units: zone.totalUnits || null, generalRatio: zone.generalRatio || null, areaM2: zone.zoneAreaM2 || null, landPricePerPyeong: zone.avgLandPricePerPyeongManwon || null,
-      priceDisplay: basePrice, lat: zone.lat, lng: zone.lng, station: data.base.station, school: data.base.school, base: true },
+      units: zone.totalUnits || null, generalRatio: zone.generalRatio || null, landPricePerPyeong: zone.market?.landPerPyeong ?? null, medianPrice: zone.market?.median ?? null,
+      lat: zone.lat, lng: zone.lng, station: data.base.station, school: data.base.school, base: true },
     ...data.peers,
   ];
 
@@ -60,14 +58,14 @@ export default function RenewalCompareTable({ zone }: { zone: RedevelopmentZone 
     { label: "구분", render: (c) => <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${c.kind === "apt" ? "bg-sky-50 text-sky-700" : "bg-violet-50 text-violet-700"}`}>{c.kind === "apt" ? "아파트" : cleanType(c.label)}</span> },
     { label: "진행단계 / 준공", render: (c) => (c.kind === "apt" ? (c.builtYear ? `${c.builtYear}년 준공` : "-") : <>{c.stage || "-"}{c.stageDate && c.stageDate !== "-" ? <span className="block text-[11px] font-medium text-slate-400">{c.stageDate}</span> : null}</>) },
     { label: "세대수", render: (c) => (c.units ? `${c.kind === "zone" ? "계획 " : ""}${c.units.toLocaleString()}세대` : "-") },
-    { label: "면적 / 대표 평형", render: (c) => (c.kind === "apt" ? (c.areaSqm ? <>{c.areaSqm}㎡<span className="block text-[11px] font-medium text-slate-400">약 {pyeong(c.areaSqm)}평</span></> : "-") : c.areaM2 ? `구역 ${(c.areaM2 / 10000).toFixed(1)}만㎡` : c.generalRatio ? `일반분양 ${c.generalRatio}%` : "-") },
+    { label: "일반분양 / 대표 평형", render: (c) => (c.kind === "apt" ? (c.areaSqm ? <>{c.areaSqm}㎡<span className="block text-[11px] font-medium text-slate-400">약 {pyeong(c.areaSqm)}평</span></> : "-") : c.generalRatio ? `일반분양 ${c.generalRatio}%` : "-") },
     { label: "시세", highlight: true, render: (c) => {
       if (c.kind === "apt") {
         const s = sale[c.id];
         if (s === undefined) return <span className="text-slate-400">조회 중</span>;
         return s ? <>{`매매 ${eok(s.amount)}`}<span className="block text-[11px] font-medium text-indigo-400">{s.areaSqm ? `${Math.round(s.areaSqm)}㎡ · ` : ""}{s.dealDate?.slice(0, 7)}</span></> : <span className="text-slate-400">매매 실거래 없음</span>;
       }
-      return c.landPricePerPyeong ? `대지 ${Math.round(c.landPricePerPyeong).toLocaleString()}만/평` : c.priceDisplay || <span className="text-slate-400">자료 없음</span>;
+      return c.landPricePerPyeong ? `대지 ${Math.round(c.landPricePerPyeong).toLocaleString()}만/평` : c.medianPrice ? `매매 ${eok(c.medianPrice)}` : <span className="text-slate-400">자료 없음</span>;
     } },
     { label: "현재 구역에서", render: (c) => (c.base ? "기준" : dist(c.distanceM)) },
     { label: "인근 역", render: (c) => (c.station ? <>{c.station.name}<span className="block text-[11px] font-medium text-slate-400">{c.station.line} · {dist(c.station.distanceM)}</span></> : "-") },

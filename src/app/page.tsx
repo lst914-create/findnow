@@ -241,8 +241,8 @@ function scoreApartment(apt: Apartment, queryInfo: ParsedSearchQuery): number {
   // 1. 가격 상한/하한 엄격 필터링 (8억 이내인데 11억, 21억 아파트가 노출되는 현상 원천 차단)
   if (isPriceUpperBound && priceMaxManwon) {
     if (tradeType === "rent") {
-      const rentMin = apt.rent_min || Math.round(apt.price_min * 0.55);
-      if (rentMin > priceMaxManwon) return 0;
+      // 전세 거래가 없는 단지는 매매가로 어림하지 않고 뺀다
+      if (!apt.rent_min || apt.rent_min > priceMaxManwon) return 0;
     } else {
       if (apt.price_min > priceMaxManwon) return 0;
     }
@@ -250,8 +250,7 @@ function scoreApartment(apt: Apartment, queryInfo: ParsedSearchQuery): number {
 
   if (isPriceLowerBound && priceMinManwon) {
     if (tradeType === "rent") {
-      const rentMax = apt.rent_max || Math.round(apt.price_max * 0.6);
-      if (rentMax < priceMinManwon) return 0;
+      if (!apt.rent_max || apt.rent_max < priceMinManwon) return 0;
     } else {
       if (apt.price_max < priceMinManwon) return 0;
     }
@@ -324,18 +323,15 @@ function scoreApartment(apt: Apartment, queryInfo: ParsedSearchQuery): number {
 
   // 일반 가격 매칭 가점
   if (priceMinManwon !== undefined && priceMaxManwon !== undefined && !isPriceUpperBound && !isPriceLowerBound) {
+    const rentInRange = Boolean(apt.rent_min && apt.rent_max && apt.rent_min <= priceMaxManwon && apt.rent_max >= priceMinManwon);
     if (tradeType === "rent") {
-      const rentMin = apt.rent_min || apt.price_min * 0.55;
-      const rentMax = apt.rent_max || apt.price_max * 0.6;
-      if (rentMin <= priceMaxManwon && rentMax >= priceMinManwon) score += 35;
+      if (rentInRange) score += 35;
     } else if (tradeType === "sale") {
       if (apt.price_min <= priceMaxManwon && apt.price_max >= priceMinManwon) score += 35;
     } else {
-      const rentMin = apt.rent_min || apt.price_min * 0.55;
-      const rentMax = apt.rent_max || apt.price_max * 0.6;
       if (
         (apt.price_min <= priceMaxManwon && apt.price_max >= priceMinManwon) ||
-        (rentMin <= priceMaxManwon && rentMax >= priceMinManwon)
+        rentInRange
       ) {
         score += 25;
       }
@@ -583,19 +579,12 @@ export default function Home() {
     if (filtered.length > 0) {
       const total = filtered.length;
       const avgPrice = Math.round(filtered.reduce((s, a) => s + (a.price_min + a.price_max) / 2, 0) / total);
-      const avgRent = Math.round(filtered.reduce((s, a) => {
-        const rMin = a.rent_min || Math.round(a.price_min * 0.55);
-        const rMax = a.rent_max || Math.round(a.price_max * 0.58);
-        return s + (rMin + rMax) / 2;
-      }, 0) / total);
+      // 전세 신고가 있는 단지만 평균에 넣는다
+      const rented = filtered.flatMap((a) => (a.rent_min && a.rent_max && a.price_min ? [{ rent_min: a.rent_min, rent_max: a.rent_max, price_min: a.price_min }] : []));
+      const avgRent = rented.length ? Math.round(rented.reduce((s, a) => s + (a.rent_min + a.rent_max) / 2, 0) / rented.length) : 0;
       const minPrice = Math.min(...filtered.map((a) => a.price_min));
       const maxPrice = Math.max(...filtered.map((a) => a.price_max));
-      const avgJeonseRatio = Math.round(
-        filtered.reduce((s, a) => {
-          const rMin = a.rent_min || Math.round(a.price_min * 0.55);
-          return s + (rMin / a.price_min) * 100;
-        }, 0) / total
-      );
+      const avgJeonseRatio = rented.length ? Math.round(rented.reduce((s, a) => s + (a.rent_min / a.price_min) * 100, 0) / rented.length) : 0;
       // 지역 분포 최다 지역
       const regionCount: Record<string, number> = {};
       filtered.forEach((a) => {
@@ -939,9 +928,9 @@ export default function Home() {
                         <div className="bg-blue-50 rounded-xl p-3.5 border border-blue-100">
                           <div className="text-[11px] font-semibold text-blue-400 mb-1">🏠 평균 전세가</div>
                           <div className="text-2xl font-extrabold text-blue-700 tracking-tight">
-                            {formatPriceToKorean(searchResultStats.avgRent)}
+                            {searchResultStats.avgRent ? formatPriceToKorean(searchResultStats.avgRent) : "-"}
                           </div>
-                          <div className="text-[11px] text-blue-400 mt-1">전세가율 평균 {searchResultStats.avgJeonseRatio}%</div>
+                          <div className="text-[11px] text-blue-400 mt-1">{searchResultStats.avgRent ? `전세가율 평균 ${searchResultStats.avgJeonseRatio}%` : "최근 전세 신고 없음"}</div>
                         </div>
 
                         <div className="bg-emerald-50 rounded-xl p-3.5 border border-emerald-100">

@@ -121,6 +121,17 @@ export interface BuildingInfo {
 // ==================== API 서비스 클래스 ====================
 
 // 인메모리 캐시 (서버 수명 주기 동안 국토부 실거래 데이터 보존 - 0초 즉시 응답)
+/**
+ * 국토교통부 서버는 요청이 몰리면 그 서비스를 몇 초 동안 통째로 거절한다(429).
+ * 서비스마다 0.14초 간격으로 보내고, 거절당하면 그 서비스만 4초 쉰다.
+ */
+const nextTradeAt = new Map<string, number>();
+async function tradeTurn(service: string) {
+  const at = Math.max(Date.now(), nextTradeAt.get(service) ?? 0);
+  nextTradeAt.set(service, at + 140);
+  if (at > Date.now()) await new Promise((done) => setTimeout(done, at - Date.now()));
+}
+
 const memoryTradeCache = new Map<string, { data: RealTradeRecord[]; timestamp: number }>();
 const CACHE_TTL_MS = 1000 * 60 * 60 * 12; // 12시간
 
@@ -136,7 +147,7 @@ export class PublicRedevelopmentApiService {
   public readonly isMockMode: boolean;
 
   constructor() {
-    const rawKey = process.env.DATA_GO_KR_API_KEY || process.env.NEXT_PUBLIC_DATA_GO_KR_API_KEY || null;
+    const rawKey = process.env.DATA_GO_KR_API_KEY || null;
     this.apiKey = rawKey ? (rawKey.includes("%") ? decodeURIComponent(rawKey) : rawKey) : null;
     this.isMockMode = !this.apiKey;
 
@@ -174,6 +185,44 @@ export class PublicRedevelopmentApiService {
 
   // ==================== [1] 연립·다세대 매매 실거래 ====================
 
+  /** 끝내 받지 못한 달 수. 0이 아니면 결과가 일부 빠진 것이다. */
+  failedMonths = 0;
+
+  /** 한 달치 실거래 응답. 초당 요청 제한(429)이나 일시 오류는 잠시 쉬었다 다시 받는다. */
+  private async tradeXml(service: string, lawdCode: string, dealYmd: string): Promise<string | null> {
+    const url = new URL(`https://apis.data.go.kr/1613000/${service}/get${service}`);
+    url.search = new URLSearchParams({ serviceKey: this.apiKey!, LAWD_CD: lawdCode, DEAL_YMD: dealYmd, numOfRows: "1000", pageNo: "1" }).toString();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await tradeTurn(service);
+      try {
+        const res = await fetch(url.toString(), { next: { revalidate: 3600 }, signal: AbortSignal.timeout(12000) });
+        if (res.status === 429) nextTradeAt.set(service, Math.max(nextTradeAt.get(service) ?? 0, Date.now() + 4000));
+        const xml = await res.text();
+        if (res.ok && /<resultCode>0+<\/resultCode>/.test(xml)) return xml;
+        if (/SERVICE_KEY_IS_NOT_REGISTERED|SERVICE_ACCESS_DENIED/.test(xml)) break;
+      } catch { /* 다음 차례에 다시 받는다 */ }
+    }
+    console.error(`[실거래] ${service} ${lawdCode} ${dealYmd} 자료를 받지 못했습니다.`);
+    this.failedMonths++;
+    return null;
+  }
+
+  /** 최근 몇 달의 신고 매매. 해제(취소)된 거래는 뺀다. */
+  private async fetchTrades(service: string, lawdCode: string, monthsBack: number, read: (item: string) => RealTradeRecord | null): Promise<RealTradeRecord[]> {
+    if (this.isMockMode || !this.apiKey) return [];
+    const months = await Promise.all(this.buildDealYmdList(monthsBack).map(async (dealYmd) => {
+      const cacheKey = `${service}:${lawdCode}:${dealYmd}`;
+      const cached = memoryTradeCache.get(cacheKey);
+      if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) return cached.data;
+      const xml = await this.tradeXml(service, lawdCode, dealYmd);
+      if (xml === null) return [];
+      const data = this.parseItems(xml).filter((item) => this.getVal(item, "cdealType").trim() !== "O").map(read).filter((row): row is RealTradeRecord => row !== null);
+      memoryTradeCache.set(cacheKey, { data, timestamp: Date.now() });
+      return data;
+    }));
+    return months.flat();
+  }
+
   /**
    * 국토교통부 연립다세대 매매 실거래 자료 조회
    * API: https://apis.data.go.kr/1613000/RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade
@@ -182,75 +231,33 @@ export class PublicRedevelopmentApiService {
     lawdCode: string,
     monthsBack = 12
   ): Promise<RealTradeRecord[]> {
-    if (this.isMockMode || !this.apiKey) {
-      return [];
-    }
+    return this.fetchTrades("RTMSDataSvcRHTrade", lawdCode, monthsBack, (item) => {
+      const dealAmountStr = this.getVal(item, "dealAmount").replace(/,/g, "");
+      if (!dealAmountStr) return null;
 
-    const results: RealTradeRecord[] = [];
-    const dealYmdList = this.buildDealYmdList(monthsBack);
+      const dealYear = this.getVal(item, "dealYear");
+      const dealMonth = this.getVal(item, "dealMonth").padStart(2, "0");
+      const dealDay = this.getVal(item, "dealDay").padStart(2, "0");
+      const floor = this.getVal(item, "floor");
+      const jibun = this.getVal(item, "jibun");
+      const mhouseNm = this.getVal(item, "mhouseNm");
+      const rawHouseType = this.getVal(item, "houseType") || "다세대";
+      const landAr = this.getVal(item, "landAr");
+      const dong = this.getVal(item, "umdNm") || this.getVal(item, "dong") || this.getVal(item, "법정동");
 
-    for (const dealYmd of dealYmdList) {
-      const cacheKey = `villa:${lawdCode}:${dealYmd}`;
-      const cached = memoryTradeCache.get(cacheKey);
-      if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
-        results.push(...cached.data);
-        continue;
-      }
-
-      try {
-        const url = new URL("https://apis.data.go.kr/1613000/RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade");
-        url.searchParams.set("serviceKey", this.apiKey);
-        url.searchParams.set("LAWD_CD", lawdCode);
-        url.searchParams.set("DEAL_YMD", dealYmd);
-        url.searchParams.set("numOfRows", "1000");
-        url.searchParams.set("pageNo", "1");
-
-        const res = await fetch(url.toString(), { next: { revalidate: 3600 } });
-        if (!res.ok) continue;
-
-        const xml = await res.text();
-        if (xml.includes("SERVICE_KEY_IS_NOT_REGISTERED") || xml.includes("SERVICE_ACCESS_DENIED")) {
-          console.error(`[연립다세대 실거래] 공공 API 인증 실패 (${dealYmd}): 서비스 키를 확인하세요.`);
-          break;
-        }
-
-        const monthResults: RealTradeRecord[] = [];
-        for (const item of this.parseItems(xml)) {
-          const dealAmountStr = this.getVal(item, "dealAmount").replace(/,/g, "");
-          if (!dealAmountStr) continue;
-
-          const dealYear = this.getVal(item, "dealYear");
-          const dealMonth = this.getVal(item, "dealMonth").padStart(2, "0");
-          const dealDay = this.getVal(item, "dealDay").padStart(2, "0");
-          const floor = this.getVal(item, "floor");
-          const jibun = this.getVal(item, "jibun");
-          const mhouseNm = this.getVal(item, "mhouseNm");
-          const rawHouseType = this.getVal(item, "houseType") || "다세대";
-          const landAr = this.getVal(item, "landAr");
-          const dong = this.getVal(item, "umdNm") || this.getVal(item, "dong") || this.getVal(item, "법정동");
-
-          monthResults.push({
-            date: `${dealYear}.${dealMonth}.${dealDay}`,
-            houseType: rawHouseType.includes("연립") ? "연립" : "다세대",
-            builtYear: parseInt(this.getVal(item, "buildYear") || "0", 10),
-            addressDetail: `${mhouseNm ? `${mhouseNm} ` : ""}${jibun}${floor ? ` ${floor}층` : ""}`.trim(),
-            floor: floor ? `${floor}층` : undefined,
-            tradePriceManwon: parseInt(dealAmountStr, 10),
-            exclusiveAreaM2: parseFloat(this.getVal(item, "excluUseAr") || "0"),
-            landAreaM2: parseFloat(landAr || "0") || undefined,
-            dongName: dong,
-            jibun: jibun || undefined,
-          });
-        }
-
-        memoryTradeCache.set(cacheKey, { data: monthResults, timestamp: Date.now() });
-        results.push(...monthResults);
-      } catch (err) {
-        console.error(`[연립다세대 실거래] ${dealYmd} 오류:`, err);
-      }
-    }
-
-    return results;
+      return {
+        date: `${dealYear}.${dealMonth}.${dealDay}`,
+        houseType: rawHouseType.includes("연립") ? "연립" : "다세대",
+        builtYear: parseInt(this.getVal(item, "buildYear") || "0", 10),
+        addressDetail: `${mhouseNm ? `${mhouseNm} ` : ""}${jibun}${floor ? ` ${floor}층` : ""}`.trim(),
+        floor: floor ? `${floor}층` : undefined,
+        tradePriceManwon: parseInt(dealAmountStr, 10),
+        exclusiveAreaM2: parseFloat(this.getVal(item, "excluUseAr") || "0"),
+        landAreaM2: parseFloat(landAr || "0") || undefined,
+        dongName: dong,
+        jibun: jibun || undefined,
+      };
+    });
   }
 
   // ==================== [2] 단독·다가구 매매 실거래 ====================
@@ -263,73 +270,31 @@ export class PublicRedevelopmentApiService {
     lawdCode: string,
     monthsBack = 12
   ): Promise<RealTradeRecord[]> {
-    if (this.isMockMode || !this.apiKey) {
-      return [];
-    }
+    return this.fetchTrades("RTMSDataSvcSHTrade", lawdCode, monthsBack, (item) => {
+      const dealAmountStr = this.getVal(item, "dealAmount").replace(/,/g, "");
+      if (!dealAmountStr) return null;
 
-    const results: RealTradeRecord[] = [];
-    const dealYmdList = this.buildDealYmdList(monthsBack);
+      const dealYear = this.getVal(item, "dealYear");
+      const dealMonth = this.getVal(item, "dealMonth").padStart(2, "0");
+      const dealDay = this.getVal(item, "dealDay").padStart(2, "0");
+      const jibun = this.getVal(item, "jibun");
+      const rawHouseType = this.getVal(item, "houseType") || "단독";
+      const plottageAr = this.getVal(item, "plottageAr");
+      const totalFloorAr = this.getVal(item, "totalFloorAr");
+      const dong = this.getVal(item, "umdNm") || this.getVal(item, "dong") || this.getVal(item, "법정동");
 
-    for (const dealYmd of dealYmdList) {
-      const cacheKey = `single:${lawdCode}:${dealYmd}`;
-      const cached = memoryTradeCache.get(cacheKey);
-      if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
-        results.push(...cached.data);
-        continue;
-      }
-
-      try {
-        const url = new URL("https://apis.data.go.kr/1613000/RTMSDataSvcSHTrade/getRTMSDataSvcSHTrade");
-        url.searchParams.set("serviceKey", this.apiKey);
-        url.searchParams.set("LAWD_CD", lawdCode);
-        url.searchParams.set("DEAL_YMD", dealYmd);
-        url.searchParams.set("numOfRows", "1000");
-        url.searchParams.set("pageNo", "1");
-
-        const res = await fetch(url.toString(), { next: { revalidate: 3600 } });
-        if (!res.ok) continue;
-
-        const xml = await res.text();
-        if (xml.includes("SERVICE_KEY_IS_NOT_REGISTERED") || xml.includes("SERVICE_ACCESS_DENIED")) {
-          console.error(`[단독다가구 실거래] 공공 API 인증 실패 (${dealYmd}): 서비스 키를 확인하세요.`);
-          break;
-        }
-
-        const monthResults: RealTradeRecord[] = [];
-        for (const item of this.parseItems(xml)) {
-          const dealAmountStr = this.getVal(item, "dealAmount").replace(/,/g, "");
-          if (!dealAmountStr) continue;
-
-          const dealYear = this.getVal(item, "dealYear");
-          const dealMonth = this.getVal(item, "dealMonth").padStart(2, "0");
-          const dealDay = this.getVal(item, "dealDay").padStart(2, "0");
-          const jibun = this.getVal(item, "jibun");
-          const rawHouseType = this.getVal(item, "houseType") || "단독";
-          const plottageAr = this.getVal(item, "plottageAr");
-          const totalFloorAr = this.getVal(item, "totalFloorAr");
-          const dong = this.getVal(item, "umdNm") || this.getVal(item, "dong") || this.getVal(item, "법정동");
-
-          monthResults.push({
-            date: `${dealYear}.${dealMonth}.${dealDay}`,
-            houseType: rawHouseType.includes("다가구") ? "다가구" : "단독",
-            builtYear: parseInt(this.getVal(item, "buildYear") || "0", 10),
-            addressDetail: jibun ? `단독다가구 ${jibun}` : "단독주택",
-            tradePriceManwon: parseInt(dealAmountStr, 10),
-            exclusiveAreaM2: parseFloat(totalFloorAr || "0"),
-            landAreaM2: parseFloat(plottageAr || "0") || undefined,
-            dongName: dong,
-            jibun: jibun || undefined,
-          });
-        }
-
-        memoryTradeCache.set(cacheKey, { data: monthResults, timestamp: Date.now() });
-        results.push(...monthResults);
-      } catch (err) {
-        console.error(`[단독다가구 실거래] ${dealYmd} 오류:`, err);
-      }
-    }
-
-    return results;
+      return {
+        date: `${dealYear}.${dealMonth}.${dealDay}`,
+        houseType: rawHouseType.includes("다가구") ? "다가구" : "단독",
+        builtYear: parseInt(this.getVal(item, "buildYear") || "0", 10),
+        addressDetail: jibun ? `단독다가구 ${jibun}` : "단독주택",
+        tradePriceManwon: parseInt(dealAmountStr, 10),
+        exclusiveAreaM2: parseFloat(totalFloorAr || "0"),
+        landAreaM2: parseFloat(plottageAr || "0") || undefined,
+        dongName: dong,
+        jibun: jibun || undefined,
+      };
+    });
   }
 
   // ==================== [2-1] 아파트 매매 실거래 (인가 활성 API) ====================
@@ -342,57 +307,31 @@ export class PublicRedevelopmentApiService {
     lawdCode: string,
     monthsBack = 6
   ): Promise<RealTradeRecord[]> {
-    if (this.isMockMode) return [];
+    return this.fetchTrades("RTMSDataSvcAptTrade", lawdCode, monthsBack, (item) => {
+      const dealAmountStr = this.getVal(item, "dealAmount").replace(/,/g, "");
+      if (!dealAmountStr) return null;
 
-    const results: RealTradeRecord[] = [];
-    const dealYmdList = this.buildDealYmdList(monthsBack);
+      const dealYear = this.getVal(item, "dealYear");
+      const dealMonth = this.getVal(item, "dealMonth").padStart(2, "0");
+      const dealDay = this.getVal(item, "dealDay").padStart(2, "0");
+      const aptNm = this.getVal(item, "aptNm");
+      const floor = this.getVal(item, "floor");
+      const dong = this.getVal(item, "dong");
+      const jibun = this.getVal(item, "jibun");
 
-    for (const dealYmd of dealYmdList) {
-      try {
-        const url = new URL("https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade");
-        url.searchParams.set("serviceKey", this.apiKey!);
-        url.searchParams.set("LAWD_CD", lawdCode);
-        url.searchParams.set("DEAL_YMD", dealYmd);
-        url.searchParams.set("numOfRows", "1000");
-        url.searchParams.set("pageNo", "1");
-
-        const res = await fetch(url.toString(), { next: { revalidate: 3600 } });
-        if (!res.ok) continue;
-
-        const xml = await res.text();
-        for (const item of this.parseItems(xml)) {
-          const dealAmountStr = this.getVal(item, "dealAmount").replace(/,/g, "");
-          if (!dealAmountStr) continue;
-          // 해제(취소)된 거래는 시세에서 뺀다
-          if (this.getVal(item, "cdealType").trim() === "O") continue;
-
-          const dealYear = this.getVal(item, "dealYear");
-          const dealMonth = this.getVal(item, "dealMonth").padStart(2, "0");
-          const dealDay = this.getVal(item, "dealDay").padStart(2, "0");
-          const aptNm = this.getVal(item, "aptNm");
-          const floor = this.getVal(item, "floor");
-          const dong = this.getVal(item, "dong");
-          const jibun = this.getVal(item, "jibun");
-
-          results.push({
-            date: `${dealYear}.${dealMonth}.${dealDay}`,
-            houseType: "아파트" as any,
-            builtYear: parseInt(this.getVal(item, "buildYear") || "0", 10),
-            addressDetail: `${aptNm} ${dong ? `${dong} ` : ""}${jibun}${floor ? ` ${floor}층` : ""}`.trim(),
-            floor: floor ? `${floor}층` : undefined,
-            tradePriceManwon: parseInt(dealAmountStr, 10),
-            exclusiveAreaM2: parseFloat(this.getVal(item, "excluUseAr") || "0"),
-            dongName: this.getVal(item, "umdNm"),
-            jibun: jibun || undefined,
-            aptName: aptNm || undefined,
-          });
-        }
-      } catch (err) {
-        console.error(`[아파트 실거래] ${dealYmd} 오류:`, err);
-      }
-    }
-
-    return results;
+      return {
+        date: `${dealYear}.${dealMonth}.${dealDay}`,
+        houseType: "아파트" as any,
+        builtYear: parseInt(this.getVal(item, "buildYear") || "0", 10),
+        addressDetail: `${aptNm} ${dong ? `${dong} ` : ""}${jibun}${floor ? ` ${floor}층` : ""}`.trim(),
+        floor: floor ? `${floor}층` : undefined,
+        tradePriceManwon: parseInt(dealAmountStr, 10),
+        exclusiveAreaM2: parseFloat(this.getVal(item, "excluUseAr") || "0"),
+        dongName: this.getVal(item, "umdNm"),
+        jibun: jibun || undefined,
+        aptName: aptNm || undefined,
+      };
+    });
   }
 
   // ==================== [3] 전국 정비사업 구역 데이터 ====================

@@ -426,21 +426,8 @@ export async function executeUnifiedSearch(rawQuery: string, apartments: Apartme
 
     // 2) 투자금 / 가격 조건 매칭 (예: 10억 이하로 진행 가능한 물건)
     if (priceMaxManwon) {
-      // 구역 내 최소 투자금 또는 실거래가 검사
-      let minInv = 0;
-      if (zone.minInvestmentDisplay) {
-        const num = parseFloat(zone.minInvestmentDisplay.replace(/[^0-9.]/g, ""));
-        if (!isNaN(num)) minInv = Math.round(num * 10000);
-      } else if (zone.calcMetrics?.unionPrice59Manwon) {
-        minInv = zone.calcMetrics.unionPrice59Manwon;
-      } else if (zone.transactions && zone.transactions.length > 0) {
-        minInv = Math.min(...zone.transactions.map((t) => t.tradePriceManwon));
-      }
-
-      // 최소 투자금이 상한을 초과하면 제외 (상한 10억인데 최저가 12억이면 불가)
-      if (minInv > 0 && minInv > priceMaxManwon * 1.1) {
-        return false;
-      }
+      // 거래 자료가 있고, 싼 거래(하위 25%)도 상한을 넘으면 뺀다
+      if (zone.market && zone.market.low > priceMaxManwon * 1.1) return false;
     }
 
     // 3) 키워드 매칭

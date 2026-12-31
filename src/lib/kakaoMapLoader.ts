@@ -33,6 +33,9 @@ export function loadKakaoMap(): Promise<any> {
         existingScript.addEventListener("load", () => {
           window.kakao.maps.load(() => resolve(window.kakao.maps));
         });
+        existingScript.addEventListener("error", reject);
+        // 화면이 뜨기 전에 이미 실패한 태그는 load도 error도 다시 알려 주지 않는다
+        setTimeout(() => reject(new Error("카카오 지도 응답 없음")), 12000);
       }
       return;
     }
@@ -52,6 +55,8 @@ export function loadKakaoMap(): Promise<any> {
     };
 
     script.onerror = (err) => {
+      // 실패한 태그를 남겨 두면 다음 시도가 끝없이 기다린다
+      script.remove();
       reject(err);
     };
 

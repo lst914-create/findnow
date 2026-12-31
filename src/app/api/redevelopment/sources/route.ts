@@ -235,7 +235,7 @@ export async function GET() {
         ],
         dataRole: "최근 추진현황 및 인허가 고시·공고 실시간/수시 보완 패치",
         verifiedFields: ["구역 위치 (SGG_NM + 주소)", "사업 단계 (HSMP_STTS_NM)", "고시·공고 (title/date/org)", "변경 이력 (hasChangeHistory)"],
-        routePath: "/api/redevelopment/notices",
+        routePath: "/api/redevelopment",
         status: process.env.SEOUL_OPENAPI_KEY ? "LIVE_CONNECTED" : "KEY_REQUIRED",
         configKey: "SEOUL_OPENAPI_KEY",
         updateCycle: "일별 / 수시",
@@ -314,7 +314,7 @@ export async function GET() {
       RONE_API_KEY: isRoneActive,
       SEOUL_OPENAPI_KEY: !!(process.env.SEOUL_OPENAPI_KEY),
       VWORLD_API_KEY: !!(process.env.VWORLD_API_KEY),
-      KAKAO_REST_API_KEY: !!(process.env.KAKAO_REST_API_KEY || process.env.NEXT_PUBLIC_KAKAO_REST_KEY),
+      KAKAO_REST_API_KEY: !!(process.env.KAKAO_REST_API_KEY),
     },
   });
 }

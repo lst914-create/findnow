@@ -59,7 +59,9 @@ export async function mergeRenewalView(zones:RedevelopmentZone[]){
     const z={...zone,permanentProjectId:ids.get(zone.id)};
     const row=view.sites[z.id];
     if(!row)return [z];
-    const newer=row.date&&row.date>=String(z.statusDate||"").replaceAll(".","-");
+    // 근거가 있는 날짜(공식 자료로 확정했거나 그날 고시가 있는 것)만 믿는다. 옛 정리값의 날짜가 바로잡은 단계를 되돌리지 않게.
+    const proven=row.settled||row.latest.some(n=>n.date===row.date);
+    const newer=proven&&row.date&&row.date>=String(z.statusDate||"").replaceAll(".","-");
     if(newer&&row.stage==="해제")return [];
     // 원장 단계 표기("관리처분계획인가", "이주 및 철거" 등)를 표준 단계로 맞춘 뒤 비교한다.
     const stage=normalizeRenewalStage(row.stage).status;

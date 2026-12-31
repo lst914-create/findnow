@@ -29,6 +29,14 @@ function canonicalize(d,v,e,prior={},sameZone=[]){
    // 고시로만 만든 사업이 다른 사업의 경계를 그대로 겹쳐 가진 경우(shared-outline).
    const stubs=members.filter(noticeOnly),real=members.filter(t=>!noticeOnly(t));
    // renewal-settle.cjs가 이름·종류·지번·경계를 모두 맞춰 본 짝. 셋 이상 이어질 때 서로 다른 경계가 섞이는 것만 다시 막는다.
+   if(reason==='official'){
+     if(distinct(t=>t.site).length>1){review.push({a,b,reason});return}
+     const id=root(a);
+     groups.delete(root(b));groups.set(id,members);
+     for(const t of members)parent.set(t.id,id);
+     merged.push({a,b,reason});
+     return;
+   }
    if(reason==='settled'){
      if(distinct(t=>t.site).length>1||unique(members.flatMap(t=>t.boundaries)).length>Math.max(...members.map(t=>t.boundaries.length))||members.some(t=>t.stage==='해제')){review.push({a,b,reason});return}
      const id=root(a);
@@ -64,6 +72,7 @@ function canonicalize(d,v,e,prior={},sameZone=[]){
    for(const t of members)parent.set(t.id,id);
    merged.push({a,b,reason});
  }
+ for(const [a,b] of require('./renewal-settle.cjs').officialPairs(p))join(a,b,'official');
  for(const [k,r] of Object.entries(v.registry)){
    for(const id of r.relatedIds||[])if(p[id]?.boundaries.includes(k)&&p[r.uid]?.boundaries.includes(k))join(r.uid,id,'shared-outline');
  }

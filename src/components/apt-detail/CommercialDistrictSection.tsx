@@ -45,14 +45,14 @@ export function CommercialDistrictSection({ aptId, aptName }: Props) {
       fetch(`/api/commercial-district?aptId=${encodeURIComponent(aptId)}&radius=${radius}`).then((r) =>
         r.ok ? r.json() : null
       ),
-      fetch(`/api/commercial/stores?aptId=${encodeURIComponent(aptId)}&radius=${radius}&includeStores=true`).then((r) =>
+      fetch(`/api/commercial/stores?aptId=${encodeURIComponent(aptId)}&radius=${radius}`).then((r) =>
         r.ok ? r.json() : null
       ),
     ])
       .then(([distJson, storesJson]) => {
         if (cancelled) return;
         setDistrictData(distJson);
-        setStores(storesJson?.data?.stores || []);
+        setStores(storesJson?.stores || []);
       })
       .catch(() => {
         if (!cancelled) {
@@ -90,40 +90,7 @@ export function CommercialDistrictSection({ aptId, aptName }: Props) {
     // 1. 대분류 필터링
     let list = stores;
     if (selectedCategory) {
-      const targetLabel = INDUSTRY_CATEGORY_META[selectedCategory]?.label || "";
-      list = stores.filter((s) => {
-        if (s.indsLclsCd && s.indsLclsCd === selectedCategory) return true;
-        if (s.indsLclsNm && (s.indsLclsNm.includes(targetLabel) || targetLabel.includes(s.indsLclsNm))) return true;
-
-        // 보완: 소분류/중분류 키워드 기반 스마트 매칭
-        if (selectedCategory === "Q") {
-          return s.indsLclsNm?.includes("음식") || s.indsMclsNm?.includes("음식") || s.indsMclsNm?.includes("카페") || s.indsMclsNm?.includes("제과") || s.indsMclsNm?.includes("식당");
-        }
-        if (selectedCategory === "D") {
-          return s.indsLclsNm?.includes("소매") || s.indsMclsNm?.includes("편의점") || s.indsMclsNm?.includes("슈퍼") || s.indsMclsNm?.includes("마트") || s.indsMclsNm?.includes("유통");
-        }
-        if (selectedCategory === "R") {
-          return s.indsLclsNm?.includes("생활서비스") || s.indsMclsNm?.includes("미용") || s.indsMclsNm?.includes("세탁") || s.indsMclsNm?.includes("수리") || s.indsMclsNm?.includes("사진") || s.indsMclsNm?.includes("공공기관");
-        }
-        if (selectedCategory === "F") {
-          // 부동산: 중개업, 공인중개사 등 (학원/교육 제외)
-          return (s.indsLclsNm?.includes("부동산") || s.indsMclsNm?.includes("부동산") || s.indsMclsNm?.includes("중개"))
-            && !s.indsMclsNm?.includes("학원") && !s.indsMclsNm?.includes("교습");
-        }
-        if (selectedCategory === "K") {
-          return s.indsLclsNm?.includes("금융") || s.indsLclsNm?.includes("보험") || s.indsMclsNm?.includes("은행") || s.indsMclsNm?.includes("ATM");
-        }
-        if (selectedCategory === "H") {
-          return s.indsLclsNm?.includes("의료") || s.indsMclsNm?.includes("병원") || s.indsMclsNm?.includes("약국") || s.indsMclsNm?.includes("의원");
-        }
-        if (selectedCategory === "I") {
-          return s.indsLclsNm?.includes("교육") || s.indsLclsNm?.includes("학문") || s.indsMclsNm?.includes("학원") || s.indsMclsNm?.includes("교습");
-        }
-        if (selectedCategory === "J") {
-          return s.indsLclsNm?.includes("스포츠") || s.indsLclsNm?.includes("여가") || s.indsMclsNm?.includes("헬스") || s.indsMclsNm?.includes("골프");
-        }
-        return false;
-      });
+      list = stores.filter((s) => s.indsLclsCd === selectedCategory);
     }
 
     // 2. ⭐ 결제 고객(스폰서/광고주) 최우선 상단 정렬 ⭐
@@ -154,12 +121,12 @@ export function CommercialDistrictSection({ aptId, aptName }: Props) {
             </h3>
             {totalStores > 0 && (
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 shrink-0 whitespace-nowrap">
-                {radius >= 1000 ? `${radius / 1000}km` : `${radius}m`} 안 확인된 점포 {totalStores.toLocaleString()}개
+                {radius >= 1000 ? `${radius / 1000}km` : `${radius}m`} 안 점포 {totalStores.toLocaleString()}곳
               </span>
             )}
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            소상공인시장진흥공단 상가상권정보 기준 인근 상권의 활성도와 업종 구성을 분석합니다.
+            카카오 장소에 등록된 음식점·카페·병원·약국·학원·편의점·마트·은행 수입니다.
           </p>
         </div>
 
@@ -195,7 +162,7 @@ export function CommercialDistrictSection({ aptId, aptName }: Props) {
           </div>
 
           <div className="self-end sm:self-auto shrink-0">
-            <DataSourceBadge provider="SDSC_STORE" meta={districtData?.meta} />
+            <DataSourceBadge provider="KAKAO_LOCAL" meta={districtData?.meta} />
           </div>
         </div>
       </div>
@@ -207,6 +174,8 @@ export function CommercialDistrictSection({ aptId, aptName }: Props) {
             <div className="h-24 bg-slate-50 rounded-2xl animate-pulse" />
             <div className="h-28 bg-slate-50 rounded-2xl animate-pulse" />
           </div>
+        ) : !districtData ? (
+          <p className="p-8 rounded-2xl bg-slate-50 text-center text-sm text-slate-600">상가 정보를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>
         ) : totalStores === 0 ? (
           <div className="p-8 rounded-2xl bg-amber-50/50 border border-amber-200/60 text-center">
             <div className="text-3xl mb-2">🏪</div>
@@ -214,7 +183,7 @@ export function CommercialDistrictSection({ aptId, aptName }: Props) {
               반경 {radius >= 1000 ? `${radius / 1000}km` : `${radius}m`} 안에 등록된 상가가 없어요
             </h4>
             <p className="text-xs text-amber-700/80 mt-1.5 max-w-md mx-auto leading-relaxed">
-              소상공인시장진흥공단 상가(상권) 정보 기준이에요. 반경을 넓혀 보거나 주변 단지에서 확인해 보세요.
+              카카오 장소에 등록된 점포 기준이에요. 반경을 넓혀 보거나 주변 단지에서 확인해 보세요.
             </p>
           </div>
         ) : (
@@ -283,13 +252,13 @@ export function CommercialDistrictSection({ aptId, aptName }: Props) {
                 <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                   <div className="flex items-center gap-2">
                     <h4 className="text-xs sm:text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
-                      <span>인근 점포 목록</span>
+                      <span>가까운 점포</span>
                       {selectedMeta ? (
                         <span className="text-blue-600 font-black flex items-center gap-1">
-                          · {selectedMeta.emoji} {selectedMeta.label} ({filteredStores.length}개)
+                          · {selectedMeta.emoji} {selectedMeta.label} {filteredStores.length}곳
                         </span>
                       ) : (
-                        <span className="text-slate-500 font-bold">({stores.length}개)</span>
+                        <span className="text-slate-500 font-bold">업종별 최대 15곳</span>
                       )}
                     </h4>
 
@@ -310,7 +279,7 @@ export function CommercialDistrictSection({ aptId, aptName }: Props) {
                     onClick={() => setShowStoreList((v) => !v)}
                     className="text-xs font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
                   >
-                    {showStoreList ? "목록 접기 ▲" : "점포 전체 보기 ▼"}
+                    {showStoreList ? "목록 접기 ▲" : "목록 더 보기 ▼"}
                   </button>
                 </div>
 

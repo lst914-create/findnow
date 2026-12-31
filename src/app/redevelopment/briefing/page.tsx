@@ -7,14 +7,18 @@ import { distanceM, fieldChecklist, kakaoRouteLink, legEstimate, planRoute, stag
 import { canUse } from "@/lib/planAccess";
 import { getStoredUser } from "@/lib/authStore";
 import { useMembership } from "@/lib/membershipClient";
+import { useZones } from "@/lib/useZones";
+import { eokShort, marketScope } from "@/lib/zoneMarketText";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
 import ProPaywallModal from "@/components/ProPaywallModal";
 
-const usable = REDEVELOPMENT_DATA.filter((z) => Number.isFinite(z.lat) && Number.isFinite(z.lng) && z.lat && z.lng);
+const REDEVELOPMENT_IDS = new Set(REDEVELOPMENT_DATA.map((z) => z.id));
 
 /** PRO: 추천 임장 루트 및 정비구역 분석 브리핑 */
 export default function FieldBriefingPage() {
   useMembership();
+  const zones = useZones();
+  const usable = useMemo(() => zones.filter((z) => z.lat && z.lng), [zones]);
   const [ids, setIds] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [paywall, setPaywall] = useState(false);
@@ -23,7 +27,7 @@ export default function FieldBriefingPage() {
   const mapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const fromUrl = (new URLSearchParams(window.location.search).get("ids") || "").split(",").filter((id) => usable.some((z) => z.id === id));
+    const fromUrl = (new URLSearchParams(window.location.search).get("ids") || "").split(",").filter((id) => REDEVELOPMENT_IDS.has(id));
     const timer = window.setTimeout(() => { setIds(fromUrl.slice(0, 8)); setUnlocked(canUse("field_briefing", getStoredUser())); setReady(true); }, 0);
     const refresh = () => setUnlocked(canUse("field_briefing", getStoredUser()));
     window.addEventListener("chajwo-auth-change", refresh);
@@ -36,7 +40,7 @@ export default function FieldBriefingPage() {
     window.history.replaceState(null, "", url);
   }, [ids, ready]);
 
-  const route = useMemo(() => planRoute(ids.map((id) => usable.find((z) => z.id === id)!).filter(Boolean)), [ids]);
+  const route = useMemo(() => planRoute(ids.map((id) => usable.find((z) => z.id === id)!).filter(Boolean)), [ids, usable]);
   const legs = route.slice(1).map((zone, i) => legEstimate(distanceM(route[i], zone)));
   const total = legs.reduce((sum, leg) => sum + leg.meters, 0);
   const options = query.trim().length >= 1 ? usable.filter((z) => !ids.includes(z.id) && `${z.name}${z.district}${z.region}`.replace(/\s/g, "").includes(query.replace(/\s/g, ""))).slice(0, 8) : [];
@@ -55,7 +59,6 @@ export default function FieldBriefingPage() {
       const path = route.map((z) => new kakao.maps.LatLng(z.lat, z.lng));
       route.forEach((zone, i) => {
         bounds.extend(path[i]);
-        if (zone.polygon?.length > 2) new kakao.maps.Polygon({ map, path: zone.polygon.map((p) => new kakao.maps.LatLng(p.lat, p.lng)), strokeWeight: 2, strokeColor: "#4f46e5", fillColor: "#6366f1", fillOpacity: 0.12 });
         const el = document.createElement("div");
         el.className = "rounded-full bg-indigo-600 px-2 py-1 text-xs font-black text-white shadow";
         el.textContent = `${i + 1}. ${zone.name}`;
@@ -153,10 +156,10 @@ function Comparison({ zones }: { zones: RedevelopmentZone[] }) {
     ["진행 단계", (z) => z.status],
     ["계획 세대수", (z) => (z.totalUnits ? `${z.totalUnits.toLocaleString()}` : "—")],
     ["일반분양 비율", (z) => (z.generalRatio ? `${z.generalRatio}%` : "—")],
-    ["대지지분 평당가", (z) => (z.avgLandPricePerPyeongManwon ? `${z.avgLandPricePerPyeongManwon.toLocaleString()}만` : "—")],
-    ["최소 투자금", (z) => z.minInvestmentDisplay || "—"],
+    ["대지지분 평당가", (z) => (z.market?.landPerPyeong ? `${z.market.landPerPyeong.toLocaleString()}만` : "—")],
+    ["최근 1년 매매", (z) => (z.market ? `${eokShort(z.market.low)}~${eokShort(z.market.high)}` : "—")],
     ["가까운 역", (z) => stationText(z) || "—"],
-    ["시공사", (z) => z.builder || "미정"],
+    ["시공사", (z) => z.builder || "—"],
   ];
   return (
     <section className="overflow-x-auto rounded-3xl border bg-white p-5 shadow-sm">
@@ -172,7 +175,6 @@ function Comparison({ zones }: { zones: RedevelopmentZone[] }) {
 function ZoneBrief({ zone, order }: { zone: RedevelopmentZone; order: number }) {
   const progress = stageProgress(zone.status);
   const checks = fieldChecklist(zone);
-  const done = zone.stages?.filter((s) => s.isCompleted && s.date).slice(-3) || [];
   return (
     <section className="break-inside-avoid rounded-3xl border bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -187,15 +189,13 @@ function ZoneBrief({ zone, order }: { zone: RedevelopmentZone; order: number }) 
         <div className="mt-4">
           <div className="flex gap-0.5">{REDEVELOPMENT_STAGES_ORDER.map((s, i) => <div key={s} title={s} className={`h-2 flex-1 rounded ${i <= progress.index ? "bg-indigo-500" : "bg-slate-200"}`} />)}</div>
           <p className="mt-1 text-xs text-slate-500">현재 <strong className="text-slate-800">{zone.status}</strong>{zone.statusDate ? ` (${zone.statusDate})` : ""} · {progress.index + 1}/{progress.total}단계{progress.next ? ` · 다음 ${progress.next}` : ""}</p>
-          {done.length > 0 && <p className="text-xs text-slate-400">최근 이력: {done.map((s) => `${s.name} ${s.date}`).join(" → ")}</p>}
         </div>
       )}
       <div className="mt-4 grid gap-2 text-sm sm:grid-cols-4">
-        {[["계획 세대", zone.totalUnits ? `${zone.totalUnits.toLocaleString()}세대` : "—"], ["조합원", zone.ownersCount ? `${zone.ownersCount.toLocaleString()}명` : "—"], ["최소 투자금", zone.minInvestmentDisplay || "—"], ["예상 프리미엄", zone.estimatedPremiumDisplay || "—"]].map(([k, v]) => (
+        {[["계획 세대", zone.totalUnits ? `${zone.totalUnits.toLocaleString()}세대` : "—"], ["일반분양", zone.generalUnits ? `${zone.generalUnits.toLocaleString()}세대` : "—"], [zone.market ? `${marketScope(zone.market)} 1년 매매` : "최근 1년 매매", zone.market ? `${eokShort(zone.market.low)}~${eokShort(zone.market.high)}` : "—"], ["대지지분 평당가", zone.market?.landPerPyeong ? `${zone.market.landPerPyeong.toLocaleString()}만원` : "—"]].map(([k, v]) => (
           <div key={k} className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">{k}</p><p className="font-black">{v}</p></div>
         ))}
       </div>
-      {zone.developmentConditions && <p className="mt-3 text-sm text-slate-700">{zone.developmentConditions}</p>}
       <h3 className="mt-4 font-black">현장 체크리스트</h3>
       <ul className="mt-2 space-y-2 text-sm">
         {checks.map((c) => (
@@ -205,7 +205,6 @@ function ZoneBrief({ zone, order }: { zone: RedevelopmentZone; order: number }) 
           </li>
         ))}
       </ul>
-      {zone.unionOfficeAddress && <p className="mt-3 text-xs text-slate-500">조합(추진위) 사무실: {zone.unionOfficeAddress}{zone.unionPhone && !/000-0000/.test(zone.unionPhone) ? ` · ${zone.unionPhone}` : ""}</p>}
     </section>
   );
 }

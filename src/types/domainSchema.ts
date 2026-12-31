@@ -135,13 +135,6 @@ export interface ApartmentNearbySummary {
   redev_count: number;                // 반경 내 정비사업 구역 수
   redev_planned_units: number;        // 정비사업 총 예정 세대수
   supply_units: number;               // 3개년 입주 예정 세대수
-  store_count: number;                // 반경 내 총 상가 점포 수
-  top_categories: Array<{
-    code: string;
-    name: string;
-    count: number;
-    ratio: number;
-  }>;                                 // JSONB 저장 필드
   created_at: string;
   expires_at?: string;                // 캐시 만료 시각 (보통 7일 후 갱신)
 }

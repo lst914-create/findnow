@@ -12,5 +12,4 @@ export * from "./watchlist";
 export * from "./report";
 export * from "./commonLocation";
 export * from "./governance";
-export * from "./commercialStore";
 export * from "./domainSchema";

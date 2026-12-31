@@ -1054,21 +1054,6 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
     return null;
   }, [realSaleTxs, selectedArea, selectedAreaOptionLabel, formatAreaOptionLabel]);
 
-  const fallbackSaleRange = useMemo(() => {
-    if (selectedArea !== "전체") {
-      const selectedNum = parseFloat(selectedArea.replace(/[^0-9.]/g, ""));
-      const baseArea = apt.area_pyeong || (displayAreaSqm ? Math.round(displayAreaSqm * 0.4) : 34);
-      if (selectedNum && baseArea) {
-        const ratio = selectedNum / baseArea;
-        return {
-          min: 0,
-          max: 0,
-        };
-      }
-    }
-    return { min: 0, max: 0 };
-  }, [selectedArea, displayAreaSqm, apt.price_min, apt.price_max, apt.area_pyeong]);
-
   // ─── 전월세 실거래 분리 통계 (선택된 평형 반영) ─────────────────────────
   // 순수 전세 (monthlyRent < 5): 보증금만 있는 전세 계약
   const realJeonseStats = useMemo(() => {

@@ -4,5652 +4,1041 @@
     "name": "중화1구역 (리버센SK뷰롯데캐슬)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2023.10.15",
     "region": "서울",
     "district": "중랑구",
     "address": "서울특별시 중랑구 중화동 331-1 일대",
     "lat": 37.5995,
     "lng": 127.0782,
     "totalUnits": 1055,
-    "ownersCount": 420,
-    "generalUnits": 501,
-    "rentalUnits": 134,
-    "generalRatio": 47,
-    "builder": "SK에코플랜트 · 롯데건설",
-    "zoneAreaM2": 51230,
-    "far": 299,
-    "bcr": 22,
-    "maxFloor": 35,
-    "totalBuildings": 8,
-    "recentTradePriceDisplay": "9.8억",
-    "avgLandPricePerPyeongManwon": 6200,
-    "askCount": 18,
-    "minPriceDisplay": "8.9억",
-    "minInvestmentDisplay": "5.8억",
-    "estimatedPremiumDisplay": "3.5억~4.2억",
-    "nearestStation": "중화역 (7호선) 도보 3분",
-    "walkMinutes": 3,
-    "polygon": [
-      {
-        "lat": 37.599421,
-        "lng": 127.079371
-      },
-      {
-        "lat": 37.599921,
-        "lng": 127.079119
-      },
-      {
-        "lat": 37.600287,
-        "lng": 127.078804
-      },
-      {
-        "lat": 37.60056,
-        "lng": 127.078394
-      },
-      {
-        "lat": 37.600623,
-        "lng": 127.077867
-      },
-      {
-        "lat": 37.600291,
-        "lng": 127.077441
-      },
-      {
-        "lat": 37.599884,
-        "lng": 127.077027
-      },
-      {
-        "lat": 37.599261,
-        "lng": 127.076901
-      },
-      {
-        "lat": 37.598724,
-        "lng": 127.07723
-      },
-      {
-        "lat": 37.59865,
-        "lng": 127.077824
-      },
-      {
-        "lat": 37.598625,
-        "lng": 127.078247
-      },
-      {
-        "lat": 37.598403,
-        "lng": 127.078836
-      },
-      {
-        "lat": 37.59885,
-        "lng": 127.079231
-      },
-      {
-        "lat": 37.599421,
-        "lng": 127.079371
-      }
-    ]
+    "builder": "SK에코플랜트 · 롯데건설"
   },
   {
     "id": "junghwa-2",
     "name": "중화2구역",
     "type": "재개발",
     "status": "조합설립인가",
-    "statusDate": "2023.08.12",
     "region": "서울",
     "district": "중랑구",
     "address": "서울특별시 중랑구 중화동 329-38 일대",
-    "lat": 37.6028,
-    "lng": 127.0762,
+    "lat": 37.600274,
+    "lng": 127.075789,
     "totalUnits": 1580,
-    "ownersCount": 780,
-    "generalUnits": 580,
-    "rentalUnits": 220,
-    "generalRatio": 37,
-    "builder": "포스코이앤씨 유력",
-    "zoneAreaM2": 82500,
-    "far": 275,
-    "bcr": 21,
-    "maxFloor": 35,
-    "totalBuildings": 12,
-    "recentTradePriceDisplay": "6.5억",
-    "avgLandPricePerPyeongManwon": 5400,
-    "askCount": 34,
-    "minPriceDisplay": "5.9억",
-    "minInvestmentDisplay": "3.8억",
-    "estimatedPremiumDisplay": "2.5억~3.2억",
-    "nearestStation": "중화역 (7호선) 도보 5분",
-    "walkMinutes": 5,
-    "polygon": [
-      {
-        "lat": 37.602388,
-        "lng": 127.077293
-      },
-      {
-        "lat": 37.603029,
-        "lng": 127.077267
-      },
-      {
-        "lat": 37.603603,
-        "lng": 127.077038
-      },
-      {
-        "lat": 37.604039,
-        "lng": 127.076587
-      },
-      {
-        "lat": 37.604035,
-        "lng": 127.07598
-      },
-      {
-        "lat": 37.603902,
-        "lng": 127.075327
-      },
-      {
-        "lat": 37.603308,
-        "lng": 127.074853
-      },
-      {
-        "lat": 37.602523,
-        "lng": 127.074909
-      },
-      {
-        "lat": 37.602093,
-        "lng": 127.075462
-      },
-      {
-        "lat": 37.601817,
-        "lng": 127.075893
-      },
-      {
-        "lat": 37.601317,
-        "lng": 127.076464
-      },
-      {
-        "lat": 37.601719,
-        "lng": 127.077057
-      },
-      {
-        "lat": 37.602388,
-        "lng": 127.077293
-      }
-    ]
+    "builder": "",
+    "nearestStation": "중화역 (7호선)",
+    "walkMinutes": 6
   },
   {
     "id": "junghwa-moa-1",
     "name": "중화동 모아타운 1구역",
     "type": "모아타운",
     "status": "조합설립인가",
-    "statusDate": "2024.01.20",
     "region": "서울",
     "district": "중랑구",
     "address": "서울특별시 중랑구 중화동 329-10 일대",
-    "lat": 37.6045,
-    "lng": 127.0792,
+    "lat": 37.601052,
+    "lng": 127.075987,
     "totalUnits": 980,
-    "ownersCount": 460,
-    "generalUnits": 380,
-    "rentalUnits": 140,
-    "generalRatio": 39,
     "builder": "HDC현대산업개발",
-    "zoneAreaM2": 45000,
-    "far": 250,
-    "bcr": 23,
-    "maxFloor": 25,
-    "totalBuildings": 7,
-    "recentTradePriceDisplay": "5.2억",
-    "avgLandPricePerPyeongManwon": 4800,
-    "askCount": 26,
-    "minPriceDisplay": "4.8억",
-    "minInvestmentDisplay": "2.9억",
-    "estimatedPremiumDisplay": "1.8억~2.4억",
-    "nearestStation": "중화역 (7호선) 도보 6분",
-    "walkMinutes": 6,
-    "polygon": [
-      {
-        "lat": 37.6043,
-        "lng": 127.080881
-      },
-      {
-        "lat": 37.604841,
-        "lng": 127.08067
-      },
-      {
-        "lat": 37.605284,
-        "lng": 127.080278
-      },
-      {
-        "lat": 37.605707,
-        "lng": 127.079705
-      },
-      {
-        "lat": 37.60559,
-        "lng": 127.078894
-      },
-      {
-        "lat": 37.605444,
-        "lng": 127.078121
-      },
-      {
-        "lat": 37.604998,
-        "lng": 127.07757
-      },
-      {
-        "lat": 37.604417,
-        "lng": 127.077634
-      },
-      {
-        "lat": 37.603817,
-        "lng": 127.077652
-      },
-      {
-        "lat": 37.60341,
-        "lng": 127.078299
-      },
-      {
-        "lat": 37.603225,
-        "lng": 127.079118
-      },
-      {
-        "lat": 37.603249,
-        "lng": 127.080029
-      },
-      {
-        "lat": 37.603817,
-        "lng": 127.080472
-      },
-      {
-        "lat": 37.6043,
-        "lng": 127.080881
-      }
-    ]
+    "nearestStation": "중화역 (7호선)",
+    "walkMinutes": 5
   },
   {
     "id": "sangbong-7",
     "name": "상봉7구역",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2023.11.08",
     "region": "서울",
     "district": "중랑구",
     "address": "서울특별시 중랑구 상봉동 88 일대",
-    "lat": 37.5975,
-    "lng": 127.0845,
+    "lat": 37.595311,
+    "lng": 127.090393,
     "totalUnits": 840,
-    "ownersCount": 310,
-    "generalUnits": 410,
-    "rentalUnits": 120,
-    "generalRatio": 49,
-    "builder": "현대엔지니어링 (힐스테이트)",
-    "zoneAreaM2": 38500,
-    "far": 295,
-    "bcr": 24,
-    "maxFloor": 38,
-    "totalBuildings": 5,
-    "recentTradePriceDisplay": "7.8억",
-    "avgLandPricePerPyeongManwon": 5900,
-    "askCount": 21,
-    "minPriceDisplay": "7.2억",
-    "minInvestmentDisplay": "4.5억",
-    "estimatedPremiumDisplay": "2.8억~3.5억",
-    "nearestStation": "상봉역 (7호선·경의중앙·GTX-B) 도보 4분",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.597901,
-        "lng": 127.085488
-      },
-      {
-        "lat": 37.598376,
-        "lng": 127.08529
-      },
-      {
-        "lat": 37.598671,
-        "lng": 127.084848
-      },
-      {
-        "lat": 37.598819,
-        "lng": 127.084297
-      },
-      {
-        "lat": 37.59848,
-        "lng": 127.083835
-      },
-      {
-        "lat": 37.5981,
-        "lng": 127.083465
-      },
-      {
-        "lat": 37.597577,
-        "lng": 127.083404
-      },
-      {
-        "lat": 37.597197,
-        "lng": 127.083755
-      },
-      {
-        "lat": 37.596833,
-        "lng": 127.083899
-      },
-      {
-        "lat": 37.596132,
-        "lng": 127.084094
-      },
-      {
-        "lat": 37.59621,
-        "lng": 127.084699
-      },
-      {
-        "lat": 37.596477,
-        "lng": 127.085194
-      },
-      {
-        "lat": 37.596987,
-        "lng": 127.085385
-      },
-      {
-        "lat": 37.597428,
-        "lng": 127.085525
-      },
-      {
-        "lat": 37.597901,
-        "lng": 127.085488
-      }
-    ]
+    "builder": "",
+    "nearestStation": "상봉역 (7호선·경의중앙선·경춘선)",
+    "walkMinutes": 6
   },
   {
     "id": "sangbong-9",
     "name": "상봉9구역 (상봉터미널 복합개발)",
     "type": "도시정비형",
     "status": "건축심의",
-    "statusDate": "2024.03.22",
     "region": "서울",
     "district": "중랑구",
     "address": "서울특별시 중랑구 상봉동 83-1 일대",
-    "lat": 37.5955,
-    "lng": 127.0885,
+    "lat": 37.59602,
+    "lng": 127.091662,
     "totalUnits": 1999,
-    "ownersCount": 120,
-    "generalUnits": 1620,
-    "rentalUnits": 259,
-    "generalRatio": 81,
     "builder": "포스코이앤씨 (더샵 랜드마크)",
-    "zoneAreaM2": 78000,
-    "far": 599,
-    "bcr": 48,
-    "maxFloor": 49,
-    "totalBuildings": 5,
-    "recentTradePriceDisplay": "11.5억",
-    "avgLandPricePerPyeongManwon": 7200,
-    "askCount": 15,
-    "minPriceDisplay": "10.2억",
-    "minInvestmentDisplay": "6.8억",
-    "estimatedPremiumDisplay": "4.5억~5.5억",
-    "nearestStation": "상봉역·망우역 초역세권",
-    "walkMinutes": 2,
-    "polygon": [
-      {
-        "lat": 37.595251,
-        "lng": 127.089882
-      },
-      {
-        "lat": 37.595759,
-        "lng": 127.090081
-      },
-      {
-        "lat": 37.596245,
-        "lng": 127.089815
-      },
-      {
-        "lat": 37.596752,
-        "lng": 127.089487
-      },
-      {
-        "lat": 37.596914,
-        "lng": 127.088841
-      },
-      {
-        "lat": 37.596489,
-        "lng": 127.088284
-      },
-      {
-        "lat": 37.596272,
-        "lng": 127.087916
-      },
-      {
-        "lat": 37.596271,
-        "lng": 127.087192
-      },
-      {
-        "lat": 37.595753,
-        "lng": 127.087098
-      },
-      {
-        "lat": 37.595253,
-        "lng": 127.086989
-      },
-      {
-        "lat": 37.59478,
-        "lng": 127.087228
-      },
-      {
-        "lat": 37.594305,
-        "lng": 127.087558
-      },
-      {
-        "lat": 37.594172,
-        "lng": 127.08818
-      },
-      {
-        "lat": 37.594508,
-        "lng": 127.088717
-      },
-      {
-        "lat": 37.594717,
-        "lng": 127.089093
-      },
-      {
-        "lat": 37.594885,
-        "lng": 127.089543
-      },
-      {
-        "lat": 37.595251,
-        "lng": 127.089882
-      }
-    ]
+    "nearestStation": "망우역 (경의중앙선·경춘선)",
+    "walkMinutes": 5
   },
   {
     "id": "myeonmok-moa-1",
     "name": "면목본동 모아타운 1·2구역",
     "type": "모아타운",
     "status": "조합설립인가",
-    "statusDate": "2024.02.15",
     "region": "서울",
     "district": "중랑구",
     "address": "서울특별시 중랑구 면목동 297-28 일대",
     "lat": 37.5885,
     "lng": 127.0875,
     "totalUnits": 1850,
-    "ownersCount": 890,
-    "generalUnits": 720,
-    "rentalUnits": 240,
-    "generalRatio": 39,
     "builder": "DL건설 (e편한세상)",
-    "zoneAreaM2": 92000,
-    "far": 250,
-    "bcr": 22,
-    "maxFloor": 28,
-    "totalBuildings": 14,
-    "recentTradePriceDisplay": "5.6억",
-    "avgLandPricePerPyeongManwon": 4600,
-    "askCount": 42,
-    "minPriceDisplay": "4.9억",
-    "minInvestmentDisplay": "2.8억",
-    "estimatedPremiumDisplay": "1.9억~2.6억",
-    "nearestStation": "면목역 (7호선) 도보 6분",
-    "walkMinutes": 6,
-    "polygon": [
-      {
-        "lat": 37.588463,
-        "lng": 127.089332
-      },
-      {
-        "lat": 37.589078,
-        "lng": 127.08931
-      },
-      {
-        "lat": 37.589489,
-        "lng": 127.08861
-      },
-      {
-        "lat": 37.589958,
-        "lng": 127.087839
-      },
-      {
-        "lat": 37.59006,
-        "lng": 127.08668
-      },
-      {
-        "lat": 37.589503,
-        "lng": 127.085876
-      },
-      {
-        "lat": 37.588871,
-        "lng": 127.085475
-      },
-      {
-        "lat": 37.588236,
-        "lng": 127.08562
-      },
-      {
-        "lat": 37.587586,
-        "lng": 127.085826
-      },
-      {
-        "lat": 37.587207,
-        "lng": 127.086682
-      },
-      {
-        "lat": 37.586927,
-        "lng": 127.087717
-      },
-      {
-        "lat": 37.587097,
-        "lng": 127.088883
-      },
-      {
-        "lat": 37.587863,
-        "lng": 127.089221
-      },
-      {
-        "lat": 37.588463,
-        "lng": 127.089332
-      }
-    ]
+    "nearestStation": "면목역 (7호선)",
+    "walkMinutes": 1
   },
   {
     "id": "myeonmok-7",
     "name": "면목7구역",
     "type": "신속통합기획",
     "status": "조합설립인가",
-    "statusDate": "2024.04.10",
     "region": "서울",
     "district": "중랑구",
     "address": "서울특별시 중랑구 면목동 55-14 일대",
-    "lat": 37.5785,
-    "lng": 127.086,
+    "lat": 37.587601,
+    "lng": 127.093034,
     "totalUnits": 1447,
-    "ownersCount": 650,
-    "generalUnits": 620,
-    "rentalUnits": 177,
-    "generalRatio": 43,
     "builder": "GS건설 (자이)",
-    "zoneAreaM2": 72000,
-    "far": 270,
-    "bcr": 21,
-    "maxFloor": 35,
-    "totalBuildings": 10,
-    "recentTradePriceDisplay": "6.2억",
-    "avgLandPricePerPyeongManwon": 4900,
-    "askCount": 28,
-    "minPriceDisplay": "5.5억",
-    "minInvestmentDisplay": "3.2억",
-    "estimatedPremiumDisplay": "2.2억~2.9억",
-    "nearestStation": "사가정역 (7호선) 도보 5분",
-    "walkMinutes": 5,
-    "polygon": [
-      {
-        "lat": 37.578235,
-        "lng": 127.087236
-      },
-      {
-        "lat": 37.57891,
-        "lng": 127.087517
-      },
-      {
-        "lat": 37.579362,
-        "lng": 127.086938
-      },
-      {
-        "lat": 37.579438,
-        "lng": 127.086333
-      },
-      {
-        "lat": 37.579563,
-        "lng": 127.085839
-      },
-      {
-        "lat": 37.579356,
-        "lng": 127.085364
-      },
-      {
-        "lat": 37.579027,
-        "lng": 127.084908
-      },
-      {
-        "lat": 37.578467,
-        "lng": 127.084751
-      },
-      {
-        "lat": 37.57794,
-        "lng": 127.084982
-      },
-      {
-        "lat": 37.577369,
-        "lng": 127.085251
-      },
-      {
-        "lat": 37.577554,
-        "lng": 127.085909
-      },
-      {
-        "lat": 37.577575,
-        "lng": 127.086386
-      },
-      {
-        "lat": 37.577719,
-        "lng": 127.086946
-      },
-      {
-        "lat": 37.578235,
-        "lng": 127.087236
-      }
-    ]
+    "nearestStation": "면목역 (7호선)",
+    "walkMinutes": 8
   },
   {
     "id": "imun-1",
     "name": "이문1구역 (래미안 라그란데)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2023.08.25",
     "region": "서울",
     "district": "동대문구",
     "address": "서울특별시 동대문구 이문동 257-42 일대",
     "lat": 37.5985,
     "lng": 127.062,
     "totalUnits": 3069,
-    "ownersCount": 1520,
-    "generalUnits": 920,
-    "rentalUnits": 629,
-    "generalRatio": 30,
-    "builder": "삼성물산 (래미안 라그란데)",
-    "zoneAreaM2": 145000,
-    "far": 247,
-    "bcr": 19,
-    "maxFloor": 27,
-    "totalBuildings": 39,
-    "recentTradePriceDisplay": "11.2억",
-    "avgLandPricePerPyeongManwon": 7800,
-    "askCount": 36,
-    "minPriceDisplay": "10.4억",
-    "minInvestmentDisplay": "7.1억",
-    "estimatedPremiumDisplay": "4.8억~5.5억",
-    "nearestStation": "외대앞역 (1호선) 도보 4분",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.6025,
-        "lng": 127.0585
-      },
-      {
-        "lat": 37.6035,
-        "lng": 127.0628
-      },
-      {
-        "lat": 37.601,
-        "lng": 127.0655
-      },
-      {
-        "lat": 37.5978,
-        "lng": 127.0645
-      },
-      {
-        "lat": 37.596,
-        "lng": 127.061
-      },
-      {
-        "lat": 37.5975,
-        "lng": 127.0575
-      },
-      {
-        "lat": 37.6005,
-        "lng": 127.057
-      }
-    ]
+    "builder": "삼성물산 (래미안 라그란데)"
   },
   {
     "id": "imun-3",
     "name": "이문3구역 (이문 아이파크자이)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2023.10.20",
     "region": "서울",
     "district": "동대문구",
     "address": "서울특별시 동대문구 이문동 149-8 일대",
-    "lat": 37.596,
-    "lng": 127.0655,
+    "lat": 37.598294,
+    "lng": 127.063376,
     "totalUnits": 4321,
-    "ownersCount": 2280,
-    "generalUnits": 1483,
-    "rentalUnits": 558,
-    "generalRatio": 34,
     "builder": "HDC현대산업개발 · GS건설",
-    "zoneAreaM2": 158000,
-    "far": 440,
-    "bcr": 25,
-    "maxFloor": 41,
-    "totalBuildings": 25,
-    "recentTradePriceDisplay": "12.8억",
-    "avgLandPricePerPyeongManwon": 8400,
-    "askCount": 52,
-    "minPriceDisplay": "11.6억",
-    "minInvestmentDisplay": "8.2억",
-    "estimatedPremiumDisplay": "5.2억~6.2억",
-    "nearestStation": "외대앞역 (1호선) 도보 1분",
-    "walkMinutes": 1,
-    "polygon": [
-      {
-        "lat": 37.6005,
-        "lng": 127.0638
-      },
-      {
-        "lat": 37.6015,
-        "lng": 127.0675
-      },
-      {
-        "lat": 37.5985,
-        "lng": 127.0692
-      },
-      {
-        "lat": 37.5945,
-        "lng": 127.0675
-      },
-      {
-        "lat": 37.5938,
-        "lng": 127.0642
-      },
-      {
-        "lat": 37.597,
-        "lng": 127.0632
-      }
-    ]
+    "nearestStation": "외대앞역 (1호선)",
+    "walkMinutes": 3
   },
   {
     "id": "imun-4",
     "name": "이문4구역",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2023.02.16",
     "region": "서울",
     "district": "동대문구",
     "address": "서울특별시 동대문구 이문동 86-1 일대",
-    "lat": 37.5995,
-    "lng": 127.0685,
+    "lat": 37.597638,
+    "lng": 127.065987,
     "totalUnits": 3628,
-    "ownersCount": 1480,
-    "generalUnits": 1540,
-    "rentalUnits": 608,
-    "generalRatio": 42,
     "builder": "롯데건설 · 현대건설 컨소시엄",
-    "zoneAreaM2": 149856,
-    "far": 317,
-    "bcr": 22,
-    "maxFloor": 40,
-    "totalBuildings": 22,
-    "recentTradePriceDisplay": "8.9억",
-    "avgLandPricePerPyeongManwon": 6900,
-    "askCount": 45,
-    "minPriceDisplay": "8.1억",
-    "minInvestmentDisplay": "5.4억",
-    "estimatedPremiumDisplay": "3.6억~4.4억",
-    "nearestStation": "신이문역 (1호선) 도보 3분",
-    "walkMinutes": 3,
-    "polygon": [
-      {
-        "lat": 37.6035,
-        "lng": 127.067
-      },
-      {
-        "lat": 37.6042,
-        "lng": 127.0715
-      },
-      {
-        "lat": 37.6005,
-        "lng": 127.0732
-      },
-      {
-        "lat": 37.5975,
-        "lng": 127.0708
-      },
-      {
-        "lat": 37.598,
-        "lng": 127.0665
-      },
-      {
-        "lat": 37.6012,
-        "lng": 127.0658
-      }
-    ]
+    "nearestStation": "외대앞역 (1호선)",
+    "walkMinutes": 4
   },
   {
     "id": "hwigyeong-3",
     "name": "휘경3구역 (휘경자이 디센시아)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2023.04.10",
     "region": "서울",
     "district": "동대문구",
     "address": "서울특별시 동대문구 휘경동 172 일대",
     "lat": 37.5915,
     "lng": 127.0695,
     "totalUnits": 1806,
-    "ownersCount": 790,
-    "generalUnits": 710,
-    "rentalUnits": 306,
-    "generalRatio": 39,
-    "builder": "GS건설 (휘경자이)",
-    "zoneAreaM2": 64500,
-    "far": 299,
-    "bcr": 20,
-    "maxFloor": 35,
-    "totalBuildings": 14,
-    "recentTradePriceDisplay": "10.5억",
-    "avgLandPricePerPyeongManwon": 7400,
-    "askCount": 29,
-    "minPriceDisplay": "9.8억",
-    "minInvestmentDisplay": "6.5억",
-    "estimatedPremiumDisplay": "4.2억~5.0억",
-    "nearestStation": "회기역 · 외대앞역 더블역세권",
-    "walkMinutes": 3,
-    "polygon": [
-      {
-        "lat": 37.5945,
-        "lng": 127.0668
-      },
-      {
-        "lat": 37.5955,
-        "lng": 127.0712
-      },
-      {
-        "lat": 37.5925,
-        "lng": 127.0735
-      },
-      {
-        "lat": 37.5898,
-        "lng": 127.0705
-      },
-      {
-        "lat": 37.5905,
-        "lng": 127.0665
-      }
-    ]
+    "builder": "GS건설 (휘경자이)"
   },
   {
     "id": "jeonnong-8",
     "name": "전농8구역",
     "type": "재개발",
     "status": "건축심의",
-    "statusDate": "2024.03.14",
     "region": "서울",
     "district": "동대문구",
     "address": "서울특별시 동대문구 전농동 204 일대",
-    "lat": 37.5835,
-    "lng": 127.0625,
+    "lat": 37.579149,
+    "lng": 127.054892,
     "totalUnits": 1750,
-    "ownersCount": 680,
-    "generalUnits": 790,
-    "rentalUnits": 280,
-    "generalRatio": 45,
     "builder": "롯데건설 (롯데캐슬 르베르)",
-    "zoneAreaM2": 93700,
-    "far": 280,
-    "bcr": 21,
-    "maxFloor": 32,
-    "totalBuildings": 15,
-    "recentTradePriceDisplay": "8.2억",
-    "avgLandPricePerPyeongManwon": 6400,
-    "askCount": 38,
-    "minPriceDisplay": "7.5억",
-    "minInvestmentDisplay": "4.9억",
-    "estimatedPremiumDisplay": "3.2억~3.9억",
-    "nearestStation": "청량리역 도보 8분",
-    "walkMinutes": 8,
-    "polygon": [
-      {
-        "lat": 37.583892,
-        "lng": 127.064291
-      },
-      {
-        "lat": 37.584559,
-        "lng": 127.063952
-      },
-      {
-        "lat": 37.584555,
-        "lng": 127.063106
-      },
-      {
-        "lat": 37.58486,
-        "lng": 127.062632
-      },
-      {
-        "lat": 37.584613,
-        "lng": 127.06212
-      },
-      {
-        "lat": 37.584477,
-        "lng": 127.061587
-      },
-      {
-        "lat": 37.584159,
-        "lng": 127.060954
-      },
-      {
-        "lat": 37.583483,
-        "lng": 127.060743
-      },
-      {
-        "lat": 37.582845,
-        "lng": 127.061041
-      },
-      {
-        "lat": 37.582428,
-        "lng": 127.061537
-      },
-      {
-        "lat": 37.58232,
-        "lng": 127.062123
-      },
-      {
-        "lat": 37.582079,
-        "lng": 127.062666
-      },
-      {
-        "lat": 37.58227,
-        "lng": 127.063239
-      },
-      {
-        "lat": 37.582647,
-        "lng": 127.06372
-      },
-      {
-        "lat": 37.583175,
-        "lng": 127.064134
-      },
-      {
-        "lat": 37.583892,
-        "lng": 127.064291
-      }
-    ]
+    "nearestStation": "청량리역 (경춘선·경의중앙선·수인분당선·1호선)",
+    "walkMinutes": 9
   },
   {
     "id": "cheongnyangni-6",
     "name": "청량리6구역",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2024.02.20",
     "region": "서울",
     "district": "동대문구",
     "address": "서울특별시 동대문구 청량리동 205 일대",
-    "lat": 37.589,
-    "lng": 127.0485,
+    "lat": 37.588983,
+    "lng": 127.041133,
     "totalUnits": 1493,
-    "ownersCount": 680,
-    "generalUnits": 580,
-    "rentalUnits": 233,
-    "generalRatio": 39,
     "builder": "GS건설",
-    "zoneAreaM2": 83000,
-    "far": 260,
-    "bcr": 21,
-    "maxFloor": 28,
-    "totalBuildings": 16,
-    "recentTradePriceDisplay": "8.6억",
-    "avgLandPricePerPyeongManwon": 6700,
-    "askCount": 32,
-    "minPriceDisplay": "7.9억",
-    "minInvestmentDisplay": "5.1억",
-    "estimatedPremiumDisplay": "3.5억~4.3억",
-    "nearestStation": "청량리역 도보 7분",
-    "walkMinutes": 7,
-    "polygon": [
-      {
-        "lat": 37.589256,
-        "lng": 127.049619
-      },
-      {
-        "lat": 37.589797,
-        "lng": 127.049371
-      },
-      {
-        "lat": 37.590102,
-        "lng": 127.048841
-      },
-      {
-        "lat": 37.590622,
-        "lng": 127.048108
-      },
-      {
-        "lat": 37.589916,
-        "lng": 127.047615
-      },
-      {
-        "lat": 37.589414,
-        "lng": 127.047087
-      },
-      {
-        "lat": 37.588746,
-        "lng": 127.047388
-      },
-      {
-        "lat": 37.58807,
-        "lng": 127.047483
-      },
-      {
-        "lat": 37.587974,
-        "lng": 127.048182
-      },
-      {
-        "lat": 37.587538,
-        "lng": 127.048853
-      },
-      {
-        "lat": 37.587936,
-        "lng": 127.049529
-      },
-      {
-        "lat": 37.588535,
-        "lng": 127.050088
-      },
-      {
-        "lat": 37.589256,
-        "lng": 127.049619
-      }
-    ]
+    "nearestStation": "고려대역 (6호선)",
+    "walkMinutes": 7
   },
   {
     "id": "hannam-3",
     "name": "한남3구역 (디에이치 한남)",
     "type": "재개발",
     "status": "이주철거",
-    "statusDate": "2023.10.30",
     "region": "서울",
     "district": "용산구",
     "address": "서울특별시 용산구 한남동 686 일대",
-    "lat": 37.5305,
-    "lng": 127.0015,
+    "lat": 37.530372,
+    "lng": 127.002139,
     "totalUnits": 5816,
-    "ownersCount": 3880,
-    "generalUnits": 1060,
-    "rentalUnits": 876,
-    "generalRatio": 18,
     "builder": "현대건설 (디에이치 한남)",
-    "zoneAreaM2": 386398,
-    "far": 232,
-    "bcr": 42,
-    "maxFloor": 22,
-    "totalBuildings": 197,
-    "recentTradePriceDisplay": "23.5억",
-    "avgLandPricePerPyeongManwon": 16500,
-    "askCount": 84,
-    "minPriceDisplay": "19.5억",
-    "minInvestmentDisplay": "15.2억",
-    "estimatedPremiumDisplay": "9.5억~12억",
-    "nearestStation": "이태원역 (6호선) · 한남역 (경의중앙)",
-    "walkMinutes": 6,
-    "polygon": [
-      {
-        "lat": 37.5342,
-        "lng": 126.9965
-      },
-      {
-        "lat": 37.5355,
-        "lng": 127.0012
-      },
-      {
-        "lat": 37.5338,
-        "lng": 127.0055
-      },
-      {
-        "lat": 37.5312,
-        "lng": 127.0078
-      },
-      {
-        "lat": 37.5278,
-        "lng": 127.0065
-      },
-      {
-        "lat": 37.5255,
-        "lng": 127.0028
-      },
-      {
-        "lat": 37.5262,
-        "lng": 126.9985
-      },
-      {
-        "lat": 37.5288,
-        "lng": 126.9962
-      },
-      {
-        "lat": 37.5315,
-        "lng": 126.995
-      },
-      {
-        "lat": 37.5342,
-        "lng": 126.9965
-      }
-    ]
+    "nearestStation": "한남역 (경의중앙선)",
+    "walkMinutes": 9
   },
   {
     "id": "hannam-4",
     "name": "한남4구역",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2024.02.28",
     "region": "서울",
     "district": "용산구",
     "address": "서울특별시 용산구 보광동 360 일대",
-    "lat": 37.5275,
-    "lng": 127.0055,
+    "lat": 37.527204,
+    "lng": 127.000143,
     "totalUnits": 2331,
-    "ownersCount": 1160,
-    "generalUnits": 820,
-    "rentalUnits": 351,
-    "generalRatio": 35,
-    "builder": "시공사 선정 중 (삼성물산 vs 현대건설)",
-    "zoneAreaM2": 160258,
-    "far": 226,
-    "bcr": 31,
-    "maxFloor": 22,
-    "totalBuildings": 51,
-    "recentTradePriceDisplay": "17.8억",
-    "avgLandPricePerPyeongManwon": 15800,
-    "askCount": 42,
-    "minPriceDisplay": "15.5억",
-    "minInvestmentDisplay": "12.1억",
-    "estimatedPremiumDisplay": "7.8억~9.5억",
-    "nearestStation": "서빙고역 · 한남역 수변",
-    "walkMinutes": 7,
-    "polygon": [
-      {
-        "lat": 37.531,
-        "lng": 127.0075
-      },
-      {
-        "lat": 37.5325,
-        "lng": 127.012
-      },
-      {
-        "lat": 37.5295,
-        "lng": 127.0142
-      },
-      {
-        "lat": 37.5265,
-        "lng": 127.0125
-      },
-      {
-        "lat": 37.525,
-        "lng": 127.008
-      },
-      {
-        "lat": 37.527,
-        "lng": 127.0055
-      },
-      {
-        "lat": 37.531,
-        "lng": 127.0075
-      }
-    ]
+    "builder": "",
+    "nearestStation": "한남역 (경의중앙선)",
+    "walkMinutes": 13
   },
   {
     "id": "hannam-2",
     "name": "한남2구역",
     "type": "재개발",
     "status": "관리처분인가",
-    "statusDate": "2023.06.15",
     "region": "서울",
     "district": "용산구",
     "address": "서울특별시 용산구 보광동 272-3 일대",
-    "lat": 37.534,
-    "lng": 126.9965,
+    "lat": 37.531205,
+    "lng": 126.997824,
     "totalUnits": 1537,
-    "ownersCount": 908,
-    "generalUnits": 391,
-    "rentalUnits": 238,
-    "generalRatio": 25,
     "builder": "대우건설 (한남써밋)",
-    "zoneAreaM2": 115000,
-    "far": 195,
-    "bcr": 32,
-    "maxFloor": 14,
-    "totalBuildings": 30,
-    "recentTradePriceDisplay": "16.5억",
-    "avgLandPricePerPyeongManwon": 14900,
-    "askCount": 38,
-    "minPriceDisplay": "14.8억",
-    "minInvestmentDisplay": "11.5억",
-    "estimatedPremiumDisplay": "6.8억~8.2억",
-    "nearestStation": "이태원역 도보 4분",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.5375,
-        "lng": 126.994
-      },
-      {
-        "lat": 37.5385,
-        "lng": 126.9985
-      },
-      {
-        "lat": 37.5355,
-        "lng": 127.0005
-      },
-      {
-        "lat": 37.5332,
-        "lng": 126.9972
-      },
-      {
-        "lat": 37.5345,
-        "lng": 126.993
-      }
-    ]
+    "nearestStation": "이태원역 (6호선)",
+    "walkMinutes": 7
   },
   {
     "id": "seongsu-1",
     "name": "성수전략정비구역 1지구",
     "type": "재개발",
     "status": "조합설립인가",
-    "statusDate": "2023.09.20",
     "region": "서울",
     "district": "성동구",
     "address": "서울특별시 성동구 성수동1가 72-10 일대",
-    "lat": 37.5365,
-    "lng": 127.0465,
+    "lat": 37.539901,
+    "lng": 127.049232,
     "totalUnits": 3019,
-    "ownersCount": 1420,
-    "generalUnits": 1050,
-    "rentalUnits": 549,
-    "generalRatio": 35,
-    "builder": "최고 70층 초고층 한강변 랜드마크",
-    "zoneAreaM2": 194398,
-    "far": 314,
-    "bcr": 19,
-    "maxFloor": 70,
-    "totalBuildings": 18,
-    "recentTradePriceDisplay": "24.5억",
-    "avgLandPricePerPyeongManwon": 19800,
-    "askCount": 46,
-    "minPriceDisplay": "21.0억",
-    "minInvestmentDisplay": "16.8억",
-    "estimatedPremiumDisplay": "11억~14억",
-    "nearestStation": "서울숲역 (수인분당선) · 뚝섬역",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.5402,
-        "lng": 127.0425
-      },
-      {
-        "lat": 37.5412,
-        "lng": 127.0488
-      },
-      {
-        "lat": 37.5385,
-        "lng": 127.0505
-      },
-      {
-        "lat": 37.5348,
-        "lng": 127.0498
-      },
-      {
-        "lat": 37.5328,
-        "lng": 127.0465
-      },
-      {
-        "lat": 37.5335,
-        "lng": 127.0415
-      },
-      {
-        "lat": 37.537,
-        "lng": 127.0408
-      }
-    ]
+    "builder": "",
+    "nearestStation": "서울숲역 (수인분당선)",
+    "walkMinutes": 9
   },
   {
     "id": "seongsu-2",
     "name": "성수전략정비구역 2지구",
     "type": "재개발",
     "status": "조합설립인가",
-    "statusDate": "2023.11.15",
     "region": "서울",
     "district": "성동구",
     "address": "서울특별시 성동구 성수동2가 506 일대",
-    "lat": 37.535,
-    "lng": 127.0525,
+    "lat": 37.537732,
+    "lng": 127.052746,
     "totalUnits": 1907,
-    "ownersCount": 1110,
-    "generalUnits": 480,
-    "rentalUnits": 317,
-    "generalRatio": 25,
-    "builder": "최고 70층 초고층 재개발",
-    "zoneAreaM2": 131980,
-    "far": 310,
-    "bcr": 19,
-    "maxFloor": 70,
-    "totalBuildings": 12,
-    "recentTradePriceDisplay": "19.5억",
-    "avgLandPricePerPyeongManwon": 18500,
-    "askCount": 35,
-    "minPriceDisplay": "17.2억",
-    "minInvestmentDisplay": "13.5억",
-    "estimatedPremiumDisplay": "9.5억~11.5억",
-    "nearestStation": "성수역 (2호선) 도보 7분",
-    "walkMinutes": 7,
-    "polygon": [
-      {
-        "lat": 37.5385,
-        "lng": 127.0505
-      },
-      {
-        "lat": 37.5395,
-        "lng": 127.0565
-      },
-      {
-        "lat": 37.5365,
-        "lng": 127.0582
-      },
-      {
-        "lat": 37.5332,
-        "lng": 127.056
-      },
-      {
-        "lat": 37.533,
-        "lng": 127.0508
-      },
-      {
-        "lat": 37.5358,
-        "lng": 127.0498
-      }
-    ]
+    "builder": "",
+    "nearestStation": "성수역 (2호선)",
+    "walkMinutes": 12
   },
   {
     "id": "noryangjin-1",
     "name": "노량진1구역",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2024.03.10",
     "region": "서울",
     "district": "동작구",
     "address": "서울특별시 동작구 노량진동 278-2 일대",
-    "lat": 37.5125,
-    "lng": 126.9425,
+    "lat": 37.510029,
+    "lng": 126.93799,
     "totalUnits": 2992,
-    "ownersCount": 1020,
-    "generalUnits": 1440,
-    "rentalUnits": 532,
-    "generalRatio": 48,
     "builder": "포스코이앤씨 (오티에르 노량진)",
-    "zoneAreaM2": 132132,
-    "far": 265,
-    "bcr": 20,
-    "maxFloor": 33,
-    "totalBuildings": 28,
-    "recentTradePriceDisplay": "13.5억",
-    "avgLandPricePerPyeongManwon": 9800,
-    "askCount": 48,
-    "minPriceDisplay": "11.8억",
-    "minInvestmentDisplay": "8.5억",
-    "estimatedPremiumDisplay": "5.5억~6.8억",
-    "nearestStation": "노량진역 (1·9호선 급행) 도보 4분",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.5155,
-        "lng": 126.9388
-      },
-      {
-        "lat": 37.5165,
-        "lng": 126.9442
-      },
-      {
-        "lat": 37.5135,
-        "lng": 126.9468
-      },
-      {
-        "lat": 37.5105,
-        "lng": 126.9452
-      },
-      {
-        "lat": 37.5098,
-        "lng": 126.9405
-      },
-      {
-        "lat": 37.5122,
-        "lng": 126.9378
-      }
-    ]
+    "nearestStation": "노량진역 (9호선·1호선)",
+    "walkMinutes": 7
   },
   {
     "id": "noryangjin-3",
     "name": "노량진3구역",
     "type": "재개발",
     "status": "관리처분인가",
-    "statusDate": "2023.12.05",
     "region": "서울",
     "district": "동작구",
     "address": "서울특별시 동작구 노량진동 232-19 일대",
-    "lat": 37.5105,
-    "lng": 126.9465,
+    "lat": 37.510011,
+    "lng": 126.942074,
     "totalUnits": 1012,
-    "ownersCount": 580,
-    "generalUnits": 260,
-    "rentalUnits": 172,
-    "generalRatio": 26,
     "builder": "포스코이앤씨",
-    "zoneAreaM2": 73000,
-    "far": 255,
-    "bcr": 21,
-    "maxFloor": 30,
-    "totalBuildings": 16,
-    "recentTradePriceDisplay": "12.2억",
-    "avgLandPricePerPyeongManwon": 9200,
-    "askCount": 26,
-    "minPriceDisplay": "11.0억",
-    "minInvestmentDisplay": "7.9억",
-    "estimatedPremiumDisplay": "4.8억~5.8억",
-    "nearestStation": "노량진역 도보 5분",
-    "walkMinutes": 5,
-    "polygon": [
-      {
-        "lat": 37.510614,
-        "lng": 126.948168
-      },
-      {
-        "lat": 37.511187,
-        "lng": 126.947993
-      },
-      {
-        "lat": 37.511585,
-        "lng": 126.947525
-      },
-      {
-        "lat": 37.5118,
-        "lng": 126.946969
-      },
-      {
-        "lat": 37.511465,
-        "lng": 126.94642
-      },
-      {
-        "lat": 37.51133,
-        "lng": 126.946039
-      },
-      {
-        "lat": 37.51121,
-        "lng": 126.945593
-      },
-      {
-        "lat": 37.510923,
-        "lng": 126.945087
-      },
-      {
-        "lat": 37.510407,
-        "lng": 126.94514
-      },
-      {
-        "lat": 37.509949,
-        "lng": 126.945302
-      },
-      {
-        "lat": 37.509369,
-        "lng": 126.945432
-      },
-      {
-        "lat": 37.509502,
-        "lng": 126.94614
-      },
-      {
-        "lat": 37.509392,
-        "lng": 126.946592
-      },
-      {
-        "lat": 37.509331,
-        "lng": 126.947149
-      },
-      {
-        "lat": 37.509707,
-        "lng": 126.947513
-      },
-      {
-        "lat": 37.510144,
-        "lng": 126.947692
-      },
-      {
-        "lat": 37.510614,
-        "lng": 126.948168
-      }
-    ]
+    "nearestStation": "노량진역 (9호선·1호선)",
+    "walkMinutes": 6
   },
   {
     "id": "heukseok-9",
     "name": "흑석9구역 (디에이치 켄트로나인)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2024.01.15",
     "region": "서울",
     "district": "동작구",
     "address": "서울특별시 동작구 흑석동 90 일대",
-    "lat": 37.5065,
-    "lng": 126.9635,
+    "lat": 37.504958,
+    "lng": 126.962912,
     "totalUnits": 1536,
-    "ownersCount": 710,
-    "generalUnits": 560,
-    "rentalUnits": 266,
-    "generalRatio": 36,
     "builder": "현대건설 (디에이치)",
-    "zoneAreaM2": 94000,
-    "far": 255,
-    "bcr": 19,
-    "maxFloor": 25,
-    "totalBuildings": 21,
-    "recentTradePriceDisplay": "16.8억",
-    "avgLandPricePerPyeongManwon": 12500,
-    "askCount": 31,
-    "minPriceDisplay": "15.0억",
-    "minInvestmentDisplay": "11.2억",
-    "estimatedPremiumDisplay": "7.2억~8.5억",
-    "nearestStation": "흑석역 (9호선) 도보 4분",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.5092,
-        "lng": 126.9605
-      },
-      {
-        "lat": 37.5105,
-        "lng": 126.9652
-      },
-      {
-        "lat": 37.508,
-        "lng": 126.9678
-      },
-      {
-        "lat": 37.505,
-        "lng": 126.966
-      },
-      {
-        "lat": 37.5042,
-        "lng": 126.9618
-      },
-      {
-        "lat": 37.5065,
-        "lng": 126.9595
-      }
-    ]
+    "nearestStation": "흑석역 (9호선)",
+    "walkMinutes": 7
   },
   {
     "id": "bukahyeon-2",
     "name": "북아현2구역",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2023.03.16",
     "region": "서울",
     "district": "서대문구",
     "address": "서울특별시 서대문구 북아현동 520 일대",
-    "lat": 37.5595,
-    "lng": 126.9545,
+    "lat": 37.559793,
+    "lng": 126.958438,
     "totalUnits": 2320,
-    "ownersCount": 1280,
-    "generalUnits": 640,
-    "rentalUnits": 400,
-    "generalRatio": 28,
     "builder": "삼성물산 · DL이앤씨",
-    "zoneAreaM2": 124230,
-    "far": 260,
-    "bcr": 22,
-    "maxFloor": 29,
-    "totalBuildings": 28,
-    "recentTradePriceDisplay": "12.5억",
-    "avgLandPricePerPyeongManwon": 9400,
-    "askCount": 39,
-    "minPriceDisplay": "11.2억",
-    "minInvestmentDisplay": "8.1억",
-    "estimatedPremiumDisplay": "5.4억~6.5억",
-    "nearestStation": "아현역 (2호선) · 충정로역 (2·5호선)",
-    "walkMinutes": 3,
-    "polygon": [
-      {
-        "lat": 37.5573,
-        "lng": 126.9582
-      },
-      {
-        "lat": 37.5584,
-        "lng": 126.9585
-      },
-      {
-        "lat": 37.5595,
-        "lng": 126.9583
-      },
-      {
-        "lat": 37.5606,
-        "lng": 126.958
-      },
-      {
-        "lat": 37.5615,
-        "lng": 126.9575
-      },
-      {
-        "lat": 37.5622,
-        "lng": 126.957
-      },
-      {
-        "lat": 37.5628,
-        "lng": 126.9566
-      },
-      {
-        "lat": 37.563,
-        "lng": 126.9553
-      },
-      {
-        "lat": 37.5631,
-        "lng": 126.9538
-      },
-      {
-        "lat": 37.563,
-        "lng": 126.9525
-      },
-      {
-        "lat": 37.5626,
-        "lng": 126.9513
-      },
-      {
-        "lat": 37.5617,
-        "lng": 126.951
-      },
-      {
-        "lat": 37.5607,
-        "lng": 126.9512
-      },
-      {
-        "lat": 37.5598,
-        "lng": 126.9516
-      },
-      {
-        "lat": 37.5589,
-        "lng": 126.9522
-      },
-      {
-        "lat": 37.558,
-        "lng": 126.953
-      },
-      {
-        "lat": 37.5574,
-        "lng": 126.9536
-      },
-      {
-        "lat": 37.5572,
-        "lng": 126.9546
-      },
-      {
-        "lat": 37.5571,
-        "lng": 126.9558
-      },
-      {
-        "lat": 37.5571,
-        "lng": 126.957
-      },
-      {
-        "lat": 37.5573,
-        "lng": 126.9582
-      }
-    ]
+    "nearestStation": "아현역 (2호선)",
+    "walkMinutes": 5
   },
   {
     "id": "bukahyeon-3",
     "name": "북아현3구역",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2022.07.14",
     "region": "서울",
     "district": "서대문구",
     "address": "서울특별시 서대문구 북아현동 3-66 일대",
-    "lat": 37.5655,
-    "lng": 126.955,
+    "lat": 37.563019,
+    "lng": 126.958361,
     "totalUnits": 4724,
-    "ownersCount": 1850,
-    "generalUnits": 1540,
-    "rentalUnits": 815,
-    "generalRatio": 33,
     "builder": "GS건설 · 롯데건설",
-    "zoneAreaM2": 263101,
-    "far": 258,
-    "bcr": 21,
-    "maxFloor": 32,
-    "totalBuildings": 47,
-    "recentTradePriceDisplay": "9.8억",
-    "avgLandPricePerPyeongManwon": 8200,
-    "askCount": 62,
-    "minPriceDisplay": "8.5억",
-    "minInvestmentDisplay": "6.7억",
-    "estimatedPremiumDisplay": "4.5억~5.5억",
-    "nearestStation": "서대문역 (5호선) · 충정로역 · 아현역",
-    "walkMinutes": 8,
-    "polygon": [
-      {
-        "lat": 37.563,
-        "lng": 126.9525
-      },
-      {
-        "lat": 37.5631,
-        "lng": 126.9538
-      },
-      {
-        "lat": 37.563,
-        "lng": 126.9553
-      },
-      {
-        "lat": 37.5628,
-        "lng": 126.9566
-      },
-      {
-        "lat": 37.5635,
-        "lng": 126.9576
-      },
-      {
-        "lat": 37.5644,
-        "lng": 126.9583
-      },
-      {
-        "lat": 37.5654,
-        "lng": 126.9587
-      },
-      {
-        "lat": 37.5666,
-        "lng": 126.9584
-      },
-      {
-        "lat": 37.5676,
-        "lng": 126.9578
-      },
-      {
-        "lat": 37.5685,
-        "lng": 126.957
-      },
-      {
-        "lat": 37.5692,
-        "lng": 126.9559
-      },
-      {
-        "lat": 37.5696,
-        "lng": 126.9547
-      },
-      {
-        "lat": 37.5694,
-        "lng": 126.9535
-      },
-      {
-        "lat": 37.5689,
-        "lng": 126.9523
-      },
-      {
-        "lat": 37.568,
-        "lng": 126.9515
-      },
-      {
-        "lat": 37.567,
-        "lng": 126.951
-      },
-      {
-        "lat": 37.566,
-        "lng": 126.9508
-      },
-      {
-        "lat": 37.565,
-        "lng": 126.9511
-      },
-      {
-        "lat": 37.5642,
-        "lng": 126.9516
-      },
-      {
-        "lat": 37.5635,
-        "lng": 126.952
-      },
-      {
-        "lat": 37.563,
-        "lng": 126.9525
-      }
-    ]
+    "nearestStation": "충정로역 (5호선·2호선)",
+    "walkMinutes": 8
   },
   {
     "id": "chungjeongro-1",
     "name": "충정로1구역 (공공재개발)",
     "type": "공공재개발",
     "status": "정비구역지정",
-    "statusDate": "2023.10.19",
     "region": "서울",
     "district": "서대문구",
     "address": "서울특별시 서대문구 충정로3가 281-11 일대",
-    "lat": 37.562,
-    "lng": 126.962,
+    "lat": 37.560666,
+    "lng": 126.964301,
     "totalUnits": 930,
-    "ownersCount": 420,
-    "generalUnits": 360,
-    "rentalUnits": 150,
-    "generalRatio": 38,
-    "builder": "시공사 선정 예정 (SH공사 공동시행)",
-    "zoneAreaM2": 52000,
-    "far": 290,
-    "bcr": 25,
-    "maxFloor": 30,
-    "totalBuildings": 8,
-    "recentTradePriceDisplay": "7.8억",
-    "avgLandPricePerPyeongManwon": 7200,
-    "askCount": 18,
-    "minPriceDisplay": "6.9억",
-    "minInvestmentDisplay": "5.5억",
-    "estimatedPremiumDisplay": "3.2억~4.0억",
-    "nearestStation": "충정로역 (2·5호선 더블역세권)",
-    "walkMinutes": 3,
-    "polygon": [
-      {
-        "lat": 37.5605,
-        "lng": 126.9608
-      },
-      {
-        "lat": 37.5615,
-        "lng": 126.9632
-      },
-      {
-        "lat": 37.5632,
-        "lng": 126.9628
-      },
-      {
-        "lat": 37.5628,
-        "lng": 126.9605
-      },
-      {
-        "lat": 37.5618,
-        "lng": 126.96
-      },
-      {
-        "lat": 37.5605,
-        "lng": 126.9608
-      }
-    ]
+    "builder": "",
+    "nearestStation": "충정로역 (2호선·5호선)",
+    "walkMinutes": 2
   },
   {
     "id": "gongdeok-1",
     "name": "공덕1구역 (마포자이힐스테이트)",
     "type": "재건축",
     "status": "착공",
-    "statusDate": "2024.03.15",
     "region": "서울",
     "district": "마포구",
     "address": "서울특별시 마포구 공덕동 105-84 일대",
-    "lat": 37.5485,
-    "lng": 126.955,
+    "lat": 37.550278,
+    "lng": 126.957626,
     "totalUnits": 1101,
-    "ownersCount": 480,
-    "generalUnits": 463,
-    "rentalUnits": 158,
-    "generalRatio": 42,
     "builder": "GS건설 · 현대건설",
-    "zoneAreaM2": 58427,
-    "far": 249,
-    "bcr": 21,
-    "maxFloor": 22,
-    "totalBuildings": 11,
-    "recentTradePriceDisplay": "18.5억",
-    "avgLandPricePerPyeongManwon": 12000,
-    "askCount": 15,
-    "minPriceDisplay": "16.8억",
-    "minInvestmentDisplay": "12.5억",
-    "estimatedPremiumDisplay": "7.5억~9.0억",
-    "nearestStation": "애오개역 (5호선) · 공덕역",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.5468,
-        "lng": 126.9535
-      },
-      {
-        "lat": 37.5475,
-        "lng": 126.9565
-      },
-      {
-        "lat": 37.5502,
-        "lng": 126.956
-      },
-      {
-        "lat": 37.5498,
-        "lng": 126.953
-      },
-      {
-        "lat": 37.5482,
-        "lng": 126.9525
-      },
-      {
-        "lat": 37.5468,
-        "lng": 126.9535
-      }
-    ]
+    "nearestStation": "애오개역 (5호선)",
+    "walkMinutes": 5
   },
   {
     "id": "yeongcheon-1",
     "name": "영천구역 (도시환경정비)",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2022.09.28",
     "region": "서울",
     "district": "서대문구",
     "address": "서울특별시 서대문구 영천동 69 일대",
-    "lat": 37.571,
-    "lng": 126.961,
+    "lat": 37.570947,
+    "lng": 126.959987,
     "totalUnits": 399,
-    "ownersCount": 180,
-    "generalUnits": 140,
-    "rentalUnits": 79,
-    "generalRatio": 35,
     "builder": "반도건설",
-    "zoneAreaM2": 18500,
-    "far": 380,
-    "bcr": 48,
-    "maxFloor": 23,
-    "totalBuildings": 3,
-    "recentTradePriceDisplay": "8.2억",
-    "avgLandPricePerPyeongManwon": 7800,
-    "askCount": 12,
-    "minPriceDisplay": "7.5억",
-    "minInvestmentDisplay": "5.8억",
-    "estimatedPremiumDisplay": "3.5억~4.2억",
-    "nearestStation": "독립문역 (3호선) · 서대문역 (5호선)",
-    "walkMinutes": 5,
-    "polygon": [
-      {
-        "lat": 37.57,
-        "lng": 126.9598
-      },
-      {
-        "lat": 37.5705,
-        "lng": 126.9622
-      },
-      {
-        "lat": 37.5722,
-        "lng": 126.9618
-      },
-      {
-        "lat": 37.5718,
-        "lng": 126.9595
-      },
-      {
-        "lat": 37.57,
-        "lng": 126.9598
-      }
-    ]
+    "nearestStation": "독립문역 (3호선)",
+    "walkMinutes": 6
   },
   {
     "id": "galhyeon-1",
     "name": "갈현1구역 (북한산 시그니처)",
     "type": "재개발",
     "status": "이주철거",
-    "statusDate": "2023.09.10",
     "region": "서울",
     "district": "은평구",
     "address": "서울특별시 은평구 갈현동 300 일대",
-    "lat": 37.6215,
-    "lng": 126.9145,
+    "lat": 37.625438,
+    "lng": 126.915299,
     "totalUnits": 4116,
-    "ownersCount": 2670,
-    "generalUnits": 820,
-    "rentalUnits": 626,
-    "generalRatio": 20,
     "builder": "롯데건설 (북한산 시그니처 롯데캐슬)",
-    "zoneAreaM2": 238850,
-    "far": 230,
-    "bcr": 23,
-    "maxFloor": 22,
-    "totalBuildings": 32,
-    "recentTradePriceDisplay": "8.4억",
-    "avgLandPricePerPyeongManwon": 5800,
-    "askCount": 58,
-    "minPriceDisplay": "7.6억",
-    "minInvestmentDisplay": "4.9억",
-    "estimatedPremiumDisplay": "3.2억~3.9억",
-    "nearestStation": "연신내역 (3·6호선 · GTX-A) 도보 8분",
-    "walkMinutes": 8,
-    "polygon": [
-      {
-        "lat": 37.6276,
-        "lng": 126.9132
-      },
-      {
-        "lat": 37.6268,
-        "lng": 126.9152
-      },
-      {
-        "lat": 37.6255,
-        "lng": 126.9165
-      },
-      {
-        "lat": 37.6242,
-        "lng": 126.9172
-      },
-      {
-        "lat": 37.6228,
-        "lng": 126.9178
-      },
-      {
-        "lat": 37.6212,
-        "lng": 126.918
-      },
-      {
-        "lat": 37.6198,
-        "lng": 126.9176
-      },
-      {
-        "lat": 37.619,
-        "lng": 126.9168
-      },
-      {
-        "lat": 37.6186,
-        "lng": 126.9152
-      },
-      {
-        "lat": 37.6182,
-        "lng": 126.9138
-      },
-      {
-        "lat": 37.6178,
-        "lng": 126.9122
-      },
-      {
-        "lat": 37.6174,
-        "lng": 126.9108
-      },
-      {
-        "lat": 37.6182,
-        "lng": 126.9095
-      },
-      {
-        "lat": 37.6198,
-        "lng": 126.9082
-      },
-      {
-        "lat": 37.6218,
-        "lng": 126.9073
-      },
-      {
-        "lat": 37.6238,
-        "lng": 126.9076
-      },
-      {
-        "lat": 37.6254,
-        "lng": 126.9088
-      },
-      {
-        "lat": 37.6268,
-        "lng": 126.9108
-      },
-      {
-        "lat": 37.6276,
-        "lng": 126.9132
-      }
-    ]
+    "nearestStation": "연신내역 (3호선·GTX-A·6호선)",
+    "walkMinutes": 13
   },
   {
     "id": "yeouido-sibeom",
     "name": "여의도 시범아파트",
     "type": "신속통합기획",
     "status": "사업시행인가",
-    "statusDate": "2023.10.12",
     "region": "서울",
     "district": "영등포구",
     "address": "서울특별시 영등포구 여의도동 50 일대",
-    "lat": 37.521,
-    "lng": 126.936,
+    "lat": 37.52067,
+    "lng": 126.937202,
     "totalUnits": 2472,
-    "ownersCount": 1584,
-    "generalUnits": 680,
-    "rentalUnits": 208,
-    "generalRatio": 27,
     "builder": "현대건설 (디에이치 여의도)",
-    "zoneAreaM2": 109000,
-    "far": 399,
-    "bcr": 28,
-    "maxFloor": 65,
-    "totalBuildings": 10,
-    "recentTradePriceDisplay": "28.5억",
-    "avgLandPricePerPyeongManwon": 18500,
-    "askCount": 41,
-    "minPriceDisplay": "25.0억",
-    "minInvestmentDisplay": "20.5억",
-    "estimatedPremiumDisplay": "12억~15억",
-    "nearestStation": "여의나루역 (5호선) 도보 4분 · 한강공원 직결",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.5242,
-        "lng": 126.9328
-      },
-      {
-        "lat": 37.5255,
-        "lng": 126.9385
-      },
-      {
-        "lat": 37.5222,
-        "lng": 126.9402
-      },
-      {
-        "lat": 37.5195,
-        "lng": 126.9372
-      },
-      {
-        "lat": 37.5202,
-        "lng": 126.9318
-      },
-      {
-        "lat": 37.5225,
-        "lng": 126.9312
-      }
-    ]
+    "nearestStation": "샛강역 (신림선·9호선)",
+    "walkMinutes": 12
   },
   {
     "id": "apgujeong-3",
     "name": "압구정3구역 (현대1~7, 10, 13, 14차)",
     "type": "신속통합기획",
     "status": "조합설립인가",
-    "statusDate": "2023.12.10",
     "region": "서울",
     "district": "강남구",
     "address": "서울특별시 강남구 압구정동 369 일대",
     "lat": 37.5315,
     "lng": 127.0285,
     "totalUnits": 5800,
-    "ownersCount": 4065,
-    "generalUnits": 1200,
-    "rentalUnits": 535,
-    "generalRatio": 21,
-    "builder": "희림컨소시엄 · 최고 70층 초고층 한강변 랜드마크",
-    "zoneAreaM2": 360000,
-    "far": 300,
-    "bcr": 18,
-    "maxFloor": 70,
-    "totalBuildings": 32,
-    "recentTradePriceDisplay": "48.5억",
-    "avgLandPricePerPyeongManwon": 28500,
-    "askCount": 65,
-    "minPriceDisplay": "42.0억",
-    "minInvestmentDisplay": "35.0억",
-    "estimatedPremiumDisplay": "20억~25억",
-    "nearestStation": "압구정역 (3호선) 초역세권",
-    "walkMinutes": 3,
-    "polygon": [
-      {
-        "lat": 37.5348,
-        "lng": 127.0252
-      },
-      {
-        "lat": 37.5372,
-        "lng": 127.0315
-      },
-      {
-        "lat": 37.5368,
-        "lng": 127.0378
-      },
-      {
-        "lat": 37.5345,
-        "lng": 127.0412
-      },
-      {
-        "lat": 37.5308,
-        "lng": 127.0398
-      },
-      {
-        "lat": 37.5288,
-        "lng": 127.0345
-      },
-      {
-        "lat": 37.5295,
-        "lng": 127.0275
-      },
-      {
-        "lat": 37.5318,
-        "lng": 127.0248
-      }
-    ]
+    "builder": "",
+    "nearestStation": "압구정역 (3호선)",
+    "walkMinutes": 8
   },
   {
     "id": "enma-apt",
     "name": "대치 은마아파트",
     "type": "재건축",
     "status": "조합설립인가",
-    "statusDate": "2023.09.26",
     "region": "서울",
     "district": "강남구",
     "address": "서울특별시 강남구 대치동 316 일대",
     "lat": 37.4975,
     "lng": 127.0665,
     "totalUnits": 5778,
-    "ownersCount": 4424,
-    "generalUnits": 754,
-    "rentalUnits": 600,
-    "generalRatio": 13,
     "builder": "GS건설 · HDC현대산업개발 컨소시엄",
-    "zoneAreaM2": 243552,
-    "far": 299,
-    "bcr": 19,
-    "maxFloor": 35,
-    "totalBuildings": 33,
-    "recentTradePriceDisplay": "27.5억",
-    "avgLandPricePerPyeongManwon": 17200,
-    "askCount": 88,
-    "minPriceDisplay": "24.5억",
-    "minInvestmentDisplay": "19.8억",
-    "estimatedPremiumDisplay": "10억~13억",
-    "nearestStation": "대치역 (3호선) 초역세권 · 학원가 중심",
-    "walkMinutes": 1,
-    "polygon": [
-      {
-        "lat": 37.5002,
-        "lng": 127.0635
-      },
-      {
-        "lat": 37.5015,
-        "lng": 127.0702
-      },
-      {
-        "lat": 37.4982,
-        "lng": 127.0718
-      },
-      {
-        "lat": 37.4952,
-        "lng": 127.0678
-      },
-      {
-        "lat": 37.4958,
-        "lng": 127.0628
-      },
-      {
-        "lat": 37.4985,
-        "lng": 127.062
-      }
-    ]
+    "nearestStation": "학여울역 (3호선)",
+    "walkMinutes": 6
   },
   {
     "id": "banpo-124",
     "name": "반포주공1단지 (1·2·4주구 디에이치 클래스트)",
     "type": "재건축",
     "status": "착공",
-    "statusDate": "2024.03.28",
     "region": "서울",
     "district": "서초구",
     "address": "서울특별시 서초구 반포동 810 일대",
-    "lat": 37.5065,
-    "lng": 126.9885,
+    "lat": 37.503918,
+    "lng": 126.986388,
     "totalUnits": 5002,
-    "ownersCount": 2290,
-    "generalUnits": 2150,
-    "rentalUnits": 562,
-    "generalRatio": 43,
     "builder": "현대건설 (디에이치 클래스트)",
-    "zoneAreaM2": 370000,
-    "far": 299,
-    "bcr": 20,
-    "maxFloor": 35,
-    "totalBuildings": 50,
-    "recentTradePriceDisplay": "55.0억",
-    "avgLandPricePerPyeongManwon": 32000,
-    "askCount": 32,
-    "minPriceDisplay": "48.0억",
-    "minInvestmentDisplay": "42.0억",
-    "estimatedPremiumDisplay": "25억~30억",
-    "nearestStation": "구반포역 (9호선) · 동작역 더블역세권",
-    "walkMinutes": 2,
-    "polygon": [
-      {
-        "lat": 37.5095,
-        "lng": 126.9825
-      },
-      {
-        "lat": 37.5118,
-        "lng": 126.992
-      },
-      {
-        "lat": 37.5078,
-        "lng": 126.9945
-      },
-      {
-        "lat": 37.5045,
-        "lng": 126.9902
-      },
-      {
-        "lat": 37.504,
-        "lng": 126.9835
-      },
-      {
-        "lat": 37.5068,
-        "lng": 126.9815
-      }
-    ]
+    "nearestStation": "구반포역 (9호선)",
+    "walkMinutes": 4
   },
   {
     "id": "jamsil-5",
     "name": "잠실주공5단지",
     "type": "재건축",
     "status": "사업시행인가",
-    "statusDate": "2024.02.10",
     "region": "서울",
     "district": "송파구",
     "address": "서울특별시 송파구 잠실동 27 일대",
-    "lat": 37.5145,
-    "lng": 127.0985,
+    "lat": 37.515341,
+    "lng": 127.095093,
     "totalUnits": 6815,
-    "ownersCount": 3930,
-    "generalUnits": 2100,
-    "rentalUnits": 785,
-    "generalRatio": 31,
     "builder": "GS건설 · 현대건설 · HDC현산",
-    "zoneAreaM2": 358000,
-    "far": 299,
-    "bcr": 18,
-    "maxFloor": 70,
-    "totalBuildings": 28,
-    "recentTradePriceDisplay": "31.5억",
-    "avgLandPricePerPyeongManwon": 19500,
-    "askCount": 72,
-    "minPriceDisplay": "28.5억",
-    "minInvestmentDisplay": "23.5억",
-    "estimatedPremiumDisplay": "13억~16억",
-    "nearestStation": "잠실역 (2·8호선) 초역세권",
-    "walkMinutes": 1,
-    "polygon": [
-      {
-        "lat": 37.5182,
-        "lng": 127.0945
-      },
-      {
-        "lat": 37.5195,
-        "lng": 127.1018
-      },
-      {
-        "lat": 37.5158,
-        "lng": 127.1042
-      },
-      {
-        "lat": 37.5125,
-        "lng": 127.1008
-      },
-      {
-        "lat": 37.512,
-        "lng": 127.0952
-      },
-      {
-        "lat": 37.5152,
-        "lng": 127.0935
-      }
-    ]
+    "nearestStation": "잠실역 (2호선·8호선)",
+    "walkMinutes": 8
   },
   {
     "id": "gwangmyeong-11",
     "name": "광명11구역",
     "type": "재개발",
     "status": "이주철거",
-    "statusDate": "2023.07.20",
     "region": "경기",
     "district": "광명시",
     "address": "경기도 광명시 광명4동 158-403 일대",
-    "lat": 37.4785,
-    "lng": 126.8585,
+    "lat": 37.477589,
+    "lng": 126.857785,
     "totalUnits": 4291,
-    "ownersCount": 3270,
-    "generalUnits": 680,
-    "rentalUnits": 341,
-    "generalRatio": 16,
     "builder": "현대건설 · HDC현대산업개발",
-    "zoneAreaM2": 198000,
-    "far": 270,
-    "bcr": 19,
-    "maxFloor": 42,
-    "totalBuildings": 25,
-    "recentTradePriceDisplay": "8.5억",
-    "avgLandPricePerPyeongManwon": 5200,
-    "askCount": 55,
-    "minPriceDisplay": "7.7억",
-    "minInvestmentDisplay": "4.8억",
-    "estimatedPremiumDisplay": "3.2억~4.0억",
-    "nearestStation": "광명사거리역 (7호선) 초역세권",
-    "walkMinutes": 2,
-    "polygon": [
-      {
-        "lat": 37.47791,
-        "lng": 126.862149
-      },
-      {
-        "lat": 37.478857,
-        "lng": 126.861888
-      },
-      {
-        "lat": 37.479591,
-        "lng": 126.861164
-      },
-      {
-        "lat": 37.480289,
-        "lng": 126.860444
-      },
-      {
-        "lat": 37.480533,
-        "lng": 126.859232
-      },
-      {
-        "lat": 37.480228,
-        "lng": 126.858094
-      },
-      {
-        "lat": 37.48015,
-        "lng": 126.856995
-      },
-      {
-        "lat": 37.479584,
-        "lng": 126.856279
-      },
-      {
-        "lat": 37.479029,
-        "lng": 126.855229
-      },
-      {
-        "lat": 37.478178,
-        "lng": 126.855446
-      },
-      {
-        "lat": 37.477348,
-        "lng": 126.855688
-      },
-      {
-        "lat": 37.477014,
-        "lng": 126.856885
-      },
-      {
-        "lat": 37.476985,
-        "lng": 126.857955
-      },
-      {
-        "lat": 37.47683,
-        "lng": 126.858892
-      },
-      {
-        "lat": 37.477008,
-        "lng": 126.859861
-      },
-      {
-        "lat": 37.477227,
-        "lng": 126.861108
-      },
-      {
-        "lat": 37.47791,
-        "lng": 126.862149
-      }
-    ]
+    "nearestStation": "광명사거리역 (7호선)",
+    "walkMinutes": 5
   },
   {
     "id": "gwangmyeong-12",
     "name": "광명12구역",
     "type": "재개발",
     "status": "관리처분인가",
-    "statusDate": "2023.11.15",
     "region": "경기",
     "district": "광명시",
     "address": "경기도 광명시 철산동 472-267 일대",
-    "lat": 37.4735,
-    "lng": 126.8665,
+    "lat": 37.474736,
+    "lng": 126.864751,
     "totalUnits": 2097,
-    "ownersCount": 1180,
-    "generalUnits": 720,
-    "rentalUnits": 197,
-    "generalRatio": 34,
     "builder": "GS건설 (철산 센트럴 자이)",
-    "zoneAreaM2": 98000,
-    "far": 265,
-    "bcr": 20,
-    "maxFloor": 29,
-    "totalBuildings": 19,
-    "recentTradePriceDisplay": "9.2억",
-    "avgLandPricePerPyeongManwon": 5600,
-    "askCount": 36,
-    "minPriceDisplay": "8.4억",
-    "minInvestmentDisplay": "5.5억",
-    "estimatedPremiumDisplay": "3.8억~4.6억",
-    "nearestStation": "철산역 (7호선) 도보 4분",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.473881,
-        "lng": 126.868044
-      },
-      {
-        "lat": 37.474295,
-        "lng": 126.867567
-      },
-      {
-        "lat": 37.474762,
-        "lng": 126.867198
-      },
-      {
-        "lat": 37.474991,
-        "lng": 126.866585
-      },
-      {
-        "lat": 37.474818,
-        "lng": 126.865951
-      },
-      {
-        "lat": 37.474628,
-        "lng": 126.865277
-      },
-      {
-        "lat": 37.474015,
-        "lng": 126.865046
-      },
-      {
-        "lat": 37.47342,
-        "lng": 126.864835
-      },
-      {
-        "lat": 37.472937,
-        "lng": 126.865301
-      },
-      {
-        "lat": 37.47249,
-        "lng": 126.865612
-      },
-      {
-        "lat": 37.472376,
-        "lng": 126.866173
-      },
-      {
-        "lat": 37.472335,
-        "lng": 126.8667
-      },
-      {
-        "lat": 37.472291,
-        "lng": 126.867352
-      },
-      {
-        "lat": 37.472684,
-        "lng": 126.867863
-      },
-      {
-        "lat": 37.473244,
-        "lng": 126.868252
-      },
-      {
-        "lat": 37.473881,
-        "lng": 126.868044
-      }
-    ]
+    "nearestStation": "철산역 (7호선)",
+    "walkMinutes": 5
   },
   {
     "id": "seongnam-sanseong",
     "name": "성남 산성구역 (산성역 헤리스톤)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2024.02.10",
     "region": "경기",
     "district": "성남시 수정구",
     "address": "경기도 성남시 수정구 산성동 1336 일대",
-    "lat": 37.4565,
-    "lng": 127.1515,
+    "lat": 37.454463,
+    "lng": 127.151543,
     "totalUnits": 3487,
-    "ownersCount": 1720,
-    "generalUnits": 1224,
-    "rentalUnits": 543,
-    "generalRatio": 35,
     "builder": "대우건설 · GS건설 · SK에코플랜트",
-    "zoneAreaM2": 152000,
-    "far": 264,
-    "bcr": 20,
-    "maxFloor": 29,
-    "totalBuildings": 45,
-    "recentTradePriceDisplay": "10.8억",
-    "avgLandPricePerPyeongManwon": 6800,
-    "askCount": 42,
-    "minPriceDisplay": "9.9억",
-    "minInvestmentDisplay": "6.8억",
-    "estimatedPremiumDisplay": "4.2억~5.1억",
-    "nearestStation": "산성역 (8호선) 초역세권",
-    "walkMinutes": 2,
-    "polygon": [
-      {
-        "lat": 37.456271,
-        "lng": 127.153996
-      },
-      {
-        "lat": 37.457127,
-        "lng": 127.154663
-      },
-      {
-        "lat": 37.457562,
-        "lng": 127.153346
-      },
-      {
-        "lat": 37.458416,
-        "lng": 127.15286
-      },
-      {
-        "lat": 37.458329,
-        "lng": 127.15158
-      },
-      {
-        "lat": 37.457653,
-        "lng": 127.150803
-      },
-      {
-        "lat": 37.457888,
-        "lng": 127.149359
-      },
-      {
-        "lat": 37.457184,
-        "lng": 127.148685
-      },
-      {
-        "lat": 37.456343,
-        "lng": 127.148417
-      },
-      {
-        "lat": 37.455477,
-        "lng": 127.148699
-      },
-      {
-        "lat": 37.45499,
-        "lng": 127.149779
-      },
-      {
-        "lat": 37.455173,
-        "lng": 127.151023
-      },
-      {
-        "lat": 37.455084,
-        "lng": 127.151879
-      },
-      {
-        "lat": 37.455263,
-        "lng": 127.152743
-      },
-      {
-        "lat": 37.455688,
-        "lng": 127.153437
-      },
-      {
-        "lat": 37.456271,
-        "lng": 127.153996
-      }
-    ]
+    "nearestStation": "산성역 (8호선)",
+    "walkMinutes": 5
   },
   {
     "id": "seongnam-sujin-1",
     "name": "성남 수진1구역",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2023.12.20",
     "region": "경기",
     "district": "성남시 수정구",
     "address": "경기도 성남시 수정구 수진동 963 일대",
-    "lat": 37.4425,
-    "lng": 127.1365,
+    "lat": 37.438458,
+    "lng": 127.13566,
     "totalUnits": 5668,
-    "ownersCount": 2680,
-    "generalUnits": 2150,
-    "rentalUnits": 838,
-    "generalRatio": 38,
     "builder": "대우건설 컨소시엄",
-    "zoneAreaM2": 261828,
-    "far": 265,
-    "bcr": 21,
-    "maxFloor": 15,
-    "totalBuildings": 56,
-    "recentTradePriceDisplay": "7.9억",
-    "avgLandPricePerPyeongManwon": 5100,
-    "askCount": 62,
-    "minPriceDisplay": "7.1억",
-    "minInvestmentDisplay": "4.2억",
-    "estimatedPremiumDisplay": "2.8억~3.6억",
-    "nearestStation": "모란역 (8호선·수인분당) · 수진역 더블역세권",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.441886,
-        "lng": 127.140346
-      },
-      {
-        "lat": 37.442899,
-        "lng": 127.139752
-      },
-      {
-        "lat": 37.443712,
-        "lng": 127.139158
-      },
-      {
-        "lat": 37.443931,
-        "lng": 127.137822
-      },
-      {
-        "lat": 37.444278,
-        "lng": 127.136854
-      },
-      {
-        "lat": 37.444686,
-        "lng": 127.135526
-      },
-      {
-        "lat": 37.444769,
-        "lng": 127.133585
-      },
-      {
-        "lat": 37.443784,
-        "lng": 127.132452
-      },
-      {
-        "lat": 37.442577,
-        "lng": 127.132167
-      },
-      {
-        "lat": 37.44169,
-        "lng": 127.133551
-      },
-      {
-        "lat": 37.440896,
-        "lng": 127.134207
-      },
-      {
-        "lat": 37.440707,
-        "lng": 127.135543
-      },
-      {
-        "lat": 37.440167,
-        "lng": 127.136775
-      },
-      {
-        "lat": 37.440552,
-        "lng": 127.138091
-      },
-      {
-        "lat": 37.44079,
-        "lng": 127.139852
-      },
-      {
-        "lat": 37.441886,
-        "lng": 127.140346
-      }
-    ]
+    "nearestStation": "수진역 (8호선)",
+    "walkMinutes": 7
   },
   {
     "id": "incheon-bupyeong-4",
     "name": "부평4구역 (부평역 해링턴플레이스)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2023.05.15",
     "region": "인천",
     "district": "부평구",
     "address": "인천광역시 부평구 부평동 665 일대",
-    "lat": 37.4945,
-    "lng": 126.7265,
+    "lat": 37.48384,
+    "lng": 126.72193,
     "totalUnits": 1909,
-    "ownersCount": 780,
-    "generalUnits": 960,
-    "rentalUnits": 169,
-    "generalRatio": 50,
     "builder": "효성중공업 · 진흥기업",
-    "zoneAreaM2": 80000,
-    "far": 285,
-    "bcr": 21,
-    "maxFloor": 45,
-    "totalBuildings": 13,
-    "recentTradePriceDisplay": "6.8억",
-    "avgLandPricePerPyeongManwon": 4100,
-    "askCount": 28,
-    "minPriceDisplay": "6.2억",
-    "minInvestmentDisplay": "3.7억",
-    "estimatedPremiumDisplay": "2.1억~2.8억",
-    "nearestStation": "부평역 (1호선·인천1호선·GTX-B) 도보 5분",
-    "walkMinutes": 5,
-    "polygon": [
-      {
-        "lat": 37.494517,
-        "lng": 126.728171
-      },
-      {
-        "lat": 37.495115,
-        "lng": 126.727973
-      },
-      {
-        "lat": 37.49565,
-        "lng": 126.727563
-      },
-      {
-        "lat": 37.49609,
-        "lng": 126.726908
-      },
-      {
-        "lat": 37.495756,
-        "lng": 126.726141
-      },
-      {
-        "lat": 37.495585,
-        "lng": 126.725447
-      },
-      {
-        "lat": 37.495038,
-        "lng": 126.725133
-      },
-      {
-        "lat": 37.494487,
-        "lng": 126.725162
-      },
-      {
-        "lat": 37.493973,
-        "lng": 126.725238
-      },
-      {
-        "lat": 37.493377,
-        "lng": 126.725462
-      },
-      {
-        "lat": 37.492868,
-        "lng": 126.726082
-      },
-      {
-        "lat": 37.493028,
-        "lng": 126.726921
-      },
-      {
-        "lat": 37.49335,
-        "lng": 126.727616
-      },
-      {
-        "lat": 37.494038,
-        "lng": 126.727674
-      },
-      {
-        "lat": 37.494517,
-        "lng": 126.728171
-      }
-    ]
+    "nearestStation": "동수역 (인천1호선)",
+    "walkMinutes": 5
   },
   {
     "id": "busan-samik-beach",
     "name": "남천2구역 (삼익비치 재건축)",
     "type": "재건축",
     "status": "사업시행인가",
-    "statusDate": "2023.09.28",
     "region": "부산",
     "district": "수영구",
     "address": "부산광역시 수영구 남천동 148-4 일대",
-    "lat": 35.1415,
-    "lng": 129.1155,
+    "lat": 35.14317,
+    "lng": 129.11604,
     "totalUnits": 3200,
-    "ownersCount": 3060,
-    "generalUnits": 140,
-    "rentalUnits": 0,
-    "generalRatio": 4,
     "builder": "GS건설 (그랑자이 더 비치)",
-    "zoneAreaM2": 251000,
-    "far": 295,
-    "bcr": 18,
-    "maxFloor": 60,
-    "totalBuildings": 12,
-    "recentTradePriceDisplay": "15.8억",
-    "avgLandPricePerPyeongManwon": 11500,
-    "askCount": 68,
-    "minPriceDisplay": "13.9억",
-    "minInvestmentDisplay": "11.2억",
-    "estimatedPremiumDisplay": "6.5억~8.2억",
-    "nearestStation": "남천역 (부산2호선) · 광안대교 영구오션뷰",
-    "walkMinutes": 8,
-    "polygon": [
-      {
-        "lat": 35.141753,
-        "lng": 129.119396
-      },
-      {
-        "lat": 35.143029,
-        "lng": 129.118541
-      },
-      {
-        "lat": 35.144077,
-        "lng": 129.11717
-      },
-      {
-        "lat": 35.144069,
-        "lng": 129.115171
-      },
-      {
-        "lat": 35.143064,
-        "lng": 129.11395
-      },
-      {
-        "lat": 35.142448,
-        "lng": 129.112618
-      },
-      {
-        "lat": 35.1413,
-        "lng": 129.112428
-      },
-      {
-        "lat": 35.14011,
-        "lng": 129.112737
-      },
-      {
-        "lat": 35.139158,
-        "lng": 129.113982
-      },
-      {
-        "lat": 35.139712,
-        "lng": 129.115729
-      },
-      {
-        "lat": 35.139722,
-        "lng": 129.117261
-      },
-      {
-        "lat": 35.140431,
-        "lng": 129.118749
-      },
-      {
-        "lat": 35.141753,
-        "lng": 129.119396
-      }
-    ]
+    "nearestStation": "남천역 (부산2호선)",
+    "walkMinutes": 11
   },
   {
     "id": "busan-udong-3",
     "name": "해운대 우동3구역",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2024.01.18",
     "region": "부산",
     "district": "해운대구",
     "address": "부산광역시 해운대구 우동 229 일대",
     "lat": 35.1635,
     "lng": 129.1585,
     "totalUnits": 2503,
-    "ownersCount": 1040,
-    "generalUnits": 1300,
-    "rentalUnits": 163,
-    "generalRatio": 52,
     "builder": "현대건설 (디에이치 아델리아)",
-    "zoneAreaM2": 160000,
-    "far": 280,
-    "bcr": 19,
-    "maxFloor": 39,
-    "totalBuildings": 24,
-    "recentTradePriceDisplay": "11.5억",
-    "avgLandPricePerPyeongManwon": 8400,
-    "askCount": 42,
-    "minPriceDisplay": "10.2억",
-    "minInvestmentDisplay": "7.1억",
-    "estimatedPremiumDisplay": "4.5억~5.5억",
-    "nearestStation": "해운대역 (부산2호선) 도보 4분",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 35.163128,
-        "lng": 129.16076
-      },
-      {
-        "lat": 35.163885,
-        "lng": 129.161028
-      },
-      {
-        "lat": 35.164382,
-        "lng": 129.160156
-      },
-      {
-        "lat": 35.165202,
-        "lng": 129.159843
-      },
-      {
-        "lat": 35.164938,
-        "lng": 129.158719
-      },
-      {
-        "lat": 35.165467,
-        "lng": 129.157666
-      },
-      {
-        "lat": 35.165267,
-        "lng": 129.156401
-      },
-      {
-        "lat": 35.164367,
-        "lng": 129.155943
-      },
-      {
-        "lat": 35.163513,
-        "lng": 129.156283
-      },
-      {
-        "lat": 35.162679,
-        "lng": 129.15597
-      },
-      {
-        "lat": 35.162201,
-        "lng": 129.156905
-      },
-      {
-        "lat": 35.161869,
-        "lng": 129.157769
-      },
-      {
-        "lat": 35.161907,
-        "lng": 129.158707
-      },
-      {
-        "lat": 35.161806,
-        "lng": 129.159788
-      },
-      {
-        "lat": 35.16223,
-        "lng": 129.160806
-      },
-      {
-        "lat": 35.163128,
-        "lng": 129.16076
-      }
-    ]
+    "nearestStation": "해운대역 (부산2호선)",
+    "walkMinutes": 1
   },
   {
     "id": "busan-daeyeon-3",
     "name": "대연3구역 (디아이엘)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2023.06.20",
     "region": "부산",
     "district": "남구",
     "address": "부산광역시 남구 대연동 1619 일대",
-    "lat": 35.1325,
-    "lng": 129.0915,
+    "lat": 35.132027,
+    "lng": 129.081387,
     "totalUnits": 4488,
-    "ownersCount": 1850,
-    "generalUnits": 2382,
-    "rentalUnits": 256,
-    "generalRatio": 53,
     "builder": "롯데건설 · HDC현대산업개발",
-    "zoneAreaM2": 248000,
-    "far": 268,
-    "bcr": 16,
-    "maxFloor": 36,
-    "totalBuildings": 28,
-    "recentTradePriceDisplay": "8.5억",
-    "avgLandPricePerPyeongManwon": 5900,
-    "askCount": 58,
-    "minPriceDisplay": "7.7억",
-    "minInvestmentDisplay": "4.9억",
-    "estimatedPremiumDisplay": "3.2억~4.1억",
-    "nearestStation": "못골역 (부산2호선) 초역세권",
-    "walkMinutes": 2,
-    "polygon": [
-      {
-        "lat": 35.131834,
-        "lng": 129.093696
-      },
-      {
-        "lat": 35.132652,
-        "lng": 129.094512
-      },
-      {
-        "lat": 35.133818,
-        "lng": 129.094603
-      },
-      {
-        "lat": 35.134407,
-        "lng": 129.09336
-      },
-      {
-        "lat": 35.134647,
-        "lng": 129.09218
-      },
-      {
-        "lat": 35.134257,
-        "lng": 129.091137
-      },
-      {
-        "lat": 35.134068,
-        "lng": 129.090223
-      },
-      {
-        "lat": 35.133745,
-        "lng": 129.089093
-      },
-      {
-        "lat": 35.132817,
-        "lng": 129.088875
-      },
-      {
-        "lat": 35.131748,
-        "lng": 129.088179
-      },
-      {
-        "lat": 35.130652,
-        "lng": 129.088751
-      },
-      {
-        "lat": 35.130717,
-        "lng": 129.09041
-      },
-      {
-        "lat": 35.129959,
-        "lng": 129.091367
-      },
-      {
-        "lat": 35.130619,
-        "lng": 129.092413
-      },
-      {
-        "lat": 35.130924,
-        "lng": 129.093474
-      },
-      {
-        "lat": 35.131834,
-        "lng": 129.093696
-      }
-    ]
+    "nearestStation": "못골역 (부산2호선)",
+    "walkMinutes": 6
   },
   {
     "id": "daegu-beomeo-woobang",
-    "name": "수성구 범어우방1차 재건축",
+    "name": "범어우방1차 재건축 (범어아이파크1차)",
     "type": "재건축",
     "status": "사업시행인가",
-    "statusDate": "2023.11.20",
     "region": "대구",
     "district": "수성구",
     "address": "대구광역시 수성구 범어동 86-1 일대",
     "lat": 35.8565,
     "lng": 128.6285,
     "totalUnits": 1350,
-    "ownersCount": 680,
-    "generalUnits": 550,
-    "rentalUnits": 120,
-    "generalRatio": 41,
     "builder": "현대건설 (디에이치)",
-    "zoneAreaM2": 74000,
-    "far": 280,
-    "bcr": 19,
-    "maxFloor": 35,
-    "totalBuildings": 10,
-    "recentTradePriceDisplay": "11.2억",
-    "avgLandPricePerPyeongManwon": 7900,
-    "askCount": 32,
-    "minPriceDisplay": "10.0억",
-    "minInvestmentDisplay": "7.2억",
-    "estimatedPremiumDisplay": "4.2억~5.0억",
-    "nearestStation": "범어역 (대구2호선) 도보 5분 · 수성학군 중심",
-    "walkMinutes": 5,
-    "polygon": [
-      {
-        "lat": 35.85691,
-        "lng": 128.630932
-      },
-      {
-        "lat": 35.857481,
-        "lng": 128.630518
-      },
-      {
-        "lat": 35.857787,
-        "lng": 128.629674
-      },
-      {
-        "lat": 35.857634,
-        "lng": 128.62874
-      },
-      {
-        "lat": 35.857403,
-        "lng": 128.628125
-      },
-      {
-        "lat": 35.857513,
-        "lng": 128.627288
-      },
-      {
-        "lat": 35.857099,
-        "lng": 128.626885
-      },
-      {
-        "lat": 35.85666,
-        "lng": 128.626637
-      },
-      {
-        "lat": 35.856178,
-        "lng": 128.626589
-      },
-      {
-        "lat": 35.855529,
-        "lng": 128.626502
-      },
-      {
-        "lat": 35.855362,
-        "lng": 128.627462
-      },
-      {
-        "lat": 35.855399,
-        "lng": 128.628267
-      },
-      {
-        "lat": 35.855448,
-        "lng": 128.628937
-      },
-      {
-        "lat": 35.855506,
-        "lng": 128.629689
-      },
-      {
-        "lat": 35.856023,
-        "lng": 128.629788
-      },
-      {
-        "lat": 35.856324,
-        "lng": 128.63055
-      },
-      {
-        "lat": 35.85691,
-        "lng": 128.630932
-      }
-    ]
+    "nearestStation": "범어역 (대구2호선)",
+    "walkMinutes": 5
   },
   {
     "id": "daejeon-doma-1",
     "name": "도마·변동1구역 (힐스테이트 가장더퍼스트)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2024.05.02",
     "region": "대전",
     "district": "서구",
     "address": "대전광역시 서구 가장동 38-1 일대",
-    "lat": 36.3315,
-    "lng": 127.3885,
+    "lat": 36.329624,
+    "lng": 127.383175,
     "totalUnits": 1779,
-    "ownersCount": 395,
-    "generalUnits": 1335,
-    "rentalUnits": 99,
-    "generalRatio": 75,
     "builder": "현대건설 · 현대엔지니어링",
-    "zoneAreaM2": 105500,
-    "far": 260,
-    "bcr": 18,
-    "maxFloor": 38,
-    "totalBuildings": 15,
-    "recentTradePriceDisplay": "5.8억",
-    "avgLandPricePerPyeongManwon": 3600,
-    "askCount": 35,
-    "minPriceDisplay": "5.2억",
-    "minInvestmentDisplay": "2.8억",
-    "estimatedPremiumDisplay": "1.5억~2.1억",
-    "nearestStation": "용문역 (대전1호선) 도보 8분",
-    "walkMinutes": 8,
-    "polygon": [
-      {
-        "lat": 36.331452,
-        "lng": 127.390566
-      },
-      {
-        "lat": 36.332055,
-        "lng": 127.390504
-      },
-      {
-        "lat": 36.332604,
-        "lng": 127.390103
-      },
-      {
-        "lat": 36.333103,
-        "lng": 127.389487
-      },
-      {
-        "lat": 36.333115,
-        "lng": 127.38857
-      },
-      {
-        "lat": 36.333276,
-        "lng": 127.387586
-      },
-      {
-        "lat": 36.332743,
-        "lng": 127.38691
-      },
-      {
-        "lat": 36.332152,
-        "lng": 127.386533
-      },
-      {
-        "lat": 36.331538,
-        "lng": 127.38685
-      },
-      {
-        "lat": 36.331033,
-        "lng": 127.386815
-      },
-      {
-        "lat": 36.330438,
-        "lng": 127.386958
-      },
-      {
-        "lat": 36.330016,
-        "lng": 127.387586
-      },
-      {
-        "lat": 36.329601,
-        "lng": 127.388418
-      },
-      {
-        "lat": 36.330086,
-        "lng": 127.389228
-      },
-      {
-        "lat": 36.33041,
-        "lng": 127.389895
-      },
-      {
-        "lat": 36.330826,
-        "lng": 127.390534
-      },
-      {
-        "lat": 36.331452,
-        "lng": 127.390566
-      }
-    ]
+    "nearestStation": "용문역 (대전1호선)",
+    "walkMinutes": 20
   },
   {
     "id": "daejeon-doma-3",
     "name": "도마·변동3구역",
     "type": "재개발",
     "status": "관리처분인가",
-    "statusDate": "2023.10.15",
     "region": "대전",
     "district": "서구",
     "address": "대전광역시 서구 변동 9-4 일대",
-    "lat": 36.3265,
-    "lng": 127.3825,
+    "lat": 36.326116,
+    "lng": 127.383589,
     "totalUnits": 3098,
-    "ownersCount": 820,
-    "generalUnits": 2050,
-    "rentalUnits": 228,
-    "generalRatio": 66,
     "builder": "포스코이앤씨 · GS건설",
-    "zoneAreaM2": 192000,
-    "far": 265,
-    "bcr": 19,
-    "maxFloor": 38,
-    "totalBuildings": 25,
-    "recentTradePriceDisplay": "5.2억",
-    "avgLandPricePerPyeongManwon": 3400,
-    "askCount": 46,
-    "minPriceDisplay": "4.6억",
-    "minInvestmentDisplay": "2.4억",
-    "estimatedPremiumDisplay": "1.4억~1.9억",
-    "nearestStation": "유등천 수변 인접",
-    "walkMinutes": 7,
-    "polygon": [
-      {
-        "lat": 36.326426,
-        "lng": 127.384765
-      },
-      {
-        "lat": 36.327494,
-        "lng": 127.384731
-      },
-      {
-        "lat": 36.32814,
-        "lng": 127.383888
-      },
-      {
-        "lat": 36.328828,
-        "lng": 127.383107
-      },
-      {
-        "lat": 36.32856,
-        "lng": 127.382102
-      },
-      {
-        "lat": 36.32813,
-        "lng": 127.381292
-      },
-      {
-        "lat": 36.327301,
-        "lng": 127.380976
-      },
-      {
-        "lat": 36.326566,
-        "lng": 127.380467
-      },
-      {
-        "lat": 36.325546,
-        "lng": 127.380357
-      },
-      {
-        "lat": 36.324771,
-        "lng": 127.381037
-      },
-      {
-        "lat": 36.324212,
-        "lng": 127.381903
-      },
-      {
-        "lat": 36.324852,
-        "lng": 127.382818
-      },
-      {
-        "lat": 36.325113,
-        "lng": 127.383528
-      },
-      {
-        "lat": 36.325479,
-        "lng": 127.384443
-      },
-      {
-        "lat": 36.326426,
-        "lng": 127.384765
-      }
-    ]
+    "nearestStation": "용문역 (대전1호선)",
+    "walkMinutes": 24
   },
   {
     "id": "gwangju-sinrim",
     "name": "광주 신가동구역 (아크로 트라몬트)",
     "type": "재개발",
     "status": "관리처분인가",
-    "statusDate": "2023.12.18",
     "region": "광주",
     "district": "광산구",
     "address": "광주광역시 광산구 신가동 842 일대",
     "lat": 35.1865,
     "lng": 126.8325,
     "totalUnits": 4718,
-    "ownersCount": 1920,
-    "generalUnits": 2420,
-    "rentalUnits": 378,
-    "generalRatio": 51,
     "builder": "DL이앤씨 (아크로) 컨소시엄",
-    "zoneAreaM2": 288000,
-    "far": 240,
-    "bcr": 18,
-    "maxFloor": 29,
-    "totalBuildings": 41,
-    "recentTradePriceDisplay": "6.2억",
-    "avgLandPricePerPyeongManwon": 3800,
-    "askCount": 54,
-    "minPriceDisplay": "5.5억",
-    "minInvestmentDisplay": "3.1억",
-    "estimatedPremiumDisplay": "1.8억~2.4억",
-    "nearestStation": "광주도시철도 2호선 예정지",
-    "walkMinutes": 5,
-    "polygon": [
-      {
-        "lat": 35.187483,
-        "lng": 126.836689
-      },
-      {
-        "lat": 35.188508,
-        "lng": 126.835104
-      },
-      {
-        "lat": 35.18866,
-        "lng": 126.833095
-      },
-      {
-        "lat": 35.188573,
-        "lng": 126.831352
-      },
-      {
-        "lat": 35.188065,
-        "lng": 126.829652
-      },
-      {
-        "lat": 35.186938,
-        "lng": 126.828751
-      },
-      {
-        "lat": 35.185602,
-        "lng": 126.828676
-      },
-      {
-        "lat": 35.184683,
-        "lng": 126.830144
-      },
-      {
-        "lat": 35.183936,
-        "lng": 126.831793
-      },
-      {
-        "lat": 35.184187,
-        "lng": 126.833781
-      },
-      {
-        "lat": 35.184885,
-        "lng": 126.835439
-      },
-      {
-        "lat": 35.185949,
-        "lng": 126.837214
-      },
-      {
-        "lat": 35.187483,
-        "lng": 126.836689
-      }
-    ]
+    "nearestStation": "",
+    "walkMinutes": 0
   },
   {
     "id": "ulsan-b-04",
     "name": "울산 B-04구역",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2024.01.25",
     "region": "울산",
     "district": "중구",
     "address": "울산광역시 중구 교동 190-4 일대",
-    "lat": 35.5565,
-    "lng": 129.3185,
+    "lat": 35.560066,
+    "lng": 129.31642,
     "totalUnits": 4080,
-    "ownersCount": 1540,
-    "generalUnits": 2280,
-    "rentalUnits": 260,
-    "generalRatio": 56,
     "builder": "삼성물산 · 현대건설 컨소시엄",
-    "zoneAreaM2": 216000,
-    "far": 255,
-    "bcr": 18,
-    "maxFloor": 29,
-    "totalBuildings": 54,
-    "recentTradePriceDisplay": "6.5억",
-    "avgLandPricePerPyeongManwon": 4100,
-    "askCount": 48,
-    "minPriceDisplay": "5.8억",
-    "minInvestmentDisplay": "3.4억",
-    "estimatedPremiumDisplay": "2.1억~2.9억",
-    "nearestStation": "울산 원도심 중심",
-    "walkMinutes": 6,
-    "polygon": [
-      {
-        "lat": 35.55684,
-        "lng": 129.3214
-      },
-      {
-        "lat": 35.557912,
-        "lng": 129.320649
-      },
-      {
-        "lat": 35.558656,
-        "lng": 129.319537
-      },
-      {
-        "lat": 35.558773,
-        "lng": 129.318126
-      },
-      {
-        "lat": 35.557718,
-        "lng": 129.317376
-      },
-      {
-        "lat": 35.557245,
-        "lng": 129.316327
-      },
-      {
-        "lat": 35.556172,
-        "lng": 129.315702
-      },
-      {
-        "lat": 35.554821,
-        "lng": 129.315944
-      },
-      {
-        "lat": 35.553975,
-        "lng": 129.317285
-      },
-      {
-        "lat": 35.554698,
-        "lng": 129.318796
-      },
-      {
-        "lat": 35.555137,
-        "lng": 129.319758
-      },
-      {
-        "lat": 35.555668,
-        "lng": 129.320928
-      },
-      {
-        "lat": 35.55684,
-        "lng": 129.3214
-      }
-    ]
+    "nearestStation": "",
+    "walkMinutes": 0
   },
   {
     "id": "nyj-wangsuk2-a3",
     "name": "남양주왕숙2 공공주택지구 A-3블록",
     "type": "공공주택",
     "status": "사업승인",
-    "statusDate": "2024.06.30",
     "region": "경기",
     "district": "남양주시",
     "address": "경기도 남양주시 일패동 일원 (남양주왕숙2지구 A-3)",
     "lat": 37.6189,
     "lng": 127.1778,
     "totalUnits": 1385,
-    "ownersCount": 0,
-    "generalUnits": 1385,
-    "rentalUnits": 350,
-    "generalRatio": 100,
     "builder": "한국토지주택공사 (LH)",
-    "zoneAreaM2": 72400,
-    "far": 210,
-    "bcr": 18,
-    "maxFloor": 29,
-    "totalBuildings": 12,
-    "recentTradePriceDisplay": "사전청약 완료 (본청약 예정)",
-    "avgLandPricePerPyeongManwon": 2300,
-    "askCount": 0,
-    "minPriceDisplay": "분양가상한제 적용",
-    "minInvestmentDisplay": "공공분양 5.5억선 예상",
-    "estimatedPremiumDisplay": "시세대비 70~80% 수준",
-    "nearestStation": "도농역 (경의중앙선) / 신설역 예정",
-    "walkMinutes": 15,
-    "polygon": [
-      {
-        "lat": 37.6208,
-        "lng": 127.1758
-      },
-      {
-        "lat": 37.6212,
-        "lng": 127.1782
-      },
-      {
-        "lat": 37.6204,
-        "lng": 127.1798
-      },
-      {
-        "lat": 37.6186,
-        "lng": 127.1802
-      },
-      {
-        "lat": 37.6171,
-        "lng": 127.1792
-      },
-      {
-        "lat": 37.6166,
-        "lng": 127.1772
-      },
-      {
-        "lat": 37.6175,
-        "lng": 127.1754
-      },
-      {
-        "lat": 37.6192,
-        "lng": 127.1748
-      }
-    ]
+    "nearestStation": "도농역 (경의중앙선)",
+    "walkMinutes": 28
   },
   {
     "id": "nyj-wangsuk2-a6",
     "name": "남양주왕숙2 공공주택지구 A-6블록",
     "type": "공공주택",
     "status": "사전청약",
-    "statusDate": "2023.12.20",
     "region": "경기",
     "district": "남양주시",
     "address": "경기도 남양주시 일패동 일원 (남양주왕숙2지구 A-6)",
     "lat": 37.6179,
     "lng": 127.1857,
     "totalUnits": 820,
-    "ownersCount": 0,
-    "generalUnits": 820,
-    "rentalUnits": 200,
-    "generalRatio": 100,
     "builder": "한국토지주택공사 (LH)",
-    "zoneAreaM2": 45000,
-    "far": 200,
-    "bcr": 17,
-    "maxFloor": 28,
-    "totalBuildings": 8,
-    "recentTradePriceDisplay": "사전청약 경쟁률 41:1",
-    "avgLandPricePerPyeongManwon": 2200,
-    "askCount": 0,
-    "minPriceDisplay": "추정분양가 5.6억(84㎡)",
-    "minInvestmentDisplay": "공공분양",
-    "estimatedPremiumDisplay": "신규 역세권 형성",
-    "nearestStation": "양정역 (경의중앙선) / 왕숙신설역",
-    "walkMinutes": 18,
-    "polygon": [
-      {
-        "lat": 37.6198,
-        "lng": 127.1846
-      },
-      {
-        "lat": 37.6193,
-        "lng": 127.1874
-      },
-      {
-        "lat": 37.618,
-        "lng": 127.1884
-      },
-      {
-        "lat": 37.6165,
-        "lng": 127.1878
-      },
-      {
-        "lat": 37.616,
-        "lng": 127.1852
-      },
-      {
-        "lat": 37.6166,
-        "lng": 127.1836
-      },
-      {
-        "lat": 37.6182,
-        "lng": 127.1836
-      },
-      {
-        "lat": 37.6192,
-        "lng": 127.184
-      }
-    ]
+    "nearestStation": "양정역 (경의중앙선)",
+    "walkMinutes": 26
   },
   {
     "id": "nyj-jigeum-donong-1-1",
     "name": "지금·도농1-1구역 재개발",
     "type": "재개발",
     "status": "관리처분인가",
-    "statusDate": "2023.08.14",
     "region": "경기",
     "district": "남양주시",
     "address": "경기도 남양주시 다산동 4022-26 일대",
     "lat": 37.6075,
     "lng": 127.1578,
     "totalUnits": 654,
-    "ownersCount": 198,
-    "generalUnits": 380,
-    "rentalUnits": 76,
-    "generalRatio": 58,
     "builder": "한양건설 (수자인)",
-    "zoneAreaM2": 32500,
-    "far": 245,
-    "bcr": 21,
-    "maxFloor": 33,
-    "totalBuildings": 6,
-    "recentTradePriceDisplay": "7.2억",
-    "avgLandPricePerPyeongManwon": 3400,
-    "askCount": 12,
-    "minPriceDisplay": "6.8억",
-    "minInvestmentDisplay": "3.5억",
-    "estimatedPremiumDisplay": "1.8억~2.3억",
-    "nearestStation": "도농역 (경의중앙선) 도보 8분",
-    "walkMinutes": 8,
-    "polygon": [
-      {
-        "lat": 37.607185,
-        "lng": 127.15896
-      },
-      {
-        "lat": 37.607778,
-        "lng": 127.158936
-      },
-      {
-        "lat": 37.60841,
-        "lng": 127.15877
-      },
-      {
-        "lat": 37.608794,
-        "lng": 127.158179
-      },
-      {
-        "lat": 37.608874,
-        "lng": 127.157438
-      },
-      {
-        "lat": 37.608157,
-        "lng": 127.157135
-      },
-      {
-        "lat": 37.607735,
-        "lng": 127.156935
-      },
-      {
-        "lat": 37.60726,
-        "lng": 127.15682
-      },
-      {
-        "lat": 37.606501,
-        "lng": 127.156735
-      },
-      {
-        "lat": 37.606407,
-        "lng": 127.15748
-      },
-      {
-        "lat": 37.606524,
-        "lng": 127.158057
-      },
-      {
-        "lat": 37.606566,
-        "lng": 127.158745
-      },
-      {
-        "lat": 37.607185,
-        "lng": 127.15896
-      }
-    ]
+    "nearestStation": "도농역 (경의중앙선)",
+    "walkMinutes": 5
   },
   {
     "id": "guri-sutaek-e",
     "name": "구리 수택E구역 재개발",
     "type": "재개발",
     "status": "관리처분인가",
-    "statusDate": "2023.09.20",
     "region": "경기",
     "district": "구리시",
     "address": "경기도 구리시 수택동 496-6 일원",
-    "lat": 37.5954,
-    "lng": 127.1432,
+    "lat": 37.59712,
+    "lng": 127.148826,
     "totalUnits": 3050,
-    "ownersCount": 1420,
-    "generalUnits": 1350,
-    "rentalUnits": 280,
-    "generalRatio": 44,
     "builder": "DL이앤씨 · GS건설 · SK에코플랜트",
-    "zoneAreaM2": 147000,
-    "far": 278,
-    "bcr": 20,
-    "maxFloor": 35,
-    "totalBuildings": 26,
-    "recentTradePriceDisplay": "8.5억",
-    "avgLandPricePerPyeongManwon": 4100,
-    "askCount": 35,
-    "minPriceDisplay": "7.9억",
-    "minInvestmentDisplay": "4.2억",
-    "estimatedPremiumDisplay": "2.8억~3.4억",
-    "nearestStation": "구리역 (8호선·경의중앙선) 도보 12분",
-    "walkMinutes": 12,
-    "polygon": [
-      {
-        "lat": 37.595126,
-        "lng": 127.146043
-      },
-      {
-        "lat": 37.595981,
-        "lng": 127.145522
-      },
-      {
-        "lat": 37.596487,
-        "lng": 127.144692
-      },
-      {
-        "lat": 37.597094,
-        "lng": 127.144028
-      },
-      {
-        "lat": 37.59714,
-        "lng": 127.142975
-      },
-      {
-        "lat": 37.59684,
-        "lng": 127.142037
-      },
-      {
-        "lat": 37.596439,
-        "lng": 127.141074
-      },
-      {
-        "lat": 37.595689,
-        "lng": 127.140201
-      },
-      {
-        "lat": 37.594702,
-        "lng": 127.140408
-      },
-      {
-        "lat": 37.59406,
-        "lng": 127.141361
-      },
-      {
-        "lat": 37.593609,
-        "lng": 127.142325
-      },
-      {
-        "lat": 37.593749,
-        "lng": 127.143413
-      },
-      {
-        "lat": 37.594297,
-        "lng": 127.144091
-      },
-      {
-        "lat": 37.594537,
-        "lng": 127.144966
-      },
-      {
-        "lat": 37.595126,
-        "lng": 127.146043
-      }
-    ]
+    "nearestStation": "구리역 (경의중앙선·8호선)",
+    "walkMinutes": 12
   },
   {
     "id": "nyj-deokso-3",
     "name": "덕소3구역 재개발",
     "type": "재개발",
     "status": "관리처분인가",
-    "statusDate": "2023.11.10",
     "region": "경기",
     "district": "남양주시",
     "address": "경기도 남양주시 와부읍 덕소리 111-2 일원",
-    "lat": 37.5872,
-    "lng": 127.2145,
+    "lat": 37.585954,
+    "lng": 127.213423,
     "totalUnits": 2908,
-    "ownersCount": 1250,
-    "generalUnits": 1450,
-    "rentalUnits": 208,
-    "generalRatio": 50,
     "builder": "GS건설 · 대우건설 컨소시엄",
-    "zoneAreaM2": 196000,
-    "far": 240,
-    "bcr": 19,
-    "maxFloor": 33,
-    "totalBuildings": 28,
-    "recentTradePriceDisplay": "7.6억",
-    "avgLandPricePerPyeongManwon": 3600,
-    "askCount": 28,
-    "minPriceDisplay": "6.9억",
-    "minInvestmentDisplay": "3.8억",
-    "estimatedPremiumDisplay": "2.2억~2.8억",
-    "nearestStation": "덕소역 (경의중앙선) 도보 5분",
-    "walkMinutes": 5,
-    "polygon": [
-      {
-        "lat": 37.586328,
-        "lng": 127.21671
-      },
-      {
-        "lat": 37.587448,
-        "lng": 127.21679
-      },
-      {
-        "lat": 37.588257,
-        "lng": 127.216096
-      },
-      {
-        "lat": 37.588994,
-        "lng": 127.215569
-      },
-      {
-        "lat": 37.589411,
-        "lng": 127.214756
-      },
-      {
-        "lat": 37.589375,
-        "lng": 127.213826
-      },
-      {
-        "lat": 37.588568,
-        "lng": 127.213269
-      },
-      {
-        "lat": 37.587943,
-        "lng": 127.212616
-      },
-      {
-        "lat": 37.587027,
-        "lng": 127.212906
-      },
-      {
-        "lat": 37.586198,
-        "lng": 127.212986
-      },
-      {
-        "lat": 37.585573,
-        "lng": 127.21353
-      },
-      {
-        "lat": 37.585383,
-        "lng": 127.21429
-      },
-      {
-        "lat": 37.585474,
-        "lng": 127.215035
-      },
-      {
-        "lat": 37.585804,
-        "lng": 127.215756
-      },
-      {
-        "lat": 37.586328,
-        "lng": 127.21671
-      }
-    ]
+    "nearestStation": "덕소역 (경의중앙선)",
+    "walkMinutes": 6
   },
   {
     "id": "nyj-deokso-5a",
     "name": "덕소5A구역 도시환경정비",
     "type": "도시환경정비",
     "status": "사업시행인가",
-    "statusDate": "2022.08.25",
     "region": "경기",
     "district": "남양주시",
     "address": "경기도 남양주시 와부읍 덕소리 483-5 일원",
-    "lat": 37.5845,
-    "lng": 127.212,
+    "lat": 37.587438,
+    "lng": 127.212535,
     "totalUnits": 990,
-    "ownersCount": 380,
-    "generalUnits": 510,
-    "rentalUnits": 100,
-    "generalRatio": 52,
     "builder": "현대건설 (힐스테이트)",
-    "zoneAreaM2": 28800,
-    "far": 480,
-    "bcr": 45,
-    "maxFloor": 48,
-    "totalBuildings": 4,
-    "recentTradePriceDisplay": "7.1억",
-    "avgLandPricePerPyeongManwon": 3800,
-    "askCount": 14,
-    "minPriceDisplay": "6.5억",
-    "minInvestmentDisplay": "3.2억",
-    "estimatedPremiumDisplay": "1.9억~2.5억",
-    "nearestStation": "덕소역 (경의중앙선) 도보 4분",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.584559,
-        "lng": 127.213615
-      },
-      {
-        "lat": 37.585072,
-        "lng": 127.213298
-      },
-      {
-        "lat": 37.585436,
-        "lng": 127.212702
-      },
-      {
-        "lat": 37.585748,
-        "lng": 127.211901
-      },
-      {
-        "lat": 37.585512,
-        "lng": 127.211026
-      },
-      {
-        "lat": 37.584946,
-        "lng": 127.210701
-      },
-      {
-        "lat": 37.584448,
-        "lng": 127.210557
-      },
-      {
-        "lat": 37.583767,
-        "lng": 127.210337
-      },
-      {
-        "lat": 37.583183,
-        "lng": 127.211011
-      },
-      {
-        "lat": 37.583047,
-        "lng": 127.212115
-      },
-      {
-        "lat": 37.583609,
-        "lng": 127.212858
-      },
-      {
-        "lat": 37.583931,
-        "lng": 127.213655
-      },
-      {
-        "lat": 37.584559,
-        "lng": 127.213615
-      }
-    ]
+    "nearestStation": "덕소역 (경의중앙선)",
+    "walkMinutes": 5
   },
   {
     "id": "nyj-deokso-2",
-    "name": "덕소2구역 (덕소강변라온프라이빗)",
+    "name": "덕소2구역 (덕소역 라온프라이빗 리버포레)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2023.03.15",
     "region": "경기",
     "district": "남양주시",
     "address": "경기도 남양주시 와부읍 덕소리 453-15 일원",
-    "lat": 37.5895,
-    "lng": 127.2115,
+    "lat": 37.590149,
+    "lng": 127.212878,
     "totalUnits": 999,
-    "ownersCount": 320,
-    "generalUnits": 580,
-    "rentalUnits": 99,
-    "generalRatio": 58,
     "builder": "라온건설",
-    "zoneAreaM2": 48000,
-    "far": 249,
-    "bcr": 22,
-    "maxFloor": 30,
-    "totalBuildings": 10,
-    "recentTradePriceDisplay": "6.8억",
-    "avgLandPricePerPyeongManwon": 3200,
-    "askCount": 8,
-    "minPriceDisplay": "6.2억",
-    "minInvestmentDisplay": "2.9억",
-    "estimatedPremiumDisplay": "1.5억~2.0억",
-    "nearestStation": "덕소역 (경의중앙선) 도보 8분",
-    "walkMinutes": 8,
-    "polygon": [
-      {
-        "lat": 37.589947,
-        "lng": 127.212747
-      },
-      {
-        "lat": 37.590386,
-        "lng": 127.21241
-      },
-      {
-        "lat": 37.590664,
-        "lng": 127.211974
-      },
-      {
-        "lat": 37.590593,
-        "lng": 127.211484
-      },
-      {
-        "lat": 37.590654,
-        "lng": 127.21099
-      },
-      {
-        "lat": 37.590411,
-        "lng": 127.210506
-      },
-      {
-        "lat": 37.58991,
-        "lng": 127.210233
-      },
-      {
-        "lat": 37.58937,
-        "lng": 127.210475
-      },
-      {
-        "lat": 37.588911,
-        "lng": 127.21056
-      },
-      {
-        "lat": 37.588778,
-        "lng": 127.211016
-      },
-      {
-        "lat": 37.588483,
-        "lng": 127.211309
-      },
-      {
-        "lat": 37.588411,
-        "lng": 127.211737
-      },
-      {
-        "lat": 37.588618,
-        "lng": 127.21213
-      },
-      {
-        "lat": 37.588971,
-        "lng": 127.212406
-      },
-      {
-        "lat": 37.5894,
-        "lng": 127.212559
-      },
-      {
-        "lat": 37.589947,
-        "lng": 127.212747
-      }
-    ]
+    "nearestStation": "덕소역 (경의중앙선)",
+    "walkMinutes": 8
   },
   {
     "id": "nyj-wangsuk2-a1",
     "name": "남양주왕숙2 공공주택지구 A-1블록",
     "type": "공공주택",
     "status": "사업승인",
-    "statusDate": "2024.08.15",
     "region": "경기",
     "district": "남양주시",
     "address": "경기도 남양주시 일패동 일원 (남양주왕숙2 A-1)",
     "lat": 37.6195,
     "lng": 127.181,
     "totalUnits": 760,
-    "ownersCount": 0,
-    "generalUnits": 760,
-    "rentalUnits": 190,
-    "generalRatio": 100,
     "builder": "한국토지주택공사 (LH)",
-    "zoneAreaM2": 38000,
-    "far": 200,
-    "bcr": 18,
-    "maxFloor": 28,
-    "totalBuildings": 7,
-    "recentTradePriceDisplay": "공공분양 5억 중반대 예상",
-    "avgLandPricePerPyeongManwon": 2200,
-    "askCount": 0,
-    "minPriceDisplay": "분양가상한제",
-    "minInvestmentDisplay": "공공분양",
-    "estimatedPremiumDisplay": "3기 신도시 핵심지",
-    "nearestStation": "도농역 (경의중앙선) / 신설역",
-    "walkMinutes": 16,
-    "polygon": [
-      {
-        "lat": 37.6212,
-        "lng": 127.1802
-      },
-      {
-        "lat": 37.6219,
-        "lng": 127.1824
-      },
-      {
-        "lat": 37.6211,
-        "lng": 127.1836
-      },
-      {
-        "lat": 37.6196,
-        "lng": 127.1834
-      },
-      {
-        "lat": 37.6178,
-        "lng": 127.1824
-      },
-      {
-        "lat": 37.6174,
-        "lng": 127.1806
-      },
-      {
-        "lat": 37.6186,
-        "lng": 127.1796
-      },
-      {
-        "lat": 37.6202,
-        "lng": 127.1796
-      }
-    ]
+    "nearestStation": "",
+    "walkMinutes": 0
   },
   {
     "id": "nyj-wangsuk2-a4",
     "name": "남양주왕숙2 공공주택지구 A-4블록",
     "type": "공공주택",
     "status": "사전청약",
-    "statusDate": "2024.01.10",
     "region": "경기",
     "district": "남양주시",
     "address": "경기도 남양주시 이패동 일원 (남양주왕숙2 A-4)",
     "lat": 37.616,
     "lng": 127.189,
     "totalUnits": 940,
-    "ownersCount": 0,
-    "generalUnits": 940,
-    "rentalUnits": 230,
-    "generalRatio": 100,
     "builder": "한국토지주택공사 (LH)",
-    "zoneAreaM2": 49000,
-    "far": 210,
-    "bcr": 18,
-    "maxFloor": 29,
-    "totalBuildings": 9,
-    "recentTradePriceDisplay": "추정분양가 5.7억(84㎡)",
-    "avgLandPricePerPyeongManwon": 2250,
-    "askCount": 0,
-    "minPriceDisplay": "공공분양",
-    "minInvestmentDisplay": "신혼희망/일반분양",
-    "estimatedPremiumDisplay": "3기 신도시 문화예술복합지구",
     "nearestStation": "양정역 (경의중앙선)",
-    "walkMinutes": 17,
-    "polygon": [
-      {
-        "lat": 37.6178,
-        "lng": 127.188
-      },
-      {
-        "lat": 37.6173,
-        "lng": 127.1914
-      },
-      {
-        "lat": 37.6158,
-        "lng": 127.192
-      },
-      {
-        "lat": 37.6143,
-        "lng": 127.1908
-      },
-      {
-        "lat": 37.614,
-        "lng": 127.1878
-      },
-      {
-        "lat": 37.6148,
-        "lng": 127.1866
-      },
-      {
-        "lat": 37.6164,
-        "lng": 127.187
-      },
-      {
-        "lat": 37.6174,
-        "lng": 127.1874
-      }
-    ]
+    "walkMinutes": 21
   },
   {
     "id": "nyj-deokso-4",
     "name": "덕소4구역 재개발",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2023.05.18",
     "region": "경기",
     "district": "남양주시",
     "address": "경기도 남양주시 와부읍 덕소리 590-37 일원",
-    "lat": 37.586,
-    "lng": 127.209,
+    "lat": 37.588521,
+    "lng": 127.207885,
     "totalUnits": 492,
-    "ownersCount": 160,
-    "generalUnits": 290,
-    "rentalUnits": 42,
-    "generalRatio": 59,
     "builder": "신동아건설",
-    "zoneAreaM2": 29500,
-    "far": 240,
-    "bcr": 20,
-    "maxFloor": 29,
-    "totalBuildings": 5,
-    "recentTradePriceDisplay": "6.5억",
-    "avgLandPricePerPyeongManwon": 3100,
-    "askCount": 9,
-    "minPriceDisplay": "5.9억",
-    "minInvestmentDisplay": "2.8억",
-    "estimatedPremiumDisplay": "1.6억~2.1억",
-    "nearestStation": "덕소역 (경의중앙선) 도보 6분",
-    "walkMinutes": 6,
-    "polygon": [
-      {
-        "lat": 37.585475,
-        "lng": 127.211022
-      },
-      {
-        "lat": 37.586113,
-        "lng": 127.210751
-      },
-      {
-        "lat": 37.586665,
-        "lng": 127.210566
-      },
-      {
-        "lat": 37.587127,
-        "lng": 127.209966
-      },
-      {
-        "lat": 37.587336,
-        "lng": 127.209044
-      },
-      {
-        "lat": 37.586978,
-        "lng": 127.208243
-      },
-      {
-        "lat": 37.586696,
-        "lng": 127.207504
-      },
-      {
-        "lat": 37.586128,
-        "lng": 127.207604
-      },
-      {
-        "lat": 37.585652,
-        "lng": 127.20748
-      },
-      {
-        "lat": 37.585176,
-        "lng": 127.207818
-      },
-      {
-        "lat": 37.58491,
-        "lng": 127.208545
-      },
-      {
-        "lat": 37.58491,
-        "lng": 127.20938
-      },
-      {
-        "lat": 37.585158,
-        "lng": 127.21011
-      },
-      {
-        "lat": 37.585475,
-        "lng": 127.211022
-      }
-    ]
+    "nearestStation": "덕소역 (경의중앙선)",
+    "walkMinutes": 3
   },
   {
     "id": "nyj-deokso-5b",
     "name": "덕소5B구역 도시환경정비",
     "type": "도시환경정비",
     "status": "사업시행인가",
-    "statusDate": "2023.02.20",
     "region": "경기",
     "district": "남양주시",
     "address": "경기도 남양주시 와부읍 덕소리 474-1 일원",
-    "lat": 37.5852,
-    "lng": 127.2105,
+    "lat": 37.586377,
+    "lng": 127.212757,
     "totalUnits": 506,
-    "ownersCount": 190,
-    "generalUnits": 270,
-    "rentalUnits": 46,
-    "generalRatio": 53,
     "builder": "대우건설 (푸르지오)",
-    "zoneAreaM2": 19400,
-    "far": 450,
-    "bcr": 42,
-    "maxFloor": 42,
-    "totalBuildings": 3,
-    "recentTradePriceDisplay": "6.9억",
-    "avgLandPricePerPyeongManwon": 3700,
-    "askCount": 11,
-    "minPriceDisplay": "6.3억",
-    "minInvestmentDisplay": "3.1억",
-    "estimatedPremiumDisplay": "1.8억~2.4억",
-    "nearestStation": "덕소역 (경의중앙선) 도보 4분",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.585466,
-        "lng": 127.211941
-      },
-      {
-        "lat": 37.585912,
-        "lng": 127.211582
-      },
-      {
-        "lat": 37.586361,
-        "lng": 127.21109
-      },
-      {
-        "lat": 37.586385,
-        "lng": 127.210298
-      },
-      {
-        "lat": 37.586008,
-        "lng": 127.209737
-      },
-      {
-        "lat": 37.58565,
-        "lng": 127.209327
-      },
-      {
-        "lat": 37.585195,
-        "lng": 127.208705
-      },
-      {
-        "lat": 37.584519,
-        "lng": 127.208757
-      },
-      {
-        "lat": 37.583993,
-        "lng": 127.209378
-      },
-      {
-        "lat": 37.584094,
-        "lng": 127.210324
-      },
-      {
-        "lat": 37.583978,
-        "lng": 127.211136
-      },
-      {
-        "lat": 37.584442,
-        "lng": 127.211671
-      },
-      {
-        "lat": 37.584986,
-        "lng": 127.211701
-      },
-      {
-        "lat": 37.585466,
-        "lng": 127.211941
-      }
-    ]
+    "nearestStation": "덕소역 (경의중앙선)",
+    "walkMinutes": 5
   },
   {
     "id": "nyj-deokso-6a",
     "name": "덕소6A구역 재개발",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2023.07.12",
     "region": "경기",
     "district": "남양주시",
     "address": "경기도 남양주시 와부읍 덕소리 514-9 일원",
     "lat": 37.588,
     "lng": 127.2135,
     "totalUnits": 211,
-    "ownersCount": 82,
-    "generalUnits": 110,
-    "rentalUnits": 19,
-    "generalRatio": 52,
     "builder": "신동아건설 (파밀리에)",
-    "zoneAreaM2": 12800,
-    "far": 235,
-    "bcr": 21,
-    "maxFloor": 25,
-    "totalBuildings": 3,
-    "recentTradePriceDisplay": "6.2억",
-    "avgLandPricePerPyeongManwon": 3000,
-    "askCount": 6,
-    "minPriceDisplay": "5.7억",
-    "minInvestmentDisplay": "2.6억",
-    "estimatedPremiumDisplay": "1.4억~1.8억",
-    "nearestStation": "덕소역 (경의중앙선) 도보 7분",
-    "walkMinutes": 7,
-    "polygon": [
-      {
-        "lat": 37.587589,
-        "lng": 127.214674
-      },
-      {
-        "lat": 37.588085,
-        "lng": 127.214474
-      },
-      {
-        "lat": 37.588455,
-        "lng": 127.214306
-      },
-      {
-        "lat": 37.588933,
-        "lng": 127.214152
-      },
-      {
-        "lat": 37.589158,
-        "lng": 127.213664
-      },
-      {
-        "lat": 37.589397,
-        "lng": 127.213013
-      },
-      {
-        "lat": 37.588852,
-        "lng": 127.212628
-      },
-      {
-        "lat": 37.588436,
-        "lng": 127.212255
-      },
-      {
-        "lat": 37.587886,
-        "lng": 127.212182
-      },
-      {
-        "lat": 37.587411,
-        "lng": 127.212456
-      },
-      {
-        "lat": 37.586856,
-        "lng": 127.2127
-      },
-      {
-        "lat": 37.586531,
-        "lng": 127.213292
-      },
-      {
-        "lat": 37.586818,
-        "lng": 127.213912
-      },
-      {
-        "lat": 37.587125,
-        "lng": 127.214395
-      },
-      {
-        "lat": 37.587589,
-        "lng": 127.214674
-      }
-    ]
+    "nearestStation": "덕소역 (경의중앙선)",
+    "walkMinutes": 6
   },
   {
     "id": "guri-inchang-c",
     "name": "구리 인창C구역 (구리역 롯데캐슬 시그니처)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2023.02.10",
     "region": "경기",
     "district": "구리시",
     "address": "경기도 구리시 인창동 289-29 일원",
-    "lat": 37.6025,
-    "lng": 127.1415,
+    "lat": 37.601664,
+    "lng": 127.137342,
     "totalUnits": 1180,
-    "ownersCount": 380,
-    "generalUnits": 679,
-    "rentalUnits": 121,
-    "generalRatio": 58,
     "builder": "롯데건설",
-    "zoneAreaM2": 50400,
-    "far": 298,
-    "bcr": 23,
-    "maxFloor": 42,
-    "totalBuildings": 11,
-    "recentTradePriceDisplay": "9.2억",
-    "avgLandPricePerPyeongManwon": 4400,
-    "askCount": 24,
-    "minPriceDisplay": "8.6억",
-    "minInvestmentDisplay": "4.8억",
-    "estimatedPremiumDisplay": "3.2억~3.8억",
-    "nearestStation": "구리역 (8호선·경의중앙선) 도보 3분",
-    "walkMinutes": 3,
-    "polygon": [
-      {
-        "lat": 37.602848,
-        "lng": 127.142664
-      },
-      {
-        "lat": 37.603499,
-        "lng": 127.142584
-      },
-      {
-        "lat": 37.603935,
-        "lng": 127.141962
-      },
-      {
-        "lat": 37.603696,
-        "lng": 127.141206
-      },
-      {
-        "lat": 37.603251,
-        "lng": 127.140781
-      },
-      {
-        "lat": 37.602912,
-        "lng": 127.140357
-      },
-      {
-        "lat": 37.602389,
-        "lng": 127.140088
-      },
-      {
-        "lat": 37.601899,
-        "lng": 127.140429
-      },
-      {
-        "lat": 37.601479,
-        "lng": 127.140836
-      },
-      {
-        "lat": 37.601298,
-        "lng": 127.141457
-      },
-      {
-        "lat": 37.601376,
-        "lng": 127.142129
-      },
-      {
-        "lat": 37.601869,
-        "lng": 127.142485
-      },
-      {
-        "lat": 37.602315,
-        "lng": 127.142888
-      },
-      {
-        "lat": 37.602848,
-        "lng": 127.142664
-      }
-    ]
+    "nearestStation": "구리역 (8호선·경의중앙선)",
+    "walkMinutes": 5
   },
   {
     "id": "jangwi-14",
     "name": "장위14구역",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2024.04.18",
     "region": "서울",
     "district": "성북구",
     "address": "서울특별시 성북구 장위동 233-552 일원",
-    "lat": 37.618,
-    "lng": 127.0512,
+    "lat": 37.612886,
+    "lng": 127.044247,
     "totalUnits": 2500,
-    "ownersCount": 1050,
-    "generalUnits": 1050,
-    "rentalUnits": 400,
-    "generalRatio": 42,
     "builder": "SK에코플랜트 · HDC현대산업개발",
-    "zoneAreaM2": 145000,
-    "far": 250,
-    "bcr": 22,
-    "maxFloor": 29,
-    "totalBuildings": 25,
-    "recentTradePriceDisplay": "8.8억",
-    "avgLandPricePerPyeongManwon": 4600,
-    "askCount": 38,
-    "minPriceDisplay": "7.8억",
-    "minInvestmentDisplay": "4.5억",
-    "estimatedPremiumDisplay": "2.8억~3.5억",
-    "nearestStation": "상월곡역 (6호선) 도보 7분",
-    "walkMinutes": 7,
-    "polygon": [
-      {
-        "lat": 37.61752,
-        "lng": 127.053752
-      },
-      {
-        "lat": 37.618261,
-        "lng": 127.053504
-      },
-      {
-        "lat": 37.618747,
-        "lng": 127.052818
-      },
-      {
-        "lat": 37.619023,
-        "lng": 127.052135
-      },
-      {
-        "lat": 37.619783,
-        "lng": 127.051594
-      },
-      {
-        "lat": 37.619932,
-        "lng": 127.050462
-      },
-      {
-        "lat": 37.61975,
-        "lng": 127.049189
-      },
-      {
-        "lat": 37.618861,
-        "lng": 127.048801
-      },
-      {
-        "lat": 37.618092,
-        "lng": 127.04862
-      },
-      {
-        "lat": 37.617381,
-        "lng": 127.048934
-      },
-      {
-        "lat": 37.616688,
-        "lng": 127.049352
-      },
-      {
-        "lat": 37.616311,
-        "lng": 127.050289
-      },
-      {
-        "lat": 37.616496,
-        "lng": 127.051316
-      },
-      {
-        "lat": 37.616023,
-        "lng": 127.052631
-      },
-      {
-        "lat": 37.616893,
-        "lng": 127.053141
-      },
-      {
-        "lat": 37.61752,
-        "lng": 127.053752
-      }
-    ]
+    "nearestStation": "상월곡역 (6호선)",
+    "walkMinutes": 12
   },
   {
     "id": "hannam-5",
     "name": "한남5구역",
     "type": "재개발",
     "status": "사업시행인가",
-    "statusDate": "2024.05.30",
     "region": "서울",
     "district": "용산구",
     "address": "서울특별시 용산구 동빙고동 60번지 일원",
-    "lat": 37.525,
-    "lng": 126.994,
+    "lat": 37.523219,
+    "lng": 126.996883,
     "totalUnits": 2593,
-    "ownersCount": 1540,
-    "generalUnits": 650,
-    "rentalUnits": 403,
-    "generalRatio": 25,
-    "builder": "DL이앤씨 유력 시공사 입찰",
-    "zoneAreaM2": 183700,
-    "far": 219,
-    "bcr": 19,
-    "maxFloor": 23,
-    "totalBuildings": 51,
-    "recentTradePriceDisplay": "28.5억",
-    "avgLandPricePerPyeongManwon": 14000,
-    "askCount": 45,
-    "minPriceDisplay": "24.0억",
-    "minInvestmentDisplay": "18.5억",
-    "estimatedPremiumDisplay": "12.0억~15.0억",
-    "nearestStation": "서빙고역 (경의중앙선) 도보 5분",
-    "walkMinutes": 5,
-    "polygon": [
-      {
-        "lat": 37.525139,
-        "lng": 126.99705
-      },
-      {
-        "lat": 37.525957,
-        "lng": 126.996391
-      },
-      {
-        "lat": 37.526754,
-        "lng": 126.995721
-      },
-      {
-        "lat": 37.526551,
-        "lng": 126.994353
-      },
-      {
-        "lat": 37.526828,
-        "lng": 126.993237
-      },
-      {
-        "lat": 37.526144,
-        "lng": 126.992538
-      },
-      {
-        "lat": 37.525723,
-        "lng": 126.991487
-      },
-      {
-        "lat": 37.524859,
-        "lng": 126.990921
-      },
-      {
-        "lat": 37.524094,
-        "lng": 126.991737
-      },
-      {
-        "lat": 37.523564,
-        "lng": 126.992591
-      },
-      {
-        "lat": 37.523229,
-        "lng": 126.993597
-      },
-      {
-        "lat": 37.523573,
-        "lng": 126.994596
-      },
-      {
-        "lat": 37.523724,
-        "lng": 126.99563
-      },
-      {
-        "lat": 37.524348,
-        "lng": 126.996268
-      },
-      {
-        "lat": 37.525139,
-        "lng": 126.99705
-      }
-    ]
+    "builder": "",
+    "nearestStation": "서빙고역 (경의중앙선)",
+    "walkMinutes": 13
   },
   {
     "id": "jangwi-4",
     "name": "장위4구역 (장위자이 레디언트)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2023.01.15",
     "region": "서울",
     "district": "성북구",
     "address": "서울특별시 성북구 장위동 62-1 일원",
-    "lat": 37.6165,
-    "lng": 127.058,
+    "lat": 37.613591,
+    "lng": 127.056587,
     "totalUnits": 2840,
-    "ownersCount": 920,
-    "generalUnits": 1330,
-    "rentalUnits": 590,
-    "generalRatio": 47,
     "builder": "GS건설",
-    "zoneAreaM2": 153000,
-    "far": 262,
-    "bcr": 21,
-    "maxFloor": 31,
-    "totalBuildings": 31,
-    "recentTradePriceDisplay": "11.2억",
-    "avgLandPricePerPyeongManwon": 5200,
-    "askCount": 52,
-    "minPriceDisplay": "9.9억",
-    "minInvestmentDisplay": "6.2억",
-    "estimatedPremiumDisplay": "3.5억~4.2억",
-    "nearestStation": "돌곶이역 (6호선) 도보 2분",
-    "walkMinutes": 2,
-    "polygon": [
-      {
-        "lat": 37.617025,
-        "lng": 127.060862
-      },
-      {
-        "lat": 37.618125,
-        "lng": 127.06044
-      },
-      {
-        "lat": 37.618199,
-        "lng": 127.058663
-      },
-      {
-        "lat": 37.618324,
-        "lng": 127.057199
-      },
-      {
-        "lat": 37.617731,
-        "lng": 127.056038
-      },
-      {
-        "lat": 37.616851,
-        "lng": 127.055849
-      },
-      {
-        "lat": 37.616077,
-        "lng": 127.055696
-      },
-      {
-        "lat": 37.614817,
-        "lng": 127.055473
-      },
-      {
-        "lat": 37.614255,
-        "lng": 127.057125
-      },
-      {
-        "lat": 37.614481,
-        "lng": 127.058886
-      },
-      {
-        "lat": 37.615282,
-        "lng": 127.05994
-      },
-      {
-        "lat": 37.616165,
-        "lng": 127.060055
-      },
-      {
-        "lat": 37.617025,
-        "lng": 127.060862
-      }
-    ]
+    "nearestStation": "돌곶이역 (6호선)",
+    "walkMinutes": 5
   },
   {
     "id": "jangwi-6",
     "name": "장위6구역 (푸르지오 라디우스 파크)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2024.02.20",
     "region": "서울",
     "district": "성북구",
     "address": "서울특별시 성북구 장위동 25-55 일원",
-    "lat": 37.613,
-    "lng": 127.062,
+    "lat": 37.615656,
+    "lng": 127.059672,
     "totalUnits": 1637,
-    "ownersCount": 570,
-    "generalUnits": 718,
-    "rentalUnits": 349,
-    "generalRatio": 44,
     "builder": "대우건설",
-    "zoneAreaM2": 105000,
-    "far": 264,
-    "bcr": 20,
-    "maxFloor": 33,
-    "totalBuildings": 15,
-    "recentTradePriceDisplay": "11.8억",
-    "avgLandPricePerPyeongManwon": 5400,
-    "askCount": 30,
-    "minPriceDisplay": "10.2억",
-    "minInvestmentDisplay": "6.8억",
-    "estimatedPremiumDisplay": "4.0억~4.8억",
-    "nearestStation": "석계역 (1·6호선) 도보 4분",
-    "walkMinutes": 4,
-    "polygon": [
-      {
-        "lat": 37.612539,
-        "lng": 127.063956
-      },
-      {
-        "lat": 37.61317,
-        "lng": 127.064506
-      },
-      {
-        "lat": 37.61385,
-        "lng": 127.064133
-      },
-      {
-        "lat": 37.614028,
-        "lng": 127.06308
-      },
-      {
-        "lat": 37.614068,
-        "lng": 127.062336
-      },
-      {
-        "lat": 37.614575,
-        "lng": 127.061544
-      },
-      {
-        "lat": 37.614396,
-        "lng": 127.060586
-      },
-      {
-        "lat": 37.613939,
-        "lng": 127.059735
-      },
-      {
-        "lat": 37.613203,
-        "lng": 127.059468
-      },
-      {
-        "lat": 37.61257,
-        "lng": 127.060065
-      },
-      {
-        "lat": 37.611981,
-        "lng": 127.060365
-      },
-      {
-        "lat": 37.611997,
-        "lng": 127.061351
-      },
-      {
-        "lat": 37.611747,
-        "lng": 127.061985
-      },
-      {
-        "lat": 37.61159,
-        "lng": 127.062871
-      },
-      {
-        "lat": 37.612131,
-        "lng": 127.063347
-      },
-      {
-        "lat": 37.612539,
-        "lng": 127.063956
-      }
-    ]
+    "nearestStation": "석계역 (1호선·6호선)",
+    "walkMinutes": 8
   },
   {
     "id": "cheongnyangni-7",
     "name": "청량리7구역 (청량리 롯데캐슬 하이루체)",
     "type": "재개발",
     "status": "착공",
-    "statusDate": "2023.05.10",
     "region": "서울",
     "district": "동대문구",
     "address": "서울특별시 동대문구 청량리동 199 일원",
     "lat": 37.587,
     "lng": 127.042,
     "totalUnits": 761,
-    "ownersCount": 350,
-    "generalUnits": 173,
-    "rentalUnits": 134,
-    "generalRatio": 23,
-    "builder": "롯데건설",
-    "zoneAreaM2": 34500,
-    "far": 242,
-    "bcr": 22,
-    "maxFloor": 18,
-    "totalBuildings": 9,
-    "recentTradePriceDisplay": "10.5억",
-    "avgLandPricePerPyeongManwon": 5800,
-    "askCount": 18,
-    "minPriceDisplay": "9.2억",
-    "minInvestmentDisplay": "5.9억",
-    "estimatedPremiumDisplay": "3.2억~3.9억",
-    "nearestStation": "청량리역 (1호선·GTX) 도보 9분",
-    "walkMinutes": 9,
-    "polygon": [
-      {
-        "lat": 37.586731,
-        "lng": 127.043146
-      },
-      {
-        "lat": 37.587113,
-        "lng": 127.043007
-      },
-      {
-        "lat": 37.587622,
-        "lng": 127.043252
-      },
-      {
-        "lat": 37.587775,
-        "lng": 127.04269
-      },
-      {
-        "lat": 37.588291,
-        "lng": 127.042403
-      },
-      {
-        "lat": 37.588204,
-        "lng": 127.04182
-      },
-      {
-        "lat": 37.58821,
-        "lng": 127.041198
-      },
-      {
-        "lat": 37.587569,
-        "lng": 127.041149
-      },
-      {
-        "lat": 37.587282,
-        "lng": 127.040795
-      },
-      {
-        "lat": 37.586872,
-        "lng": 127.040858
-      },
-      {
-        "lat": 37.586356,
-        "lng": 127.040704
-      },
-      {
-        "lat": 37.585943,
-        "lng": 127.041059
-      },
-      {
-        "lat": 37.585687,
-        "lng": 127.04159
-      },
-      {
-        "lat": 37.585923,
-        "lng": 127.04216
-      },
-      {
-        "lat": 37.585846,
-        "lng": 127.042765
-      },
-      {
-        "lat": 37.586425,
-        "lng": 127.042861
-      },
-      {
-        "lat": 37.586731,
-        "lng": 127.043146
-      }
-    ]
+    "builder": "롯데건설"
   },
   {
     "id": "jeonnong-9",
     "name": "전농9구역",
     "type": "공공재개발",
     "status": "정비구역지정",
-    "statusDate": "2023.06.29",
     "region": "서울",
     "district": "동대문구",
     "address": "서울특별시 동대문구 전농동 103-236 일원",
-    "lat": 37.579,
-    "lng": 127.054,
+    "lat": 37.583422,
+    "lng": 127.051468,
     "totalUnits": 1159,
-    "ownersCount": 650,
-    "generalUnits": 269,
-    "rentalUnits": 240,
-    "generalRatio": 23,
-    "builder": "LH(한국토지주택공사) 시행",
-    "zoneAreaM2": 49000,
-    "far": 300,
-    "bcr": 24,
-    "maxFloor": 35,
-    "totalBuildings": 10,
-    "recentTradePriceDisplay": "7.8억",
-    "avgLandPricePerPyeongManwon": 4800,
-    "askCount": 15,
-    "minPriceDisplay": "6.9억",
-    "minInvestmentDisplay": "4.1억",
-    "estimatedPremiumDisplay": "2.5억~3.0억",
-    "nearestStation": "청량리역 (1호선·수인분당선) 도보 8분",
-    "walkMinutes": 8,
-    "polygon": [
-      {
-        "lat": 37.578589,
-        "lng": 127.056088
-      },
-      {
-        "lat": 37.579128,
-        "lng": 127.055582
-      },
-      {
-        "lat": 37.579597,
-        "lng": 127.055541
-      },
-      {
-        "lat": 37.579774,
-        "lng": 127.054883
-      },
-      {
-        "lat": 37.579967,
-        "lng": 127.054395
-      },
-      {
-        "lat": 37.580201,
-        "lng": 127.053798
-      },
-      {
-        "lat": 37.580126,
-        "lng": 127.053094
-      },
-      {
-        "lat": 37.579788,
-        "lng": 127.052563
-      },
-      {
-        "lat": 37.579348,
-        "lng": 127.052233
-      },
-      {
-        "lat": 37.578863,
-        "lng": 127.05231
-      },
-      {
-        "lat": 37.578368,
-        "lng": 127.052368
-      },
-      {
-        "lat": 37.578084,
-        "lng": 127.052956
-      },
-      {
-        "lat": 37.577973,
-        "lng": 127.05358
-      },
-      {
-        "lat": 37.577862,
-        "lng": 127.054192
-      },
-      {
-        "lat": 37.578023,
-        "lng": 127.054786
-      },
-      {
-        "lat": 37.578164,
-        "lng": 127.055525
-      },
-      {
-        "lat": 37.578589,
-        "lng": 127.056088
-      }
-    ]
+    "builder": "",
+    "nearestStation": "청량리역 (경춘선·수인분당선·경의중앙선·1호선)",
+    "walkMinutes": 5
   },
   {
     "id": "suwon-paldal-3",
     "name": "수원 팔달115-3구역",
     "type": "재개발",
     "status": "조합설립인가",
-    "statusDate": "2023.09.15",
     "region": "경기",
     "district": "수원시 팔달구",
     "address": "경기도 수원시 팔달구 고등동 94-1 일원",
-    "lat": 37.279,
-    "lng": 127.009,
+    "lat": 37.271731,
+    "lng": 127.002658,
     "totalUnits": 1200,
-    "ownersCount": 520,
-    "generalUnits": 580,
-    "rentalUnits": 100,
-    "generalRatio": 48,
-    "builder": "시공사 미선정",
-    "zoneAreaM2": 64000,
-    "far": 230,
-    "bcr": 20,
-    "maxFloor": 28,
-    "totalBuildings": 12,
-    "recentTradePriceDisplay": "4.8억",
-    "avgLandPricePerPyeongManwon": 2400,
-    "askCount": 14,
-    "minPriceDisplay": "4.2억",
-    "minInvestmentDisplay": "2.1억",
-    "estimatedPremiumDisplay": "1.2억~1.6억",
-    "nearestStation": "수원역 (1호선·수인분당선·GTX-C) 도보 10분",
-    "walkMinutes": 10,
-    "polygon": [
-      {
-        "lat": 37.279229,
-        "lng": 127.010095
-      },
-      {
-        "lat": 37.279585,
-        "lng": 127.009894
-      },
-      {
-        "lat": 37.279797,
-        "lng": 127.009543
-      },
-      {
-        "lat": 37.280053,
-        "lng": 127.009197
-      },
-      {
-        "lat": 37.280132,
-        "lng": 127.008727
-      },
-      {
-        "lat": 37.280198,
-        "lng": 127.008092
-      },
-      {
-        "lat": 37.279691,
-        "lng": 127.007826
-      },
-      {
-        "lat": 37.279234,
-        "lng": 127.007546
-      },
-      {
-        "lat": 37.278717,
-        "lng": 127.007646
-      },
-      {
-        "lat": 37.278506,
-        "lng": 127.008246
-      },
-      {
-        "lat": 37.277952,
-        "lng": 127.008286
-      },
-      {
-        "lat": 37.277715,
-        "lng": 127.00876
-      },
-      {
-        "lat": 37.2779,
-        "lng": 127.009266
-      },
-      {
-        "lat": 37.277942,
-        "lng": 127.009802
-      },
-      {
-        "lat": 37.278255,
-        "lng": 127.010266
-      },
-      {
-        "lat": 37.27881,
-        "lng": 127.01018
-      },
-      {
-        "lat": 37.279229,
-        "lng": 127.010095
-      }
-    ]
+    "builder": "",
+    "nearestStation": "수원역 (수인분당선·1호선)",
+    "walkMinutes": 10
   },
   {
     "id": "hyochang-north",
     "name": "효창북부 역세권 도시정비형 재개발",
     "type": "재개발",
-    "status": "구역지정",
-    "statusDate": "2023.11.20",
+    "status": "정비구역지정",
     "region": "서울",
     "district": "용산구",
     "address": "서울특별시 용산구 효창동 3-1 일원",
-    "lat": 37.541,
-    "lng": 126.962,
+    "lat": 37.54335,
+    "lng": 126.96145,
     "totalUnits": 850,
-    "builder": "시공사 미선정",
-    "polygon": [
-      {
-        "lat": 37.541003,
-        "lng": 126.964283
-      },
-      {
-        "lat": 37.541701,
-        "lng": 126.964503
-      },
-      {
-        "lat": 37.542096,
-        "lng": 126.963623
-      },
-      {
-        "lat": 37.542285,
-        "lng": 126.962787
-      },
-      {
-        "lat": 37.542229,
-        "lng": 126.961997
-      },
-      {
-        "lat": 37.542368,
-        "lng": 126.961154
-      },
-      {
-        "lat": 37.541844,
-        "lng": 126.960741
-      },
-      {
-        "lat": 37.541606,
-        "lng": 126.959816
-      },
-      {
-        "lat": 37.540997,
-        "lng": 126.959565
-      },
-      {
-        "lat": 37.540384,
-        "lng": 126.959802
-      },
-      {
-        "lat": 37.539744,
-        "lng": 126.960141
-      },
-      {
-        "lat": 37.53934,
-        "lng": 126.960984
-      },
-      {
-        "lat": 37.539795,
-        "lng": 126.962003
-      },
-      {
-        "lat": 37.539972,
-        "lng": 126.962636
-      },
-      {
-        "lat": 37.540194,
-        "lng": 126.963202
-      },
-      {
-        "lat": 37.540501,
-        "lng": 126.963799
-      },
-      {
-        "lat": 37.541003,
-        "lng": 126.964283
-      }
-    ]
+    "builder": "",
+    "nearestStation": "효창공원앞역 (6호선·경의중앙선)",
+    "walkMinutes": 7
   },
   {
     "id": "myeonmok-moa-3",
     "name": "면목동 모아타운 3구역",
     "type": "모아타운",
     "status": "조합설립인가",
-    "statusDate": "2024.01.15",
     "region": "서울",
     "district": "중랑구",
     "address": "서울특별시 중랑구 면목동 86-3 일원",
-    "lat": 37.583,
-    "lng": 127.089,
+    "lat": 37.591482,
+    "lng": 127.092546,
     "totalUnits": 550,
     "builder": "DL건설",
-    "polygon": [
-      {
-        "lat": 37.583221,
-        "lng": 127.090446
-      },
-      {
-        "lat": 37.583833,
-        "lng": 127.090396
-      },
-      {
-        "lat": 37.584394,
-        "lng": 127.089985
-      },
-      {
-        "lat": 37.584457,
-        "lng": 127.089238
-      },
-      {
-        "lat": 37.584352,
-        "lng": 127.088575
-      },
-      {
-        "lat": 37.583975,
-        "lng": 127.088095
-      },
-      {
-        "lat": 37.58362,
-        "lng": 127.087597
-      },
-      {
-        "lat": 37.583055,
-        "lng": 127.087476
-      },
-      {
-        "lat": 37.582407,
-        "lng": 127.087333
-      },
-      {
-        "lat": 37.581719,
-        "lng": 127.087602
-      },
-      {
-        "lat": 37.581639,
-        "lng": 127.088437
-      },
-      {
-        "lat": 37.581745,
-        "lng": 127.089091
-      },
-      {
-        "lat": 37.581799,
-        "lng": 127.089705
-      },
-      {
-        "lat": 37.582344,
-        "lng": 127.089929
-      },
-      {
-        "lat": 37.582667,
-        "lng": 127.090461
-      },
-      {
-        "lat": 37.583221,
-        "lng": 127.090446
-      }
-    ]
+    "nearestStation": "면목역 (7호선)",
+    "walkMinutes": 8
   },
   {
     "id": "jangwi-10",
     "name": "장위10구역",
     "type": "재개발",
     "status": "관리처분인가",
-    "statusDate": "2023.10.25",
     "region": "서울",
     "district": "성북구",
     "address": "서울특별시 성북구 장위동 68-37 일원",
-    "lat": 37.611,
-    "lng": 127.054,
+    "lat": 37.612714,
+    "lng": 127.052051,
     "totalUnits": 2004,
     "builder": "대우건설 (푸르지오)",
-    "polygon": [
-      {
-        "lat": 37.611138,
-        "lng": 127.0558
-      },
-      {
-        "lat": 37.611902,
-        "lng": 127.056238
-      },
-      {
-        "lat": 37.612328,
-        "lng": 127.055301
-      },
-      {
-        "lat": 37.612399,
-        "lng": 127.054231
-      },
-      {
-        "lat": 37.612378,
-        "lng": 127.053211
-      },
-      {
-        "lat": 37.611887,
-        "lng": 127.052563
-      },
-      {
-        "lat": 37.611344,
-        "lng": 127.052392
-      },
-      {
-        "lat": 37.610877,
-        "lng": 127.052391
-      },
-      {
-        "lat": 37.61016,
-        "lng": 127.051915
-      },
-      {
-        "lat": 37.609539,
-        "lng": 127.052569
-      },
-      {
-        "lat": 37.609164,
-        "lng": 127.053697
-      },
-      {
-        "lat": 37.60963,
-        "lng": 127.054785
-      },
-      {
-        "lat": 37.610062,
-        "lng": 127.05552
-      },
-      {
-        "lat": 37.610584,
-        "lng": 127.055948
-      },
-      {
-        "lat": 37.611138,
-        "lng": 127.0558
-      }
-    ]
+    "nearestStation": "돌곶이역 (6호선)",
+    "walkMinutes": 7
   },
   {
     "id": "seokgwan-1",
     "name": "석관1구역 재건축",
     "type": "재건축",
     "status": "관리처분인가",
-    "statusDate": "2023.08.30",
     "region": "서울",
     "district": "성북구",
     "address": "서울특별시 성북구 석관동 334-69 일원",
-    "lat": 37.608,
-    "lng": 127.067,
+    "lat": 37.609312,
+    "lng": 127.056917,
     "totalUnits": 511,
     "builder": "한진중공업",
-    "polygon": [
-      {
-        "lat": 37.607816,
-        "lng": 127.06825
-      },
-      {
-        "lat": 37.608466,
-        "lng": 127.06835
-      },
-      {
-        "lat": 37.609095,
-        "lng": 127.067982
-      },
-      {
-        "lat": 37.609609,
-        "lng": 127.067287
-      },
-      {
-        "lat": 37.609119,
-        "lng": 127.066533
-      },
-      {
-        "lat": 37.608912,
-        "lng": 127.06577
-      },
-      {
-        "lat": 37.608185,
-        "lng": 127.065743
-      },
-      {
-        "lat": 37.607431,
-        "lng": 127.065352
-      },
-      {
-        "lat": 37.606643,
-        "lng": 127.065782
-      },
-      {
-        "lat": 37.606266,
-        "lng": 127.066691
-      },
-      {
-        "lat": 37.606896,
-        "lng": 127.067461
-      },
-      {
-        "lat": 37.607366,
-        "lng": 127.067854
-      },
-      {
-        "lat": 37.607816,
-        "lng": 127.06825
-      }
-    ]
+    "nearestStation": "돌곶이역 (6호선)",
+    "walkMinutes": 2
+  },
+  {
+    "id": "incheon-juan-1",
+    "name": "주안1구역 (힐스테이트 푸르지오 주안)",
+    "type": "재개발",
+    "status": "착공",
+    "region": "인천",
+    "district": "미추홀구",
+    "address": "인천광역시 미추홀구 주안동 1452-2 일대",
+    "lat": 37.45268,
+    "lng": 126.67754,
+    "totalUnits": 2054,
+    "builder": "현대건설 · 대우건설 컨소시엄",
+    "nearestStation": "시민공원역 (인천2호선)",
+    "walkMinutes": 11
   }
 ]

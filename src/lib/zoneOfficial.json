@@ -1,0 +1,347 @@
+{
+ "sangbong-7": {
+  "projects": [
+   "project:631bd69558308c0773fb202aac1d6468"
+  ],
+  "sources": [
+   "seoulCleanup:11260AGZ202009020003",
+   "seoulPlan:7564",
+   "seoulStats:1674"
+  ]
+ },
+ "sangbong-9": {
+  "projects": [
+   "project:0a591e3203550143f91d989c5e1a209d"
+  ],
+  "sources": [
+   "seoul:11000UQ120PS202411014306",
+   "seoulPlan:7565",
+   "seoulStats:1675",
+   "national:106d405d79af404bc368ea33f0821389890f6e500330356f3ec0259880301248"
+  ]
+ },
+ "myeonmok-7": {
+  "projects": [
+   "project:3388201f49d91f026e9a1e143b0fdf44"
+  ],
+  "sources": [
+   "national:7c7f066b42407e9599a4d8df361967b0e64446164eded400002b95714f2c83f1",
+   "seoul:11000UQ120PS202411014507",
+   "seoulPlan:7696",
+   "seoulCleanup:108782674038dfeaa5e55b67833a8d03433907644c696028afa434577fcdf607",
+   "seoulStats:2077",
+   "seoulPlan:7179"
+  ]
+ },
+ "myeonmok-moa-1": {
+  "projects": [
+   "project:81c56958be2be558455bf921b1032381"
+  ],
+  "sources": [
+   "seoul:11000UQ120PS202503070030"
+  ]
+ },
+ "myeonmok-moa-3": {
+  "projects": [
+   "project:e01bd45ef440cb4a77e93163e9e9d508"
+  ],
+  "sources": [
+   "seoul:11000UQ120PS202503070029"
+  ]
+ },
+ "cheongnyangni-6": {
+  "projects": [
+   "project:38d9f8bffa1a53a6b54ad5780c25ed58"
+  ],
+  "sources": [
+   "seoulCleanup:11000AGZ200811267597",
+   "seoulPlan:7602",
+   "seoulStats:1108"
+  ]
+ },
+ "hannam-3": {
+  "projects": [
+   "project:380cd49e664e29e27c2391a3f194c3bd"
+  ],
+  "sources": [
+   "seoul:11000UQ120PS202411014489",
+   "seoulPlan:7672",
+   "seoulStats:2477",
+   "seoulCleanup:11000AGZ201708108631",
+   "national:756a4a034d976de7185fb921a0b3950a2b2d77ef99e6ccf383437f306d08019e"
+  ]
+ },
+ "hannam-4": {
+  "projects": [
+   "project:1376d78f1c9792c88094c6e90d0b38f7"
+  ],
+  "sources": [
+   "national:517cea0010ec069998d0ab5d1231868a1958e53f5dd0fcb74c6fa78940b1f074",
+   "seoulCleanup:11000AGZ201704118606",
+   "seoulPlan:7673",
+   "seoulStats:2478"
+  ]
+ },
+ "seongsu-1": {
+  "projects": [
+   "project:0877a126249dc62ca060d5731ccb1f70",
+   "project:4904e75678ec999c633b3a242512cca6"
+  ],
+  "sources": [
+   "seoulPlan:7095",
+   "seoulCleanup:a3fa9fa6f88e705642c574677b3b250a96d646b14525d77a5648045acfbaaa96"
+  ]
+ },
+ "seongsu-2": {
+  "projects": [
+   "project:09fbdf7b834ca3b1c269bc84a8741dc8"
+  ],
+  "sources": [
+   "seoulPlan:7096"
+  ]
+ },
+ "noryangjin-3": {
+  "projects": [
+   "project:4bc7c9e36d6fb760eb1da63ed3c9a1aa"
+  ],
+  "sources": [
+   "seoulCleanup:11590AGZ201905210002",
+   "seoulPlan:7609",
+   "seoulStats:1145"
+  ]
+ },
+ "heukseok-9": {
+  "projects": [
+   "project:1fe507ed98f3a50ce4405362f716c2e5"
+  ],
+  "sources": [
+   "seoulPlan:7618",
+   "seoulStats:1141",
+   "national:5e0102bb77892619da2d34babbfc3c48b3c1e1b3e233109aacc3f35d1051d07b",
+   "seoulCleanup:11000AGZ201904020098"
+  ]
+ },
+ "bukahyeon-2": {
+  "projects": [
+   "project:b88117c3f4a9193c44114b67c9ed895f"
+  ],
+  "sources": [
+   "seoulPlan:7624",
+   "seoulStats:1160",
+   "national:f6e93943bfd8ec973849d4f0b9b4836d53a7be865acde95ce6f3de586b089909",
+   "seoulCleanup:e65ce50591477607f650bad9cf3e7d0e82756bc3b1108ac41d631c2e6cac33b1"
+  ]
+ },
+ "chungjeongro-1": {
+  "projects": [
+   "project:d322431f38444d4945c1db17b16844e2"
+  ],
+  "sources": [
+   "national:947691366d98dc3102a1bbf2436975439bb9ae1e96c5093a7a941c62980dc93f",
+   "seoul:11000UQ120PS202503310006",
+   "seoulPlan:7629",
+   "seoulStats:2098",
+   "seoulCleanup:be32efdebffed70eb27b2fb94b05a91583560e767a6e8ddcbbac42a124ca1f96"
+  ]
+ },
+ "gongdeok-1": {
+  "projects": [
+   "project:1217f9aaa618ea571c2e30ec7d1cc366"
+  ],
+  "sources": [
+   "national:4189040d02ff24362636f32a0096f4afe7ae43e2daa1c65e5dc9d92d078d3236",
+   "seoulPlan:7714",
+   "seoulStats:1153",
+   "seoulCleanup:11000AGZ202010270001"
+  ]
+ },
+ "galhyeon-1": {
+  "projects": [
+   "project:5a0d1dede42314307f1f3606e6715b74"
+  ],
+  "sources": [
+   "national:c89f55e9647c9473a7a52051e62637007da90795bc97d6521b0b592e4674b311",
+   "seoulCleanup:11380AGZ202009240001",
+   "seoulPlan:7676",
+   "seoulStats:1425"
+  ]
+ },
+ "yeouido-sibeom": {
+  "projects": [
+   "project:1732ddd9bd803f26ec99495326ad8e12",
+   "project:828004ccbfec5a8e6743a841fdad4ce8"
+  ],
+  "sources": [
+   "seoulCleanup:11560AGZ202411080002",
+   "seoulCleanup:1eecdb69b8ce81193d9c5f7c86c2a1d3a5dc40f48e25ad88bb59e983a509d19b"
+  ]
+ },
+ "apgujeong-3": {
+  "projects": [
+   "project:e477ca1259cb692f6653518e1c8c25ef"
+  ],
+  "sources": [
+   "seoulPlan:7003"
+  ]
+ },
+ "jamsil-5": {
+  "projects": [
+   "project:3b935f53d9d248b47d1df0a80e79bfed"
+  ],
+  "sources": [
+   "seoulPlan:7868",
+   "seoulStats:1342",
+   "seoulPlan:7114"
+  ]
+ },
+ "banpo-124": {
+  "projects": [
+   "project:a0513999c75f0bfc0a4f6ea90649e098"
+  ],
+  "sources": [
+   "national:b689831ceaf8ba583ec200b34190bcacecac0d7af23c80e7b9a283848cacb5e4",
+   "seoulPlan:7824",
+   "seoulStats:1303",
+   "seoulCleanup:11000AGZ201711300456"
+  ]
+ },
+ "seongnam-sanseong": {
+  "projects": [
+   "project:a1256669a241258b9b05d3b484c8bc88",
+   "project:f5e908796323887c97e26ffeb39d3253"
+  ],
+  "sources": [
+   "national:b53ece9702062ee50da58294d6ca827b5a00b4da0429ad328f9dd5d532d3dc76",
+   "ggDistrict:74952726a5a5126fe991a605b6acbe243f123b6999a6c99ab2eed79a0bddd13d"
+  ]
+ },
+ "seongnam-sujin-1": {
+  "projects": [
+   "project:7c213350515f2c689c3074b2086ec4ab",
+   "project:8f2ad0e652291fb662d6aca3f32e6854"
+  ],
+  "sources": [
+   "national:00eec754b2e77498c09f6a13a0d91a9a1f9053c0c15d382277c3dbbe7db8d318",
+   "ggDistrict:e508a81dd88c06bb72d669b02011ffd8d66bc231129b5a92ad3babdf03464aa6"
+  ]
+ },
+ "busan-samik-beach": {
+  "projects": [
+   "project:719c8ffd5be794b267b5b5a84bbcbe95"
+  ],
+  "sources": [
+   "busan-maintenance-api:d773b854a366aabb748118298fe9cae1b1ee65f162f3f164b8d92c0d4e1e050c",
+   "busanSite:BARA_0000000000084"
+  ]
+ },
+ "busan-udong-3": {
+  "projects": [
+   "project:57a3793937e7946e6a49d365c1f12252"
+  ],
+  "sources": [
+   "national:a88b6ed8d317f19e170ec0c02e52a3849494ce31223d13637b7e4ec4096814b7",
+   "busan-maintenance-api:a58f502384bd9c6d0f76b76d0eda816f22401ddd6bfcf2692de117e8e8c7a77f",
+   "busanSite:BARA_0000000000013",
+   "municipal:26ba2bb6c664fa156aeae9d2bb0e04b7deecf233f6a8a503194d1ff97f591a6f"
+  ]
+ },
+ "busan-daeyeon-3": {
+  "projects": [
+   "project:bbc547db15eec96e5b868caeb2efca72"
+  ],
+  "sources": [
+   "busan-maintenance-api:76af44b5dad6da440b956285f47250fdadab8bc18c1ec9a0f6cec4a7ee8651f2",
+   "busanSite:BARA_0000000000179",
+   "national:0bce7586db6be12e9269ffdfda09feef68979e493335620e9b043aefc04104fa"
+  ]
+ },
+ "daegu-beomeo-woobang": {
+  "projects": [
+   "project:00257c56eba9c38a166a38373133340a"
+  ],
+  "sources": [
+   "municipal:02ad92d4052ea4837de676ad36dc1b0e76858ba31eaa3b305636f204feae2bd5"
+  ]
+ },
+ "daejeon-doma-1": {
+  "projects": [
+   "project:5de70abfab3c4d4e6f68b01683b25560"
+  ],
+  "sources": [
+   "national:705a2927f148dc8e4ba91081fb6175a8f11591653966860a7f5a207d1fb38c64"
+  ]
+ },
+ "gwangju-sinrim": {
+  "projects": [
+   "project:0fae99ec9a930d775fd6f24a2ed7ca9d"
+  ],
+  "sources": [
+   "national:eb6d1f6a1060caaf15167b97cce8947570e119397d52c47db0c037859480b75b",
+   "municipal:6cbdf96717d76234a5895fcd2cdf9f591a04ff279d9494a631400add21c6e2a1"
+  ]
+ },
+ "ulsan-b-04": {
+  "projects": [
+   "project:b6439c97bb434a1e725905136b6581d0"
+  ],
+  "sources": [
+   "national:3f11dabd1ca9bbe34e4b5d8166f38717c4942034dee175b605534a1cfce53238"
+  ]
+ },
+ "guri-sutaek-e": {
+  "projects": [
+   "project:3bd3395710ac9343e40932d706fe5ba2"
+  ],
+  "sources": [
+   "national:6c3dafca359dc5682ee7c124516d9403ce33e71f6e29cc62837b9d30fb64bdcb"
+  ]
+ },
+ "nyj-deokso-2": {
+  "projects": [
+   "project:72ae113d7c0489cb7e8706c83d5ba8f7"
+  ],
+  "sources": [
+   "national:dc90727eb8c17f8293c24714a7c726fcc6cd6643d32500425c22ba93b55f2d68"
+  ]
+ },
+ "jangwi-14": {
+  "projects": [
+   "project:c737f2964f9ac516b1a5c365c6f7e1b6"
+  ],
+  "sources": [
+   "seoulPlan:7649",
+   "seoulStats:1275",
+   "seoulCleanup:d4d2f4cdb64813b62066f4441e8807d0af6f34a8cbd17c14907d23a0eb75541e"
+  ]
+ },
+ "jangwi-6": {
+  "projects": [
+   "project:48485834f0ddcf14ddfcb9c15828cd03"
+  ],
+  "sources": [
+   "seoul:11000UQ120PS202411014469",
+   "seoulCleanup:c05706cc58f4b86247358ef34ca7bcbfbeee189da64edab7bf894ebb9ff07357",
+   "seoulPlan:7652",
+   "seoulStats:1281",
+   "national:8260135adcfdad6da6df993a890a11760da0ff0fd5a1ffa9e15a29374f65dfa8"
+  ]
+ },
+ "jeonnong-9": {
+  "projects": [
+   "project:0dc6b27e92752b8a9e798db133c0b466"
+  ],
+  "sources": [
+   "seoulPlan:7599",
+   "seoulStats:2101",
+   "seoulCleanup:cb0928e15269a97ffe73f6148bd9ecc023efa324dd3eec7fee025ce55cd18862"
+  ]
+ },
+ "suwon-paldal-3": {
+  "projects": [
+   "project:bcfc7bafa7f523dbad9376905f6a9f2a"
+  ],
+  "sources": [
+   "ggDistrict:6d521496235ae815991187d5b1a625588dd4049c5ed520b2f483face1bc86497"
+  ]
+ }
+}

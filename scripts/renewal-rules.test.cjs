@@ -262,6 +262,27 @@ test('canonical IDs survive source order and retain phase, parcel and notice ide
  assert.deepEqual(run(true,first),first);
 });
 
+test('hand-checked zones absorb their official record once and keep one site each',()=>{
+ const {officialPairs}=require('./renewal-settle.cjs');
+ const {canonicalize}=require('./renewal-canonical.cjs');
+ const t=(id,sources,stage,extra={})=>({id,name:id,type:'재개발',district:'성북구',province:'서울특별시',sources,aliases:[id],stage,notices:[],boundaries:[],...extra});
+ const projects={own:t('own',['site:z1'],'조합설립인가',{site:'z1',boundaries:['k1']}),plan:t('plan',['seoulPlan:1','seoulStats:2'],'착공',{type:'재개발(주택정비형)',boundaries:['k2'],reports:[{source:'seoulPlan',stage:'착공'}]}),other:t('other',['seoulPlan:9'],'착공')};
+ const table={z1:{sources:['seoulPlan:1','seoulStats:2','seoulPlan:gone']},missing:{sources:['seoulPlan:9']}};
+ assert.deepEqual(officialPairs(projects,table),[['own','plan']]);
+ const real=require('../src/lib/zoneOfficial.json');
+ const seen=Object.values(real).flatMap(x=>x.sources);
+ assert.equal(new Set(seen).size,seen.length,'one official record per zone');
+ real.z1=table.z1;
+ try{
+   const d={projects,redirects:{},identities:{},anchors:{},addressIds:{},events:[],notices:{},summary:{}};
+   canonicalize(d,{registry:{k1:{uid:'own'},k2:{uid:'plan'}},markers:[],sites:{}},{links:{},candidates:{},pendingProjects:{},consensus:[],footprints:[],boundaryIndex:{}});
+   assert.equal(d.redirects.plan,'own');
+   assert.deepEqual(projects.own.boundaries.sort(),['k1','k2']);
+   assert.equal(projects.own.reports[0].stage,'착공');
+   assert.ok(projects.other);
+ }finally{delete real.z1}
+});
+
 test('land-use manageNo merges the same zone registered twice and frees outlines held by notice-only records',()=>{
  const {link}=require('./renewal-landuse.cjs');
  const {canonicalize}=require('./renewal-canonical.cjs');

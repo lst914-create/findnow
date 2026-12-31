@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import {renewalType,renewalTypes} from "@/lib/renewalTypes";
-import { RedevelopmentZone, NearbyApartment } from "@/lib/redevelopment";
+import { RedevelopmentZone } from "@/lib/redevelopment";
 import { loadKakaoMap } from "@/lib/kakaoMapLoader";
-import { formatBillionPriceText } from "@/lib/representativePrice";
+import { eokShort } from "@/lib/zoneMarketText";
 import { getStoredUser } from "@/lib/authStore";
 import { canUse } from "@/lib/planAccess";
 import ProPaywallModal from "@/components/ProPaywallModal";
@@ -79,12 +79,11 @@ export default function RedevelopmentMap({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const kakaoMapInstanceRef = useRef<any>(null);
   const overlaysRef = useRef<any[]>([]);
-  const polygonsRef = useRef<any[]>([]);
+
   const wfsPolygonsRef = useRef(new Map<string,any>());
   const selection = useRef(onSelectZone);
   useEffect(()=>{selection.current=onSelectZone},[onSelectZone]);
   const wfsInfoOverlayRef = useRef<any>(null);
-  const aptOverlaysRef = useRef<any[]>([]);
   const measurePathRef = useRef<any[]>([]);
   const measurePolylineRef = useRef<any>(null);
   const measureMarkersRef = useRef<any[]>([]);
@@ -111,15 +110,10 @@ export default function RedevelopmentMap({
 
   // 🔴 [좌측 빨간 상자] 마커 데이터 표시 모드
   const [markerMode, setMarkerMode] = useState<MarkerDataMode>("trades");
-  const [showApartments, setShowApartments] = useState(true); // '단지' 토글
 
   // 🔴 [우측 빨간 상자] 레이어 및 지도 분석 도구
-  // The bundled polygons are reference approximations. Only show them on request;
-  // official legal boundaries are loaded from VWorld when available.
-  const [showVirtualZone, setShowVirtualZone] = useState(false);
   const [useDistrict, setUseDistrict] = useState(false); // 지적도
   const [isSkyview, setIsSkyview] = useState(false); // 위성뷰
-  const [showDeterioration, setShowDeterioration] = useState(false); // 노후도
   const [showLandUse, setShowLandUse] = useState(false); // 용도지역
   const [showTerrain, setShowTerrain] = useState(false); // 경사도(지형도)
   const [showRoadview, setShowRoadview] = useState(false);
@@ -569,65 +563,12 @@ export default function RedevelopmentMap({
     overlaysRef.current.forEach((overlay) => overlay.setMap(null));
     overlaysRef.current = [];
 
-    polygonsRef.current.forEach((polygon) => polygon.setMap(null));
-    polygonsRef.current = [];
-
-    aptOverlaysRef.current.forEach((overlay) => overlay.setMap(null));
-    aptOverlaysRef.current = [];
-
     // --- [A] 정비구역 렌더링 ---
     zones.forEach((zone) => {
       const isSelected = selectedZone?.id === zone.id;
       const color = getStageColor(zone.status);
 
-      // (1) 폴리곤 (가상구역/경계선 토글)
-      if (showVirtualZone && zone.polygon && zone.polygon.length > 2) {
-        const path = zone.polygon.map(
-          (coord) => new kakaoMaps.LatLng(coord.lat, coord.lng)
-        );
-
-        // 노후도 모드 켜져있을 경우 노후도 비율에 따른 색상 강조
-        const fillColor = showDeterioration
-          ? zone.zoneStatus && zone.zoneStatus.deteriorationRate >= 80
-            ? "#dc2626"
-            : "#ea580c"
-          : color.bg;
-
-        const polygon = new kakaoMaps.Polygon({
-          path: path,
-          strokeWeight: isSelected ? 3.5 : 2.2,
-          strokeColor: isSelected ? "#0f172a" : color.border,
-          strokeOpacity: isSelected ? 0.95 : 0.85,
-          strokeStyle: "solid",
-          fillColor: fillColor,
-          fillOpacity: showDeterioration ? 0.48 : isSelected ? 0.4 : 0.26,
-        });
-
-        polygon.setMap(map);
-
-        kakaoMaps.event.addListener(polygon, "mouseover", () => {
-          if (selectedZone?.id !== zone.id) {
-            polygon.setOptions({ strokeWeight: 3, fillOpacity: 0.35 });
-          }
-        });
-
-        kakaoMaps.event.addListener(polygon, "mouseout", () => {
-          if (selectedZone?.id !== zone.id) {
-            polygon.setOptions({
-              strokeWeight: 2,
-              fillOpacity: showDeterioration ? 0.45 : 0.22,
-            });
-          }
-        });
-
-        kakaoMaps.event.addListener(polygon, "click", () => {
-          selection.current(zone);
-        });
-
-        polygonsRef.current.push(polygon);
-      }
-
-      // (2) 구역 마커 (Custom Overlay)
+      // 구역 마커 (Custom Overlay)
       const contentDiv = document.createElement("div");
       contentDiv.className = "custom-zone-marker";
       contentDiv.style.cursor = "pointer";
@@ -637,34 +578,21 @@ export default function RedevelopmentMap({
       contentDiv.style.zIndex = isSelected ? "35" : "15";
 
       // 뱃지 표시 기준에 따른 상단 뱃지 텍스트
+      const perPyeong = zone.market?.landPerPyeong ? `대지 ${zone.market.landPerPyeong.toLocaleString()}만/평` : "";
       let topBadgeText: string = zone.status;
-      if (badgeCriteria === "세대수") {
-        topBadgeText = `${zone.totalUnits.toLocaleString()}세대`;
-      } else if (badgeCriteria === "평당가") {
-        topBadgeText = zone.avgLandPricePerPyeongManwon
-          ? `${Math.round(zone.avgLandPricePerPyeongManwon).toLocaleString()}만/평`
-          : zone.recentTradePriceDisplay;
-      }
+      if (badgeCriteria === "세대수" && zone.totalUnits) topBadgeText = `${zone.totalUnits.toLocaleString()}세대`;
+      else if (badgeCriteria === "평당가" && perPyeong) topBadgeText = perPyeong;
 
       // 마커 모드(실거래 / 매물 / 경매)에 따른 메인 라인 텍스트
-      let mainPriceLine = `대지 ${
-        zone.avgLandPricePerPyeongManwon
-          ? Math.round(zone.avgLandPricePerPyeongManwon).toLocaleString() + "만/평"
-          : zone.recentTradePriceDisplay
-      }`;
-      let subLine = `${zone.totalUnits.toLocaleString()}세대${zone.generalRatio ? ` · ${zone.generalRatio}% 분양` : ""}`;
+      let mainPriceLine = perPyeong || (zone.market ? `매매 ${eokShort(zone.market.median)}` : "");
+      let subLine = [zone.totalUnits ? `${zone.totalUnits.toLocaleString()}세대` : "", zone.generalRatio ? `${zone.generalRatio}% 분양` : ""].filter(Boolean).join(" · ");
 
       if (markerMode === "asks") {
         mainPriceLine = "등록 매물 "+(zone.approvedListingCount==null?"조회 대기":zone.approvedListingCount+"건");
-        subLine = `P ${zone.estimatedPremiumDisplay}`;
       } else if (markerMode === "auctions") {
         mainPriceLine = zone.auctionCount==null?"공매 조회 대기":"온비드 공매 "+zone.auctionCount+"건";
         subLine = "구역 선택 후 조회";
       }
-      mainPriceLine = formatBillionPriceText(mainPriceLine);
-      topBadgeText = formatBillionPriceText(topBadgeText);
-      subLine = formatBillionPriceText(subLine);
-
       contentDiv.innerHTML = `
         <div style="
           background: #ffffff;
@@ -725,74 +653,11 @@ export default function RedevelopmentMap({
       overlaysRef.current.push(customOverlay);
     });
 
-    // --- [B] 인근 아파트 단지 핀 렌더링 (재개발닷컴 시그니처 단지 마커) ---
-    if (showApartments && selectedZone && selectedZone.nearbyApartments) {
-      // 선택된 구역 주변 가상 좌표 오프셋으로 아파트 핀 생성
-      const offsets = [
-        { lat: 0.004, lng: -0.005 },
-        { lat: 0.005, lng: 0.006 },
-        { lat: -0.004, lng: 0.005 },
-        { lat: -0.005, lng: -0.004 },
-      ];
-
-      selectedZone.nearbyApartments.forEach((apt, idx) => {
-        const offset = offsets[idx % offsets.length];
-        const aptLat = selectedZone.lat + offset.lat;
-        const aptLng = selectedZone.lng + offset.lng;
-
-        const aptDiv = document.createElement("div");
-        aptDiv.style.cursor = "pointer";
-        aptDiv.style.zIndex = "25";
-
-        // 재개발닷컴 스타일의 [84 11.5억] 파란색 둥근 배지
-        aptDiv.innerHTML = `
-          <div style="
-            display: inline-flex;
-            align-items: center;
-            background: #2563eb;
-            color: #ffffff;
-            border-radius: 9999px;
-            padding: 3px 8px;
-            font-size: 11px;
-            font-weight: 800;
-            box-shadow: 0 2px 8px rgba(37,99,235,0.4);
-            border: 1.5px solid #ffffff;
-            white-space: nowrap;
-          ">
-            <span style="opacity: 0.8; font-size: 9px; margin-right: 3px;">84</span>
-            <span>${formatBillionPriceText(apt.recentPriceDisplay)}</span>
-          </div>
-          <div style="
-            background: rgba(15,23,42,0.85);
-            color: #ffffff;
-            font-size: 9px;
-            font-weight: 600;
-            border-radius: 4px;
-            padding: 1px 4px;
-            margin-top: 2px;
-            text-align: center;
-            white-space: nowrap;
-          ">${apt.name}</div>
-        `;
-
-        const aptOverlay = new kakaoMaps.CustomOverlay({
-          position: new kakaoMaps.LatLng(aptLat, aptLng),
-          content: aptDiv,
-          yAnchor: 1.1,
-        });
-
-        aptOverlay.setMap(map);
-        aptOverlaysRef.current.push(aptOverlay);
-      });
-    }
   }, [
     zones,
     selectedZone,
     mapLoaded,
-    showVirtualZone,
-    showDeterioration,
     markerMode,
-    showApartments,
     badgeCriteria,
   ]);
 
@@ -945,18 +810,6 @@ export default function RedevelopmentMap({
         </button>
         {markerMode==="auctions"&&<a className="rounded-lg bg-white p-2 text-xs font-bold text-blue-700" href="/redevelopment/updates?tab=onbid">전국 공매 ↗</a>}
 
-        {/* '단지' 버튼: 재개발닷컴처럼 파란색 배경 강조 토글 */}
-        <button
-          onClick={() => setShowApartments((prev) => !prev)}
-          className={`flex items-center justify-center px-3 py-2 rounded-xl text-xs font-black transition-all ${
-            showApartments
-              ? "bg-blue-600 text-white shadow-md shadow-blue-500/30"
-              : "bg-slate-100 text-slate-400 hover:bg-slate-200"
-          }`}
-          title="인근 아파트 단지 실거래가 마커 켜기/끄기"
-        >
-          단지
-        </button>
       </div>
 
       {/* ======================================================== */}
@@ -1013,22 +866,6 @@ export default function RedevelopmentMap({
             )}
           </button>
 
-          {/* 참고 경계 (정확한 법적 경계가 아닌 기존 참고용 도형) */}
-          <button
-            onClick={() => {
-              if (!canUse("map_layers", getStoredUser())) { setProPrompt("가상 정비구역 레이어"); return; }
-              setShowVirtualZone((prev) => !prev);
-            }}
-            className={`px-2.5 py-2 rounded-xl flex flex-col items-center justify-center transition-all ${
-              showVirtualZone
-                ? "bg-blue-600 text-white shadow-sm"
-                : "text-slate-600 hover:bg-slate-100"
-            }`}
-            title="공식 경계 자료가 없는 구역에 참고용 도형을 표시합니다. 법적 경계와 다를 수 있습니다."
-          >
-            <span>참고경계</span>
-          </button>
-
           {/* 지적도 */}
           <button
             onClick={() => setUseDistrict((prev) => !prev)}
@@ -1053,22 +890,6 @@ export default function RedevelopmentMap({
             title="위성 스카이뷰 전환"
           >
             <span>위성뷰</span>
-          </button>
-
-          {/* 노후도 */}
-          <button
-            onClick={() => {
-              if (!canUse("map_layers", getStoredUser())) { setProPrompt("정비구역 노후도 레이어"); return; }
-              setShowDeterioration((prev) => !prev);
-            }}
-            className={`px-2.5 py-2 rounded-xl flex flex-col items-center justify-center transition-all ${
-              showDeterioration
-                ? "bg-rose-600 text-white shadow-sm"
-                : "text-slate-600 hover:bg-slate-100"
-            }`}
-            title="구역 노후도 시각화"
-          >
-            <span>노후도</span>
           </button>
 
           {/* 용도지역 */}

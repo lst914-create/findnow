@@ -238,8 +238,8 @@ export function scoreApartment(apt: Apartment, queryInfo: ParsedSearchQuery): nu
   // 1. 가격 상한/하한 엄격 필터링
   if (isPriceUpperBound && priceMaxManwon) {
     if (tradeType === "rent") {
-      const rentMin = apt.rent_min || Math.round((apt.price_min ?? 0) * 0.55);
-      if (rentMin > priceMaxManwon) return 0;
+      // 전세 거래가 없는 단지는 매매가로 어림하지 않고 뺀다
+      if (!apt.rent_min || apt.rent_min > priceMaxManwon) return 0;
     } else {
       if ((apt.price_min ?? 0) > priceMaxManwon) return 0;
     }
@@ -247,8 +247,7 @@ export function scoreApartment(apt: Apartment, queryInfo: ParsedSearchQuery): nu
 
   if (isPriceLowerBound && priceMinManwon) {
     if (tradeType === "rent") {
-      const rentMax = apt.rent_max || Math.round((apt.price_max ?? 0) * 0.6);
-      if (rentMax < priceMinManwon) return 0;
+      if (!apt.rent_max || apt.rent_max < priceMinManwon) return 0;
     } else {
       if ((apt.price_max ?? 0) < priceMinManwon) return 0;
     }

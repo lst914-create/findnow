@@ -8,7 +8,6 @@
 
 import { ApartmentNearbySummary } from "@/types/domainSchema";
 import { APARTMENTS_DATA } from "@/lib/apartments";
-import { getCommercialDistrictSummary } from "@/lib/commercialStoreStore";
 
 // 인메모리 캐시 맵 (apartment_id + radius_m 키)
 // Supabase 연동 시 `apartment_nearby_summary` 테이블과 1:1 대응
@@ -62,23 +61,7 @@ export async function getOrComputeNearbySummary(
     console.warn("[NearbySummary] 입주 물량 계산 실패:", e);
   }
 
-  // 5. 반경 내 상가·상권 집계 (카카오 로컬 실시간 API 수집 후 commercialStoreStore 연동)
-  try {
-    const { fetchKakaoStoresInRadius } = await import("@/lib/commercialApi");
-    await fetchKakaoStoresInRadius(apt.lat, apt.lng, radiusM);
-  } catch (e) {
-    console.error("[NearbySummary] fetchKakaoStoresInRadius error:", e);
-  }
-
-  const commSummary = getCommercialDistrictSummary(apt.lat, apt.lng, radiusM);
-  const topCategories = commSummary.categoryBreakdown.slice(0, 5).map((c) => ({
-    code: c.code,
-    name: c.name,
-    count: c.count,
-    ratio: c.ratio,
-  }));
-
-  // 6. 캐시 레코드 생성 및 보존
+  // 5. 캐시 레코드 생성 및 보존
   const summaryRecord: ApartmentNearbySummary = {
     apartment_id: apartmentId,
     radius_m: radiusM,
@@ -86,8 +69,6 @@ export async function getOrComputeNearbySummary(
     redev_count: redevCount,
     redev_planned_units: redevPlannedUnits,
     supply_units: supplyUnits,
-    store_count: commSummary.totalStoreCount,
-    top_categories: topCategories,
     created_at: now.toISOString(),
     expires_at: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
   };

@@ -5,6 +5,7 @@
 //   (생성 데이터로 만든 구역·준공 구역이 R2 원장 재생성 전까지 남아 있지 않게)
 // 보정표는 src/lib/renewalOfficialOverrides.json (2026-12-22 전수 대조, redevelopment-coverage-2026-12-22.md).
 import data from "./renewalOfficialOverrides.json";
+import zoneOfficial from "./zoneOfficial.json";
 import {normalizeRenewalStage} from "./renewalStage";
 import {REDEVELOPMENT_DATA, REDEVELOPMENT_STAGES_ORDER} from "./redevelopment";
 import type {Ledger, LedgerProject} from "./renewalLedger";
@@ -27,7 +28,14 @@ const SOURCE_KEY: Record<string, string> = {"정비사업 정보몽땅": "seoulC
 const rank = (s: string) => {const n = normalizeRenewalStage(s); return n.closed ? 99 : n.status ? REDEVELOPMENT_STAGES_ORDER.indexOf(n.status) : -1};
 const ahead = (row: {stage: string; settled?: boolean}, fixed: string) => Boolean(row.settled && rank(row.stage) > rank(fixed));
 
+/**
+ * 직접 정리한 구역 ↔ 같은 구역의 공식 기록 (zoneOfficial.json, 2026-12-31 지번·경계·이름으로 전수 대조).
+ * 매일 정리(scripts/renewal-settle.cjs officialPairs)가 하나로 합치면 여기 ID는 원장에서 사라지고 이 단계는 아무 일도 하지 않는다.
+ */
+const twins = Object.entries(zoneOfficial as Record<string, {projects: string[]}>).filter(([site]) => liveSites.has(site));
+
 type ViewLike = {
+  redirects?: Record<string, string>;
   settled?: Record<string, string>;
   catalog?: {id: string; site?: string; name: string; region: string; type: string; stage: string}[];
   registry: Record<string, {uid: string; stage: string; site?: string}>;
@@ -35,7 +43,30 @@ type ViewLike = {
   markers: {id: string; name: string; type: string; stage: string; latest: {id: string; issuer: string; date: string; title: string; url: string}; point: {lat: number; lng: number}}[];
 };
 
-export function applyOfficialToView<T extends ViewLike>(view: T): T {
+/** 공식 기록을 직접 정리한 구역으로 모은다. 경계는 구역 상세로 이어지고, 따로 찍히던 표시와 목록은 뺀다. */
+function foldView<T extends ViewLike>(view: T): T {
+  const own = new Map((view.catalog || []).flatMap((c) => (c.site ? [[c.site, c] as const] : [])));
+  const known = new Set((view.catalog || []).map((c) => c.id));
+  const target = new Map(twins.flatMap(([site, t]) => {
+    const c = own.get(site);
+    return c ? t.projects.filter((id) => id !== c.id && known.has(id)).map((id) => [id, c] as const) : [];
+  }));
+  if (!target.size) return view;
+  const registry = Object.fromEntries(Object.entries(view.registry).map(([key, row]) => {
+    const c = target.get(row.uid);
+    return [key, c ? {...row, uid: c.id, site: c.site, name: c.name, stage: c.stage} : row];
+  }));
+  return {
+    ...view,
+    registry: registry as T["registry"],
+    catalog: (view.catalog || []).filter((c) => !target.has(c.id)),
+    markers: view.markers.filter((m) => !target.has(m.id)),
+    redirects: {...view.redirects, ...Object.fromEntries([...target].map(([id, c]) => [id, c.id]))},
+  };
+}
+
+export function applyOfficialToView<T extends ViewLike>(raw: T): T {
+  const view = foldView(raw);
   const closed = overrides.closed, stage = overrides.stage;
   const restage = <R extends {stage: string; site?: string}>(id: string, row: R): R => {
     const curated = row.site ? siteStage.get(row.site) : undefined;
@@ -63,7 +94,23 @@ export function applyOfficialToView<T extends ViewLike>(view: T): T {
 
 export function applyOfficialToLedger(db: Ledger): Ledger {
   const projects: Record<string, LedgerProject> = {...db.projects};
-  const resolve = (id: string) => db.redirects?.[id] || id;
+  const redirects: Record<string, string> = {...db.redirects};
+  const siteProject = new Map(Object.values(projects).flatMap((p) => (p.sources || []).filter((s) => s.startsWith("site:")).map((s) => [s.slice(5), p.id] as const)));
+  for (const [site, {projects: ids}] of twins) {
+    const own = siteProject.get(site);
+    if (!own || !projects[own]) continue;
+    for (const id of ids) {
+      const t = projects[id];
+      if (!t || id === own) continue;
+      const p = projects[own], join = <V,>(a: V[] = [], b: V[] = []) => [...new Set([...a, ...b])];
+      projects[own] = {...p, sources: join(p.sources, t.sources), aliases: join(p.aliases, [...t.aliases, t.name]), boundaries: join(p.boundaries, t.boundaries),
+        notices: join(p.notices, t.notices).sort((a, b) => (db.notices[b]?.date || "").localeCompare(db.notices[a]?.date || "")), reports: [...(p.reports || []), ...(t.reports || [])]};
+      delete projects[id];
+      redirects[id] = own;
+      for (const [from, to] of Object.entries(db.redirects || {})) if (to === id) redirects[from] = own;
+    }
+  }
+  const resolve = (id: string) => redirects[id] || id;
   const report = (fix: Fix) => ({source: SOURCE_KEY[fix.source] || "national", name: fix.name, stage: fix.stage, date: fix.date || "", link: SOURCE_LINK[fix.source] || ""});
   for (const [id, p] of Object.entries(projects)) {
     const sources = p.sources || [];
@@ -75,9 +122,10 @@ export function applyOfficialToLedger(db: Ledger): Ledger {
   }
   for (const [raw, fix] of [...Object.entries(overrides.closed), ...Object.entries(overrides.stage)]) {
     const id = resolve(raw), p = projects[id];
-    if (!p || (overrides.stage[raw] && ahead({stage: p.stage, settled: Boolean(p.stageSource)}, fix.stage))) continue;
+    // 직접 정리한 구역은 위에서 이미 공식 기록과 대조한 단계를 쓴다
+    if (!p || (overrides.stage[raw] && (p.sources || []).some((s) => s.startsWith("site:") && liveSites.has(s.slice(5)))) || (overrides.stage[raw] && ahead({stage: p.stage, settled: Boolean(p.stageSource)}, fix.stage))) continue;
     // 공식 단계를 원장 단계로 쓰고, 상세 시트가 근거로 보여 줄 공식 자료 행을 맨 앞에 둔다
     projects[id] = {...p, stage: fix.stage, stageDate: fix.date || undefined, reports: [report(fix), ...(p.reports || []).filter((r) => r.stage !== fix.stage || r.source !== report(fix).source)]};
   }
-  return {...db, projects};
+  return {...db, projects, redirects};
 }

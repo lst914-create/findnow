@@ -1,12 +1,5 @@
 /**
- * P2: 상권 업종 분포 및 점포 수 변화 타입
- *
- * 소상공인시장진흥공단 상가상권정보(SDSC) API를 기반으로
- * 특정 좌표 반경 내 업종별 점포 현황을 분석합니다.
- *
- * ⚠️ 데이터 한계:
- *   - 점포 분포 분석 전용. 개별 점포의 매출·유동인구는 제공되지 않습니다.
- *   - 분기 갱신이므로 폐업/신규 점포 반영에 최장 3개월 지연이 있을 수 있습니다.
+ * 단지 주변 점포 분포 타입. 카카오 로컬의 업종별 장소 수를 쓴다 (매출·유동인구는 없음).
  */
 
 import { DataSourceMeta } from "./dataSource";
@@ -46,32 +39,11 @@ export const INDUSTRY_CATEGORY_META: Record<
 /** 업종별 집계 항목 */
 export interface IndustryDistributionItem {
   code: IndustryCategoryCode;
-  /** 업종 세부 이름 (예: "한식", "커피/음료") */
-  subCategory?: string;
   /** 현재 점포 수 */
   count: number;
-  /** 전 분기 대비 증감 */
-  delta?: number;
-  /** 전 분기 대비 증감률 (%) */
-  deltaRatio?: number;
   /** 반경 내 전체 대비 비율 (%) */
   ratio: number;
 }
-
-/** 분기별 스냅샷 (트렌드 분석용) */
-export interface StoreCountSnapshot {
-  /** 기준 분기 (예: "2024-Q3") */
-  quarter: string;
-  totalCount: number;
-  byCategory: Pick<IndustryDistributionItem, "code" | "count">[];
-}
-
-/** 상권 활성도 등급 */
-export type CommercialActivityLevel =
-  | "활성"      // 점포 증가 트렌드
-  | "안정"      // 변화 미미
-  | "약화"      // 점포 감소 트렌드
-  | "알수없음";  // 스냅샷 부족
 
 /** /api/commercial-district 응답 */
 export interface CommercialDistrictResponse {
@@ -80,13 +52,7 @@ export interface CommercialDistrictResponse {
   radiusM: number;
   /** 총 점포 수 */
   totalStoreCount: number;
-  /** 전 분기 대비 증감 */
-  totalDelta?: number;
   /** 업종별 분포 (비율 내림차순) */
   distribution: IndustryDistributionItem[];
-  /** 과거 4분기 스냅샷 (트렌드 차트용) */
-  historicalSnapshots?: StoreCountSnapshot[];
-  /** 상권 활성도 요약 */
-  activityLevel: CommercialActivityLevel;
   meta: DataSourceMeta;
 }

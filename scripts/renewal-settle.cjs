@@ -76,6 +76,16 @@ function settlePairs(projects){
  }
  return pairs;
 }
+// 직접 정리한 구역과 같은 구역의 공식 기록 (src/lib/zoneOfficial.json: 지번·경계·이름으로 사람이 확인한 연결표)
+function officialPairs(projects,table=require('../src/lib/zoneOfficial.json')){
+ const owner=new Map(),pairs=[];
+ for(const t of Object.values(projects))for(const s of t.sources||[])owner.set(s,t.id);
+ for(const [site,{sources}] of Object.entries(table)){
+   const own=owner.get('site:'+site);
+   if(own)for(const id of unique(sources.map(s=>owner.get(s)).filter(Boolean)))if(id!==own)pairs.push([own,id]);
+ }
+ return pairs;
+}
 // 소규모 사업은 정보몽땅이 인가 전에도 '조합설립인가'로 적으므로 단계 근거로 쓰지 않는다.
 function settleStages(projects,notices={}){
  const changed=[];
@@ -152,4 +162,4 @@ function settleCandidates(candidates,projects){
  }
  return count;
 }
-module.exports={settleCandidates,settleOutlines,settlePairs,settleStages,ended,rank};
+module.exports={settleCandidates,settleOutlines,officialPairs,settlePairs,settleStages,ended,rank};

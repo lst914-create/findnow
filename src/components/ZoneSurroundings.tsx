@@ -5,7 +5,7 @@ import type { RedevelopmentZone, SchoolInfo, TransitInfo } from "@/lib/redevelop
 
 /**
  * 재개발 구역 주변 학군·대중교통.
- * 구역 자료에 목록이 있으면 그대로 쓰고, 없으면(대부분) 구역 중심 좌표로 주변 학교·역을 찾아 채운다.
+ * 구역 중심 좌표로 주변 학교·역을 찾아 채운다.
  */
 const SCHOOL_STYLE: Record<SchoolInfo["type"], string> = {
   초등학교: "bg-emerald-50 text-emerald-700",
@@ -41,8 +41,7 @@ function Card({ icon, title, children }: { icon: string; title: string; children
 const Empty = ({ text }: { text: string }) => <p className="py-4 text-center text-[12px] text-slate-400">{text}</p>;
 
 export default function ZoneSurroundings({ zone }: { zone: RedevelopmentZone }) {
-  const given = { schools: zone.schools || [], transit: zone.transit || [] };
-  const needFetch = (!given.schools.length || !given.transit.length) && Number.isFinite(zone.lat) && Number.isFinite(zone.lng);
+  const needFetch = Boolean(zone.lat && zone.lng);
   const [found, setFound] = useState<{ key: string; schools: SchoolInfo[]; transit: TransitInfo[] } | null>(null);
   const key = `${zone.lat},${zone.lng}`;
 
@@ -57,8 +56,8 @@ export default function ZoneSurroundings({ zone }: { zone: RedevelopmentZone }) 
   }, [needFetch, key, zone.lat, zone.lng]);
 
   const loading = needFetch && found?.key !== key;
-  const schools = given.schools.length ? given.schools : found?.key === key ? found.schools : [];
-  const transit = given.transit.length ? given.transit : found?.key === key ? found.transit : [];
+  const schools = found?.key === key ? found.schools : [];
+  const transit = found?.key === key ? found.transit : [];
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

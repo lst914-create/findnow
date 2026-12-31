@@ -2,7 +2,9 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { REDEVELOPMENT_DATA, RedevelopmentZone } from "@/lib/redevelopment";
+import type { RedevelopmentZone } from "@/lib/redevelopment";
+import { useZones } from "@/lib/useZones";
+import { eokShort, marketScope } from "@/lib/zoneMarketText";
 import { formatBillionPriceText } from "@/lib/representativePrice";
 import type { UserProfile } from "@/types/auth";
 import { getStoredUser } from "@/lib/authStore";
@@ -25,13 +27,9 @@ export default function RedevelopmentRecommendPage() {
   // 투자 vs 실거주 비율 (기본 50:50, 0 = 100% 실거주, 100 = 100% 투자)
   const [investRatio, setInvestRatio] = useState<number>(50);
 
-  // 약관 동의 상태
-  const [agreeRequired, setAgreeRequired] = useState(false);
-  const [agreeOptionalEvent, setAgreeOptionalEvent] = useState(false);
-  const [agreeOptionalOverseas, setAgreeOptionalOverseas] = useState(false);
-
   // 결과 화면 전환 상태
   const [showResult, setShowResult] = useState(false);
+  const zones = useZones();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [trialUnlock, setTrialUnlock] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
@@ -50,32 +48,26 @@ export default function RedevelopmentRecommendPage() {
   }, []);
 
   // 추천 구역 알고리즘 매칭 (완료/일반분양 제외, 예산 엄격 매칭, 보유기간·실거주·투자비중 통합 점수)
-  const { recommendedZones, budgetRange } = useMemo(() => {
-    const parseInv = (z: RedevelopmentZone): number => {
-      const m = String(z.minInvestmentDisplay || "").match(/[\d.]+/);
-      return m ? parseFloat(m[0]) : 0;
-    };
-
-    const rangeByBudget: Record<BudgetOption, { min: number; max: number; target: number }> = {
-      "3억 미만": { min: 0, max: 3.3, target: 2.5 },
-      "3~5억": { min: 2.5, max: 5.5, target: 4.0 },
-      "5~7억": { min: 4.5, max: 7.5, target: 6.0 },
-      "7~10억": { min: 6.5, max: 10.5, target: 8.5 },
-      "10억 이상": { min: 9.5, max: 99, target: 13.0 },
+  const { recommendedZones, topFits } = useMemo(() => {
+    // 예산은 '매입 가격'을 묻는다. 최근 1년 신고 매매의 하위 25%~상위 25% 구간과 겹치면 맞는 구역이다.
+    const rangeByBudget: Record<BudgetOption, { min: number; max: number }> = {
+      "3억 미만": { min: 0, max: 3 },
+      "3~5억": { min: 3, max: 5 },
+      "5~7억": { min: 5, max: 7 },
+      "7~10억": { min: 7, max: 10 },
+      "10억 이상": { min: 10, max: 999 },
     };
     const range = rangeByBudget[budget];
 
     // 0. 이미 준공·입주·일반분양이 끝난 구역은 재개발·재건축 추천 대상에서 제외
-    const activePool = REDEVELOPMENT_DATA.filter((z) => {
+    const activePool = zones.filter((z) => {
       const st = String(z.status || "");
       return st !== "준공" && st !== "입주" && st !== "일반분양";
     });
 
-    // 1. 예산 엄격 필터링 (유효한 초기 투자금이 있는 구역 우선)
-    const strictMatched = activePool.filter((z) => {
-      const inv = parseInv(z);
-      return inv > 0 && inv >= range.min && inv <= range.max;
-    });
+    // 1. 예산에 맞는 거래가 실제로 있는 구역
+    const fits = (z: RedevelopmentZone) => Boolean(z.market && z.market.low <= range.max * 10000 && z.market.high >= range.min * 10000);
+    const strictMatched = activePool.filter(fits);
 
     const getPeriodScore = (status: string): number => {
       if (period === "3년 안쪽") {
@@ -107,12 +99,10 @@ export default function RedevelopmentRecommendPage() {
     };
 
     const scoreZone = (z: RedevelopmentZone): number => {
-      const inv = parseInv(z);
-      // 예산 적합도 (범위 중앙값에 가까울수록 고득점, 범위 밖이면 거리만큼 큰 감점)
-      const inRange = inv > 0 && inv >= range.min && inv <= range.max;
-      const budgetScore = inRange
-        ? 40 - Math.min(20, Math.abs(inv - range.target) * 6)
-        : -Math.abs(inv - range.target) * 12;
+      // 예산 적합도: 거래 가운데 값이 예산 구간에 들면 만점, 벗어난 만큼 감점
+      const median = (z.market?.median ?? 0) / 10000;
+      const gap = !median ? Infinity : median < range.min ? range.min - median : Math.max(0, median - range.max);
+      const budgetScore = Math.max(-40, 40 - gap * 8);
 
       const periodScore = getPeriodScore(z.status);
       const residencyScore = getResidencyScore(z.status);
@@ -121,10 +111,10 @@ export default function RedevelopmentRecommendPage() {
       const liveWeight = 1 - investWeight;
 
       // 투자 점수: 일반분양 비율 + 초기 단계 잠재력
-      const investScore = Math.min(40, (z.generalRatio || 25) * 1.1);
+      const investScore = Math.min(40, z.generalRatio * 1.1);
       // 실거주 점수: 대단지(최대 3,500세대 상한으로 특정 초거대 단지 독식 방지) + 역세권 도보시간
-      const unitScore = Math.min(22, (z.totalUnits || 800) / 150);
-      const walkScore = Math.max(0, 18 - Math.min(z.walkMinutes || 10, 15) * 1.2);
+      const unitScore = Math.min(22, z.totalUnits / 150);
+      const walkScore = z.walkMinutes ? Math.max(0, 18 - Math.min(z.walkMinutes, 15) * 1.2) : 0;
       const liveScore = unitScore + walkScore;
 
       // 다주택자 규제가 상대적으로 덜한 초기·수도권 구역 소폭 가산
@@ -156,8 +146,8 @@ export default function RedevelopmentRecommendPage() {
       }
     }
 
-    return { recommendedZones: results, budgetRange: range };
-  }, [budget, residency, period, houseCount, investRatio]);
+    return { recommendedZones: results, topFits: Boolean(results[0] && fits(results[0])) };
+  }, [zones, budget, residency, period, houseCount, investRatio]);
 
   // 상위 1순위 공개 구역
   const topZone = recommendedZones[0];
@@ -433,77 +423,15 @@ export default function RedevelopmentRecommendPage() {
               </div>
             </div>
 
-            {/* 약관 및 동의 체크박스 (이미지 2 동일) */}
-            <div className="space-y-4 pt-4 border-t border-slate-100">
-              {/* 필수 동의 */}
-              <label className="flex items-start gap-3 cursor-pointer group">
-                <input
-                  type="checkbox"
-                  checked={agreeRequired}
-                  onChange={(e) => setAgreeRequired(e.target.checked)}
-                  className="mt-1 w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer"
-                />
-                <span className="text-xs text-slate-700 leading-relaxed font-medium">
-                  <span className="text-blue-600 font-bold">[필수]</span> 조건별 미리보기 생성·보관을 위해 예산·거주
-                  가능 여부·보유 기간·주택 보유 구간, 임의 브라우저 식별값과 동의 기록을 생성 후 30일간 처리하는 데
-                  동의합니다. 동의를 거부할 수 있으나 목록을 생성할 수 없습니다.{" "}
-                  <span className="underline text-slate-500 hover:text-slate-800 cursor-pointer">개인정보 안내</span>
-                </span>
-              </label>
-
-              {/* 선택 광고 성과 측정 안내 박스 */}
-              <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-3">
-                <div>
-                  <h4 className="text-xs font-bold text-slate-800">광고 성과 측정은 선택입니다.</h4>
-                  <p className="text-[11px] text-slate-500 leading-relaxed mt-0.5">
-                    동의하면 분석 광고를 보고 추천 결과를 확인했는지 측정합니다. 동의하지 않아도 무료 추천을 볼 수
-                    있습니다.{" "}
-                    <span className="underline text-slate-600 hover:text-slate-900 cursor-pointer">제공 정보 확인</span>
-                  </p>
-                </div>
-
-                <div className="space-y-2 pt-1 border-t border-slate-200/60">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={agreeOptionalEvent}
-                      onChange={(e) => setAgreeOptionalEvent(e.target.checked)}
-                      className="w-3.5 h-3.5 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer"
-                    />
-                    <span className="text-xs text-slate-600 font-medium">
-                      [선택] 결과 확인 이벤트와 방문 정보를 제공하는 데 동의합니다.
-                    </span>
-                  </label>
-
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={agreeOptionalOverseas}
-                      onChange={(e) => setAgreeOptionalOverseas(e.target.checked)}
-                      className="w-3.5 h-3.5 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer"
-                    />
-                    <span className="text-xs text-slate-600 font-medium">
-                      [선택] 위 정보의 국외(미국) 이전에 동의합니다.
-                    </span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
             {/* 추천 구역 확인하기 버튼 */}
             <div className="pt-2">
               <button
                 type="button"
-                disabled={!agreeRequired}
                 onClick={() => {
                   window.scrollTo({ top: 0, behavior: "smooth" });
                   setShowResult(true);
                 }}
-                className={`w-full py-4 rounded-2xl font-black text-base shadow-lg transition-all ${
-                  agreeRequired
-                    ? "bg-slate-900 hover:bg-slate-800 text-white shadow-slate-900/20 active:scale-[0.99] cursor-pointer"
-                    : "bg-slate-300 text-slate-500 cursor-not-allowed"
-                }`}
+                className="w-full py-4 rounded-2xl font-black text-base shadow-lg transition-all bg-slate-900 hover:bg-slate-800 text-white shadow-slate-900/20 active:scale-[0.99] cursor-pointer"
               >
                 추천 구역 확인하기
               </button>
@@ -562,7 +490,7 @@ export default function RedevelopmentRecommendPage() {
                   <h3 className="text-lg sm:text-xl font-black tracking-tight mt-0.5">내 조건에 맞춘 투자구역</h3>
                 </div>
                 <span className="px-3 py-1 rounded-full bg-slate-800 text-blue-400 text-xs font-extrabold border border-slate-700">
-                  {isUnlocked ? "3곳 전체 공개됨" : "1곳 우선 공개"}
+                  {isUnlocked ? `${recommendedZones.length}곳 전체 공개` : "1곳 우선 공개"}
                 </span>
               </div>
 
@@ -589,15 +517,15 @@ export default function RedevelopmentRecommendPage() {
                       {/* 핵심 지표 칩 그리드 */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
                         <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
-                          <span className="text-[10px] text-slate-400 font-bold">초기 투자금</span>
+                          <span className="text-[10px] text-slate-400 font-bold">최근 1년 매매</span>
                           <div className="text-sm sm:text-base font-black text-blue-600">
-                            {formatBillionPriceText(topZone.minInvestmentDisplay || "3.5억~")}
+                            {topZone.market ? `${eokShort(topZone.market.low)}~${eokShort(topZone.market.high)}` : "자료 없음"}
                           </div>
                         </div>
                         <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
                           <span className="text-[10px] text-slate-400 font-bold">예정 세대수</span>
                           <div className="text-sm sm:text-base font-black text-slate-900">
-                            {topZone.totalUnits.toLocaleString()}세대
+                            {topZone.totalUnits ? `${topZone.totalUnits.toLocaleString()}세대` : "-"}
                           </div>
                         </div>
                         <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
@@ -607,7 +535,7 @@ export default function RedevelopmentRecommendPage() {
                         <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
                           <span className="text-[10px] text-slate-400 font-bold">시공사</span>
                           <div className="text-xs sm:text-sm font-black text-slate-800 truncate">
-                            {topZone.builder || "미정"}
+                            {topZone.builder || "-"}
                           </div>
                         </div>
                       </div>
@@ -620,47 +548,20 @@ export default function RedevelopmentRecommendPage() {
                         </div>
                         <ul className="text-xs text-slate-600 space-y-1 font-medium list-disc list-inside">
                           <li>
-                            {(() => {
-                              const inv = parseFloat(String(topZone.minInvestmentDisplay || "").match(/[\d.]+/)?.[0] || "0");
-                              const fits = inv > 0 && inv >= budgetRange.min && inv <= budgetRange.max;
-                              if (fits) {
-                                return investRatio <= 30 ? (
-                                  <>
-                                    입력하신 예산(<strong className="text-slate-900">{budget}</strong>) 범위 내 초기 자금(
-                                    <strong className="text-slate-900">{formatBillionPriceText(topZone.minInvestmentDisplay)}</strong>)으로
-                                    실거주 겸 조합원 입주권 확보가 가능한 구역입니다.
-                                  </>
-                                ) : (
-                                  <>
-                                    입력하신 예산(<strong className="text-slate-900">{budget}</strong>)에 부합하는 초기 투자금(
-                                    <strong className="text-slate-900">{formatBillionPriceText(topZone.minInvestmentDisplay)}</strong>) 수준입니다.
-                                  </>
-                                );
-                              }
-                              return (
-                                <>
-                                  입력하신 예산(<strong className="text-slate-900">{budget}</strong>)과 가장 근접한 대안 구역(초기{" "}
-                                  <strong className="text-slate-900">{formatBillionPriceText(topZone.minInvestmentDisplay)}</strong>)입니다.
-                                </>
-                              );
-                            })()}
+                            {topZone.market ? (
+                              <>
+                                {marketScope(topZone.market)} 매매 {topZone.market.count.toLocaleString()}건의 가운데 값은{" "}
+                                <strong className="text-slate-900">{eokShort(topZone.market.median)}</strong>입니다.{" "}
+                                {topFits ? <>예산(<strong className="text-slate-900">{budget}</strong>)에 드는 거래가 있습니다.</> : <>예산(<strong className="text-slate-900">{budget}</strong>)에 꼭 맞는 거래는 적어 가장 가까운 구역으로 골랐습니다.</>}
+                              </>
+                            ) : <>최근 1년 신고 거래가 적어 가격은 현장에서 확인해야 합니다.</>}
                           </li>
                           <li>
-                            현재 진행 단계(<strong className="text-slate-900">{topZone.status}</strong>) 기준, 예상 보유
-                            기간(<strong className="text-slate-900">{period}</strong>)과 {residency} 조건에 적합합니다.
+                            현재 진행 단계(<strong className="text-slate-900">{topZone.status}</strong>)와 보유
+                            기간(<strong className="text-slate-900">{period}</strong>)과 {residency} 조건을 함께 따졌습니다.
                           </li>
                           <li>
-                            {investRatio <= 30 ? (
-                              <>
-                                <strong className="text-slate-900">{topZone.totalUnits.toLocaleString()}세대</strong> 규모와{" "}
-                                <strong className="text-slate-900">{topZone.nearestStation || "역세권 인프라"}</strong>를 갖춘 실거주 우선 추천 구역입니다.
-                              </>
-                            ) : (
-                              <>
-                                {topZone.generalRatio ? <>일반분양 비율 <strong className="text-slate-900">{topZone.generalRatio}%</strong>와{" "}</> : null}
-                                {houseCount} 조건을 반영해 사업성·추진 속도를 균형 있게 선정했습니다.
-                              </>
-                            )}
+                            {[topZone.totalUnits ? `계획 ${topZone.totalUnits.toLocaleString()}세대` : "", topZone.generalRatio ? `일반분양 ${topZone.generalRatio}%` : "", topZone.nearestStation ? `${topZone.nearestStation} 도보 약 ${topZone.walkMinutes}분` : ""].filter(Boolean).join(" · ") || "세대수·역 자료가 아직 없습니다"}
                           </li>
                         </ul>
                       </div>
@@ -709,7 +610,7 @@ export default function RedevelopmentRecommendPage() {
                         <div>
                           <div className="text-base font-black text-slate-900">{zone.name}</div>
                           <div className="text-xs text-slate-500 font-medium">
-                            {zone.district} · {zone.status} · 초기 {formatBillionPriceText(zone.minInvestmentDisplay)}
+                            {zone.district} · {zone.status} · {zone.market ? `매매 ${eokShort(zone.market.low)}~${eokShort(zone.market.high)}` : "매매 자료 없음"}
                           </div>
                         </div>
                       ) : (

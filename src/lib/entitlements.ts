@@ -32,7 +32,7 @@ export const FEATURES: Feature[] = [
   { key: "pro_reports", label: "단지별 심층 분석 리포트 및 분담금 시뮬레이션", plans: PRO, status: "live", highlight: true },
   { key: "renewal_ranking", label: "맞춤 정비구역 2~5순위 추천", plans: PRO, status: "live", highlight: true },
   { key: "compare_3", label: "단지 비교 최대 3곳", plans: PRO, status: "live", highlight: true },
-  { key: "map_layers", label: "노후도·가상구역·경사도 등 지도 심화 레이어", plans: PRO, status: "live", highlight: true },
+  { key: "map_layers", label: "지형·경사도 지도 레이어", plans: PRO, status: "live", highlight: true },
   { key: "price_alerts", label: "관심 단지 가격 변동 알림 (사이트 방문 시 확인)", plans: PRO, status: "live" },
   { key: "report_download", label: "심층 리포트 PDF 저장·인쇄", plans: PRO, status: "live" },
   { key: "field_briefing", label: "추천 임장 루트 및 정비구역 분석 브리핑", plans: PRO, status: "live" },

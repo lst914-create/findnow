@@ -87,13 +87,9 @@ export async function GET(request:Request){
     id:p.id,name:p.name,type:zoneType(p.type),status:current,statusDate:stageDate.replaceAll("-",".")||"-",
     region:shortProvince(p.province),district:p.district,address,
     lat:point?.lat||0,lng:point?.lng||0,polygon:[],
-    totalUnits:0,ownersCount:0,generalUnits:0,rentalUnits:0,generalRatio:0,builder:"-",
-    zoneAreaM2:0,far:0,bcr:0,maxFloor:0,totalBuildings:0,
-    recentTradePriceDisplay:"-",avgLandPricePerPyeongManwon:0,pricePerPyeongByAge:{},
-    askCount:0,minPriceDisplay:"-",minInvestmentDisplay:"-",estimatedPremiumDisplay:"-",
-    calcMetrics:{estimatedProportionRate:0,avgOfficialPriceRatio:0,unionPrice59Manwon:0,unionPrice84Manwon:0,generalPrice59Manwon:0,generalPrice84Manwon:0,expectedNewAptPrice84Manwon:0},
+    totalUnits:0,generalUnits:0,generalRatio:0,builder:"",
     stages:closed||!stageLabel?[]:timeline.map((name,i)=>({name,isCompleted:i<=timelineIdx,isCurrent:i===timelineIdx,date:i===timelineIdx&&stageDate?stageDate.replaceAll("-","."):undefined})),
-    transactions:[],notices,documents,nearestStation:"",walkMinutes:0,
+    notices,documents,nearestStation:"",walkMinutes:0,
     registry:{uid:p.id,typeLabel:p.type?.replace(/^\d+\)/,"")||renewalType(p.type),stageLabel,displayStage,closed},
   };
   return NextResponse.json({success:true,zone});

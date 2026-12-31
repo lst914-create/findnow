@@ -1,60 +1,85 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>찾아줘 궁금증 노트</title>
-<!-- 한 장짜리 "궁금증 정리" 인포그래픽 (1080×1350). 데이터: post.js 의 window.POST (format: quick)
-  POST = { kick, title:[줄...], sub, key?, sum?:{items:[[라벨,값]...], ops:['+','=']}, items:[{t,e,d?,v?,w?}], note }
-  items 6~16개. 칸 수에 맞춰 2~4열로 자동 배치. e = 이모지 하나, v = 아래 알약(값·출처), w:true = 주의(주황)  -->
+<!-- 한 장짜리 "궁금증 노트" 인포그래픽 (1080×1350), 만화 스티커 느낌.
+  데이터: post.js 의 window.POST (format: quick)
+  POST = { no, kick, title:[줄...], sub, hero?:[이모지 1~2개], key?, sum?:{items:[[라벨,값]...], ops:['+','=']},
+           cols?, items:[{t, e, v, d?, w?}], note }
+  items 6~16개. e = 이모지 하나(3D 그림으로 바뀜), d = 그림 옆 설명(3열까지 보임), v = 아래 알약(핵심 한마디), w:true = 주의(주황)
+  그림: Microsoft Fluent Emoji 3D (MIT) — jsDelivr @lobehub/fluent-emoji-3d. 못 받으면 글꼴 이모지로 대신 그림. -->
 <style>
 @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
 @import url("https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=block");
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#ccc;font-family:"Pretendard Variable",Pretendard,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-0.035em;word-break:keep-all}
-.slide{width:1080px;height:1350px;position:relative;overflow:hidden;margin:20px auto;background:#f6f4ef;color:#16181d;display:flex;flex-direction:column;padding:46px 48px 30px}
+.slide{width:1080px;height:1350px;position:relative;overflow:hidden;margin:20px auto;color:#16181d;display:flex;flex-direction:column;padding:40px 44px 26px;
+  background:#fbf6ea radial-gradient(circle,#efe4cb 2px,transparent 2.4px) 0 0/34px 34px}
 .emo{font-family:"Noto Color Emoji",sans-serif;letter-spacing:0;line-height:1}
-.c .emo{flex:none;display:block;height:1em}
-.top{display:flex;align-items:center;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:28px}
-.logo{width:44px;height:44px;border-radius:12px;background:#2f5bff;color:#fff;display:grid;place-items:center;font-weight:900;font-size:25px}
-.no{font-size:24px;font-weight:800;color:#8a8d93}
-.kick{margin-top:24px;display:inline-block;align-self:flex-start;background:#16181d;color:#ffd84d;font-weight:800;font-size:28px;padding:8px 18px;border-radius:10px}
-h1{margin-top:14px;font-size:84px;line-height:1.12;font-weight:900;letter-spacing:-0.055em}
-h1 y{font-style:normal;color:#2f5bff;background:linear-gradient(transparent 62%,#ffd84d 62%,#ffd84d 92%,transparent 92%)}
-.sub{margin-top:18px;font-size:32px;font-weight:700;color:#3b3f46;line-height:1.4}
-.key{margin-top:24px;background:#16181d;color:#fff;border-radius:20px;padding:20px 28px;font-size:31px;font-weight:700;line-height:1.4}
+img.e3{display:block;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(60,40,0,.18))}
+.top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:27px;background:#fff;border:3px solid #16181d;border-radius:999px;padding:5px 18px 5px 6px;box-shadow:0 4px 0 #16181d}
+.logo{width:38px;height:38px;border-radius:50%;background:#2f5bff;color:#fff;display:grid;place-items:center;font-weight:900;font-size:21px}
+.no{font-size:24px;font-weight:900;color:#16181d;background:#ffd84d;border:3px solid #16181d;border-radius:12px;padding:3px 12px;box-shadow:0 4px 0 #16181d;transform:rotate(3deg)}
+.head{position:relative;margin-top:18px;min-height:300px}
+.hero{position:absolute;right:-4px;top:-14px;width:300px;height:300px}
+.hero img,.hero .emo{position:absolute}
+.hero .h0{right:10px;top:0}
+.hero .h1{left:0;bottom:-6px;transform:rotate(-8deg)}
+.kick{display:inline-block;background:#16181d;color:#ffd84d;font-weight:900;font-size:27px;padding:7px 16px;border-radius:10px;transform:rotate(-2deg)}
+h1{position:relative;margin-top:12px;font-size:84px;line-height:1.1;font-weight:900;letter-spacing:-0.06em;max-width:690px;text-shadow:3px 3px 0 #fff,-2px -2px 0 #fff}
+h1 y{font-style:normal;color:#2f5bff;background:linear-gradient(transparent 60%,#ffd84d 60%,#ffd84d 94%,transparent 94%)}
+.sub{position:relative;display:inline-block;margin-top:18px;max-width:700px;background:#fff;border:3px solid #16181d;border-radius:22px;padding:12px 22px;font-size:29px;font-weight:800;line-height:1.35;box-shadow:0 4px 0 #16181d}
+.sub:after{content:"";position:absolute;left:44px;bottom:-15px;width:24px;height:24px;background:#fff;border-right:3px solid #16181d;border-bottom:3px solid #16181d;transform:rotate(45deg)}
+.sub b{color:#e8590c}
+.key{margin-top:22px;background:#16181d;color:#fff;border-radius:18px;padding:16px 24px;font-size:29px;font-weight:700;line-height:1.4}
 .key b{color:#ffd84d}
-.sum{margin-top:24px;display:flex;align-items:stretch;gap:10px}
-.sum .bx{flex:1;background:#fff;border:3px solid #16181d;border-radius:18px;padding:12px 10px;text-align:center}
-.sum .bx small{display:block;font-size:22px;color:#6b6f76;font-weight:700}
-.sum .bx b{display:block;font-size:40px;font-weight:900;margin-top:2px;white-space:nowrap}
-.sum .bx.r{background:#2f5bff;border-color:#2f5bff;color:#fff}.sum .bx.r small{color:#dfe6ff}
-.sum .op{align-self:center;font-size:46px;font-weight:900;color:#16181d}
-.grid{flex:1;min-height:0;margin-top:24px;display:grid;gap:12px}
-.c{background:#fff;border:2px solid #e3dfd5;border-radius:22px;padding:14px 16px 12px;display:flex;flex-direction:column;position:relative;min-height:0}
-.c.w{border-color:#f3b48a;background:#fff8f2}
-.c .hd{display:flex;align-items:flex-start;gap:10px}
-.c .n{flex:none;background:#16181d;color:#fff;font-weight:900;border-radius:9px;padding:3px 9px;letter-spacing:0}
+.sum{margin-top:22px;display:flex;align-items:stretch;gap:10px}
+.sum .bx{flex:1;background:#fff;border:3px solid #16181d;border-radius:16px;padding:10px 8px;text-align:center;box-shadow:0 4px 0 #16181d}
+.sum .bx small{display:block;font-size:21px;color:#6b6f76;font-weight:800}
+.sum .bx b{display:block;font-size:38px;font-weight:900;margin-top:2px;white-space:nowrap}
+.sum .bx.r{background:#2f5bff;color:#fff}.sum .bx.r small{color:#dfe6ff}
+.sum .op{align-self:center;font-size:44px;font-weight:900}
+.grid{flex:1;min-height:0;margin-top:26px;display:grid;gap:13px;padding-bottom:5px}
+.c{background:#fff;border:2.5px solid #16181d;border-radius:20px;box-shadow:0 4px 0 #16181d;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.c .hd{display:flex;align-items:center;gap:8px;padding:8px 10px 0}
+.c .n{flex:none;background:#16181d;color:#fff;font-weight:900;border-radius:9px;padding:2px 8px;letter-spacing:0}
 .c.w .n{background:#e8590c}
-.c .t{font-weight:900;line-height:1.18}
-.c .mid{flex:1;display:flex;align-items:center;gap:14px;min-height:0;margin-top:6px;overflow:hidden}
-.c .d{color:#4b4f56;font-weight:600;line-height:1.28}
-.c .v{margin-top:8px;align-self:stretch;text-align:center;background:#2f5bff;color:#fff;font-weight:800;border-radius:999px;padding:6px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .t{font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .mid{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:2px 10px}
+.c .mid.dd{justify-content:flex-start}
+.c .d{color:#3b3f46;font-weight:650;line-height:1.28}
+.c .v{margin:0 8px 8px;text-align:center;background:#2f5bff;color:#fff;font-weight:900;border-radius:999px;padding:5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c.w{background:#fff8ef}
 .c.w .v{background:#e8590c}
-.foot{margin-top:20px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
-.note{font-size:21px;color:#6b6f76;font-weight:600;line-height:1.4}
-.site{flex:none;text-align:right;font-weight:900;font-size:30px;color:#2f5bff;line-height:1.15}
-.site small{display:block;font-size:20px;color:#6b6f76;font-weight:700}
+.foot{margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.note{font-size:20px;color:#5b5f66;font-weight:700;line-height:1.4}
+.site{flex:none;background:#2f5bff;color:#fff;border:3px solid #16181d;border-radius:999px;padding:8px 20px;font-weight:900;font-size:27px;box-shadow:0 4px 0 #16181d}
 </style></head><body>
 <div class="slide" id="s"></div>
 <script src="post.js"></script>
 <script>
 const P = window.POST;
 const esc = s => String(s ?? '');
+const CDN = 'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/';
+const hex = e => [...e].map(ch => ch.codePointAt(0).toString(16)).join('-');
+// 3D 그림 (파일 이름 = 이모지 코드. 변형 선택자 fe0f 유무를 바꿔 한 번 더, 그래도 없으면 글꼴 이모지)
+function e3(e, cls, px) {
+  const a = hex(e), b = a.includes('-fe0f') ? a.replace(/-fe0f/g, '') : a + '-fe0f';
+  return `<img class="e3 ${cls}" style="height:${px}px;max-height:100%;aspect-ratio:1" src="${CDN}${a}.webp" data-alt="${CDN}${b}.webp" data-e="${e}" data-px="${px}" onerror="fb(this)">`;
+}
+window.fb = img => {
+  if (img.dataset.alt) { const s = img.dataset.alt; img.dataset.alt = ''; img.src = s; return; }
+  const span = document.createElement('span');
+  span.className = 'emo ' + img.className.replace('e3', '');
+  span.style.fontSize = Math.round(img.dataset.px * 0.85) + 'px';
+  span.textContent = img.dataset.e;
+  img.replaceWith(span);
+};
 const n = P.items.length;
-// 칸 수 → 열 수, 칸 안 글자 크기
 const cols = P.cols || (n <= 6 ? 2 : n <= 9 ? 3 : 4);
 const rows = Math.ceil(n / cols);
-const big = cols === 2, mid = cols === 3;
-const fs = { n: big ? 26 : mid ? 23 : 21, t: big ? 36 : mid ? 31 : 27, e: big ? 70 : mid ? 54 : 50, d: big ? 26 : mid ? 22 : 0, v: big ? 26 : mid ? 23 : 21 };
-const showDesc = cols < 4;
+const two = cols === 2, three = cols === 3;
+const showD = cols <= 3; // 3열까지는 그림 옆에 설명, 4열은 그림만
+const fs = { n: two ? 24 : three ? 21 : 19, t: two ? 34 : three ? 29 : 25, e: two ? 130 : three ? 110 : 84, ed: two ? 110 : 76, d: two ? 26 : 22, v: two ? 26 : three ? 22 : 20 };
 let sum = '';
 if (P.sum) {
   const ops = P.sum.ops || [];
@@ -62,27 +87,37 @@ if (P.sum) {
     (i ? `<div class="op">${ops[i - 1] || ''}</div>` : '') +
     `<div class="bx${i === P.sum.items.length - 1 && ops.includes('=') ? ' r' : ''}"><small>${l}</small><b>${v}</b></div>`).join('') + '</div>';
 }
+const hero = (P.hero || []).slice(0, 2);
 document.getElementById('s').innerHTML = `
  <div class="top"><div class="brand"><div class="logo">찾</div>찾아줘 궁금증 노트</div><div class="no">${esc(P.no)}</div></div>
- <div class="kick">${esc(P.kick)}</div>
- <h1>${P.title.join('<br>')}</h1>
- ${P.sub ? `<div class="sub">${P.sub}</div>` : ''}
+ <div class="head">
+  ${hero.length ? `<div class="hero">${hero.map((e, i) => e3(e, 'h' + i, i ? 150 : 225)).join('')}</div>` : ''}
+  <div class="kick">${esc(P.kick)}</div>
+  <h1>${P.title.join('<br>')}</h1>
+  ${P.sub ? `<div class="sub">${P.sub}</div>` : ''}
+ </div>
  ${P.key ? `<div class="key">${P.key}</div>` : ''}
  ${sum}
  <div class="grid" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},minmax(0,1fr))">
   ${P.items.map((it, i) => `
    <div class="c${it.w ? ' w' : ''}">
     <div class="hd"><span class="n" style="font-size:${fs.n}px">${String(i + 1).padStart(2, '0')}</span><span class="t" style="font-size:${fs.t}px">${it.t}</span></div>
-    <div class="mid"><span class="emo" style="font-size:${fs.e}px">${it.e}</span>${showDesc && it.d ? `<span class="d" style="font-size:${fs.d}px">${it.d}</span>` : ''}</div>
+    <div class="mid${showD && it.d ? ' dd' : ''}">${e3(it.e, '', showD && it.d ? fs.ed : fs.e)}${showD && it.d ? `<span class="d" style="font-size:${fs.d}px">${it.d}</span>` : ''}</div>
     ${it.v ? `<div class="v" style="font-size:${fs.v}px">${it.v}</div>` : ''}
    </div>`).join('')}
  </div>
- <div class="foot"><div class="note">${esc(P.note)}</div><div class="site">findnow.co.kr<small>찾아줘에서 더 보기</small></div></div>`;
-// 넘치는지 점검 (build 에서 pageerror 로 잡힘)
+ <div class="foot"><div class="note">${esc(P.note)}</div><div class="site">findnow.co.kr</div></div>`;
+// 넘침 점검 (글꼴을 다 받은 뒤. build 에서 pageerror 로 잡힘)
 document.fonts.ready.then(() => {
   const s = document.getElementById('s');
   if (s.scrollHeight > s.clientHeight + 2) throw new Error(`quick.html: 내용이 넘칩니다 (${s.scrollHeight}px)`);
-  document.querySelectorAll('.c .mid').forEach((c, i) => { if (c.scrollHeight > c.clientHeight + 4) throw new Error(`quick.html: ${i + 1}번 칸 글자가 넘칩니다 (${c.scrollHeight}/${c.clientHeight}px)`); });
+  document.querySelectorAll('.c').forEach((c, i) => {
+    const t = c.querySelector('.t'), v = c.querySelector('.v');
+    if (t.scrollWidth > t.clientWidth + 2) throw new Error(`quick.html: ${i + 1}번 칸 제목이 깁니다`);
+    if (v && v.scrollWidth > v.clientWidth + 2) throw new Error(`quick.html: ${i + 1}번 칸 알약 글자가 깁니다`);
+    const m = c.querySelector('.mid');
+    if (m.scrollHeight > m.clientHeight + 4) throw new Error(`quick.html: ${i + 1}번 칸 그림·설명이 넘칩니다`);
+  });
 });
 </script>
 </body></html>

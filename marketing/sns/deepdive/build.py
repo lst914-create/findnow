@@ -37,7 +37,7 @@ async def render(out, video, music=None):
         errs = []
         pg = await b.new_page(viewport={'width': 1200, 'height': 1400})
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto((out / 'cards.html').as_uri())
+        await pg.goto((out / ('cards.html' if (out / 'cards.html').exists() else 'shorts.html')).as_uri())
         await pg.evaluate('document.fonts.ready')
         await pg.wait_for_function('[...document.images].every(i => i.complete)', timeout=60000)
         await pg.wait_for_timeout(600)
@@ -45,6 +45,7 @@ async def render(out, video, music=None):
             raise SystemExit('cards.html 오류: ' + '; '.join(errs))
         (out / 'cards').mkdir(exist_ok=True)
         for old in (out / 'cards').glob('*.png'): old.unlink()
+        i = 0
         for i, el in enumerate(await pg.query_selector_all('.slide'), 1):
             await el.screenshot(path=str(out / 'cards' / f'{i:02d}.png'))
         print('cards:', i)
@@ -71,6 +72,10 @@ async def render(out, video, music=None):
                 ff.stdin.write(await pg.screenshot(type='jpeg', quality=92))
             ff.stdin.close(); ff.wait()
             print(f'shorts: {dur:.1f}s')
+            sheet = out.parent / f"릴스-한눈에-{out.name.removeprefix('deepdive-')}.jpg"  # 검수용: 12장면을 한 장에
+            subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-i', str(out / 'shorts.mp4'),
+                '-vf', f'fps=12/{dur:.2f},scale=270:480,tile=6x2', '-frames:v', '1', str(sheet)], check=True)
+            print('sheet:', sheet.name)
         await b.close()
 
 
@@ -84,8 +89,12 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     shot = post.get('siteShot', 'site-subs.png')
     tmp = ['cards.html', 'shorts.html', 'photos.js', 'post.js', shot]
-    shutil.copy(HERE / post.get('template', 'cards.html'), out / 'cards.html')  # 주제형은 template: topic.html
-    if not post.get('template') and (HERE / 'shorts.html').exists(): shutil.copy(HERE / 'shorts.html', out / 'shorts.html')
+    if post.get('format') == 'story':  # 부동산 이야기: 카드 없이 릴스만 (story.html)
+        (out / 'cards.html').unlink(missing_ok=True)
+        shutil.copy(HERE / 'story.html', out / 'shorts.html')
+    else:
+        shutil.copy(HERE / post.get('template', 'cards.html'), out / 'cards.html')  # 주제형은 template: topic.html
+        if not post.get('template') and (HERE / 'shorts.html').exists(): shutil.copy(HERE / 'shorts.html', out / 'shorts.html')
     shutil.copy(HERE / 'photos.js', out / 'photos.js')
     shutil.copy(HERE.parent / 'assets' / shot, out / shot)
     for v in (post.get('photos') or {}).values():  # 직접 찍은 사진: deepdive/photos/<파일명>

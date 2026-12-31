@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminHeader, publishAdminAuth } from "@/components/admin/AdminShell";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -78,7 +79,7 @@ export default function AdminInsightsPage() {
       setAuthError(data.error || "로그인에 실패했습니다.");
       return;
     }
-    setAuthenticated(true);
+    setAuthenticated(true); publishAdminAuth(true);
     setPassword("");
     void loadInsights();
   };
@@ -203,38 +204,11 @@ export default function AdminInsightsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
-      <div className="mx-auto max-w-5xl space-y-8">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-bold text-blue-600">
-              찾아줘 · 관리자 콘텐츠 스튜디오
-            </p>
-            <h1 className="mt-1 text-3xl font-black">부동산 가이드 글 작성</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              작성한 글은 즉시{" "}
-              <Link href="/insights" className="font-bold text-blue-600 underline">
-                /insights
-              </Link>{" "}
-              및 사이트맵에 반영됩니다. (현재 총 {totalCount}편 등록됨)
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Link
-              href="/insights"
-              target="_blank"
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800"
-            >
-              가이드 페이지 보기 ↗
-            </Link>
-            <Link
-              href="/admin"
-              className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white"
-            >
-              운영 콘솔로 돌아가기
-            </Link>
-          </div>
-        </header>
+    <main className="min-h-screen bg-slate-50 px-4 py-5 text-slate-900 sm:px-6">
+      <div className="mx-auto max-w-5xl space-y-4">
+        <AdminHeader title="가이드 글쓰기" desc={`발행하면 가이드 페이지와 사이트맵에 바로 반영됩니다. 지금 ${totalCount}편`}>
+          <Link href="/insights" target="_blank" className="text-sm font-semibold text-blue-700 underline">가이드 보기 ↗</Link>
+        </AdminHeader>
 
         {message && (
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">

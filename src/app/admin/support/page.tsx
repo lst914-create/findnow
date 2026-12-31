@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminHeader, publishTodoCount } from "@/components/admin/AdminShell";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SUPPORT_FAQ } from "@/data/supportFaq";
@@ -64,26 +65,21 @@ export default function AdminSupportPage() {
     return [...tally.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   }, [tickets]);
 
+  useEffect(() => { if (ready && !error) publishTodoCount("/admin/support", counts.open); }, [ready, error, counts.open]);
+
   if (!ready) return <main className="p-8 text-slate-600">관리자 인증 확인 중…</main>;
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
-      <div className="mx-auto max-w-4xl space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-bold text-blue-700">고객센터</p>
-            <h1 className="text-3xl font-black">챗봇이 넘긴 문의</h1>
-            <p className="mt-1 text-sm text-slate-500">자동 안내로 해결되지 않아 운영자에게 남긴 문의입니다.</p>
-          </div>
-          <Link href="/admin" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold">← 관리자 홈</Link>
-        </header>
+    <main className="min-h-screen bg-slate-50 px-4 py-5 text-slate-900 sm:px-6">
+      <div className="mx-auto max-w-4xl space-y-4">
+        <AdminHeader title="고객 문의" desc="챗봇 안내로 해결되지 않아 남긴 문의입니다." />
 
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}{error.includes("인증") && <Link className="ml-2 underline" href="/admin">관리자 로그인</Link>}</div>}
 
-        <div className="flex flex-wrap gap-2">
+        <div data-flat className="flex gap-1.5">
           {([["open", "답변 대기"], ["done", "처리 완료"], ["all", "전체"]] as [Filter, string][]).map(([key, label]) => (
             <button key={key} onClick={() => setFilter(key)} aria-pressed={filter === key}
-              className={`rounded-xl px-4 py-2 text-sm font-bold ${filter === key ? "bg-slate-900 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>
+              className={`h-9 rounded-full px-3 text-sm font-semibold ${filter === key ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-700"}`}>
               {label} {counts[key]}
             </button>
           ))}
@@ -103,7 +99,7 @@ export default function AdminSupportPage() {
           {visible.length ? visible.map((t) => {
             const href = t.contact ? contactHref(t.contact) : null;
             return (
-              <article key={t.id} className={`rounded-2xl border bg-white p-5 ${t.status === "open" ? "border-rose-200" : "border-slate-200 opacity-80"}`}>
+              <article key={t.id} className={`rounded-2xl border bg-white p-4 ${t.status === "open" ? "border-rose-200" : "border-slate-200 opacity-80"}`}>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className={`rounded-full px-2.5 py-1 font-bold ${t.status === "open" ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"}`}>{t.status === "open" ? "답변 대기" : "처리 완료"}</span>
                   <span className="rounded-full bg-indigo-50 px-2.5 py-1 font-bold text-indigo-700">{t.topic}</span>
@@ -128,7 +124,7 @@ export default function AdminSupportPage() {
                 </div>
               </article>
             );
-          }) : <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">{filter === "open" ? "답변을 기다리는 문의가 없습니다." : "문의가 없습니다."}</p>}
+          }) : <p className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">{filter === "open" ? "답변을 기다리는 문의가 없습니다." : "문의가 없습니다."}</p>}
         </section>
       </div>
     </main>

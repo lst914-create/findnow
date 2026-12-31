@@ -1,3 +1,4 @@
+import { listFieldVisits } from "@/lib/fieldVisitStore";
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/adminAuth";
 import { FEATURES, PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest) {
   const rangeDays = Math.min(90, Math.max(7, Number(request.nextUrl.searchParams.get("days")) || 30));
 
   let accountsOk=true;
-  const [members, partners, posts, community, visitors, supportTickets, accounts] = await Promise.all([
+  const [members, partners, posts, community, visitors, supportTickets, accounts, visits] = await Promise.all([
     listMembers().catch(() => {accountsOk=false;return []}),
     listPartnerProfiles().then(autoRejectDuplicatePartners).catch(() => []),
     listPartnerPosts().catch(() => []),
@@ -71,6 +72,7 @@ export async function GET(request: NextRequest) {
     visitorStats(rangeDays).catch(() => null),
     listSupportTickets().catch(() => []),
     listAccounts().catch(() => {accountsOk=false;return []}),
+    listFieldVisits().catch(() => []),
   ]);
   const threads = (await Promise.all(partners.filter((p) => p.status === "approved").map((p) => listPartnerThreads(p.id).catch(() => [])))).flat();
 
@@ -122,6 +124,8 @@ export async function GET(request: NextRequest) {
     { key: "expiring", label: "7일 안에 만료되는 회원", count: rows.filter((r) => r.status === "active" && (r.daysLeft ?? 99) <= 7).length, href: "/admin/members", tone: "amber" },
     { key: "renewal", label: "연장 요청", count: rows.filter((r) => r.renewalRequested).length, href: "/admin/members", tone: "indigo" },
     { key: "support", label: "답변 대기 고객센터 문의", count: supportTickets.filter((t) => t.status === "open").length, href: "/admin/support", tone: "rose" },
+    { key: "visit_refund", label: "환불을 정해야 하는 임장 요청", count: visits.filter((v) => v.payment?.refund === "needed").length, href: "/admin/field-visits", tone: "rose" },
+    { key: "visit_open", label: "맡을 중개사를 기다리는 임장 요청", count: visits.filter((v) => v.status === "open").length, href: "/admin/field-visits", tone: "amber" },
     { key: "stale_threads", label: "2일 넘게 답이 없는 파트너 문의", count: partnerSummary.staleThreads, href: "/admin/partners", tone: "indigo" },
   ];
 

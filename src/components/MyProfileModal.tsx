@@ -8,12 +8,10 @@ import WithdrawPanel from "@/components/WithdrawPanel";
 import TestRolePanel from "@/components/TestRolePanel";
 import MembershipStatusCard from "@/components/MembershipStatusCard";
 import MembershipApplyModal from "@/components/MembershipApplyModal";
-import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
+import { PLAN_PRICES, planPriceText, type PaidPlan } from "@/lib/entitlements";
 import { useMembership } from "@/lib/membershipClient";
 
 const won = (amount: number) => `₩${amount.toLocaleString("ko-KR")}`;
-const priceText = (plan: PaidPlan) =>
-  `월 ${won(PLAN_PRICES[plan].monthly)} · 연 ${won(Math.round(PLAN_PRICES[plan].yearly / 12))}/월`;
 
 interface MyProfileModalProps {
   isOpen: boolean;
@@ -300,21 +298,21 @@ export default function MyProfileModal({
                   name: "PRO 유료회원",
                   desc: "심층 분석 & 가격 알림",
                   icon: "⭐",
-                  price: priceText("premium"),
+                  price: planPriceText("premium"),
                 },
                 {
                   id: "realtor" as UserRole,
                   name: "공인중개사",
                   desc: "단지 대표 중개사 · 파트너 인증 포함",
                   icon: "🏢",
-                  price: priceText("realtor"),
+                  price: planPriceText("realtor"),
                 },
                 {
                   id: "business" as UserRole,
                   name: "학원 및 식당",
                   desc: "로컬 상권 홍보 · 파트너 인증 포함",
                   icon: "🏫🍽️",
-                  price: priceText("business"),
+                  price: planPriceText("business"),
                 },
               ].map((item) => {
                 const isSelected = targetRole === item.id;
@@ -343,7 +341,7 @@ export default function MyProfileModal({
                     </div>
                     <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 break-keep">{item.desc}</div>
                     <div className="text-[11px] mt-0.5">
-                      <span className="font-bold text-indigo-600 dark:text-indigo-400">{item.price}</span>
+                      <span className="font-bold text-indigo-600 dark:text-indigo-400">{item.price.split(" · ").map((part) => <span key={part} className="block whitespace-nowrap">{part}</span>)}</span>
                     </div>
                   </button>
                 );

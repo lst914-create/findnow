@@ -122,6 +122,9 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
   // 수정 중인 게시물 (없으면 새로 등록)
   const [editing, setEditing] = useState<{ id: string; title: string } | null>(null);
   const [postFilter, setPostFilter] = useState("");
+  // 가게 회원은 등록 양식을 '새로 등록'을 누를 때만 펼친다 (목록과 질문이 먼저 보이게)
+  const [formOpen, setFormOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
   // 결제를 받고 있는지: 받지 않는 동안에는 입금·결제 안내 대신 '운영자가 이용을 열어 준다'고 알린다
   const [payOpen, setPayOpen] = useState(false);
   useEffect(() => { void checkoutEnabled().then(setPayOpen); }, []);
@@ -203,6 +206,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
 
 
   const verified = Boolean(partnerData?.profile.verified);
+  const formShown = role === "realtor" || formOpen || Boolean(editing);
   const businessCategory = String(partnerData?.profile.category || user?.businessInfo?.category || "업종 미등록");
 
 
@@ -210,6 +214,20 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
   function resetPostForm() {
     setEditing(null); setPickedApt(null); setPhotos([]); setListingForm(emptyListing); setSearchZone(""); setZoneOptions([]);
     setPostForm((old) => ({ ...old, title: "", body: "", apartmentId: "", renewalId: "", priceText: "", contactUrl: "", endsAt: "" }));
+  }
+
+  function showForm() {
+    setFormOpen(true);
+    window.setTimeout(() => document.getElementById("post-form")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  }
+
+  function openNewPost() {
+    // 노출 지역은 가게가 있는 시·군·구로 미리 골라 둔다
+    const [sido = "", city = "", gu = ""] = String(partnerData?.profile.region || "").split(" ");
+    const near = [sido, city, /시$/.test(city) && /구$/.test(gu) ? gu : ""].filter(Boolean).join(" ");
+    setMessage("");
+    setPostForm((old) => ({ ...old, kind: "coupon", region: near }));
+    showForm();
   }
 
   function startEdit(post: Record<string, unknown>) {
@@ -225,7 +243,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
     setListingForm(detail ? { deal: detail.deal, price: String(detail.price), rent: String(detail.rent ?? ""), area_m2: String(detail.area_m2 ?? ""), type_label: detail.type_label ?? "", dong: detail.dong ?? "", floor: detail.floor ?? "" } : emptyListing);
     setPostForm({ kind: text("kind"), title: text("title"), body: text("body"), region: text("region"), apartmentId: text("apartment_id"), renewalId: text("renewal_id"), priceText: text("price_text"), contactUrl: text("contact_url"), endsAt: post.ends_at ? new Date(Date.parse(text("ends_at")) + 9 * 3600_000).toISOString().slice(0, 10) : "" });
     setMessage("");
-    document.getElementById("post-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    showForm();
   }
 
   async function submitPost(event: FormEvent<HTMLFormElement>) {
@@ -237,7 +255,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
     try {
       const response = await fetch("/api/partner-posts", { method: editing ? "PATCH" : "POST", headers: { "Content-Type": "application/json", "x-partner-secret": credentials.secret }, body: JSON.stringify({ ...postForm, photos, partnerId: credentials.id, ...(editing ? { action: "edit", postId: editing.id } : {}), ...(role === "realtor" && target === "apartment" ? { listing: listingForm } : {}) }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "콘텐츠를 저장하지 못했습니다.");
-      setMessage(data.message); resetPostForm();
+      setMessage(data.message); resetPostForm(); setFormOpen(false);
       const refreshed = await fetch(`/api/partners?id=${encodeURIComponent(credentials.id)}`, { headers: { "x-partner-secret": credentials.secret }, cache: "no-store" });
       if (refreshed.ok) setPartnerData(await refreshed.json());
     } catch (error) { setMessage(error instanceof Error ? error.message : "콘텐츠를 저장하지 못했습니다."); }
@@ -288,6 +306,11 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
   const membershipActive = partnerData?.profile.membership_status === "active";
   const statusLabel = ({ pending: "검수 대기", approved: "승인 완료", rejected: "반려", suspended: "이용 정지" } as Record<string, string>)[status] || (accountPlan ? "정보 등록 전" : "신청 전");
 
+  const postExtras = <>
+            <input placeholder="문의 링크 또는 전화 링크 (선택)" value={postForm.contactUrl} onChange={(e) => setPostForm({ ...postForm, contactUrl: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
+            {credentials && <PhotoUploader partnerId={credentials.id} secret={credentials.secret} photos={photos} onChange={setPhotos} />}
+  </>;
+
   return (
     <main className="press-scope min-h-screen bg-[#f4f7fb] px-4 py-6 text-slate-900 sm:px-8 sm:py-10">
       <div className="mx-auto max-w-6xl space-y-6">
@@ -296,20 +319,18 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
             <Link href="/" className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-xl font-black text-white">F</Link>
             <div><p className="text-xs font-bold uppercase tracking-widest text-blue-600">{config.eyebrow}</p><h1 className="mt-1 text-2xl font-black sm:text-3xl">{config.title}</h1></div>
           </div>
-          <Link href="/pricing" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700">요금제 안내</Link>
+          {!partnerData?.live && <Link href="/pricing" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700">요금제 안내</Link>}
         </header>
 
-        <div className="rounded-2xl border border-blue-200 bg-blue-50 px-5 py-4 text-sm leading-6 text-blue-950"><strong>이용 순서</strong> · {payOpen ? "① 파트너 가입 (가입 정보 + 요금제를 한 번에, 이메일이 로그인 아이디) → ② 결제 → ③ 운영자 검수 → ④ 게시·노출 시작." : "① 파트너 가입 (이메일이 로그인 아이디) → ② 운영자 자격 검수 → ③ 이용 시작 → ④ 게시·노출 시작."} 진행 상황은 이 화면에 로그인하면 언제든 볼 수 있어요.</div>
+        {!partnerData?.live && <div className="rounded-2xl border border-blue-200 bg-blue-50 px-5 py-4 text-sm leading-6 text-blue-950"><strong>이용 순서</strong> · {payOpen ? "① 파트너 가입 (가입 정보 + 요금제를 한 번에, 이메일이 로그인 아이디) → ② 결제 → ③ 운영자 검수 → ④ 게시·노출 시작." : "① 파트너 가입 (이메일이 로그인 아이디) → ② 운영자 자격 검수 → ③ 이용 시작 → ④ 게시·노출 시작."} 진행 상황은 이 화면에 로그인하면 언제든 볼 수 있어요.</div>}
 
-        <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-6 text-white shadow-lg sm:p-9">
-          <div className="flex flex-wrap items-start justify-between gap-6">
-            <div>
+        <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-white shadow-lg sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4 sm:gap-6">
+            <div className="w-full min-w-0 sm:w-auto">
               <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold">{role === "realtor" ? "공인중개사 파트너" : `상권 파트너 · ${businessCategory || "업종 미등록"}`}</span>
-              <h2 className="mt-4 text-2xl font-black sm:text-4xl">{String(partnerData?.profile.display_name || getPartnerName(user, role))}</h2>
-              <p className="mt-2 text-sm text-slate-300">{String(partnerData?.profile.region || getPartnerAddress(user, role))}</p>
-              <p className="mt-5 text-sm text-slate-300">반갑습니다, {String(partnerData?.profile.owner_name || user?.name || "파트너")}님. 파트너 운영 현황을 확인하세요.</p>
+              <h2 className="mt-3 break-keep text-2xl font-black sm:text-3xl">{String(partnerData?.profile.display_name || getPartnerName(user, role))}</h2>
               {/* 사무소·사업장 정보: 예전 오른쪽 카드 내용을 소개 카드 안으로 */}
-              <dl className="mt-6 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm lg:grid-cols-4">
                 {[
                   ["대표자", String(partnerData?.profile.owner_name || user?.name || "미등록")],
                   [role === "realtor" ? "영업 지역" : "사업장 주소", String(partnerData?.profile.region || getPartnerAddress(user, role))],
@@ -320,40 +341,44 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
                 ].map(([label, value]) => (
                   <div key={label} className="min-w-0 border-l-2 border-white/15 pl-3">
                     <dt className="text-[11px] font-bold tracking-wide text-slate-400">{label}</dt>
-                    <dd className={`mt-0.5 truncate font-bold ${label === "인증 상태" && verified ? "text-emerald-300" : "text-white"}`}>{value}</dd>
+                    <dd className={`mt-0.5 break-words text-[13px] font-bold leading-snug sm:text-sm ${label === "인증 상태" && verified ? "text-emerald-300" : "text-white"}`}>{value}</dd>
                   </div>
                 ))}
               </dl>
-              <p className="mt-3 text-[11px] text-slate-400">인증은 외부 기관 API가 아니라 제출 서류를 운영자가 확인한 수동 검수 결과입니다. · <Link href={role === "realtor" ? config.profilePath : "/local-partners"} className="font-bold text-blue-300 underline-offset-2 hover:underline">{role === "realtor" ? "공개 매물은 아파트 상세에서 보기" : "공개 로컬 파트너 보기"} →</Link></p>
+              <p className="mt-3 text-xs"><Link href={role === "realtor" ? config.profilePath : "/local-partners"} className="font-bold text-blue-300 underline-offset-2 hover:underline">{role === "realtor" ? "공개 매물은 아파트 상세에서 보기" : "공개 로컬 파트너 보기"} →</Link></p>
             </div>
-            <div className="min-w-56 rounded-2xl border border-white/15 bg-white/10 p-5">
+            <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 sm:block sm:w-auto sm:min-w-56 sm:p-5"><div>
               {planActive ? <>
                 <p className="text-xs font-semibold text-slate-300">{role === "realtor" ? "공인중개사" : "학원·식당"} 회원 이용 중</p>
-                <p className="mt-2 text-2xl font-black">~ {String(planEnd || "").slice(0, 10).replaceAll("-", ".")}</p>
-                <p className="mt-1 text-sm text-slate-300">{planFree ? "관리자 무료 제공 기간" : "결제 확인된 이용 기간"}</p>
-              </> : membershipActive ? <><p className="text-xs font-semibold text-slate-300">이용 상태</p><p className="mt-2 text-2xl font-black">이용 중</p></> : <>
+                <p className="mt-0.5 text-lg font-black sm:text-2xl">~ {String(planEnd || "").slice(0, 10).replaceAll("-", ".")}</p>
+                <p className="mt-0.5 text-xs text-slate-300">{planFree ? "관리자 무료 제공 기간" : "결제 확인된 이용 기간"}</p>
+              </> : membershipActive ? <><p className="text-xs font-semibold text-slate-300">이용 상태</p><p className="mt-0.5 text-lg font-black sm:text-2xl">이용 중</p></> : <>
               <p className="text-xs font-semibold text-slate-300">{payOpen ? "요금 · 결제 확인 후 이용 기간 시작" : "요금 안내 · 지금은 결제를 받지 않아요"}</p>
-              <p className="mt-2 text-2xl font-black">월 ₩{plan.monthlyPrice.toLocaleString()}</p>
-              <p className="mt-1 text-sm text-slate-300">연간 결제 시 월 ₩{plan.yearlyPricePerMonth.toLocaleString()}</p>
-              </>}
-              <span className="mt-4 inline-flex rounded-full bg-amber-300/15 px-3 py-1 text-xs font-bold text-amber-200">{statusLabel}{verified ? " · 인증 배지" : ""}</span>
+              <p className="mt-0.5 text-lg font-black sm:text-2xl">월 ₩{plan.monthlyPrice.toLocaleString()}</p>
+              <p className="mt-0.5 text-xs text-slate-300">연간 결제 시 월 ₩{plan.yearlyPricePerMonth.toLocaleString()}</p>
+              </>}</div>
+              <span className="inline-flex shrink-0 rounded-full sm:mt-3 bg-amber-300/15 px-3 py-1 text-xs font-bold text-amber-200">{statusLabel}{verified ? " · 인증 배지" : ""}</span>
             </div>
           </div>
         </section>
 
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <SummaryCard icon="🪪" label="파트너 심사" value={statusLabel} detail={verified ? "운영자가 자격을 확인했습니다" : "승인 전 공개·인증 배지는 표시되지 않습니다"} />
-          <SummaryCard icon={role === "realtor" ? "🏘️" : "📌"} label={role === "realtor" ? "등록 매물" : "브랜드 게시물"} value={String(partnerData?.posts.filter((post) => post.status === "approved").length ?? 0)} detail="공개 승인된 게시물" />
-          <SummaryCard icon="👀" label="최근 30일 조회" value={String(partnerData?.stats.views ?? 0)} detail="파트너 소개·혜택 노출 기록" />
-          <SummaryCard icon="☎️" label="문의 클릭" value={String(partnerData?.stats.leads ?? 0)} detail="연락하기 버튼 클릭 기록" />
-        </section>
+        <dl className={`grid ${role === "business" ? "grid-cols-4" : "grid-cols-3"} divide-x divide-slate-200 rounded-2xl border border-slate-200 bg-white py-3 text-center shadow-sm`}>
+          {([
+            [role === "realtor" ? "노출 중 매물" : "노출 중", partnerData?.posts.filter((post) => post.status === "approved").length ?? 0],
+            ["30일 조회", partnerData?.stats.views ?? 0],
+            ["30일 문의", partnerData?.stats.leads ?? 0],
+            ...(role === "business" ? [["새 질문", unread]] : []),
+          ] as [string, number][]).map(([label, value]) => (
+            <div key={label} className="px-1"><dt className="whitespace-nowrap text-xs font-bold text-slate-500">{label}</dt><dd className="mt-0.5 text-xl font-black">{label === "새 질문" && unread > 0 ? <a href="#partner-tools" className="text-rose-600 underline underline-offset-4">{unread}</a> : Number(value).toLocaleString()}</dd></div>
+          ))}
+        </dl>
 
-        {credentials && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><span>🔐 <strong className="text-slate-800">{String(partnerData?.profile.email || "파트너")}</strong> 계정으로 로그인됨</span><button type="button" onClick={disconnect} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">로그아웃</button></div>}
+        {credentials && <div data-flat className="flex items-center justify-between gap-3 px-1 text-xs text-slate-500"><span className="min-w-0 truncate"><strong className="text-slate-700">{String(partnerData?.profile.email || "파트너")}</strong> 로그인 중</span><button type="button" onClick={disconnect} className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700">로그아웃</button></div>}
 
         {partnerData && <StatusPanel payOpen={payOpen} note={partnerData.profile.review_note ? String(partnerData.profile.review_note) : ""} status={status} membershipActive={membershipActive} verified={verified} expiresAt={partnerData.profile.membership_expires_at ? String(partnerData.profile.membership_expires_at) : null} reviewedAt={partnerData.profile.reviewed_at ? String(partnerData.profile.reviewed_at) : null} />}
 
         {partnerData && partnerData.profile.has_login_password === false && <form onSubmit={savePassword} className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"><p className="font-bold">로그인 비밀번호를 정해 주세요</p><p className="mt-1">이 신청은 비밀번호 없이 접수됐습니다. 지금 정해 두면 다른 기기에서도 <strong>{String(partnerData.profile.email)}</strong>과 비밀번호로 로그인할 수 있어요. (8자 이상, 영문·숫자 포함)</p><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input required type="password" autoComplete="new-password" minLength={8} placeholder="새 비밀번호" value={newPassword.value} onChange={(e) => setNewPassword({ ...newPassword, value: e.target.value })} className="rounded-xl border border-amber-300 bg-white px-3 py-2" /><input required type="password" autoComplete="new-password" placeholder="비밀번호 확인" value={newPassword.confirm} onChange={(e) => setNewPassword({ ...newPassword, confirm: e.target.value })} className="rounded-xl border border-amber-300 bg-white px-3 py-2" /><button className="rounded-xl bg-amber-500 px-4 py-2 font-bold text-white">저장</button></div></form>}
-        {message && !legacyEmail && <p role="status" className="rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm text-blue-900">{message}</p>}
+        {message && !legacyEmail && partnerData?.profile.status !== "approved" && <p role="status" className="rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm text-blue-900">{message}</p>}
         {legacyEmail && !credentials && <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
           <p className="font-black">로그인하지 못했습니다</p>
           <p className="mt-1 leading-6">이메일 또는 비밀번호를 다시 확인해 주세요. <strong>비밀번호를 정하기 전에 접수된 예전 신청</strong>이었다면 같은 이메일로 다시 신청할 수 있어요. 새 신청은 운영자가 본인 여부를 확인한 뒤 승인하며, 그때 예전 신청의 이용 기간도 함께 옮겨집니다.</p>
@@ -401,12 +426,14 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
           try { const saved = localStorage.getItem(credentialKey); if (saved) setCredentials(JSON.parse(saved)); } catch { /* 저장된 값이 없으면 그대로 */ }
         }} />}
 
-        {partnerData?.profile.status === "approved" && <section className="grid gap-6 lg:grid-cols-2">
-          <form id="post-form" onSubmit={submitPost} className="scroll-mt-6 space-y-3 self-start rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <h2 className="text-xl font-black">{editing ? `${role === "realtor" ? "매물" : "게시물"} 수정` : role === "realtor" ? "매물 등록 요청" : "쿠폰·이벤트 등록"}</h2>
-            {editing && <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900"><span className="min-w-0">&lsquo;{editing.title}&rsquo; 수정 중 · 저장하면 검수가 끝날 때까지 노출이 멈춰요.</span><button type="button" onClick={resetPostForm} className="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-bold">취소</button></div>}
+        {partnerData?.profile.status === "approved" && <section className={`grid grid-cols-1 gap-6 ${formShown ? "lg:grid-cols-2" : ""}`}>
+          {formShown && <form id="post-form" data-flat={role === "business" ? true : undefined} onSubmit={submitPost} className="scroll-mt-6 space-y-3 self-start rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <h2 className="text-xl font-black">{editing ? `${role === "realtor" ? "매물" : "게시물"} 수정` : role === "realtor" ? "매물 등록 요청" : "새로 등록"}{role === "business" && !editing && <button type="button" onClick={() => setFormOpen(false)} className="float-right rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600">닫기</button>}</h2>
+            {editing && <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900"><span className="min-w-0">&lsquo;{editing.title}&rsquo; 수정 중 · 저장하면 검수가 끝날 때까지 노출이 멈춰요.</span><button type="button" onClick={() => { resetPostForm(); setFormOpen(false); }} className="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-bold">취소</button></div>}
             {!partnerData.live && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">아직 이용이 시작되지 않아 등록할 수 없어요. 이용이 열리면 바로 등록할 수 있습니다.</p>}
-            <select disabled={Boolean(editing)} aria-label="게시물 유형" value={postForm.kind} onChange={(e) => setPostForm({ ...postForm, kind: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3">{role === "realtor" ? <option value="listing">매물</option> : <><option value="coupon">쿠폰</option><option value="event">이벤트</option><option value="banner">신규 입주 단지 오픈 이벤트 배너</option></>}</select>
+            {role === "business" && <div data-flat role="group" aria-label="게시물 유형" className="grid grid-cols-3 gap-2">
+              {([["coupon", "쿠폰"], ["event", "이벤트"], ["banner", "오픈 배너"]] as const).map(([kind, label]) => <button key={kind} type="button" disabled={Boolean(editing)} aria-pressed={postForm.kind === kind} onClick={() => setPostForm({ ...postForm, kind })} className={`rounded-xl border py-2.5 text-sm font-bold disabled:opacity-60 ${postForm.kind === kind ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600"}`}>{label}</button>)}
+            </div>}
             <input required placeholder="제목" value={postForm.title} onChange={(e) => setPostForm({ ...postForm, title: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
             <textarea required placeholder="상세 설명" value={postForm.body} onChange={(e) => setPostForm({ ...postForm, body: e.target.value })} className="min-h-24 w-full rounded-xl border border-slate-200 px-4 py-3" />
             <RegionSelect value={postForm.region} onChange={(region) => { setPostForm({ ...postForm, region }); if (pickedApt && !pickedApt.region.replace(/\s+/g, "").startsWith(region.replace(/\s+/g, ""))) { setPickedApt(null); setPostForm({ ...postForm, region, apartmentId: "" }); } }} />
@@ -435,19 +462,22 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
             </div></>}{target === "renewal" && <input placeholder="가격 표시" value={postForm.priceText} onChange={(e) => setPostForm({ ...postForm, priceText: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />}</>}
             {role === "business" && postForm.kind === "banner" && <>
             <p className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">최근 3년 안에 입주했거나 입주 예정인 단지의 상세페이지 상단에 배너가 걸립니다. 아래에서 단지 이름으로 검색해 고르고, 종료일은 60일 이내로 정해 주세요.</p>
-            <ApartmentPicker region={postForm.region} value={pickedApt} placeholder="신규 입주 단지 이름 검색" onPick={(apt) => { setPickedApt(apt); setPostForm({ ...postForm, apartmentId: apt?.id || "", region: postForm.region || (apt ? apt.region : "") }); }} />
+            <ApartmentPicker region={postForm.region} value={pickedApt} placeholder="신규 입주 단지 이름 검색" hint="고른 단지의 상세 페이지 위쪽에 배너가 걸립니다." onPick={(apt) => { setPickedApt(apt); setPostForm({ ...postForm, apartmentId: apt?.id || "", region: postForm.region || (apt ? apt.region : "") }); }} />
             <label className="block text-xs text-slate-500">배너 종료일<input required type="date" value={postForm.endsAt} onChange={(e) => setPostForm({ ...postForm, endsAt: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900" /></label></>}
-            <input placeholder="문의 링크 또는 전화 링크 (선택)" value={postForm.contactUrl} onChange={(e) => setPostForm({ ...postForm, contactUrl: e.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3" />
-            {credentials && <PhotoUploader partnerId={credentials.id} secret={credentials.secret} photos={photos} onChange={setPhotos} />}
+            {role === "realtor" ? postExtras : <details key={editing?.id || "new"} open={Boolean(editing && (photos.length || postForm.contactUrl))} className="rounded-xl border border-slate-200 px-4 py-3">
+              <summary className="cursor-pointer text-sm font-bold text-slate-600">사진·문의 링크 넣기 (선택){photos.length ? ` · 사진 ${photos.length}장` : ""}</summary>
+              <div className="mt-3 space-y-3">{postExtras}</div>
+            </details>}
             {message && <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm text-blue-900">{message}</p>}
             <button disabled={saving || !partnerData.live} className="rounded-xl bg-blue-600 px-5 py-3 font-bold text-white disabled:opacity-50">{saving ? "저장 중…" : editing ? "수정하고 검수 요청" : "검수 요청"}</button>
-          </form>
-          <PostList posts={partnerData.posts} filter={postFilter} onFilter={setPostFilter} busy={saving} live={Boolean(partnerData.live)} onEdit={startEdit} onArchive={(id) => void archivePost(id)} />
+          </form>}
+          <PostList role={role} message={formShown ? "" : message} onNew={role === "business" && !formShown && partnerData.live ? openNewPost : undefined} posts={partnerData.posts} filter={postFilter} onFilter={setPostFilter} busy={saving} live={Boolean(partnerData.live)} onEdit={startEdit} onArchive={(id) => void archivePost(id)} />
         </section>}
 
-        {credentials && partnerData?.profile.status === "approved" && <PartnerTools role={role} credentials={credentials} profile={partnerData.profile} live={Boolean(partnerData.live)} onProfile={(profile) => setPartnerData((prev) => (prev ? { ...prev, profile } : prev))} />}
+        {credentials && partnerData?.profile.status === "approved" && <PartnerTools role={role} credentials={credentials} profile={partnerData.profile} live={Boolean(partnerData.live)} onUnread={setUnread} onProfile={(profile) => setPartnerData((prev) => (prev ? { ...prev, profile } : prev))} />}
 
-        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        {/* 이미 이용 중인 파트너에게는 요금제 소개를 되풀이하지 않는다 */}
+        {!partnerData?.live && <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
           <div className="flex items-end justify-between gap-3"><div><p className="text-xs font-bold text-blue-600">PARTNER TOOLS</p><h2 className="mt-1 text-xl font-black">혜택 및 운영 도구</h2></div><span className="text-xs text-slate-400">요금 안내 기준</span></div>
           <div className={`mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 ${config.highlights.length === 5 ? "xl:grid-cols-5" : config.highlights.length === 4 ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
             {config.highlights.map((item) => <article key={item.title} className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
@@ -455,7 +485,7 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
               <h3 className="mt-3 font-extrabold">{item.title}</h3><p className="mt-1 text-sm leading-5 text-slate-500">{item.description}</p>
             </article>)}
           </div>
-        </section>
+        </section>}
 
         <footer className="flex flex-wrap justify-between gap-3 px-1 text-xs text-slate-400"><span>등록한 콘텐츠는 운영자 확인 후 공개됩니다.</span><Link href="/terms" className="underline">서비스 이용 안내</Link></footer>
       </div>
@@ -471,37 +501,73 @@ const POST_STATUS: Record<string, { label: string; cls: string }> = {
 };
 const POST_KIND: Record<string, string> = { listing: "매물", coupon: "쿠폰", event: "이벤트", banner: "오픈 배너" };
 
+
 /** 내가 올린 게시물: 상태별로 걸러 보고 수정·노출 중지·다시 올리기를 한다. */
-function PostList({ posts, filter, onFilter, busy, live, onEdit, onArchive }: { posts: Record<string, unknown>[]; filter: string; onFilter: (status: string) => void; busy: boolean; live: boolean; onEdit: (post: Record<string, unknown>) => void; onArchive: (id: string) => void }) {
-  const shown = posts.filter((post) => !filter || post.status === filter);
+function PostList({ role, message, onNew, posts, filter, onFilter, busy, live, onEdit, onArchive }: { role: PartnerRole; message: string; onNew?: () => void; posts: Record<string, unknown>[]; filter: string; onFilter: (status: string) => void; busy: boolean; live: boolean; onEdit: (post: Record<string, unknown>) => void; onArchive: (id: string) => void }) {
+  const shop = role === "business";
+  const POSTS_PER_PAGE = shop ? 5 : 10;
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(POSTS_PER_PAGE);
+  const word = query.replace(/\s+/g, "").toLowerCase();
+  const count = (status: string) => posts.filter((post) => post.status === status).length;
+  const specOf = (post: Record<string, unknown>) => (post.listing ? listingSpecLabel(post.listing as ListingDetail) : "");
+  const found = posts.filter((post) => (!filter || post.status === filter)
+    && (!word || [post.title, post.target_name, post.price_text, post.region, shop ? POST_KIND[String(post.kind)] : "", specOf(post)].join("").replace(/\s+/g, "").toLowerCase().includes(word)));
   return (
-    <section className="self-start rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-      <h2 className="text-xl font-black">게시물·검수 현황</h2>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {["", ...Object.keys(POST_STATUS)].map((key) => <button key={key || "all"} type="button" onClick={() => onFilter(key)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${filter === key ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"}`}>{key ? POST_STATUS[key].label : "전체"} {key ? posts.filter((post) => post.status === key).length : posts.length}</button>)}
+    <section data-flat className="min-w-0 self-start rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-black">{shop ? "쿠폰·이벤트" : "게시물·검수 현황"}</h2>
+        {onNew && <button type="button" onClick={onNew} className="shrink-0 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white">+ 새로 등록</button>}
       </div>
-      <div className="mt-4 max-h-[46rem] space-y-3 overflow-y-auto">
-        {shown.length ? shown.map((post) => {
+      {message && <p role="status" className="mt-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">{message}</p>}
+      {posts.length > 0 && <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
+        <input type="search" aria-label="내 게시물 검색" placeholder={shop ? "제목·종류 검색" : "단지·동·가격 검색"} value={query} onChange={(e) => { setQuery(e.target.value); setLimit(POSTS_PER_PAGE); }} className="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
+        <select aria-label="검수 상태" value={filter} onChange={(e) => { onFilter(e.target.value); setLimit(POSTS_PER_PAGE); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold">
+          <option value="">전체 {posts.length}</option>
+          {Object.keys(POST_STATUS).map((key) => <option key={key} value={key}>{POST_STATUS[key].label} {count(key)}</option>)}
+        </select>
+      </div>}
+      {found.length ? <ul className="mt-3 divide-y divide-slate-100 border-y border-slate-100">
+        {found.slice(0, limit).map((post) => {
           const status = POST_STATUS[String(post.status)] || { label: String(post.status), cls: "bg-slate-100 text-slate-600" };
-          const spec = post.listing ? listingSpecLabel(post.listing as ListingDetail) : "";
           const photos = Array.isArray(post.photos) ? post.photos as string[] : [];
           const closed = post.status === "archived" || post.status === "rejected";
+          const headline = String(post.price_text || post.title);
+          const place = post.listing as ListingDetail | null;
+          // 같은 단지 매물이 많아도 구분되게 동·층을 앞에 둔다
+          const until = post.ends_at ? `${new Date(String(post.ends_at)).toLocaleDateString("ko-KR", { month: "long", day: "numeric", timeZone: "Asia/Seoul" })}까지` : "";
+          const sub = shop ? [POST_KIND[String(post.kind)], post.target_name || post.region, until].filter(Boolean).join(" · ") : [[place?.dong && `${place.dong}동`, place?.floor && `${place.floor}층`].filter(Boolean).join(" "), post.target_name].filter(Boolean).join(" · ") || (post.price_text ? String(post.title) : String(post.region || ""));
           return (
-            <article key={String(post.id)} className="rounded-xl border border-slate-200 p-4">
-              <div className="flex items-start justify-between gap-3"><strong className="min-w-0 break-words">{String(post.title)}</strong><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${status.cls}`}>{status.label}</span></div>
-              {post.price_text ? <p className="mt-1 font-black text-blue-700">{String(post.price_text)}</p> : null}
-              {spec && <p className="text-sm text-slate-600">{spec}</p>}
-              <p className="mt-1 text-xs text-slate-500">{POST_KIND[String(post.kind)] || "게시물"} · {[post.target_name, post.region].filter(Boolean).join(" · ")} · {new Date(String(post.created_at)).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })} 등록</p>
-              {post.review_note ? <p className="mt-2 rounded-lg bg-rose-50 p-2.5 text-sm text-rose-800"><b>반려 사유</b> {String(post.review_note)}</p> : null}
-              {photos.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto">{photos.map((ref) => <img key={ref} src={`/api/partner-photos?p=${encodeURIComponent(ref)}`} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" />)}</div>}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" disabled={busy || !live} onClick={() => onEdit(post)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 disabled:opacity-50">{closed ? "고쳐서 다시 올리기" : "수정"}</button>
-                {!closed && <button type="button" disabled={busy} onClick={() => { if (window.confirm(`'${String(post.title)}' ${post.status === "pending" ? "등록 요청을 취소할까요?" : "노출을 중지할까요? 나중에 다시 올릴 수 있어요."}`)) onArchive(String(post.id)); }} className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-700 disabled:opacity-50">{post.status === "pending" ? "등록 취소" : "노출 중지"}</button>}
-              </div>
-            </article>
+            <li key={String(post.id)}>
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-3 py-2.5 [&::-webkit-details-marker]:hidden">
+                  {photos[0]
+                    ? <img src={`/api/partner-photos?p=${encodeURIComponent(photos[0])}`} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+                    : shop ? null : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-slate-100 text-[10px] font-bold text-slate-400">{POST_KIND[String(post.kind)] || "글"}</span>}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-black text-slate-900">{headline}</span>
+                    <span className="block truncate text-xs text-slate-500">{sub}</span>
+                  </span>
+                  <span className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-bold ${status.cls}`}>{status.label}</span>
+                  <span aria-hidden="true" className="text-slate-400 transition group-open:rotate-180">⌄</span>
+                </summary>
+                <div className="space-y-2 pb-4 text-sm">
+                  <p className="break-words font-bold">{String(post.title)}</p>
+                  {post.body ? <p className="line-clamp-3 whitespace-pre-wrap break-words text-slate-600">{String(post.body)}</p> : null}
+                  <p className="text-xs text-slate-500">{[specOf(post) || POST_KIND[String(post.kind)] || "게시물", post.region].filter(Boolean).join(" · ")} · {new Date(String(post.created_at)).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })} 등록</p>
+                  {post.review_note ? <p className="rounded-lg bg-rose-50 p-2.5 text-rose-800"><b>반려 사유</b> {String(post.review_note)}</p> : null}
+                  {photos.length > 1 && <div className="flex gap-1.5 overflow-x-auto">{photos.map((ref) => <img key={ref} src={`/api/partner-photos?p=${encodeURIComponent(ref)}`} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-lg object-cover" />)}</div>}
+                  <div className="flex gap-2">
+                    <button type="button" disabled={busy || !live} onClick={() => onEdit(post)} className="flex-1 rounded-lg border border-slate-300 py-2.5 text-xs font-bold text-slate-700 disabled:opacity-50">{closed ? "고쳐서 다시 올리기" : "수정"}</button>
+                    {!closed && <button type="button" disabled={busy} onClick={() => { if (window.confirm(`'${String(post.title)}' ${post.status === "pending" ? "등록 요청을 취소할까요?" : "노출을 중지할까요? 나중에 다시 올릴 수 있어요."}`)) onArchive(String(post.id)); }} className="flex-1 rounded-lg border border-rose-200 py-2.5 text-xs font-bold text-rose-700 disabled:opacity-50">{post.status === "pending" ? "등록 취소" : "노출 중지"}</button>}
+                  </div>
+                </div>
+              </details>
+            </li>
           );
-        }) : <p className="text-sm text-slate-500">{posts.length ? "이 상태의 게시물이 없습니다." : "등록된 게시물이 없습니다."}</p>}
-      </div>
+        })}
+      </ul> : <p className="mt-4 text-sm text-slate-500">{posts.length ? "조건에 맞는 게시물이 없습니다." : shop ? "아직 올린 쿠폰·이벤트가 없어요. 새로 등록을 눌러 첫 혜택을 올려 보세요." : "등록된 게시물이 없습니다."}</p>}
+      {found.length > limit && <button type="button" onClick={() => setLimit(limit + POSTS_PER_PAGE)} className="mt-3 w-full rounded-xl bg-slate-100 py-3 text-sm font-bold text-slate-700">더보기 ({limit}/{found.length})</button>}
     </section>
   );
 }
@@ -522,33 +588,28 @@ function StatusPanel({ payOpen, note, status, membershipActive, verified, expire
     : status === "suspended"
     ? { tone: "border-slate-300 bg-slate-100 text-slate-800", icon: "⏸", title: "이용이 정지됐어요", body: "운영자가 이용을 멈췄어요. 자세한 내용은 고객센터로 문의해 주세요." }
     : membershipActive
-    ? { tone: "border-emerald-300 bg-emerald-50 text-emerald-950", icon: "✅", title: "승인 완료 · 이용 중이에요", body: `프로필과 게시물이 사이트에 노출되고 있어요.${expiresAt ? ` 이용 기간은 ${date(expiresAt)}까지예요.` : ""}${verified ? " 인증 배지도 붙었어요." : ""}` }
+    ? { tone: "border-emerald-300 bg-emerald-50 text-emerald-950", icon: "✅", title: "승인 완료 · 이용 중이에요", body: expiresAt ? `이용 기간은 ${date(expiresAt)}까지예요.` : "" }
     : expired
     ? { tone: "border-amber-300 bg-amber-50 text-amber-950", icon: "⌛", title: "이용 기간이 끝났어요", body: `${date(expiresAt)}에 이용 기간이 끝나 노출이 멈췄어요. 요금제 페이지에서 연장 결제를 신청하면 다시 열려요.` }
     : !payOpen ? { tone: "border-blue-300 bg-blue-50 text-blue-950", icon: "🎉", title: "승인 완료! 이용 시작을 기다리고 있어요", body: "운영자가 자격을 확인했어요. 이용을 열어 드리면 바로 매물·게시물을 등록할 수 있어요." }
     : { tone: "border-blue-300 bg-blue-50 text-blue-950", icon: "🎉", title: "승인 완료! 결제만 남았어요", body: `${reviewedAt ? `${date(reviewedAt)}에 ` : ""}운영자가 신청을 승인했어요${verified ? " (인증 배지 포함)" : ""}. 마이페이지의 '결제하기'에서 결제를 마치면 바로 게시·노출이 시작돼요.` };
   return (
-    <section className={`rounded-2xl border-2 p-5 ${view.tone}`}>
+    <section className={`rounded-2xl border p-4 ${view.tone}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-black">{view.icon} {view.title}</p>
-          <p className="mt-1 text-sm leading-6">{view.body}</p>
+          <p className="font-black">{view.icon} {view.title}</p>
+          {view.body && <p className="mt-1 text-sm leading-6">{view.body}</p>}
         </div>
         {expired && <Link href="/pricing" className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-[0_4px_0_0_#1d4ed8] active:translate-y-1 active:shadow-none">연장 결제 신청 →</Link>}
       </div>
       {status !== "rejected" && status !== "suspended" && (
-        <ol className="mt-4 grid grid-cols-4 gap-1 text-center text-xs font-bold">
-          {steps.map((step, index) => <li key={step.label} className={`rounded-lg px-1 py-2 ${step.done ? "bg-white/80 text-slate-900" : "bg-white/30 text-slate-400"}`}>{step.done ? "✓" : index + 1} {step.label}</li>)}
+        <ol className="-mx-2 mt-3 grid grid-cols-[auto_auto_auto_auto] gap-1 text-center text-[11px] font-bold tracking-tight sm:mx-0 sm:grid-cols-4 sm:text-xs">
+          {steps.map((step, index) => <li key={step.label} className={`whitespace-nowrap rounded-lg px-1 py-2 ${step.done ? "bg-white/80 text-slate-900" : "bg-white/30 text-slate-400"}`}>{step.done ? "✓" : index + 1} {step.label}</li>)}
         </ol>
       )}
     </section>
   );
 }
-
-function SummaryCard({ icon, label, value, detail }: { icon: string; label: string; value: string; detail: string }) {
-  return <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><span className="text-sm font-bold text-slate-500">{label}</span><span>{icon}</span></div><p className="mt-3 text-xl font-black">{value}</p><p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p></article>;
-}
-
 
 export function PartnerDashboardPage({ role }: { role: PartnerRole }) {
   return <PartnerDashboard role={role} />;

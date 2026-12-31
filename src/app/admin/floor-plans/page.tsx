@@ -1,8 +1,8 @@
 "use client";
+import { AdminHeader } from "@/components/admin/AdminShell";
 import { useState } from "react";
 import FloorPlans from "@/components/FloorPlans";
 import FloorPlanTracer from "@/components/admin/FloorPlanTracer";
-import Link from "next/link";
 
 type Apt = { id: string; label: string };
 export default function ManagePlans() {
@@ -31,11 +31,10 @@ export default function ManagePlans() {
       }
     } catch { notify("요청에 실패했습니다."); } finally { lock(false); }
   }
-  return <main className="max-w-5xl mx-auto p-6 space-y-5 [&_input]:border [&_input]:rounded-lg [&_input]:p-2">
-    <Link href="/admin">← 관리자</Link>
-    <h1 className="text-xl font-bold">평면도 관리</h1>
+  return <main className="max-w-5xl mx-auto px-4 py-5 sm:px-6 space-y-4 [&_input]:border [&_input]:rounded-lg [&_input]:p-2">
+    <AdminHeader title="평면도 관리" />
     <form action={submit} className="flex gap-2">
-      <input required name="q" placeholder="단지명 또는 ID" /><button disabled={busy}>검색</button>
+      <input required name="q" className="min-w-0 flex-1 bg-white" placeholder="단지명 또는 ID" /><button disabled={busy} className="rounded-lg bg-slate-900 px-4 text-sm font-bold text-white">검색</button>
     </form>
     <div className="max-h-48 overflow-auto">{items.map((a,i) =>
       <button key={i} disabled={busy} className="block text-left p-2 text-sm hover:bg-blue-50"

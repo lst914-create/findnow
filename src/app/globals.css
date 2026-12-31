@@ -460,6 +460,8 @@ html {
   outline: 2px solid oklch(0.58 0.19 250);
   outline-offset: 2px;
 }
+/* 메뉴·입력이 많은 운영 도구에서는 두께 그림자 없이 평평하게 보인다 */
+.press-scope [data-flat] :is(button, a) { box-shadow: none !important; transform: none !important; }
 .press-scope button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   .press-scope :is(button, a) { transition: none !important; transform: none !important; }

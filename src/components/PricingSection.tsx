@@ -82,7 +82,7 @@ export default function PricingSection({
           >
             <span>매년 결제</span>
             <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-emerald-500 text-white font-extrabold leading-none">
-              최대 {Math.max(...PRICING_PLANS.filter((p) => p.monthlyPrice > 0).map((p) => yearlyDiscountPct(p.monthlyPrice, p.yearlyTotal)))}% 할인
+              {Math.max(...PRICING_PLANS.filter((p) => p.monthlyPrice > 0).map((p) => yearlyDiscountPct(p.monthlyPrice, p.yearlyTotal)))}% 할인
             </span>
           </button>
         </div>
@@ -151,6 +151,12 @@ export default function PricingSection({
 
                   {/* 가격 영역 */}
                   <div className="mt-5 pb-5 border-b border-slate-800">
+                    {billingCycle === "yearly" && displayPrice > 0 && (
+                      <div className="mb-1 flex items-center gap-2 text-sm">
+                        <s className="text-slate-500">₩{plan.monthlyPrice.toLocaleString()}</s>
+                        <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-black text-emerald-400">{yearlyDiscountPct(plan.monthlyPrice, plan.yearlyTotal)}% 할인</span>
+                      </div>
+                    )}
                     <div className="flex items-baseline gap-1">
                       <span className="text-3xl sm:text-4xl font-black text-white">
                         {displayPrice === 0 ? "무료" : `₩${displayPrice.toLocaleString()}`}
@@ -209,9 +215,9 @@ export default function PricingSection({
                             onChange={() => setBillingCycle("yearly")}
                             className="accent-amber-400 cursor-pointer"
                           />
-                        <span>연간 요금 · 월 환산 {yearlyDiscountPct(plan.monthlyPrice, plan.yearlyTotal)}% 할인</span>
+                        <span className="whitespace-nowrap">연간 요금 ({yearlyDiscountPct(plan.monthlyPrice, plan.yearlyTotal)}% 할인)</span>
                         </div>
-                        <span className="text-[11px]">₩{plan.yearlyPricePerMonth.toLocaleString()}/월 · 연 ₩{plan.yearlyTotal.toLocaleString()}</span>
+                        <span className="text-[11px]">₩{plan.yearlyPricePerMonth.toLocaleString()}/월</span>
                       </label>
 
                       <label

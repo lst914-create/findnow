@@ -1,20 +1,16 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { AdminHeader, publishAdminAuth } from "@/components/admin/AdminShell";
 import { MemberSection, OverviewSection, useOverview, VisitorSection } from "@/components/admin/AdminOverview";
 import SearchHealth from "@/components/admin/SearchHealth";
 import AdminSecurity from "@/components/admin/AdminSecurity";
 
-const TABS = [
-  { id: "overview", label: "운영 요약" },
-  { id: "members", label: "회원·권한" },
-  { id: "seo", label: "검색 노출" },
-  { id: "visitors", label: "방문자" },
-  { id: "data", label: "데이터 수집" },
-  { id: "security", label: "계정·보안" },
-] as const;
-type TabId = (typeof TABS)[number]["id"];
+/** 왼쪽(휴대폰은 아래 '전체') 메뉴가 ?tab= 으로 여는 화면. */
+const TABS = { overview: "운영 홈", members: "가입·등급 현황", seo: "검색 노출", visitors: "방문자", data: "데이터 수집", security: "계정·보안" } as const;
+type TabId = keyof typeof TABS;
 
 type Dashboard = {
   generatedAt: string;
@@ -26,10 +22,14 @@ type Dashboard = {
   error?: string;
 };
 
-const panelStyle = "rounded-3xl border border-slate-200 bg-white p-6 shadow-sm";
+const panelStyle = "rounded-2xl border border-slate-200 bg-white p-4 sm:p-5";
 const numberFormat = new Intl.NumberFormat("ko-KR");
 
 export default function AdminDashboardPage() {
+  return <Suspense fallback={<main className="min-h-screen bg-slate-50" />}><AdminDashboard /></Suspense>;
+}
+
+function AdminDashboard() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
@@ -37,7 +37,8 @@ export default function AdminDashboardPage() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(false);
   const [updatedAt, setUpdatedAt] = useState("");
-  const [tab, setTab] = useState<TabId>("overview");
+  const asked = useSearchParams().get("tab");
+  const tab: TabId = asked && asked in TABS ? (asked as TabId) : "overview";
   const [days, setDays] = useState(30);
   const overview = useOverview(days, authenticated === true);
 
@@ -69,10 +70,16 @@ export default function AdminDashboardPage() {
     fetch("/api/admin/auth", { cache: "no-store" })
       .then((response) => {
         setAuthenticated(response.ok);
-        if (response.ok) void loadDashboard();
       })
       .catch(() => setAuthenticated(false));
-  }, [loadDashboard]);
+  }, []);
+
+  // 수집 현황은 저장소 파일을 많이 읽으므로 그 화면을 열 때만 부른다
+  useEffect(() => {
+    if (!authenticated || tab !== "data" || dashboard) return;
+    const timer = window.setTimeout(() => void loadDashboard(), 0);
+    return () => window.clearTimeout(timer);
+  }, [authenticated, tab, dashboard, loadDashboard]);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,13 +95,14 @@ export default function AdminDashboardPage() {
       return;
     }
     setAuthenticated(true);
+    publishAdminAuth(true);
     setPassword("");
-    void loadDashboard();
   }
 
   async function signOut() {
     await fetch("/api/admin/auth", { method: "DELETE" });
     setAuthenticated(false);
+    publishAdminAuth(false);
     setDashboard(null);
   }
 
@@ -130,39 +138,20 @@ export default function AdminDashboardPage() {
     : 0;
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-bold text-blue-600">찾아줘 · 개인 운영 콘솔</p>
-            <h1 className="mt-1 text-3xl font-black">서비스 운영 현황</h1>
-            <p className="mt-2 text-sm text-slate-500">운영 데이터와 실행 상태를 확인합니다. 파트너 신청·콘텐츠 검수와 최근 활동 집계는 파트너 관리에서 확인할 수 있습니다.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/admin/insights" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800">가이드 글쓰기</Link>
-            <Link href="/admin/floor-plans" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">평면도 관리</Link>
-            <Link href="/admin/partners" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">파트너 검수</Link>
-            <Link href="/admin/field-visits" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">임장 요청</Link>
-            <Link href="/admin/members" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-800">유료 회원·결제</Link>
-            <button onClick={() => { void loadDashboard(); void overview.reload(); }} disabled={loading || overview.loading} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold disabled:opacity-50">{loading ? "새로고침 중…" : "현황 새로고침"}</button>
-            <button onClick={signOut} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">로그아웃</button>
-          </div>
-        </header>
-
-        <nav className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3" aria-label="관리자 메뉴">
-          {TABS.map((t) => (
-            <button key={t.id} onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined}
-              className={`rounded-xl px-4 py-2 text-sm font-bold transition ${tab === t.id ? "bg-slate-900 text-white" : "bg-white text-slate-600 hover:bg-slate-100"}`}>{t.label}</button>
-          ))}
+    <main className="min-h-screen bg-slate-50 px-4 py-5 text-slate-900 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-4">
+        <AdminHeader title={TABS[tab]}>
           {(tab === "overview" || tab === "visitors") && (
-            <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="방문 집계 기간" className="ml-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold">
+            <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="방문 집계 기간" className="h-10 rounded-lg border border-slate-300 bg-white px-2 text-sm font-semibold">
               <option value={7}>최근 7일</option><option value={30}>최근 30일</option><option value={90}>최근 90일</option>
             </select>
           )}
-        </nav>
+          {tab !== "seo" && tab !== "security" && <button data-flat onClick={() => void (tab === "data" ? loadDashboard() : overview.reload())} disabled={loading || overview.loading} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold disabled:opacity-50">{(tab === "data" ? loading : overview.loading) ? "읽는 중" : "새로고침"}</button>}
+          {tab === "security" && <button onClick={signOut} className="h-10 rounded-lg bg-slate-900 px-3 text-sm font-bold text-white">로그아웃</button>}
+        </AdminHeader>
 
         {tab !== "seo" && tab !== "data" && tab !== "security" && overview.error && <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{overview.error}</div>}
-        {tab !== "seo" && tab !== "data" && tab !== "security" && !overview.data && !overview.error && <div className="h-64 animate-pulse rounded-3xl bg-slate-100" />}
+        {tab !== "seo" && tab !== "data" && tab !== "security" && !overview.data && !overview.error && <div className="h-64 animate-pulse rounded-2xl bg-slate-200/60" />}
         {tab === "overview" && overview.data && <OverviewSection data={overview.data} />}
         {tab === "members" && overview.data && <MemberSection data={overview.data} />}
         {tab === "visitors" && overview.data && <VisitorSection data={overview.data} />}
@@ -172,45 +161,45 @@ export default function AdminDashboardPage() {
         {tab === "data" && <>
         {error && <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
 
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {!dashboard && !error && <div className="h-64 animate-pulse rounded-2xl bg-slate-200/60" />}
+        <section className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
           <article className={panelStyle}>
             <p className="text-sm font-semibold text-slate-500">R2 저장소</p>
-            <p className={`mt-3 text-xl font-black ${storage?.reachable ? "text-emerald-700" : "text-amber-700"}`}>{!storage?.configured ? "환경변수 미설정" : storage.reachable ? "연결 확인" : "연결 실패"}</p>
-            <p className="mt-2 text-xs text-slate-500">접근 키 값은 화면에 표시하지 않습니다.</p>
+            <p className={`mt-1 text-lg font-black ${storage?.reachable ? "text-emerald-700" : "text-amber-700"}`}>{!storage?.configured ? "환경변수 미설정" : storage.reachable ? "연결 확인" : "연결 실패"}</p>
+            
           </article>
           <article className={panelStyle}>
             <p className="text-sm font-semibold text-slate-500">적재된 지역</p>
-            <p className="mt-3 text-3xl font-black">{coverage ? numberFormat.format(coverage.regions) : "—"}<span className="ml-1 text-base font-semibold text-slate-500">개</span></p>
+            <p className="mt-1 text-2xl font-black">{coverage ? numberFormat.format(coverage.regions) : "—"}<span className="ml-1 text-base font-semibold text-slate-500">개</span></p>
             <p className="mt-2 text-xs text-slate-500">R2 월별 커버리지 파일 기준</p>
           </article>
           <article className={panelStyle}>
             <p className="text-sm font-semibold text-slate-500">최근 60개월 완성</p>
-            <p className="mt-3 text-3xl font-black">{coverage ? `${completion}%` : "—"}</p>
+            <p className="mt-1 text-2xl font-black">{coverage ? `${completion}%` : "—"}</p>
             <p className="mt-2 text-xs text-slate-500">지역별 매매·전월세 수집월이 모두 확인된 유형 비율</p>
           </article>
           <article className={panelStyle}>
             <p className="text-sm font-semibold text-slate-500">저장 거래 건수</p>
-            <p className="mt-3 text-3xl font-black">{coverage ? numberFormat.format(coverage.transactions) : "—"}</p>
+            <p className="mt-1 text-2xl font-black">{coverage ? numberFormat.format(coverage.transactions) : "—"}</p>
             <p className="mt-2 text-xs text-slate-500">최근 60개월 커버리지 기록의 저장 건수 합계</p>
           </article>
         </section>
 
-        <section className="grid gap-6 lg:grid-cols-3">
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <article className={`${panelStyle} lg:col-span-2`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><h2 className="text-xl font-black">실거래 데이터 점검</h2><p className="mt-1 text-sm text-slate-500">수집 완료 표시가 기록된 달만 완료로 계산합니다.</p></div>
+              <div><h2 className="text-base font-black">실거래 데이터 점검</h2><p className="mt-1 text-sm text-slate-500">수집 완료 표시가 기록된 달만 완료로 계산합니다.</p></div>
               <span className={`rounded-full px-3 py-1 text-sm font-bold ${completion === 100 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>{completion === 100 ? "60개월 전체 확인" : "추가 적재 필요"}</span>
             </div>
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">커버리지 기준 최신월</p><p className="mt-2 font-bold">{coverage?.latestMonth ? `${coverage.latestMonth.slice(0, 4)}년 ${Number(coverage.latestMonth.slice(4))}월` : "확인된 기록 없음"}</p></div>
-              <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">60개월 완성 지역·유형</p><p className="mt-2 font-bold">{coverage ? `${coverage.completeRegionTypes} / ${coverage.expectedRegionTypes}` : "—"}</p></div>
-              <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">지도 마커 인덱스</p><p className="mt-2 font-bold">{storage?.markerIndexes == null ? "조회 불가" : `${numberFormat.format(storage.markerIndexes)}개 지역 파일`}</p></div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">커버리지 기준 최신월</p><p className="mt-2 font-bold">{coverage?.latestMonth ? `${coverage.latestMonth.slice(0, 4)}년 ${Number(coverage.latestMonth.slice(4))}월` : "확인된 기록 없음"}</p></div>
+              <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">60개월 완성 지역·유형</p><p className="mt-2 font-bold">{coverage ? `${coverage.completeRegionTypes} / ${coverage.expectedRegionTypes}` : "—"}</p></div>
+              <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">지도 마커 인덱스</p><p className="mt-2 font-bold">{storage?.markerIndexes == null ? "조회 불가" : `${numberFormat.format(storage.markerIndexes)}개 지역 파일`}</p></div>
             </div>
-            <p className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-900">이 화면은 수집 커버리지와 마커 인덱스 파일 수를 확인합니다. 단지별 면적 매칭 정확도와 지도·상세 카드의 가격 일치 여부는 별도 품질 검수가 필요하며, 아직 자동 검증 수치로 가장하지 않습니다.</p>
           </article>
 
           <article className={panelStyle}>
-            <h2 className="text-xl font-black">자동 적재</h2>
+            <h2 className="text-base font-black">자동 적재</h2>
             <p className="mt-2 text-sm text-slate-500">GitHub Actions 예약 실행</p>
             <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm"><span className="font-bold">주기</span><br />{dashboard?.automation.schedule || "매일 03:00 (한국시간)"}</p>
             <p className="mt-3 text-sm text-slate-600">이 화면에는 GitHub 인증 연동이 없어 실제 마지막 실행 결과를 표시하지 않습니다.</p>
@@ -218,23 +207,24 @@ export default function AdminDashboardPage() {
           </article>
         </section>
 
-        <section className={panelStyle}>
+        <details className={panelStyle}>
+          <summary className="cursor-pointer text-base font-black">지자체 정비사업 출처별 적재</summary>
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-xl font-black">지자체 정비사업 출처별 적재</h2><p className="mt-1 text-sm text-slate-500">국토부 기준선과 분리해 지자체 표준데이터·고시·공식 현황의 수집 여부와 원문 출처를 추적합니다.</p></div>
+            <div><p className="mt-1 text-sm text-slate-500">국토부 기준선과 분리해 지자체 표준데이터·고시·공식 현황의 수집 여부와 원문 출처를 추적합니다.</p></div>
             <div className="flex flex-wrap gap-2"><a href="/api/admin/redevelopment/review?source=local&reviewClass=needs_review" target="_blank" rel="noreferrer" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900">지자체 자료 검수 대기 ↗</a><a href="https://github.com/lst914-create/findnow/actions/workflows/redevelopment-sync.yml" target="_blank" rel="noreferrer" className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">지자체 수집 실행 내역 ↗</a></div>
           </div>
           {!dashboard?.localRedevelopment.loaded ? (
             <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">출처별 수집 스냅샷이 아직 없습니다. 최신 Actions 실행 후 이곳에서 연결된 출처와 갱신 시각을 확인할 수 있습니다.</p>
           ) : (
             <>
-              <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">전체 원문 레코드</p><p className="mt-2 text-2xl font-black">{numberFormat.format(dashboard.localRedevelopment.totalUnique)}</p></div>
-                <div className="rounded-2xl bg-emerald-50 p-4"><p className="text-xs text-emerald-700">정비사업 가능성 높음</p><p className="mt-2 text-2xl font-black text-emerald-900">{numberFormat.format(dashboard.localRedevelopment.reviewCounts.likelyRedevelopment)}</p></div>
-                <div className="rounded-2xl bg-amber-50 p-4"><p className="text-xs text-amber-700">사람 검수 필요</p><p className="mt-2 text-2xl font-black text-amber-900">{numberFormat.format(dashboard.localRedevelopment.reviewCounts.needsReview)}</p></div>
-                <div className="rounded-2xl bg-slate-100 p-4"><p className="text-xs text-slate-500">사업 근거 불충분으로 후보 제외</p><p className="mt-2 text-2xl font-black text-slate-700">{numberFormat.format(dashboard.localRedevelopment.reviewCounts.excludedWithoutEvidence)}</p></div>
-                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">현재 적재된 출처</p><p className="mt-2 text-2xl font-black">{dashboard.localRedevelopment.activeSourceCount}</p></div>
-                <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">정비사업 후보 중 기존 지도와 정확 매칭</p><p className="mt-2 text-2xl font-black">{numberFormat.format(dashboard.localRedevelopment.matchCounts.matched)}</p><p className="text-xs text-amber-700">미매칭·다중 매칭 {numberFormat.format(dashboard.localRedevelopment.matchCounts.unmatched + dashboard.localRedevelopment.matchCounts.ambiguous)}</p></div>
-                <div className="rounded-2xl bg-amber-50 p-4"><p className="text-xs text-amber-800">출처 오류</p><p className="mt-2 text-2xl font-black text-amber-900">{dashboard.localRedevelopment.failedSourceCount}</p><p className="text-xs text-amber-800">자동 수집 실패 건</p></div>
+              <div className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-3 xl:grid-cols-5">
+                <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">전체 원문 레코드</p><p className="mt-1 text-xl font-black">{numberFormat.format(dashboard.localRedevelopment.totalUnique)}</p></div>
+                <div className="rounded-xl bg-emerald-50 p-3"><p className="text-xs text-emerald-700">정비사업 가능성 높음</p><p className="mt-1 text-xl font-black text-emerald-900">{numberFormat.format(dashboard.localRedevelopment.reviewCounts.likelyRedevelopment)}</p></div>
+                <div className="rounded-xl bg-amber-50 p-3"><p className="text-xs text-amber-700">사람 검수 필요</p><p className="mt-1 text-xl font-black text-amber-900">{numberFormat.format(dashboard.localRedevelopment.reviewCounts.needsReview)}</p></div>
+                <div className="rounded-xl bg-slate-100 p-3"><p className="text-xs text-slate-500">사업 근거 불충분으로 후보 제외</p><p className="mt-1 text-xl font-black text-slate-700">{numberFormat.format(dashboard.localRedevelopment.reviewCounts.excludedWithoutEvidence)}</p></div>
+                <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">현재 적재된 출처</p><p className="mt-1 text-xl font-black">{dashboard.localRedevelopment.activeSourceCount}</p></div>
+                <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">정비사업 후보 중 기존 지도와 정확 매칭</p><p className="mt-1 text-xl font-black">{numberFormat.format(dashboard.localRedevelopment.matchCounts.matched)}</p><p className="text-xs text-amber-700">미매칭·다중 매칭 {numberFormat.format(dashboard.localRedevelopment.matchCounts.unmatched + dashboard.localRedevelopment.matchCounts.ambiguous)}</p></div>
+                <div className="rounded-xl bg-amber-50 p-3"><p className="text-xs text-amber-800">출처 오류</p><p className="mt-1 text-xl font-black text-amber-900">{dashboard.localRedevelopment.failedSourceCount}</p><p className="text-xs text-amber-800">자동 수집 실패 건</p></div>
               </div>
               <p className="mt-4 text-xs text-slate-500">최근 확인: {dashboard.localRedevelopment.fetchedAt ? new Date(dashboard.localRedevelopment.fetchedAt).toLocaleString("ko-KR") : "—"} · 매칭 후보는 검수 전까지 지도에 자동 반영하지 않습니다.</p>
               {dashboard.localRedevelopment.runHealth && <p className={`mt-2 rounded-xl px-3 py-2 text-xs font-semibold ${dashboard.localRedevelopment.scheduleMonitorStatus === "healthy" && dashboard.localRedevelopment.runHealth.allRequiredSourcesChecked ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}>매일 실행 감시 · {dashboard.localRedevelopment.scheduleMonitorStatus === "healthy" ? "정상" : dashboard.localRedevelopment.scheduleMonitorStatus === "stale" ? "36시간 초과 · 예약 실행 지연" : dashboard.localRedevelopment.scheduleMonitorStatus === "failed" ? "최근 실행 실패 또는 필수 출처 누락" : "실행 기록 없음"} · 필수 출처 확인 {dashboard.localRedevelopment.runHealth.allRequiredSourcesChecked ? "완료" : "미완료"} · R2 읽기 검증 {dashboard.localRedevelopment.runHealth.r2ReadbackVerified ? "통과" : "실패"} · 완료 {new Date(dashboard.localRedevelopment.runHealth.completedAt).toLocaleString("ko-KR")}</p>}
@@ -277,36 +267,28 @@ export default function AdminDashboardPage() {
               </div>
             </>
           )}
-        </section>
+        </details>
 
-        <section className={panelStyle}>
+        <details className={panelStyle}>
+          <summary className="cursor-pointer text-base font-black">전국 정비사업 기준 데이터</summary>
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-xl font-black">전국 정비사업 기준 데이터</h2><p className="mt-1 text-sm text-slate-500">국토교통부 전국 목록과 현재 지도 마스터의 이름 매칭을 비교합니다.</p></div>
+            <div><p className="mt-1 text-sm text-slate-500">국토교통부 전국 목록과 현재 지도 마스터의 이름 매칭을 비교합니다.</p></div>
             <div className="flex gap-2"><a href="/api/admin/redevelopment/review?status=unmatched" target="_blank" rel="noreferrer" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800">미매칭 검수 목록 ↗</a><a href="https://github.com/lst914-create/findnow/actions/workflows/redevelopment-sync.yml" target="_blank" rel="noreferrer" className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">적재 실행 내역 ↗</a></div>
           </div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">기준 목록</p><p className="mt-2 text-2xl font-black">{dashboard?.redevelopment?.loaded ? numberFormat.format(dashboard.redevelopment.receivedCount) : "미적재"}</p><p className="text-xs text-slate-500">{dashboard?.redevelopment?.expectedCount ? "API 전체 " + numberFormat.format(dashboard.redevelopment.expectedCount) + "건" : "국토교통부 15160169"}</p></div>
-            <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">기존 지도구역 이름 매칭</p><p className="mt-2 font-bold text-emerald-700">일치 {numberFormat.format(dashboard?.redevelopment?.matchCounts.matched || 0)}</p><p className="text-xs text-amber-700">검수 후보 {numberFormat.format((dashboard?.redevelopment?.matchCounts.ambiguous || 0) + (dashboard?.redevelopment?.matchCounts.unmatched || 0))}</p></div>
-            <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">필수 식별값 누락</p><p className="mt-2 text-2xl font-black">{numberFormat.format(dashboard?.redevelopment?.missingRequired || 0)}</p><p className="text-xs text-slate-500">시도·시군구·구역명 확인</p></div>
-            <div className="rounded-2xl bg-amber-50 p-4"><p className="text-xs font-semibold text-amber-800">지도 좌표/경계</p><p className="mt-2 font-bold text-amber-900">공식 기준 데이터에 없음</p><p className="text-xs text-amber-800">미매칭 사업은 위치 검증 후 지도 반영</p></div>
+          <div className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">기준 목록</p><p className="mt-1 text-xl font-black">{dashboard?.redevelopment?.loaded ? numberFormat.format(dashboard.redevelopment.receivedCount) : "미적재"}</p><p className="text-xs text-slate-500">{dashboard?.redevelopment?.expectedCount ? "API 전체 " + numberFormat.format(dashboard.redevelopment.expectedCount) + "건" : "국토교통부 15160169"}</p></div>
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">기존 지도구역 이름 매칭</p><p className="mt-2 font-bold text-emerald-700">일치 {numberFormat.format(dashboard?.redevelopment?.matchCounts.matched || 0)}</p><p className="text-xs text-amber-700">검수 후보 {numberFormat.format((dashboard?.redevelopment?.matchCounts.ambiguous || 0) + (dashboard?.redevelopment?.matchCounts.unmatched || 0))}</p></div>
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">필수 식별값 누락</p><p className="mt-1 text-xl font-black">{numberFormat.format(dashboard?.redevelopment?.missingRequired || 0)}</p><p className="text-xs text-slate-500">시도·시군구·구역명 확인</p></div>
+            <div className="rounded-xl bg-amber-50 p-3"><p className="text-xs font-semibold text-amber-800">지도 좌표/경계</p><p className="mt-2 font-bold text-amber-900">공식 기준 데이터에 없음</p><p className="text-xs text-amber-800">미매칭 사업은 위치 검증 후 지도 반영</p></div>
           </div>
           {dashboard?.redevelopment?.loaded && <>
             <p className="mt-4 text-xs text-slate-500">최근 적재: {dashboard.redevelopment.fetchedAt ? new Date(dashboard.redevelopment.fetchedAt).toLocaleString("ko-KR") : "—"}</p>
             <div className="mt-3 flex flex-wrap gap-2">{Object.entries(dashboard.redevelopment.provinceCounts).map(([province, count]) => <span key={province} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">{province} {numberFormat.format(count)}</span>)}</div>
           </>}
           {!dashboard?.redevelopment?.loaded && <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">R2에 전국 기준 데이터가 아직 없습니다. Actions에서 최초 수동 실행 후 적재 여부를 확인할 수 있습니다.</p>}
-        </section>
+        </details>
 
-        <section className={panelStyle}>
-          <h2 className="text-xl font-black">운영 준비 항목</h2>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 p-4"><p className="font-bold">실거래 데이터 경로</p><p className="mt-1 text-sm text-slate-500">공공데이터 API → GitHub Actions → R2 → 사이트 조회</p><p className="mt-2 text-xs font-semibold text-emerald-700">현재 관리자 현황에서 R2 커버리지 조회</p></div>
-            <div className="rounded-2xl border border-slate-200 p-4"><p className="font-bold">요금·결제 및 유료 기능</p><p className="mt-1 text-sm text-slate-500">결제 연동 여부와 과금 상태를 확인할 운영 지표가 아직 없습니다.</p><p className="mt-2 text-xs font-semibold text-amber-700">운영 전 수동 확인 필요</p></div>
-            <div className="rounded-2xl border border-slate-200 p-4"><p className="font-bold">법적 고지·개인정보</p><p className="mt-1 text-sm text-slate-500">고지 페이지의 내용과 실제 기능 범위가 일치하는지 정기 확인합니다.</p><a href="/data" className="mt-2 inline-block text-xs font-bold text-blue-700">데이터 안내 보기 →</a></div>
-            <div className="rounded-2xl border border-slate-200 p-4"><p className="font-bold">검색·카드·지도 표시 일관성</p><p className="mt-1 text-sm text-slate-500">단지 매칭과 가격 표시 오류 사례를 확인해 품질 기준에 반영합니다.</p><p className="mt-2 text-xs font-semibold text-amber-700">샘플 검수 및 전국 집계 지표 필요</p></div>
-          </div>
-          <p className="mt-5 text-xs text-slate-400">{updatedAt ? `마지막 조회: ${updatedAt}` : "조회 시각 대기 중"}</p>
-        </section>
+        <p className="text-xs text-slate-500">{updatedAt ? `마지막 조회 ${updatedAt}` : ""}</p>
         </>}
       </div>
     </main>

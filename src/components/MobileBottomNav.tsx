@@ -23,6 +23,8 @@ export default function MobileBottomNav() {
 
   // 청약 진단은 하단에 자체 버튼(이전/다음)이 있는 전체 화면 흐름이라 탭바를 숨긴다
   if (pathname.startsWith("/subscriptions/diagnosis")) return null;
+  // 운영자 화면은 자체 하단 메뉴(AdminShell)를 쓴다
+  if (pathname.startsWith("/admin")) return null;
 
   return (
     <nav

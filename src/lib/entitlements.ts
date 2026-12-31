@@ -56,15 +56,25 @@ export const FEATURES: Feature[] = [
 
 const BY_KEY = new Map(FEATURES.map((feature) => [feature.key, feature]));
 
+/** 연간 결제 할인율. 연간 금액은 월 요금 × 12에서 이만큼 뺀 값이다. */
+const YEARLY_DISCOUNT = 0.2;
+const yearlyOf = (monthly: number) => Math.round(monthly * (1 - YEARLY_DISCOUNT)) * 12;
+
 export const PLAN_PRICES: Record<PaidPlan, { monthly: number; yearly: number; label: string }> = {
-  premium: { monthly: 12900, yearly: 118800, label: "유료 회원 (PRO)" },
-  realtor: { monthly: 49000, yearly: 468000, label: "공인중개사 회원" },
-  business: { monthly: 29000, yearly: 276000, label: "학원 및 식당 회원" },
+  premium: { monthly: 9900, yearly: yearlyOf(9900), label: "유료 회원 (PRO)" },
+  realtor: { monthly: 29000, yearly: yearlyOf(29000), label: "공인중개사 회원" },
+  business: { monthly: 14900, yearly: yearlyOf(14900), label: "학원 및 식당 회원" },
 };
 
-/** 연간 결제가 월간 12개월보다 싼 비율(%). 요금제마다 다르다 (PRO 23%, 중개사 20%, 로컬 21%). */
+/** 연간 결제가 월간 12개월보다 싼 비율(%). */
 export function yearlyDiscountPct(monthly: number, yearly: number): number {
   return monthly > 0 ? Math.round((1 - yearly / (monthly * 12)) * 100) : 0;
+}
+
+/** "월 ₩9,900 · 연간 ₩7,920/월" */
+export function planPriceText(plan: PaidPlan): string {
+  const { monthly, yearly } = PLAN_PRICES[plan];
+  return `월 ₩${monthly.toLocaleString("ko-KR")} · 연간 ₩${(yearly / 12).toLocaleString("ko-KR")}/월`;
 }
 
 /** 요금제가 실제로 열어 주는 기능 (출시된 것만). */

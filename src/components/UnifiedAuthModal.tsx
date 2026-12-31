@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { UserRole, UserProfile } from "@/types/auth";
 import { saveStoredUser, DEMO_ACCOUNTS, DEMO_PREVIEW_ENABLED, getCachedProviders, isRealAccount, startSocialLogin, syncServerSession, type AuthProviders } from "@/lib/authStore";
+import { planPriceText } from "@/lib/entitlements";
 import { refreshMembership } from "@/lib/membershipClient";
 import { resumePendingPlan, savePendingPlan } from "@/lib/pendingPlan";
 import PricingSection from "./PricingSection";
@@ -419,7 +420,7 @@ export default function UnifiedAuthModal({
                     name: "유료 회원",
                     desc: "PRO 투자자",
                     icon: "⭐",
-                    price: "월 ₩12,900 · 연 ₩9,900/월",
+                    price: planPriceText("premium"),
                     badge: "인기🔥",
                   },
                   {
@@ -427,14 +428,14 @@ export default function UnifiedAuthModal({
                     name: "공인중개사",
                     desc: "단지 대표 중개사",
                     icon: "🏢",
-                    price: "₩39,000/월",
+                    price: planPriceText("realtor"),
                   },
                   {
                     id: "business" as UserRole,
                     name: "학원 및 식당",
                     desc: "로컬 상권 홍보",
                     icon: "🏫🍽️",
-                    price: "₩23,000/월",
+                    price: planPriceText("business"),
                   },
                 ].map((item) => {
                   const isCur = selectedRole === item.id;
@@ -459,7 +460,7 @@ export default function UnifiedAuthModal({
                         {item.name}
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        {item.desc} · <span className="font-bold text-indigo-600 dark:text-indigo-400">{item.price}</span>
+                        {item.desc}<span className="block font-bold text-indigo-600 dark:text-indigo-400">{item.price.split(" · ").map((part) => <span key={part} className="block whitespace-nowrap">{part}</span>)}</span>
                       </div>
                     </button>
                   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminHeader, publishTodoCount } from "@/components/admin/AdminShell";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listingSpecLabel, type ListingDetail } from "@/lib/partnerListing";
@@ -76,7 +77,11 @@ function postActions(row: Row): Action[] {
   return [{ key: "reopen", label: "다시 검수 대기로", change: { status: "pending" }, tone: "outline", done: `'${name}'을(를) 다시 검수 대기로 돌렸습니다.` }];
 }
 
+type View = "pending" | "approved" | "posts";
+
 export default function AdminPartnersPage() {
+  const [view, setView] = useState<View | null>(null);
+  const [search, setSearch] = useState("");
   const [partners, setPartners] = useState<Row[]>([]);
   const [posts, setPosts] = useState<Row[]>([]);
   const [error, setError] = useState("");
@@ -127,6 +132,9 @@ export default function AdminPartnersPage() {
     }
   }
 
+  const waiting = partners.filter((p) => p.status === "pending").length + posts.filter((p) => p.status === "pending").length;
+  useEffect(() => { if (ready && !error) publishTodoCount("/admin/partners", waiting); }, [ready, error, waiting]);
+
   if (!ready) return <main className="p-8 text-slate-600">관리자 인증 확인 중…</main>;
 
   const pendingPartners = partners.filter((p) => p.status === "pending");
@@ -135,7 +143,15 @@ export default function AdminPartnersPage() {
     .sort((a, b) => Number(a.membership_status === "active") - Number(b.membership_status === "active"));
   const awaitingPayment = approvedPartners.filter((p) => p.status === "approved" && p.membership_status !== "active").length;
   const rejectedPartners = partners.filter((p) => p.status === "rejected");
-  const openPosts = posts.filter((p) => p.status !== "rejected" && p.status !== "archived");
+  const pendingPosts = posts.filter((p) => p.status === "pending");
+  const openPosts = [...pendingPosts, ...posts.filter((p) => p.status !== "pending" && p.status !== "rejected" && p.status !== "archived")];
+  // 고르지 않았으면 할 일이 있는 화면을 먼저 연다
+  const current: View = view ?? (pendingPartners.length ? "pending" : pendingPosts.length ? "posts" : "approved");
+  const nameOf = (id: unknown) => String(partners.find((p) => p.id === id)?.display_name || "알 수 없는 파트너");
+  const term = search.trim().toLowerCase();
+  const hit = (...values: unknown[]) => !term || values.join(" ").toLowerCase().includes(term);
+  const shownPartners = approvedPartners.filter((p) => hit(p.display_name, p.owner_name, p.region, p.phone, p.email));
+  const shownPosts = openPosts.filter((p) => hit(p.title, p.region, p.target_name, nameOf(p.partner_id)));
   const closedPosts = posts.filter((p) => p.status === "rejected" || p.status === "archived");
 
   const actionButtons = (kind: "profile" | "post", row: Row, actions: Action[]) => (
@@ -158,7 +174,7 @@ export default function AdminPartnersPage() {
   );
 
   const partnerCard = (row: Row) => (
-    <article key={row.id} className={`rounded-2xl border bg-white p-5 shadow-sm transition ${flash === row.id ? "ring-2 ring-emerald-400" : ""} ${row.status === "rejected" ? "opacity-70" : ""} ${busy?.id === row.id ? "opacity-60" : ""}`}>
+    <article key={row.id} className={`rounded-2xl border border-slate-200 bg-white p-4 transition ${flash === row.id ? "ring-2 ring-emerald-400" : ""} ${row.status === "rejected" ? "opacity-70" : ""} ${busy?.id === row.id ? "opacity-60" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -168,8 +184,8 @@ export default function AdminPartnersPage() {
             {row.status === "approved" && <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${row.verified ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-slate-50 text-slate-500 ring-slate-200"}`}>{row.verified ? "✓ 인증 배지" : "인증 배지 없음"}</span>}
             {row.status === "approved" && <Badge map={MEMBERSHIP} value={String(row.membership_status || "inactive")} />}
           </div>
-          <h3 className="mt-2 text-lg font-black">{row.display_name}</h3>
-          <p className="text-sm text-slate-600">담당 {String(row.owner_name)} · {String(row.region)} · {String(row.phone)} · {String(row.email)}</p>
+          <h3 className="mt-1.5 text-base font-black">{row.display_name}</h3>
+          <p className="break-words text-sm text-slate-600">담당 {String(row.owner_name)} · {String(row.region)} · {String(row.phone)} · {String(row.email)}</p>
           {row.address ? <p className="text-sm text-slate-500">주소 {String(row.address)}</p> : null}
           <p className="mt-1 text-sm">{String(row.tagline)}</p>
           {row.review_note ? <p className="mt-1 text-xs font-bold text-rose-700">반려 사유: {String(row.review_note)}</p> : null}
@@ -188,7 +204,7 @@ export default function AdminPartnersPage() {
             const label = ({ pending: "입금 대기", active: "이용 중", grace: "유예 기간", expired: "만료", canceled: "해지", suspended: "정지" } as Record<string, string>)[m.status] || m.status;
             return <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-xs text-slate-700">
               <span>💳 요금제 {m.cycle === "yearly" ? "연간" : "월간"} · <b>{label}</b>{m.period_end ? ` · ~${fmt(m.period_end)}` : ""} · 입금자명 {m.depositor}</span>
-              <Link href="/admin/members" className="font-bold text-blue-700 underline">결제 확인은 회원·결제 관리에서 →</Link>
+              <Link href="/admin/members" className="font-bold text-blue-700 underline">결제 확인 →</Link>
             </p>;
           })() : row.status !== "rejected" ? <p className="mt-2 text-xs text-slate-500">결제 없이 접수된 신청 · 승인한 뒤 이용 시작을 누르면 매물을 등록할 수 있어요</p> : null}
           <p className="mt-2 text-xs text-slate-500">
@@ -202,8 +218,19 @@ export default function AdminPartnersPage() {
     </article>
   );
 
+  /** 접힌 한 줄. 손볼 것이 없는 항목은 이름과 상태만 보이고, 누르면 전체가 열린다. */
+  const folded = (row: Row, title: string, sub: string, badge: React.ReactNode, card: React.ReactNode) => (
+    <details key={row.id} className="group">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2 hover:border-slate-400 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{title}</span><span className="block truncate text-xs text-slate-600">{sub}</span></span>
+        {badge}<span className="text-slate-400 group-open:rotate-90" aria-hidden>›</span>
+      </summary>
+      <div className="mt-1">{card}</div>
+    </details>
+  );
+
   const postCard = (row: Row) => (
-    <article key={row.id} className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-5 transition ${flash === row.id ? "ring-2 ring-emerald-400" : ""} ${busy?.id === row.id ? "opacity-60" : ""}`}>
+    <article key={row.id} className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition ${flash === row.id ? "ring-2 ring-emerald-400" : ""} ${busy?.id === row.id ? "opacity-60" : ""}`}>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-bold text-blue-700">{({ listing: "매물", coupon: "쿠폰", event: "이벤트", banner: "오픈 배너" } as Record<string, string>)[String(row.kind)] || String(row.kind)}{row.target_name || row.apartment_id ? ` · ${String(row.target_name || row.apartment_id)}` : ""}{row.ends_at ? ` · ~${String(row.ends_at).slice(0, 10)}` : ""}</span>
@@ -211,7 +238,7 @@ export default function AdminPartnersPage() {
         </div>
         <h3 className="mt-1 font-black">{row.title}</h3>
         {row.price_text ? <p className="font-black text-blue-700">{String(row.price_text)}{row.listing && listingSpecLabel(row.listing as ListingDetail) ? <span className="ml-2 text-sm font-normal text-slate-600">{listingSpecLabel(row.listing as ListingDetail)}</span> : null}</p> : null}
-        <p className="text-sm text-slate-600">{String(partners.find((p) => p.id === row.partner_id)?.display_name || "알 수 없는 파트너")} · {String(row.region)} · 등록 {fmt(row.created_at)}{row.updated_at !== row.created_at ? ` · 변경 ${fmt(row.updated_at)}` : ""}</p>
+        <p className="text-sm text-slate-600">{nameOf(row.partner_id)} · {String(row.region)} · 등록 {fmt(row.created_at)}{row.updated_at !== row.created_at ? ` · 변경 ${fmt(row.updated_at)}` : ""}</p>
         <p className="mt-1 whitespace-pre-wrap text-sm">{String(row.body)}</p>
         {row.contact_url ? <p className="mt-1 break-all text-xs text-slate-500">문의 링크 {String(row.contact_url)}</p> : null}
         {row.review_note ? <p className="mt-1 text-xs font-bold text-rose-700">반려 사유: {String(row.review_note)}</p> : null}
@@ -222,60 +249,60 @@ export default function AdminPartnersPage() {
   );
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-bold text-blue-700">운영자 검수</p>
-            <h1 className="text-3xl font-black">파트너 신청·게시물 관리</h1>
-            <p className="mt-2 text-sm text-slate-600">공인중개사 자격과 사업자 정보를 확인한 뒤 승인하세요. 승인 결과는 신청자가 파트너 센터에 로그인하면 바로 보입니다. 같은 파트너의 중복 신청은 자동으로 반려됩니다.</p>
-          </div>
-          <Link href="/admin" className="rounded-xl border bg-white px-4 py-2 font-bold">운영 현황으로</Link>
-        </header>
+    <main className="min-h-screen bg-slate-50 px-4 py-5 text-slate-900 sm:px-6">
+      <div className="mx-auto max-w-5xl space-y-4">
+        <AdminHeader title="파트너 검수" desc="자격과 사업자 정보를 확인한 뒤 승인하세요. 결과는 신청자 화면에 바로 보입니다." />
 
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}{error.includes("인증") && <Link className="ml-2 underline" href="/admin">관리자 로그인</Link>}</div>}
 
-        <nav className="grid grid-cols-3 gap-3 text-center">
-          <a href="#pending" className="rounded-2xl border bg-white p-4 shadow-sm"><p className="text-xs font-bold text-slate-500">검수 대기</p><p className={`mt-1 text-2xl font-black ${pendingPartners.length ? "text-amber-600" : "text-slate-400"}`}>{pendingPartners.length}</p></a>
-          <a href="#approved" className="rounded-2xl border bg-white p-4 shadow-sm"><p className="text-xs font-bold text-slate-500">이용 시작 대기</p><p className={`mt-1 text-2xl font-black ${awaitingPayment ? "text-blue-600" : "text-slate-400"}`}>{awaitingPayment}</p></a>
-          <a href="#approved" className="rounded-2xl border bg-white p-4 shadow-sm"><p className="text-xs font-bold text-slate-500">이용 중 파트너</p><p className="mt-1 text-2xl font-black text-emerald-600">{approvedPartners.filter((p) => p.membership_status === "active").length}</p></a>
+        <nav data-flat aria-label="검수 종류" className="grid grid-cols-3 rounded-xl bg-slate-200/70 p-1 text-sm">
+          {([["pending", "신청", pendingPartners.length], ["approved", "파트너", awaitingPayment], ["posts", "매물·쿠폰", pendingPosts.length]] as [View, string, number][]).map(([key, label, todo]) => (
+            <button key={key} type="button" onClick={() => setView(key)} aria-pressed={current === key} className={`min-h-11 rounded-lg font-bold ${current === key ? "bg-white text-slate-900" : "text-slate-600"}`}>
+              {label}{todo > 0 && <span className="ml-1.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-xs text-white">{todo}</span>}
+            </button>
+          ))}
         </nav>
 
-        <section id="pending" className="scroll-mt-6 space-y-3">
-          <h2 className="text-xl font-black">검수 대기 신청 <span className="text-base font-bold text-slate-500">· {pendingPartners.length}건</span></h2>
-          <p className="-mt-2 text-sm text-slate-500">승인하거나 반려하면 이 목록에서 빠지고 아래 목록으로 옮겨집니다.</p>
-          {pendingPartners.length ? pendingPartners.map(partnerCard) : <p className="rounded-xl bg-white p-5 text-sm text-slate-500">새로 검수할 신청이 없습니다. 👍</p>}
-        </section>
+        {current !== "pending" && <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label="검색" placeholder={current === "approved" ? "상호·담당자·지역·연락처 검색" : "제목·단지·중개사 검색"} className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base sm:text-sm" />}
 
-        <section id="approved" className="scroll-mt-6 space-y-3">
-          <h2 className="text-xl font-black">승인된 파트너 <span className="text-base font-bold text-slate-500">· {approvedPartners.length}곳</span></h2>
-          <p className="-mt-2 text-sm text-slate-500"><strong>이용 시작</strong>을 눌러야 매물 등록과 노출이 열립니다. 아직 시작하지 않은 곳이 위에 나옵니다.</p>
-          {approvedPartners.length ? approvedPartners.map(partnerCard) : <p className="rounded-xl bg-white p-5 text-sm text-slate-500">아직 승인된 파트너가 없습니다.</p>}
-        </section>
+        {current === "pending" && (
+          <section className="space-y-3">
+            {pendingPartners.length ? pendingPartners.map(partnerCard) : <p className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">새로 검수할 신청이 없습니다.</p>}
+            {rejectedPartners.length > 0 && (
+              <details className="rounded-2xl border border-slate-200 bg-white p-4">
+                <summary className="cursor-pointer text-sm font-semibold text-slate-600">반려한 신청 {rejectedPartners.length}건</summary>
+                <div className="mt-3 space-y-3">{rejectedPartners.map(partnerCard)}</div>
+              </details>
+            )}
+          </section>
+        )}
 
-        <section className="space-y-3">
-          {rejectedPartners.length > 0 && (
-            <details className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4">
-              <summary className="cursor-pointer text-sm font-bold text-slate-600">반려된 신청 {rejectedPartners.length}건 보기</summary>
-              <div className="mt-3 space-y-3">{rejectedPartners.map(partnerCard)}</div>
-            </details>
-          )}
-        </section>
+        {current === "approved" && (
+          <section className="space-y-2">
+            <p className="text-sm text-slate-600">이용 중 {approvedPartners.filter((p) => p.status === "approved" && p.membership_status === "active").length}곳 · 이용 시작 대기 {awaitingPayment}곳. <b>이용 시작</b>을 눌러야 매물 등록과 노출이 열립니다.</p>
+            {shownPartners.map((p) => p.status === "approved" && p.membership_status !== "active" ? partnerCard(p)
+              : folded(p, String(p.display_name), `${p.role === "realtor" ? "공인중개사" : "학원·식당"} · ${String(p.region)} · ${String(p.owner_name)}`, <Badge map={p.status === "approved" ? MEMBERSHIP : REVIEW} value={String(p.status === "approved" ? p.membership_status : p.status)} />, partnerCard(p)))}
+            {!shownPartners.length && <p className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">{term ? "검색 결과가 없습니다." : "아직 승인된 파트너가 없습니다."}</p>}
+          </section>
+        )}
 
-        <section className="space-y-3">
-          <h2 className="text-xl font-black">콘텐츠 검수 <span className="text-base font-bold text-slate-500">· 검수 대기 {posts.filter((p) => p.status === "pending").length}건</span></h2>
-          {openPosts.length ? openPosts.map(postCard) : <p className="rounded-xl bg-white p-5 text-sm text-slate-500">처리할 콘텐츠가 없습니다.</p>}
-          {closedPosts.length > 0 && (
-            <details className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4">
-              <summary className="cursor-pointer text-sm font-bold text-slate-600">반려·노출 중지된 콘텐츠 {closedPosts.length}건 보기</summary>
-              <div className="mt-3 space-y-3">{closedPosts.map(postCard)}</div>
-            </details>
-          )}
-        </section>
+        {current === "posts" && (
+          <section className="space-y-2">
+            {shownPosts.map((p) => p.status === "pending" ? postCard(p)
+              : folded(p, String(p.title), `${nameOf(p.partner_id)} · ${String(p.target_name || p.region)}${p.price_text ? ` · ${String(p.price_text)}` : ""}`, <Badge map={REVIEW} value={p.status} />, postCard(p)))}
+            {!shownPosts.length && <p className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">{term ? "검색 결과가 없습니다." : "등록된 매물·쿠폰이 없습니다."}</p>}
+            {closedPosts.length > 0 && (
+              <details className="rounded-2xl border border-slate-200 bg-white p-4">
+                <summary className="cursor-pointer text-sm font-semibold text-slate-600">반려·노출 중지 {closedPosts.length}건</summary>
+                <div className="mt-3 space-y-3">{closedPosts.map(postCard)}</div>
+              </details>
+            )}
+          </section>
+        )}
       </div>
 
       {toast && (
-        <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-xl">
+        <div role="status" className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-xl">
           ✅ {toast}
         </div>
       )}

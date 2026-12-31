@@ -26,8 +26,22 @@ type Agent = {
   firstAdId: string;
 };
 
-const PREVIEW_AGENTS = 3;
+const MAX_AGENTS = 3;
 const PREVIEW_LISTINGS = 3;
+
+/** 여러 중개사가 같은 집(거래·가격·면적·동·층이 모두 같음)을 올렸으면 한 줄로 묶는다. 동이나 층을 안 적은 매물은 묶지 않는다. */
+function groupListings(ads: RealtorAd[]) {
+  const groups = new Map<string, RealtorAd[]>();
+  for (const ad of ads) {
+    const l = ad.listing;
+    const key = l?.dong && l.floor ? JSON.stringify([l.deal, l.price, l.rent, l.area_m2, l.dong, l.floor]) : ad.id;
+    const group = groups.get(key);
+    if (!group) groups.set(key, [ad]);
+    else if (!group.some((other) => other.realtorId === ad.realtorId)) group.push(ad);
+    else groups.set(ad.id, [ad]);
+  }
+  return [...groups.values()];
+}
 
 interface Props {
   aptId: string;
@@ -41,10 +55,10 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
   const [loading, setLoading] = useState(true);
   const [chat, setChat] = useState<RealtorAd | null>(null);
   const [detail, setDetail] = useState<RealtorAd | null>(null);
+  const [offices, setOffices] = useState<RealtorAd[]>([]);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [deal, setDeal] = useState<ListingDeal | "전체">("전체");
   const [showAllListings, setShowAllListings] = useState(false);
-  const [showAllAgents, setShowAllAgents] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,7 +79,7 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
     };
   }, [aptId]);
 
-  // 중개사별로 묶어 매매·전세·월세 건수를 센다 (인증 중개사 → 매물 많은 순)
+  // 중개사별로 묶어 매매·전세·월세 건수를 센다 . 매물이 가장 많은 3명만 보여 준다 (같으면 인증 중개사 먼저)
   const agents = useMemo(() => {
     const byId = new Map<string, Agent>();
     for (const ad of ads) {
@@ -82,20 +96,20 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
       byId.set(ad.realtorId, agent);
     }
     const total = (a: Agent) => a.counts.매매 + a.counts.전세 + a.counts.월세;
-    return [...byId.values()].sort((a, b) => Number(b.verified) - Number(a.verified) || total(b) - total(a));
+    return [...byId.values()].sort((a, b) => total(b) - total(a) || Number(b.verified) - Number(a.verified)).slice(0, MAX_AGENTS);
   }, [ads]);
 
-  const filtered = useMemo(() => (deal === "전체" ? ads : ads.filter((ad) => dealOf(ad) === deal)), [ads, deal]);
+  const filtered = useMemo(() => groupListings(deal === "전체" ? ads : ads.filter((ad) => dealOf(ad) === deal)), [ads, deal]);
   const visibleListings = showAllListings ? filtered : filtered.slice(0, PREVIEW_LISTINGS);
-  const visibleAgents = showAllAgents ? agents : agents.slice(0, PREVIEW_AGENTS);
 
   // 처음 보이는 매물만 노출로 센다
-  const shownKey = visibleListings.map((ad) => ad.id).join(",");
+  const shownKey = visibleListings.flat().map((ad) => ad.id).join(",");
   useEffect(() => {
     if (shownKey) for (const id of shownKey.split(",")) track(id, "view");
   }, [shownKey]);
 
-  const openDetail = (ad: RealtorAd) => {
+  const openDetail = (ad: RealtorAd, group: RealtorAd[]) => {
+    setOffices(group);
     track(ad.id, "click");
     setPhotoIndex(0);
     setDetail(ad);
@@ -124,7 +138,7 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
             </div>
             <h4 className="mt-1.5 text-base font-extrabold text-slate-900">{aptName} 전문 공인중개사님이신가요?</h4>
             <p className="mt-1 text-xs leading-relaxed text-slate-600">
-              이 단지 매물을 등록하면 단지 상세 페이지의 &apos;이 단지 중개사&apos;와 &apos;이 단지 매물&apos;에 사진·가격과 함께 노출되고, 실제 매수·임차 희망 고객의 전화·채팅 문의를 직접 받을 수 있어요.
+              이 단지 매물을 등록하면 단지 상세 페이지의 &apos;이 단지 중개사&apos;와 &apos;이 단지 매물&apos;에 사진·가격과 함께 노출되고(중개사는 매물이 많은 3곳), 실제 매수·임차 희망 고객의 전화·채팅 문의를 직접 받을 수 있어요.
             </p>
           </div>
           <button
@@ -144,53 +158,26 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
       {/* 이 단지 중개사 */}
-      <section className="p-5 sm:p-6">
-        <h3 className="text-lg font-black text-slate-900">이 단지 중개사</h3>
-        <p className="mt-0.5 text-xs text-slate-500">{aptName} 매물과 시세, 주변 정보까지 궁금한 점을 상담받아 보세요.</p>
-        <ul className="mt-2 divide-y divide-slate-100">
-          {visibleAgents.map((agent) => {
-            const counts = (["매매", "전세", "월세"] as const).filter((d) => agent.counts[d] > 0);
-            return (
-              <li key={agent.id} className="py-4">
-                <div className="flex items-center gap-4">
-                  <div className="relative shrink-0">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-indigo-100 text-xl font-black text-indigo-700 sm:h-[72px] sm:w-[72px]">
-                      {agent.name.slice(0, 1)}
-                    </span>
-                    <span className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border bg-white px-2 py-0.5 text-[10px] font-black shadow-sm ${agent.verified ? "border-indigo-200 text-indigo-700" : "border-slate-200 text-slate-500"}`}>
-                      {agent.verified ? "인증 중개사" : "중개 파트너"}
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-base font-black leading-snug text-slate-900">{agent.name}</p>
-                    <p className="mt-0.5 truncate text-xs text-slate-500">{agent.tagline}</p>
-                    <p className="mt-1 text-sm text-slate-600">
-                      {counts.map((d, i) => (
-                        <span key={d}>
-                          {i > 0 && <span className="text-slate-300"> / </span>}
-                          {d} <span className="font-bold text-indigo-600">{agent.counts[d]}</span>
-                        </span>
-                      ))}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => call({ id: agent.firstAdId, phone: agent.phone })} className="rounded-xl bg-indigo-50 py-2.5 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100 active:scale-[0.98]">
-                    전화 문의
-                  </button>
-                  <button type="button" onClick={() => openChat(agentAd(agent))} className="rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700 active:scale-[0.98]">
-                    채팅 문의
-                  </button>
-                </div>
-              </li>
-            );
-          })}
+      <section className="px-5 pb-2 pt-4 sm:px-6">
+        <h3 className="text-base font-black text-slate-900">이 단지 중개사</h3>
+        <ul className="divide-y divide-slate-100">
+          {agents.map((agent) => (
+            <li key={agent.id} className="flex items-center gap-3 py-2.5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-indigo-100 text-base font-black text-indigo-700">{agent.name.slice(0, 1)}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-black text-slate-900">{agent.name}</p>
+                <p className="truncate text-xs text-slate-500">
+                  {agent.verified && <span className="mr-1.5 font-bold text-indigo-700">인증</span>}
+                  {(["매매", "전세", "월세"] as const).filter((d) => agent.counts[d] > 0).map((d, i) => (
+                    <span key={d}>{i > 0 && " · "}{d} <b className="text-indigo-600">{agent.counts[d]}</b></span>
+                  ))}
+                </p>
+              </div>
+              <button type="button" aria-label={`${agent.name} 전화 문의`} onClick={() => call({ id: agent.firstAdId, phone: agent.phone })} className="shrink-0 rounded-lg bg-indigo-50 px-3 py-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100">전화</button>
+              <button type="button" aria-label={`${agent.name} 채팅 문의`} onClick={() => openChat(agentAd(agent))} className="-ml-1.5 shrink-0 rounded-lg bg-indigo-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-indigo-700">채팅</button>
+            </li>
+          ))}
         </ul>
-        {agents.length > PREVIEW_AGENTS && (
-          <button type="button" onClick={() => setShowAllAgents(!showAllAgents)} className="w-full rounded-xl bg-slate-50 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100">
-            {showAllAgents ? "접기" : `중개사 ${agents.length - PREVIEW_AGENTS}곳 더보기`}
-          </button>
-        )}
       </section>
 
       {/* 이 단지 매물 */}
@@ -215,17 +202,23 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
           <p className="py-8 text-center text-sm text-slate-400">등록된 {deal} 매물이 없어요.</p>
         ) : (
           <ul className="mt-1 divide-y divide-slate-100">
-            {visibleListings.map((ad) => {
+            {visibleListings.map((group) => {
+              const ad = group.find((item) => item.photos?.length) ?? group[0]; // 사진 있는 매물을 대표로
               const spec = ad.listing ? listingSpecLabel(ad.listing) : "";
               return (
                 <li key={ad.id}>
-                  <button type="button" onClick={() => openDetail(ad)} className="flex w-full items-start gap-4 py-4 text-left">
+                  <button type="button" onClick={() => openDetail(ad, group)} className="flex w-full items-start gap-4 py-4 text-left">
                     <div className="min-w-0 flex-1">
                       <span className="inline-block rounded-md bg-slate-800 px-1.5 py-0.5 text-[11px] font-bold text-white">검수 매물</span>
                       <p className="mt-1.5 text-lg font-black text-slate-900 sm:text-xl">{priceOf(ad)}</p>
                       {spec && <p className="mt-1 text-sm text-slate-500">{spec}</p>}
                       <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-slate-500">{ad.tagline || ad.description}</p>
-                      <p className="mt-2 text-xs font-semibold text-slate-400">{ad.agencyName}</p>
+                      <span className="mt-2 flex items-center gap-2">
+                        <span className="flex shrink-0 -space-x-2">
+                          {group.slice(0, 4).map((o) => <span key={o.id} className="grid h-7 w-7 place-items-center rounded-full border-2 border-white bg-indigo-100 text-[11px] font-black text-indigo-700">{o.agencyName.slice(0, 1)}</span>)}
+                        </span>
+                        <span className="truncate text-xs font-semibold text-slate-600">{group.length > 1 ? `${group.length}곳에서 등록` : ad.agencyName}</span>
+                      </span>
                     </div>
                     {ad.photos && ad.photos.length > 0 && (
                       <span className="relative shrink-0">
@@ -274,6 +267,14 @@ export function RealtorAdSection({ aptId, aptName }: Props) {
                 </div>
                 <button type="button" aria-label="닫기" onClick={() => setDetail(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500">✕</button>
               </div>
+              {offices.length > 1 && (
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="이 매물을 등록한 중개사">
+                  {offices.map((o) => (
+                    <button key={o.id} type="button" aria-pressed={o.id === detail.id} onClick={() => { if (o.id !== detail.id) openDetail(o, offices); }}
+                      className={`max-w-full truncate rounded-full px-3 py-2 text-xs font-bold ${o.id === detail.id ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"}`}>{o.agencyName}</button>
+                  ))}
+                </div>
+              )}
               {detail.tagline && <p className="font-bold text-slate-800">{detail.tagline}</p>}
               {detail.description && <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{detail.description}</p>}
               <p className="pt-1 text-xs text-slate-400">

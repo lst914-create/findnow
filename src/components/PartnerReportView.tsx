@@ -198,7 +198,7 @@ export function ReportBody({ report }: { report: WeeklyReport }) {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-xs font-black tracking-wide text-blue-600">WEEKLY MARKET REPORT · {report.week}</p>
-          <h3 className="text-2xl font-black text-slate-900">{report.region} 실거래 동향</h3>
+          <h3 className="break-keep text-xl font-black text-slate-900 sm:text-2xl">{report.region} 실거래</h3>
           <p className="text-xs text-slate-500">아파트 {report.complexes.toLocaleString()}개 단지 · {new Date(report.generated_at).toLocaleString("ko-KR")} 집계 · 국토교통부 실거래 신고 기준</p>
         </div>
       </div>

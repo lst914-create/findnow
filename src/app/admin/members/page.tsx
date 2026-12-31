@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminHeader } from "@/components/admin/AdminShell";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PLAN_PRICES, type PaidPlan } from "@/lib/entitlements";
@@ -85,42 +86,35 @@ export default function AdminMembersPage() {
 
   if (!ready) return <main className="p-8 text-slate-600">관리자 인증 확인 중…</main>;
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-bold text-blue-700">유료 회원 관리</p>
-            <h1 className="text-3xl font-black">멤버십 결제·기간 관리</h1>
-            <p className="mt-2 text-sm text-slate-600">입금(결제)을 확인하면 &lsquo;결제 확인&rsquo;을 눌러 기간을 시작·연장하세요. 기능 권한과 파트너 노출은 이 기간을 그대로 따릅니다.</p>
-          </div>
-          <div className="flex gap-2">
-            <Link href="/admin/partners" className="rounded-xl border bg-white px-4 py-2 font-bold">파트너 검수</Link>
-            <Link href="/admin" className="rounded-xl border bg-white px-4 py-2 font-bold">운영 현황</Link>
-          </div>
-        </header>
+    <main className="min-h-screen bg-slate-50 px-4 py-5 text-slate-900 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-4">
+        <AdminHeader title="회원·결제" desc="결제를 확인하면 기간이 시작되고, 기능과 파트너 노출은 그 기간을 따릅니다." />
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}{error.includes("인증") && <Link className="ml-2 underline" href="/admin">관리자 로그인</Link>}</div>}
 
         {summary && (
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-6">
-            {[["결제 대기", summary.pending], ["이용 중", summary.active], ["만료 7일 이내", summary.expiringIn7Days], ["유예", summary.grace], ["연장 요청", summary.renewalRequests], ["이번 달 수납", `₩${summary.revenueThisMonth.toLocaleString()}`]].map(([label, value]) => (
-              <div key={String(label)} className="rounded-2xl border bg-white p-4"><p className="text-xs font-bold text-slate-500">{label}</p><p className="mt-1 text-2xl font-black">{value}</p></div>
+          <section data-flat className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {([["결제 대기", summary.pending, "pending"], ["이용 중", summary.active, "active"], ["7일 안 만료", summary.expiringIn7Days, "todo"], ["유예", summary.grace, "grace"], ["연장 요청", summary.renewalRequests, "todo"]] as const).map(([label, value, to]) => (
+              <button key={label} type="button" onClick={() => setFilter(to)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-left hover:border-slate-400"><span className="block text-xs font-semibold text-slate-600">{label}</span><span className="block text-xl font-black tabular-nums">{value}</span></button>
             ))}
+            <div className="rounded-xl border border-slate-200 bg-white px-3 py-2"><p className="text-xs font-semibold text-slate-600">이번 달 수납</p><p className="whitespace-nowrap text-base font-black leading-7 tabular-nums">{summary.revenueThisMonth.toLocaleString()}원</p></div>
           </section>
         )}
 
         {!error && <GrantPanel accounts={accounts} partners={partners} onDone={reload} />}
 
-        <div className="flex flex-wrap items-center gap-2">
-          {FILTERS.map((f) => (
-            <button key={f} onClick={() => setFilter(f)} className={`rounded-full px-3 py-1.5 text-sm font-bold ${filter === f ? "bg-slate-900 text-white" : "border bg-white"}`}>
-              {{ todo: "처리할 일", all: "전체", pending: "결제 대기", active: "이용 중", grace: "유예", expired: "만료" }[f]}
-            </button>
-          ))}
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·이메일·연락처·ID 검색" className="ml-auto rounded-xl border px-3 py-2 text-sm" />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div data-flat className="flex flex-wrap gap-1.5">
+            {FILTERS.map((f) => (
+              <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f} className={`h-9 shrink-0 rounded-full px-3 text-sm font-semibold ${filter === f ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-700"}`}>
+                {{ todo: "처리할 일", all: "전체", pending: "결제 대기", active: "이용 중", grace: "유예", expired: "만료" }[f]}
+              </button>
+            ))}
+          </div>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="회원 검색" placeholder="이름·이메일·연락처 검색" className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-base sm:ml-auto sm:w-64 sm:text-sm" />
         </div>
 
         <section className="space-y-3">
-          {rows.length === 0 && <p className="rounded-2xl border bg-white p-6 text-sm text-slate-500">해당하는 회원이 없습니다.</p>}
+          {rows.length === 0 && <p className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">{filter === "todo" && !query ? "지금 처리할 회원이 없습니다." : "해당하는 회원이 없습니다."}</p>}
           {rows.map((m) => <MemberRow key={m.id} member={m} busy={busy === m.id} act={act} />)}
         </section>
       </div>
@@ -138,7 +132,7 @@ function MemberRow({ member: m, busy, act }: { member: Member; busy: boolean; ac
   const [label, tone] = STATUS[m.status];
   const field = "rounded-lg border px-2 py-1.5 text-sm";
   return (
-    <article className="rounded-2xl border bg-white p-5 shadow-sm">
+    <article className="rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -147,11 +141,11 @@ function MemberRow({ member: m, busy, act }: { member: Member; busy: boolean; ac
             {m.renewal_requested_at && <span className="rounded-full bg-violet-100 px-2 py-1 text-xs font-bold text-violet-800">연장 요청 {day(m.renewal_requested_at)}</span>}
             {!m.auto_renew && <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-bold text-slate-600">연장 안내 중지</span>}
           </div>
-          <h3 className="mt-2 text-lg font-black">{m.name}</h3>
-          <p className="text-sm text-slate-600">{m.email} · {m.phone} · 신청 {day(m.created_at)}</p>
+          <h3 className="mt-1.5 text-base font-black">{m.name}</h3>
+          <p className="break-all text-sm text-slate-600">{[m.email, m.phone].filter(Boolean).join(" · ")}</p>
           <p className="text-sm text-slate-600">기간 {day(m.period_start)} ~ {day(m.period_end)}{m.days_left !== null && m.days_left >= 0 ? ` (D-${m.days_left})` : ""}
             {m.partner_id && <> · 파트너 <Link className="underline" href="/admin/partners">{m.partner_id.slice(0, 8)}</Link></>}</p>
-          <p className="break-all text-xs text-slate-400">입금자명 확인용: {m.name}{m.id.slice(0, 4)} · ID {m.id}</p>
+          <p className="text-xs text-slate-500">신청 {day(m.created_at)} · 입금자명 {m.name}{m.id.slice(0, 4)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {m.status !== "suspended"
@@ -162,7 +156,9 @@ function MemberRow({ member: m, busy, act }: { member: Member; busy: boolean; ac
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-end gap-2 rounded-xl bg-slate-50 p-3">
+      <details open={m.status === "pending" || Boolean(m.renewal_requested_at)} className="mt-3 border-t border-slate-100 pt-2">
+      <summary className="cursor-pointer py-1 text-sm font-bold text-blue-700">결제 확인 · 기간 바꾸기</summary>
+      <div className="mt-2 flex flex-wrap items-end gap-2 rounded-xl bg-slate-50 p-3">
         <label className="text-xs font-bold text-slate-500">주기<br />
           <select className={field} value={cycle} onChange={(e) => { const c = e.target.value as Member["cycle"]; setCycle(c); setAmount(String(PLAN_PRICES[m.plan][c])); }}>
             <option value="yearly">연간</option><option value="monthly">월간</option>
@@ -191,10 +187,11 @@ function MemberRow({ member: m, busy, act }: { member: Member; busy: boolean; ac
           }} className="rounded-lg border px-3 py-2 text-xs font-bold text-rose-700">환불 기록</button>
         )}
       </div>
+      </details>
 
       {(m.payments.length > 0 || m.memo) && (
-        <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-xs font-bold text-slate-500">결제 내역 {m.payments.length}건 · 메모</summary>
+        <details className="mt-1 text-sm">
+          <summary className="cursor-pointer py-1 text-sm font-semibold text-slate-600">결제 내역 {m.payments.length}건 · 메모</summary>
           <ul className="mt-2 space-y-1 text-xs text-slate-600">
             {m.payments.map((p) => <li key={p.id}>{day(p.paid_at)} · {p.kind === "refund" ? "환불" : p.amount === 0 ? "무료 부여" : "결제"} ₩{Math.abs(p.amount).toLocaleString()} · {p.method}{p.period_end ? ` · ~${day(p.period_end)}` : ""}{p.memo ? ` · ${p.memo}` : ""}</li>)}
           </ul>
@@ -259,11 +256,9 @@ function GrantPanel({ accounts, partners, onDone }: { accounts: Account[]; partn
 
   const field = "rounded-lg border px-2 py-1.5 text-sm";
   return (
-    <section className="rounded-2xl border border-violet-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-black">🎁 무료 권한 부여</h2>
-        <p className="text-xs text-slate-500">가입 계정 {accounts.length.toLocaleString()}명 · 결제 없이 유료 기능을 열어 줍니다 (기록은 &lsquo;무료 부여 ₩0&rsquo;으로 남습니다)</p>
-      </div>
+    <details className="rounded-2xl border border-slate-200 bg-white p-4">
+      <summary className="cursor-pointer text-base font-black">무료 권한 · 테스트 계정 <span className="text-sm font-semibold text-slate-500">가입 {accounts.length.toLocaleString()}명</span></summary>
+      <p className="mt-1 text-sm text-slate-600">결제 없이 유료 기능을 열어 주거나 테스트 계정으로 지정합니다.</p>
 
       <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div>
@@ -322,6 +317,6 @@ function GrantPanel({ accounts, partners, onDone }: { accounts: Account[]; partn
           {msg && <p role="status" className={`rounded-xl px-3 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}>{msg.text}</p>}
         </div>
       </div>
-    </section>
+    </details>
   );
 }

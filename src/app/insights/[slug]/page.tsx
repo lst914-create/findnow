@@ -5,6 +5,7 @@ import { ADSENSE_CLIENT } from "@/lib/adsense";
 import { notFound } from "next/navigation";
 import { ArticleFooter, ArticleTable } from "@/components/ArticleExtras";
 import {
+  getArticleFigure,
   getArticleImages,
   INSIGHT_ARTICLES,
 } from "@/data/insightArticles";
@@ -34,6 +35,7 @@ export async function generateMetadata({
     };
   }
 
+  const figure = getArticleFigure(article);
   return {
     title: article.title,
     description: article.summary,
@@ -48,6 +50,7 @@ export async function generateMetadata({
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt,
       url: `/insights/${article.slug}`,
+      ...(figure && { images: [{ url: figure.src, width: figure.width, height: figure.height, alt: figure.alt }] }),
     },
   };
 }
@@ -70,6 +73,7 @@ export default async function InsightDetailPage({
   );
   const allArticles = await getAllInsightArticles();
   const images = getArticleImages(article);
+  const figure = getArticleFigure(article);
   const relatedArticles = allArticles
     .filter((item) => item.slug !== article.slug)
     .sort((a, b) =>
@@ -83,6 +87,7 @@ export default async function InsightDetailPage({
     "@type": "Article",
     headline: article.title,
     description: article.summary,
+    ...(figure && { image: `${siteUrl}${figure.src}` }),
     datePublished: article.publishedAt,
     dateModified: article.updatedAt,
     author: {
@@ -211,6 +216,12 @@ export default async function InsightDetailPage({
                     <p key={paragraph}>{paragraph}</p>
                   ))}
                 </div>
+                {figure?.section === idx && (
+                  <figure className="mx-auto mt-6 max-w-lg overflow-hidden rounded-2xl border border-slate-200">
+                    <img src={figure.src} alt={figure.alt} width={figure.width} height={figure.height} className="h-auto w-full" loading="lazy" />
+                    <figcaption className="border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-600 break-keep">{figure.caption}</figcaption>
+                  </figure>
+                )}
                 {section.table && <ArticleTable table={section.table} />}
                 {section.bullets && section.bullets.length > 0 && (
                   <ul className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
@@ -222,7 +233,7 @@ export default async function InsightDetailPage({
                     ))}
                   </ul>
                 )}
-                {idx === 0 && images[1] && (
+                {idx === 0 && !figure && images[1] && (
                   <figure className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
                     <img
                       src={images[1].src}

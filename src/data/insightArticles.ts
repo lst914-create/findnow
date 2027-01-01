@@ -1,5 +1,6 @@
 import { withExtras } from "./articleExtras";
 import { DATA_ARTICLES } from "./dataArticles";
+import figures from "./articleFigures.json";
 
 export type InsightCategory =
   | "실거래·시세"
@@ -438,12 +439,25 @@ export function getArticleImages(article: InsightArticle): InsightImage[] {
   }
   // 집계 글은 내용과 상관없는 사진 대신 표만 보여 준다
   if (article.method) return [];
+  // 특정 단지의 사진이 아니므로 그렇게 밝힌다
   return (
     DEFAULT_IMAGES_BY_SLUG[article.slug] || [
-      { src: "/images/apts/banpo.png", alt: article.title },
-      { src: "/apt-tier-premium.jpg", alt: `${article.category} 참고 이미지` },
+      { src: "/images/apts/banpo.png", alt: "" },
+      { src: "/apt-tier-premium.jpg", alt: "" },
     ]
-  );
+  ).map(({ src }) => ({ src, alt: "아파트 단지 참고 이미지", caption: "이해를 돕기 위한 이미지이며 특정 단지의 사진이 아닙니다." }));
+}
+
+export interface ArticleFigure extends InsightImage {
+  /** 그림을 넣을 단락의 순서 */
+  section: number;
+  width: number;
+  height: number;
+}
+
+/** 글의 표와 예시로 직접 그린 그림 (scripts/insight-figures.ts) */
+export function getArticleFigure(article: InsightArticle): ArticleFigure | undefined {
+  return article.isCustom ? undefined : (figures as Record<string, ArticleFigure>)[article.slug];
 }
 
 export function getInsightArticleBySlug(slug: string): InsightArticle | undefined {

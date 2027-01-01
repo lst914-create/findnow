@@ -4,3 +4,4 @@ deepdive/daily/ready.txt
 deepdive/daily/report.md
 __pycache__/
 assets/music/*.mp3
+cloudflare/.wrangler/

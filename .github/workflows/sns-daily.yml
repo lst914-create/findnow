@@ -33,6 +33,12 @@ jobs:
         working-directory: marketing/sns/deepdive
     steps:
       - uses: actions/checkout@v4
+      - name: Empty the Naver Clip package (clip-latest)
+        # 어제 영상이 다음 날 다시 클립에 올라가지 않도록, 매일 저녁 비웁니다. 다음 릴스가 인스타에 올라가면 다시 채워집니다.
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: for f in clip.mp4 title.txt caption.txt clip.json; do gh release delete-asset clip-latest "$f" -y 2>/dev/null || true; done
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

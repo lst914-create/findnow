@@ -52,9 +52,14 @@ def main():
         # 부동산 이야기는 릴스만, 궁금증 노트는 사진 한 장, 청약은 캐러셀 + 릴스
         r = subprocess.run([sys.executable, 'upload_ig.py', x['post'], *(['--reel'] if story else [])], cwd=HERE, capture_output=True, text=True, encoding='utf-8')
         print(r.stdout, r.stderr)
+        reel_ok = r.returncode == 0 and story
         if r.returncode == 0 and fmt not in ('story', 'quick'):  # 릴스는 덤: 실패해도 캐러셀 게시는 성공으로 둠
             rr = subprocess.run([sys.executable, 'upload_ig.py', x['post'], '--reel'], cwd=HERE, capture_output=True, text=True, encoding='utf-8')
             print(rr.stdout, rr.stderr)
+            reel_ok = rr.returncode == 0
+        if reel_ok:  # 같은 영상을 네이버 클립용 꾸러미로 (sns-queue.yml 이 clip-latest 릴리스에 올림)
+            c = subprocess.run([sys.executable, '-I', 'daily/clip.py', x['post']], cwd=HERE, capture_output=True, text=True, encoding='utf-8')
+            print(c.stdout, c.stderr)
         if r.returncode == 0 or '이미 게시했습니다' in (r.stdout + r.stderr):
             x['done'] = True
             x['postedAt'] = dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes')

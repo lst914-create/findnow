@@ -44,6 +44,17 @@ jobs:
           AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
           AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
         run: python daily/queue.py --run
+      - name: Naver Clip package (release clip-latest)
+        # 클립은 업로드 API가 없어 사용자가 이 고정 주소에서 받아 예약 업로드 도구로 올립니다.
+        # https://github.com/${{ github.repository }}/releases/download/clip-latest/clip.mp4 (title.txt, caption.txt, clip.json)
+        if: always() && steps.due.outputs.n != '0' && hashFiles('marketing/sns/out/clip/clip.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view clip-latest >/dev/null 2>&1 || gh release create clip-latest --title "네이버 클립용 최신 영상" --notes "자동으로 바뀝니다." --latest=false
+          gh release upload clip-latest ../out/clip/clip.mp4 ../out/clip/title.txt ../out/clip/caption.txt ../out/clip/clip.json --clobber
+          gh release edit clip-latest --notes "$(python3 -c "import json;m=json.load(open('../out/clip/clip.json',encoding='utf-8'));print(f\"{m['date']} · {m['title']}\n\n인스타: {m['instagram']}\n\n{m['caption']}\")")"
+          echo "네이버 클립 꾸러미 갱신: $(head -1 ../out/clip/title.txt)" >> "$GITHUB_STEP_SUMMARY"
       - name: Save history
         if: always() && steps.due.outputs.n != '0'
         run: |

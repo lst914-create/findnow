@@ -20,7 +20,8 @@
  {
   "post": "posts/quick-jeonse-check.json",
   "at": "2027-01-01T12:00:00+09:00",
-  "done": false
+  "done": true,
+  "postedAt": "2027-01-01T16:29+00:00"
  },
  {
   "post": "posts/cheonan-larkwon-20270104.json",

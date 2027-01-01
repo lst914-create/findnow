@@ -11,6 +11,7 @@ import UnifiedSearchResultsView from "@/components/UnifiedSearchResultsView";
 import HomeSidePanel from "@/components/HomeSidePanel";
 import SiteFooter from "@/components/SiteFooter";
 import UnifiedAuthModal from "@/components/UnifiedAuthModal";
+import { InquiryBadge } from "@/components/InquiryNotice";
 import MyProfileModal from "@/components/MyProfileModal";
 import ApartmentListingCard from "@/components/ApartmentListingCard";
 import { useR2MarkerPrices } from "@/hooks/useR2MarkerPrices";
@@ -58,6 +59,7 @@ const NAV_ITEMS = [
   { label: "부동산뉴스", href: "/news", icon: "📰" },
   { label: "커뮤니티", href: "/community", icon: "💬" },
   { label: "요금제 안내", href: "/pricing", icon: "💎" },
+  { label: "내 문의함", href: "/inquiries", icon: "📩" },
 ];
 
 import { KNOWN_STATIONS } from "@/lib/searchGeoHelper";
@@ -676,8 +678,8 @@ export default function Home() {
             </a>
 
             {/* Desktop nav: 이모티콘 제거 및 whitespace-nowrap 적용으로 줄바꿈 완전 방지 */}
-            <nav className="hidden md:flex items-center gap-0.5 lg:gap-1.5">
-              {NAV_ITEMS.map((item) => (
+            <nav className="hidden xl:flex items-center gap-0.5">
+              {NAV_ITEMS.filter((item) => item.href !== "/inquiries").map((item) => (
                 <a
                   key={item.label}
                   href={item.href}
@@ -689,6 +691,9 @@ export default function Home() {
             </nav>
 
             <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+              <a href="/inquiries" title="내 문의함" aria-label="내 문의함" className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg hover:bg-slate-100 xl:flex">
+                📩<InquiryBadge className="absolute -right-1 -top-1" />
+              </a>
               {currentUser ? (
                 <div className="flex items-center gap-1 sm:gap-2 min-w-0">
                   <button
@@ -748,10 +753,11 @@ export default function Home() {
               )}
               {/* Mobile hamburger */}
               <button
-                className="md:hidden flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-xl text-gray-700 hover:text-brand-600 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+                className="relative xl:hidden flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-xl text-gray-700 hover:text-brand-600 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 aria-label="메뉴 열기"
               >
+                {!mobileMenuOpen && <InquiryBadge className="absolute -right-1 -top-1" />}
                 {mobileMenuOpen ? (
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -768,7 +774,7 @@ export default function Home() {
 
         {/* Mobile slide-down menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white/97 backdrop-blur-xl border-t border-gray-100 shadow-xl animate-fade-in">
+          <div className="xl:hidden bg-white/97 backdrop-blur-xl border-t border-gray-100 shadow-xl animate-fade-in">
             <div className="px-4 py-3 space-y-1">
               {NAV_ITEMS.map((item) => (
                 <a
@@ -779,6 +785,7 @@ export default function Home() {
                 >
                   <span className="text-lg">{item.icon}</span>
                   <span>{item.label}</span>
+                  {item.href === "/inquiries" && <InquiryBadge />}
                   <span className="ml-auto text-gray-300">→</span>
                 </a>
               ))}

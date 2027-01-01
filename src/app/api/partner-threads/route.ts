@@ -1,5 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { accountFromRequest } from "@/lib/accountStore";
+import { addAccountInquiries, isThreadVisitor } from "@/lib/inquiryStore";
 import {
   getPartnerCustomers, getPartnerProfile, getPartnerThread, listPartnerThreads, partnerMembershipLive, partnerStoreConfigured,
   publicQna, savePartnerCustomers, savePartnerThread, visitorThread, type PartnerCustomer, type PartnerThread,
@@ -27,10 +29,9 @@ export async function GET(request: NextRequest) {
   const partnerId = request.nextUrl.searchParams.get("partnerId") || "";
   const threadId = request.nextUrl.searchParams.get("threadId");
   if (threadId) {
-    const key = request.headers.get("x-visitor-key") || "";
     const thread = await getPartnerThread(partnerId, threadId);
-    if (!thread || thread.visitor_key_hash !== hashKey(key)) return NextResponse.json({ error: "문의를 찾을 수 없습니다." }, { status: 404 });
-    if (thread.visitor_unread) { thread.visitor_unread = 0; await savePartnerThread(thread); }
+    if (!thread || !(await isThreadVisitor(request, thread))) return NextResponse.json({ error: "문의를 찾을 수 없습니다." }, { status: 404 });
+    if (thread.visitor_unread) { thread.visitor_unread = 0; await savePartnerThread(thread, true); }
     const profile = await getPartnerProfile(partnerId);
     return NextResponse.json({ thread: visitorThread(thread), partner: profile ? { id: profile.id, display_name: profile.display_name, role: profile.role } : null }, { headers: { "Cache-Control": "no-store" } });
   }
@@ -59,17 +60,23 @@ export async function POST(request: NextRequest) {
   const roleOk = profile && (kind === "chat" ? profile.role === "realtor" : profile.role === "business");
   if (!profile || !roleOk || profile.status !== "approved" || !partnerMembershipLive(profile)) return NextResponse.json({ error: "지금 문의를 받을 수 없는 파트너입니다." }, { status: 404 });
 
+  const account = await accountFromRequest(request).catch(() => null);
   const visitorKey = randomBytes(24).toString("base64url");
   const now = new Date().toISOString();
   const context = (body.context && typeof body.context === "object" ? body.context : {}) as Record<string, unknown>;
   const thread: PartnerThread = {
-    id: randomUUID(), partner_id: profile.id, kind, visitor_key_hash: hashKey(visitorKey), visitor_name: name,
+    id: randomUUID(), partner_id: profile.id, kind, visitor_key_hash: hashKey(visitorKey), account_id: account?.id || null, visitor_name: name,
     visitor_contact: contact || null, subject: text(body.subject, 120) || message.slice(0, 40),
     context: { apartment_id: text(context.apartmentId, 120) || null, renewal_id: text(context.renewalId, 120) || null, post_id: text(context.postId, 64) || null, label: text(context.label, 120) || null },
     status: "open", public: kind === "qna" && body.public !== false, messages: [{ id: randomUUID(), from: "visitor", body: message, at: now }],
     partner_unread: 1, visitor_unread: 0, created_at: now, updated_at: now,
   };
   await savePartnerThread(thread);
+  if (account) {
+    // 다른 기기에서도 볼 수 있게 계정에 남긴다. 실패해도 문의는 이미 전달됐고 이 브라우저에서는 볼 수 있다.
+    await addAccountInquiries(account.id, [{ partnerId: profile.id, threadId: thread.id, partnerName: profile.display_name, subject: thread.subject, kind, createdAt: now }])
+      .catch((error) => console.error("[partner-threads] account link failed:", error));
+  }
   if (kind === "chat") {
     // 고객 DB에 자동 등록 (같은 연락처면 기존 고객에 연결)
     const customers: PartnerCustomer[] = await getPartnerCustomers(profile.id).catch(() => [] as PartnerCustomer[]);
@@ -86,8 +93,7 @@ export async function PATCH(request: NextRequest) {
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "요청 형식을 확인해 주세요." }, { status: 400 }); }
   const thread = await getPartnerThread(text(body.partnerId, 64), text(body.threadId, 64));
-  const key = request.headers.get("x-visitor-key") || "";
-  if (!thread || thread.visitor_key_hash !== hashKey(key)) return NextResponse.json({ error: "문의를 찾을 수 없습니다." }, { status: 404 });
+  if (!thread || !(await isThreadVisitor(request, thread))) return NextResponse.json({ error: "문의를 찾을 수 없습니다." }, { status: 404 });
   const message = text(body.body, 2000);
   if (message.length < 1) return NextResponse.json({ error: "내용을 입력해 주세요." }, { status: 400 });
   if (thread.status === "closed" || thread.status === "hidden") return NextResponse.json({ error: "종료된 문의입니다. 새로 문의해 주세요." }, { status: 409 });

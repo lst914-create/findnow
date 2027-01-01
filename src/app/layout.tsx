@@ -114,6 +114,7 @@ import WatchlistComparePanelWrapper from "@/components/WatchlistComparePanelWrap
 import SiteFooter from "@/components/SiteFooter";
 import MembershipBootstrap from "@/components/MembershipBootstrap";
 import VisitTracker from "@/components/VisitTracker";
+import InquiryNotice from "@/components/InquiryNotice";
 import AuthSessionSync from "@/components/AuthSessionSync";
 import PendingPlanResume from "@/components/PendingPlanResume";
 import Script from "next/script";
@@ -143,6 +144,7 @@ export default function RootLayout({
         <main className="flex-1 flex flex-col">{children}</main>
         <SiteFooter />
         <MobileBottomNav />
+        <InquiryNotice />
         {/* P2: 관심단지·비교 플로팅 패널 (전 페이지 공통) */}
         <WatchlistComparePanelWrapper />
       </body>

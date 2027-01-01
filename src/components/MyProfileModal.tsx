@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { UserProfile, UserRole } from "@/types/auth";
+import { InquiryBadge } from "@/components/InquiryNotice";
 import { isRealAccount, saveStoredUser } from "@/lib/authStore";
 import WithdrawPanel from "@/components/WithdrawPanel";
 import TestRolePanel from "@/components/TestRolePanel";
@@ -208,6 +209,14 @@ export default function MyProfileModal({
 
             {/* 결제가 확인된 멤버십 (서버 원장 기준) */}
             <MembershipStatusCard onApply={() => setTab("upgrade")} />
+
+            <Link
+              href="/inquiries"
+              onClick={onClose}
+              className="flex w-full items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-800 hover:bg-slate-50"
+            >
+              📩 내 문의함 <InquiryBadge /> <span className="ml-auto text-xs font-bold text-slate-400">보낸 상담과 답변 보기 →</span>
+            </Link>
 
             {(currentUser.role === "realtor" || currentUser.role === "business") && (
               <Link

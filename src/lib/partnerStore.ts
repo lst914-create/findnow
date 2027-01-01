@@ -221,7 +221,7 @@ export function safePartnerAdminProfile(profile: PartnerProfile) {
 // 방문자는 처음 문의할 때 받은 스레드 키로만 자기 대화를 열 수 있다(연락처는 파트너에게만 보인다).
 export type PartnerMessage = { id: string; from: "visitor" | "partner"; body: string; at: string };
 export type PartnerThread = {
-  id: string; partner_id: string; kind: "chat" | "qna"; visitor_key_hash: string; visitor_name: string; visitor_contact: string | null;
+  id: string; partner_id: string; kind: "chat" | "qna"; visitor_key_hash: string; /** 로그인하고 보낸 고객의 계정. 파트너에게는 내보내지 않는다 */ account_id?: string | null; visitor_name: string; visitor_contact: string | null;
   subject: string; context: { apartment_id?: string | null; renewal_id?: string | null; post_id?: string | null; label?: string | null };
   status: "open" | "answered" | "closed" | "hidden"; public: boolean; messages: PartnerMessage[];
   partner_unread: number; visitor_unread: number; created_at: string; updated_at: string;
@@ -231,11 +231,18 @@ export async function getPartnerThread(partnerId: string, id: string) {
   if (!/^[0-9a-f-]{36}$/.test(partnerId) || !/^[0-9a-f-]{36}$/.test(id)) return null;
   return getR2JsonObject<PartnerThread | null>(threadKey(partnerId, id), null);
 }
-export async function savePartnerThread(thread: PartnerThread) { thread.updated_at = new Date().toISOString(); await putR2JsonObject(threadKey(thread.partner_id, thread.id), thread); }
+/** keepTime: 대화 내용이 아닌 읽음 표시·계정 연결만 바뀔 때 목록 순서를 그대로 둔다. */
+export async function savePartnerThread(thread: PartnerThread, keepTime = false) { if (!keepTime) thread.updated_at = new Date().toISOString(); await putR2JsonObject(threadKey(thread.partner_id, thread.id), thread); }
 export function listPartnerThreads(partnerId: string) { return listObjects<PartnerThread>(`${PARTNER_ROOT}/threads/${partnerId}/`); }
 export function visitorThread(thread: PartnerThread) {
-  const { visitor_key_hash: _k, visitor_contact: _c, ...rest } = thread;
-  void _k; void _c;
+  const { visitor_key_hash: _k, visitor_contact: _c, account_id: _a, ...rest } = thread;
+  void _k; void _c; void _a;
+  return rest;
+}
+/** 파트너에게 보내는 대화: 열람 키와 고객 계정은 뺀다. */
+export function partnerThread(thread: PartnerThread) {
+  const { visitor_key_hash: _k, account_id: _a, ...rest } = thread;
+  void _k; void _a;
   return rest;
 }
 export function publicQna(thread: PartnerThread) {

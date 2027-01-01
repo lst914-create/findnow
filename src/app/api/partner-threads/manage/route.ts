@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { authenticatePartner, getPartnerThread, listPartnerThreads, partnerMembershipLive, savePartnerThread } from "@/lib/partnerStore";
+import { authenticatePartner, getPartnerThread, listPartnerThreads, partnerMembershipLive, partnerThread, savePartnerThread } from "@/lib/partnerStore";
 
 // 파트너 문의함: 목록·답변·공개/숨김·종료.
 export async function GET(request: NextRequest) {
@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   if (!profile) return NextResponse.json({ error: "파트너 관리 인증을 확인해 주세요." }, { status: 401 });
   const threads = (await listPartnerThreads(profile.id)).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   return NextResponse.json({
-    threads: threads.map(({ visitor_key_hash: _k, ...rest }) => { void _k; return rest; }),
+    threads: threads.map(partnerThread),
     unread: threads.reduce((sum, t) => sum + (t.partner_unread || 0), 0),
   }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -37,6 +37,5 @@ export async function POST(request: NextRequest) {
     default: return NextResponse.json({ error: "지원하지 않는 작업입니다." }, { status: 400 });
   }
   await savePartnerThread(thread);
-  const { visitor_key_hash: _k, ...rest } = thread; void _k;
-  return NextResponse.json({ thread: rest });
+  return NextResponse.json({ thread: partnerThread(thread) });
 }

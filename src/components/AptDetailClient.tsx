@@ -24,7 +24,7 @@ import {
 } from "recharts";
 
 import AptCommunitySection from "@/components/AptCommunitySection";
-import { isWatched, setCompareIds, toggleWatchlist } from "@/lib/watchlistStore";
+import { isWatched, setCompareIds, subscribeWatchlist, toggleWatchlist } from "@/lib/watchlistStore";
 import { compareHref } from "@/lib/compareFlow";
 import CompareButton from "@/components/compare/CompareButton";
 import NearbyRedevelopmentSection from "@/components/apt-detail/NearbyRedevelopmentSection";
@@ -257,7 +257,9 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
   // P2: 관심단지 상태 (클라이언트 전용)
   const [watched, setWatched] = useState(false);
   useEffect(() => {
-    setWatched(isWatched(apt.id));
+    const load = () => setWatched(isWatched(apt.id));
+    load();
+    return subscribeWatchlist(load);
   }, [apt.id]);
 
   function handleToggleWatchlist() {

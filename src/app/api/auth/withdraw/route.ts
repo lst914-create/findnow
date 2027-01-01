@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { accountFromRequest, clearSessionCookie, verifyAccountPassword, withdrawAccount } from "@/lib/accountStore";
 import { deleteFieldVisitsOfAccount, fieldVisitsOfAccount, visitMoneyPending } from "@/lib/fieldVisitStore";
 import { deleteAccountInquiries } from "@/lib/inquiryStore";
+import { deleteAccountPush } from "@/lib/watchPush";
+import { deleteAccountWatchlist } from "@/lib/watchlistServer";
 import { MEMBER_COOKIE, memberStatus, unlinkMemberFromAccount } from "@/lib/memberStore";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +49,8 @@ export async function POST(request: NextRequest) {
     const member = await unlinkMemberFromAccount(account.id);
     await deleteFieldVisitsOfAccount(account.id);
     await deleteAccountInquiries(account.id);
+    await deleteAccountPush(account.id);
+    await deleteAccountWatchlist(account.id);
     await withdrawAccount(account, reason);
     const response = NextResponse.json({
       ok: true,

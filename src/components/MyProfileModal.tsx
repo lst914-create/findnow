@@ -5,6 +5,7 @@ import Link from "next/link";
 import { UserProfile, UserRole } from "@/types/auth";
 import { InquiryBadge } from "@/components/InquiryNotice";
 import { isRealAccount, saveStoredUser } from "@/lib/authStore";
+import { openWatchlist, useWatchlist } from "@/lib/watchlistStore";
 import WithdrawPanel from "@/components/WithdrawPanel";
 import TestRolePanel from "@/components/TestRolePanel";
 import MembershipStatusCard from "@/components/MembershipStatusCard";
@@ -29,6 +30,7 @@ export default function MyProfileModal({
   onUserUpdate,
   onOpenPricing,
 }: MyProfileModalProps) {
+  const { watchlistCount, newsCount } = useWatchlist();
   // 모드: "overview" (내 정보 요약), "upgrade" (등급 변경)
   const [tab, setTab] = useState<"overview" | "upgrade" | "withdraw">("overview");
 
@@ -217,6 +219,16 @@ export default function MyProfileModal({
             >
               📩 내 문의함 <InquiryBadge /> <span className="ml-auto text-xs font-bold text-slate-400">보낸 상담과 답변 보기 →</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => { onClose(); openWatchlist(); }}
+              className="flex w-full items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-800 hover:bg-slate-50"
+            >
+              ❤️ 관심 단지 {watchlistCount}
+              {newsCount > 0 && <span className="rounded-full bg-amber-300 px-1.5 py-0.5 text-[11px] leading-none text-slate-900">새 거래 {newsCount}</span>}
+              <span className="ml-auto text-xs font-bold text-slate-400">저장한 단지와 새 거래 보기 →</span>
+            </button>
 
             {(currentUser.role === "realtor" || currentUser.role === "business") && (
               <Link

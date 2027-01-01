@@ -25,6 +25,21 @@ export interface WatchlistItem {
   alertEnabled: boolean;
 }
 
+/** 관심 단지에 새로 나온 매매 거래 (금액은 만원) */
+export interface NewSale {
+  id: string;
+  /** 계약일 */
+  date: string;
+  price: number;
+  areaSqm: number;
+  floor: number | null;
+  /** 매매·입주권·분양권 */
+  type: string;
+}
+
+/** 저장할 수 있는 관심 단지 수 */
+export const MAX_WATCH_COUNT = 50;
+
 /** 알림 트리거 조건 */
 export interface WatchlistAlert {
   aptId: string;
@@ -91,4 +106,6 @@ export const STORAGE_KEYS = {
   WATCHLIST: "chajwo_watchlist_v2",
   COMPARE: "chajwo_compare_v1",
   ALERTS: "chajwo_alerts_v1",
+  /** 계정과 맞춘 상태: 어느 계정인지, 아직 못 보낸 변경, 새 거래 */
+  WATCH_SYNC: "chajwo_watch_sync_v1",
 } as const;

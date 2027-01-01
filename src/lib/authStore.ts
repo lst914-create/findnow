@@ -122,6 +122,8 @@ export async function signOut() {
   const stored = getStoredUser();
   saveStoredUser(null);
   if (isRealAccount(stored)) {
+    // 로그인이 살아 있을 때 이 브라우저의 알림부터 끈다
+    await import("@/lib/pushClient").then((push) => push.disablePush()).catch(() => undefined);
     await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
     // 계정에 연결된 유료 권한(관리자 무료 부여 등)도 함께 닫는다
     await refreshMembership();

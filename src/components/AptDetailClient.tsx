@@ -185,6 +185,15 @@ function ApartmentListLink() {
   );
 }
 
+/** 기기마다 모양과 색이 다른 이모지 대신 쓰는 하트 */
+function HeartIcon({ filled, className }: { filled: boolean; className: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round">
+      <path d="M12 20.5 4.2 12.8a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z" />
+    </svg>
+  );
+}
+
 export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY_TRANSACTIONS, initialRents = EMPTY_TRANSACTIONS, initialCoverageAvailable = false, initialCoverageComplete = false, initialNearbyApts = [], summary = null, regionCode = null }: { apt: any; summary?: AptSummary | null; regionCode?: string | null; initialTrades?: any[]; initialRents?: any[]; initialCoverageAvailable?: boolean; initialCoverageComplete?: boolean; initialNearbyApts?: Array<{ id: string; a: any; dist: number }>; }) {
   const apt = initialApt;
 
@@ -1137,12 +1146,12 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
             onClick={handleToggleWatchlist}
             aria-label="관심 단지"
             aria-pressed={watched}
-            className={`flex shrink-0 items-center whitespace-nowrap gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-95 ${watched
-              ? "bg-rose-500 text-white shadow-sm"
-              : "bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-500"
+            className={`flex shrink-0 items-center whitespace-nowrap gap-1 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all active:scale-95 ${watched
+              ? "border-rose-500 bg-rose-500 text-white shadow-sm"
+              : "border-rose-300 bg-white text-rose-600 hover:bg-rose-50"
               }`}
           >
-            {watched ? "❤️" : "🤍"} 관심<span className="hidden sm:inline"> 단지</span>
+            <HeartIcon filled={watched} className="h-4 w-4" /> 관심<span className="hidden sm:inline"> 단지</span>
           </button>
           <CompareButton aptId={apt.id} className="shrink-0 whitespace-nowrap rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-indigo-700 active:scale-95">
             {(selected) => (selected ? "✓ 비교" : "비교")}
@@ -1157,7 +1166,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
           {/* 평형·탭을 바꿔도 그림이 바뀌지 않도록 단지 대표 매매가로 고른다 */}
           <img src={aptPriceImage(summary?.price?.amount || (apt.is_real_price || apt.isRealPrice ? Number(apt.avgPrice) : 0))} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-6">
-            <div className="text-white">
+            <div className="min-w-0 pr-14 text-white">
               <div className="flex flex-wrap gap-2 mb-2">
                 {apt.tags
                   .filter((t: string) => t.trim() !== "공동주택" && t !== "실거래가연동" && t !== "실거래연동" && t !== "실거래인증")
@@ -1172,6 +1181,15 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
             </div>
           </div>
           <span className="absolute right-3 top-3 rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-semibold text-white/90">참고 이미지</span>
+          <button
+            type="button"
+            onClick={handleToggleWatchlist}
+            aria-label={watched ? "관심 단지에서 빼기" : "관심 단지에 저장"}
+            aria-pressed={watched}
+            className="absolute bottom-5 right-5 flex h-12 w-12 items-center justify-center rounded-full bg-white text-rose-500 shadow-lg transition-transform hover:scale-105 active:scale-95"
+          >
+            <HeartIcon filled={watched} className="h-6 w-6" />
+          </button>
         </div>
 
         {/* ===== 시세/실거래 섹션 ===== */}
@@ -1568,7 +1586,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
               </div>
               {hasTransactionCoverage && !hasCompleteTransactionCoverage && (
                 <p className="mb-3 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs leading-relaxed text-blue-700">
-                  전국 60개월 데이터 적재가 진행 중입니다. 현재 저장된 거래 내역부터 표시합니다.
+                  일부 기간의 실거래 자료가 아직 들어오지 않았습니다. 받은 거래부터 보여 드립니다.
                 </p>
               )}
 
@@ -1847,7 +1865,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                                   ? "확인 불가"
                                   : nearbyCoverage?.[id]?.complete
                                     ? "실거래 없음"
-                                    : "데이터 적재 중"}
+                                    : "자료 준비 중"}
                           </span>
                           {latestSale?.dealDate && (
                             <span className="shrink-0 text-[10px] text-slate-400">({String(latestSale.dealDate).slice(2).replaceAll("-", ".")})</span>

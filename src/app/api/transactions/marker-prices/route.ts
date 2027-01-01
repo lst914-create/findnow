@@ -123,7 +123,8 @@ export async function POST(request: NextRequest) {
           available: months.some((month) =>
             isComplete(month, "매매") || isComplete(month, "전월세")
           ),
-          complete: months.every((month) =>
+          // 막 시작된 달은 다음 수집 때 들어오므로 완성 여부를 따지지 않는다
+          complete: months.slice(months.length > 1 ? 1 : 0).every((month) =>
             isComplete(month, "매매") && isComplete(month, "전월세")
           ),
         };

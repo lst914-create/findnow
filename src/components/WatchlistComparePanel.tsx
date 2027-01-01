@@ -135,7 +135,7 @@ export default function WatchlistComparePanel() {
     const onOpen = () => openPanel();
     const onAdded = () => {
       try { if (localStorage.getItem(ASKED_KEY)) return; } catch { return; }
-      if (!isPushOn() && ["ok", "ios"].includes(pushSupport())) { setAskMessage(""); setAskPush(true); }
+      if (!isPushOn() && ["ok", "ios", "inapp"].includes(pushSupport())) { setAskMessage(""); setAskPush(true); }
     };
     void keepPushAlive();
     // 알림을 누르고 들어왔으면 관심 단지 창을 바로 연다
@@ -173,6 +173,8 @@ export default function WatchlistComparePanel() {
     if (problem) { setAskMessage(problem); return; }
     closeAsk();
   };
+  // 알림을 쓸 수 없는 화면에서는 눌러도 안 되는 가격 알림 버튼을 숨긴다 (안내는 위쪽 새 거래 알림 칸이 한다)
+  const canPriceAlert = proAccess && panelOpen && "Notification" in window && pushSupport() !== "inapp";
   const showNotice = !askPush && newsCount > hiddenCount && !panelOpen && !unreadInquiries && !/^\/(admin|dashboard)/.test(pathname);
   // 새 거래가 있는 단지를 위로 올린다
   const rows = [...watchlist].sort((a, b) => Number(Boolean(shownNews[b.aptId])) - Number(Boolean(shownNews[a.aptId])));
@@ -260,7 +262,7 @@ export default function WatchlistComparePanel() {
                     <span className="shrink-0 font-black text-blue-700">로그인 →</span>
                   </button>
                 )}
-                {proAccess && <p className="text-xs text-slate-500">브라우저 알림 · 앱 방문 시 저장 기준가와 현재 표시 가격을 비교합니다. 실시간·카카오톡 알림은 제공하지 않습니다.</p>}
+                {canPriceAlert && watchlist.length > 0 && <p className="text-xs text-slate-500">가격 알림: 사이트에 들어왔을 때 저장할 때 가격과 달라졌으면 알려 드립니다.</p>}
                 {alertMessage && <p role="status" className="text-xs font-medium text-indigo-600">{alertMessage}</p>}
                 {watchlist.length === 0 ? (
                   <div className="text-center text-slate-400 py-10 text-sm">
@@ -285,7 +287,7 @@ export default function WatchlistComparePanel() {
                         )}
                       </Link>
                       <div className="ml-3 flex items-center gap-2">
-                        {proAccess && <button type="button" onClick={() => void togglePriceAlert(item)} className={`rounded-lg px-2 py-1 text-[11px] font-bold ${item.alertEnabled ? "bg-indigo-100 text-indigo-700" : "bg-white text-slate-500 border border-slate-200"}`} aria-pressed={item.alertEnabled}>{item.alertEnabled ? "가격 알림 켬" : "가격 알림"}</button>}
+                        {canPriceAlert && <button type="button" onClick={() => void togglePriceAlert(item)} className={`rounded-lg px-2 py-1 text-[11px] font-bold ${item.alertEnabled ? "bg-indigo-100 text-indigo-700" : "bg-white text-slate-500 border border-slate-200"}`} aria-pressed={item.alertEnabled}>{item.alertEnabled ? "가격 알림 켬" : "가격 알림"}</button>}
                         <button onClick={() => removeFromWatchlist(item.aptId)} className="text-slate-300 hover:text-red-400 transition-colors text-lg" title="관심단지 삭제">×</button>
                       </div>
                     </div>

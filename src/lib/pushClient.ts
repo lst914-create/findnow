@@ -17,6 +17,22 @@ export function pushSupport(): PushSupport {
   return Notification.permission === "denied" ? "blocked" : "ok";
 }
 
+/** 앱 안에서 연 화면을 진짜 브라우저로 넘기는 주소. 넘길 방법이 없으면(아이폰의 네이버 앱 등) null */
+export function externalBrowserUrl(): string | null {
+  const agent = navigator.userAgent, target = pushPageUrl();
+  if (/KAKAOTALK/i.test(agent)) return `kakaotalk://web/openExternal?url=${encodeURIComponent(target)}`;
+  if (/Android/i.test(agent)) return `intent://${target.replace(/^https?:\/\//, "")}#Intent;scheme=https;package=com.android.chrome;end`;
+  return null;
+}
+
+/** 지금 보던 화면에서 관심 단지 창이 바로 열리는 주소 */
+export function pushPageUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.set("watch", "1");
+  url.hash = "";
+  return url.href;
+}
+
 const savedAccount = () => { try { return localStorage.getItem(ON_KEY); } catch { return null; } };
 const saveAccount = (id: string | null) => { try { if (id) localStorage.setItem(ON_KEY, id); else localStorage.removeItem(ON_KEY); } catch { /* 저장소를 쓸 수 없는 브라우저 */ } };
 

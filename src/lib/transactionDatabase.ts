@@ -114,7 +114,8 @@ export async function getApartmentTransactionsFromDatabase(
     const coverageAvailable = Boolean(lawdCode && monthKeys.some((month) =>
       transactionTypes.some((type) => hasValidEntry(month, type))
     ));
-    const coverageComplete = Boolean(lawdCode && monthKeys.every((month) =>
+    // 막 시작된 달은 다음 수집 때 들어오므로 완성 여부를 따지지 않는다 (매달 1일에 미완성으로 보이지 않게)
+    const coverageComplete = Boolean(lawdCode && monthKeys.slice(monthKeys.length > 1 ? 1 : 0).every((month) =>
       transactionTypes.every((type) => hasValidEntry(month, type))
     ));
 

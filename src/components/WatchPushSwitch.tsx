@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { disablePush, enablePush, isPushOn, pushSupport } from "@/lib/pushClient";
+import { disablePush, enablePush, externalBrowserUrl, isPushOn, pushPageUrl, pushSupport } from "@/lib/pushClient";
 
 const HELP = {
   ios: "아이폰은 사파리 아래쪽 공유 버튼 → '홈 화면에 추가'를 누른 뒤, 홈 화면의 찾아줘를 열면 알림을 켤 수 있어요.",
-  inapp: "지금 화면에서는 알림을 켤 수 없어요. 크롬·삼성 인터넷·사파리에서 findnow.co.kr을 열어 주세요.",
+  inapp: "네이버·카카오톡 같은 앱 안에서는 알림을 켤 수 없어요. 브라우저에서 열고 로그인하면 켤 수 있어요.",
   blocked: "브라우저에서 알림이 차단되어 있어요. 브라우저 설정에서 findnow.co.kr의 알림을 허용해 주세요.",
   none: "이 브라우저는 알림을 지원하지 않아요. 크롬이나 삼성 인터넷에서 열어 주세요.",
 } as const;
@@ -16,6 +16,16 @@ export default function WatchPushSwitch({ onChange }: { onChange?: (on: boolean)
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const support = pushSupport();
+  const external = support === "inapp" ? externalBrowserUrl() : null;
+
+  const copyAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(pushPageUrl());
+      setMessage("주소를 복사했어요. 사파리를 열고 주소창에 붙여 넣어 주세요.");
+    } catch {
+      setMessage("주소를 복사하지 못했어요. 사파리에서 findnow.co.kr을 열어 주세요.");
+    }
+  };
 
   const toggle = async () => {
     setBusy(true);
@@ -49,6 +59,11 @@ export default function WatchPushSwitch({ onChange }: { onChange?: (on: boolean)
         )}
       </div>
       {!on && support !== "ok" && <p className="mt-2 text-xs font-semibold leading-relaxed text-blue-900">{HELP[support]}</p>}
+      {!on && support === "inapp" && (external ? (
+        <a href={external} className="mt-3 flex h-11 items-center justify-center rounded-xl bg-blue-600 text-sm font-extrabold text-white hover:bg-blue-500">{external.startsWith("intent:") ? "크롬으로 열기" : "브라우저로 열기"}</a>
+      ) : (
+        <button type="button" onClick={() => void copyAddress()} className="mt-3 h-11 w-full rounded-xl bg-blue-600 text-sm font-extrabold text-white hover:bg-blue-500">주소 복사하기</button>
+      ))}
       {(busy || message) && <p role="status" className="mt-2 text-xs font-semibold text-blue-900">{busy ? "잠시만 기다려 주세요…" : message}</p>}
     </div>
   );

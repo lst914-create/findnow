@@ -10,6 +10,7 @@
 읽을 문장: beat.say (없으면 자막 text에서 태그를 뺀 것), 마지막 화면은 story.endSay.
 """
 import hashlib, html, pathlib, re, subprocess, sys, urllib.request
+from ko_read import ko_read
 
 VOICE = 'ko-KR-InJoonNeural'
 RATE = '+15%'
@@ -83,6 +84,7 @@ def narrate(post, out, env, preview=False):
         return None
     S = post['story']
     lines = [b.get('say') or spoken(b['text']) for b in S['beats']] + [S.get('endSay') or END_SAY]
+    lines = [ko_read(x) for x in lines]  # 숫자·기호를 한국어 읽기로 (1962년 -> 천구백육십이년)
     cache = out / 'narr'
     cache.mkdir(exist_ok=True)
     clips = []

@@ -5,6 +5,14 @@ const {clean}=require('./renewal-daily.cjs');
 const root='redevelopment/integrated/v1/';
 const date=new Date(Date.now()+32400000).toISOString().slice(0,10);
 const comparable=s=>clean(s.normalize('NFKC').replace(/^\(가\)/,'').replace(/\s|[·ㆍ‧]/g,'').replace(/(?:주택정비형|도시정비형|주택)?(?:재개발|재건축|가로주택정비|소규모재건축|모아타운|신속통합기획)(?:정비)?(?:사업)?(?:구역)?$/,'')).replace(/아파트$|번지일대$|일대$/,'').toUpperCase();
+// 경계에 시군구 코드가 없으면 사업에 적힌 시도·시군구로 본다. 시군구는 '수원시 팔달구'·'수원팔달구'·'수원시'처럼 표기가 섞여 있다.
+// '수원시'까지만 적힌 사업은 수원의 모든 구와 맞는 것으로 보고, 비교 목록이 구 이름만 적은 화성시는 구 이름으로 맞춘다.
+const compact=s=>String(s||'').trim().replace(/시(?=\s|$)/,'').replace(/\s/g,'');
+const inRegion=(t,province,name)=>{
+ if(!t?.district||!String(t.province).startsWith(province))return false;
+ const a=compact(t.district),b=compact(name);
+ return a===b||(/시$/.test(t.district.trim())&&b.startsWith(a))||(province==='경기'&&a==='화성'+b);
+};
 async function save(path,data){
  await put(root+path+'.json.gz',data);
  assert.equal(hash(await get(root+path+'.json.gz',null)),hash(data));
@@ -17,6 +25,11 @@ async function save(path,data){
  const geometry=new Map([...polygons.map(b=>[b.key,b]),...plans.map(b=>[b.id,b])]);
  const published=await get(db.geometryKey,null);
  assert(published&&db.geometryKey.endsWith(hash(published)+'.json.gz'));
+ for(const row of published.rows)if(row.key.startsWith('municipal:')){
+   const source=db.municipal[row.key.slice('municipal:'.length)];
+   assert(source&&!source.withdrawn&&hash(source.geometry)===hash(row.geometry));
+   geometry.set(row.key,row);
+ }
  for(const row of published.rows)if(row.key.startsWith('lhzone:')){
    const source=db.lhzone?.[row.key.slice('lhzone:'.length)];
    assert(source&&!source.withdrawn&&hash(source.geometry)===hash(row.geometry),'lhzone source '+row.key);
@@ -77,7 +90,7 @@ async function save(path,data){
      const keys=new Set();
      for(const [key,p] of Object.entries(view.registry)){
        const b=geometry.get(key),t=db.projects[p.uid];
-       if((districts[key]||b?.sgg||b?.attributes?.std_sggcd)===code)keys.add(comparable(p.name));
+       if((b?.sgg||b?.attributes?.std_sggcd)===code||inRegion(t,province,region.d))keys.add(comparable(p.name));
      }
      for(const name of region.names){
        total++;

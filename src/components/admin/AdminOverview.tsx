@@ -186,7 +186,7 @@ export function OverviewSection({ data }: { data: Overview }) {
             <div><dt>파트너</dt><dd>노출 중 {n.format(data.partners.live)}곳 / 승인 {n.format(data.partners.approved)}곳</dd></div>
             <div><dt>커뮤니티</dt><dd>글 {n.format(data.community.total)}개 · 7일 새 글 {n.format(data.community.last7d)}개</dd></div>
             <div><dt>월 정기 매출</dt><dd>{won(m.mrr)}</dd></div>
-            {q && <div><dt>데이터 점검</dt><dd className={qIssues ? "text-amber-800" : "text-emerald-700"}>{qIssues ? `확인할 항목 ${n.format(qIssues)}개` : "이상 없음"}</dd></div>}
+            {q && <div><dt>데이터 점검 <span className="text-xs text-slate-500">{Number(q.day.slice(5, 7))}월 {Number(q.day.slice(8, 10))}일 기준</span></dt><dd className={qIssues ? "text-amber-800" : "text-emerald-700"}>{qIssues ? `확인할 항목 ${n.format(qIssues)}개` : "이상 없음"}</dd></div>}
           </dl>
           {q && qIssues > 0 && (
             <details className="border-t border-slate-100 pt-2 text-sm">

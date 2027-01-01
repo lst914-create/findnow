@@ -456,7 +456,8 @@ async function fetchEndpointMonth(
         if (response.status === 429 || response.status >= 500) {
           const errorBody = xml.replace(/\s+/g, " ").trim().slice(0, 500);
           lastError = `HTTP ${response.status}${errorBody ? `: ${errorBody}` : ""}`;
-          const quotaRejected = response.status === 429 &&
+          // 초당 호출 제한(PER_SECOND)은 잠깐 쉬면 풀리므로 하루 한도와 달리 다시 시도한다
+          const quotaRejected = response.status === 429 && !/PER_SECOND/i.test(errorBody) &&
             /LIMITED_NUMBER_OF_SERVICE_REQUESTS|LIMIT_EXCEEDED|SERVICE_KEY|요청 제한|트래픽 초과|사용량 초과/i.test(errorBody);
           xml = "";
           if (quotaRejected) {
@@ -948,7 +949,7 @@ async function main() {
   let failedCodes: string[] = [];
   let consecutiveNetworkFailures = 0;
   let apiOutage = "";
-  const isNetworkFailure = (message: string) => /fetch failed|network error|aborted|timeout|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|HTTP 5\d\d/i.test(message);
+  const isNetworkFailure = (message: string) => /fetch failed|network error|aborted|timeout|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|HTTP 5\d\d|PER_SECOND/i.test(message);
   const worker = async () => {
     while (!storageLimitHit && !apiOutage && queue.length > 0) {
       const lawdCode = queue.shift();

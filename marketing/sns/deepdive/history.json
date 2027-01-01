@@ -145,10 +145,18 @@
   "id": "2026910333",
   "slug": "cheonan-larkwon-20270104",
   "name": "더샵 천안라크원",
-  "uploaded": false,
+  "uploaded": true,
   "post": "posts/cheonan-larkwon-20270104.json",
   "made": "2026-12-31",
-  "note": "접수 1/4"
+  "note": "접수 1/4",
+  "uploadedAt": "2027-01-01T22:39",
+  "mediaId": "17904417456614043",
+  "permalink": "https://www.instagram.com/p/Dhq5Ti0IAcQ/",
+  "reel": {
+   "mediaId": "17948692461392431",
+   "permalink": "https://www.instagram.com/reel/Dhq5VkeJIjR/",
+   "uploadedAt": "2027-01-01T22:40"
+  }
  },
  {
   "id": "quick-jeonse-check",

@@ -1,6 +1,5 @@
 "use client";
 
-import Skeleton from "@/components/apt-detail/Skeleton";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { INDUSTRY_CATEGORY_META, type IndustryCategoryCode } from "@/types/commercialDistrict";
@@ -14,76 +13,66 @@ interface Props {
   region?: string;
 }
 
-interface SummaryData {
-  redevCount: number;
-  redevTotalUnits: number;
-  redevActiveStage: string;
-  supplyUnits: number;
-  topSupplyProject?: string;
-  storeCount: number | null;
-  topCategory: string;
-}
+/** undefined: 받는 중, null: 못 받음 */
+type Part<T> = T | null | undefined;
+interface Redev { count: number; units: number; stage: string }
+interface Supply { units: number; top?: string }
+interface Shops { count: number; top: string }
+
+const STAGES = ["구역지정", "조합설립 준비중", "조합설립", "사업시행인가", "관리처분인가", "착공"];
+const getJson = (url: string) => fetch(url, { signal: AbortSignal.timeout(20000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
+/** 받는 중이거나 못 받았을 때 빈칸이나 0으로 보이지 않게 한다 */
+const big = (value: Part<string>) => value === undefined
+  ? <span className="animate-pulse text-base font-bold text-slate-400">불러오는 중</span>
+  : value ?? <span className="text-base font-bold text-slate-400">불러오지 못했어요</span>;
 
 export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: Props) {
   const [radiusKm, setRadiusKm] = useState<1 | 3>(1);
-  const [data, setData] = useState<SummaryData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const key = `${aptId}:${radiusKm}`;
+  const [parts, setParts] = useState<{ key: string; redev?: Redev | null; supply?: Supply | null; shops?: Shops | null }>({ key });
+  // 반경을 바꾼 직후에는 이전 반경의 숫자를 보여 주지 않는다
+  const { redev, supply, shops } = parts.key === key ? parts : { redev: undefined, supply: undefined, shops: undefined };
 
+  // 아래 상세 섹션과 같은 API를 써서 숫자를 맞추고, 셋 중 먼저 온 것부터 보여 준다.
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-
+    const key = `${aptId}:${radiusKm}`;
+    const put = (part: { redev?: Redev | null; supply?: Supply | null; shops?: Shops | null }) => setParts((prev) => ({ ...(prev.key === key ? prev : {}), ...part, key }));
     const radiusM = radiusKm * 1000;
+    const query = `aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`;
 
-    // 상가는 요약 API에서, 정비사업·입주 물량은 아래 상세 섹션과 같은 API에서 가져와 숫자를 맞춘다.
-    const getJson = (url: string) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    Promise.all([
-      getJson(`/api/apartment/nearby-summary?aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`),
-      getJson(`/api/redevelopment/nearby?aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`),
-      getJson(`/api/supply-volume?aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`),
-      getJson(`/api/commercial-district?aptId=${encodeURIComponent(aptId)}&radius=${radiusM}`),
-    ])
-      .then(([json, redev, supply, shops]) => {
-        if (cancelled) return;
-        const summary = json?.data;
-        if (summary) {
-          const topCat = shops?.distribution?.[0] as { code: IndustryCategoryCode; ratio: number } | undefined;
-          const zones: { stage: string; plannedUnits?: number }[] = Array.isArray(redev?.zones) ? redev.zones : [];
-          const bucket = Array.isArray(supply?.byRadius) ? supply.byRadius.find((b: { radiusM: number }) => b.radiusM === radiusM) : null;
-          const supplyUnits = bucket ? Number(bucket.totalUnits) || 0 : summary.supply_units;
-          const unitsInRadius: { name?: string; totalUnits?: number; distanceM?: number }[] = Array.isArray(supply?.units)
-            ? supply.units.filter((u: { distanceM?: number }) => (u.distanceM ?? Infinity) <= radiusM)
-            : [];
-          const topUnit = unitsInRadius.sort((x, y) => (y.totalUnits || 0) - (x.totalUnits || 0))[0];
-          const stageOrder = ["구역지정", "조합설립 준비중", "조합설립", "사업시행인가", "관리처분인가", "착공"];
-          const topStage = zones.reduce((best, z) => (stageOrder.indexOf(z.stage) > stageOrder.indexOf(best) ? z.stage : best), "");
-          setData({
-            redevCount: redev ? zones.length : summary.redev_count,
-            redevTotalUnits: redev ? zones.reduce((sum, z) => sum + (z.plannedUnits || 0), 0) : summary.redev_planned_units,
-            redevActiveStage: topStage ? `최고 ${topStage}` : "-",
-            supplyUnits,
-            topSupplyProject: supplyUnits > 0 ? (topUnit?.name ? `${topUnit.name} 등` : "인근 분양·입주 예정 단지") : undefined,
-            storeCount: shops ? shops.totalStoreCount : null,
-            topCategory: topCat?.ratio ? `가장 많은 업종: ${INDUSTRY_CATEGORY_META[topCat.code].label} (${topCat.ratio}%)` : "",
-          });
-        } else {
-          setData(null);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setData(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
+    getJson(`/api/redevelopment/nearby?${query}`).then((json) => {
+      if (cancelled) return;
+      if (!Array.isArray(json?.zones)) return put({ redev: null });
+      const zones: { stage: string; plannedUnits?: number }[] = json.zones;
+      const stage = zones.reduce((best, z) => (STAGES.indexOf(z.stage) > STAGES.indexOf(best) ? z.stage : best), "");
+      put({ redev: { count: zones.length, units: zones.reduce((sum, z) => sum + (z.plannedUnits || 0), 0), stage } });
+    });
+    getJson(`/api/supply-volume?${query}`).then((json) => {
+      if (cancelled) return;
+      const bucket = Array.isArray(json?.byRadius) ? json.byRadius.find((b: { radiusM: number }) => b.radiusM === radiusM) : null;
+      if (!bucket) return put({ supply: null });
+      const near: { name?: string; totalUnits?: number; distanceM?: number }[] = Array.isArray(json.units)
+        ? json.units.filter((u: { distanceM?: number }) => (u.distanceM ?? Infinity) <= radiusM)
+        : [];
+      const top = near.sort((x, y) => (y.totalUnits || 0) - (x.totalUnits || 0))[0];
+      const units = Number(bucket.totalUnits) || 0;
+      put({ supply: { units, top: units > 0 ? (top?.name ? `${top.name} 등` : "인근 분양·입주 예정 단지") : undefined } });
+    });
+    getJson(`/api/commercial-district?${query}`).then((json) => {
+      if (cancelled) return;
+      if (typeof json?.totalStoreCount !== "number") return put({ shops: null });
+      const top = json.distribution?.[0] as { code: IndustryCategoryCode; ratio: number } | undefined;
+      put({ shops: { count: json.totalStoreCount, top: top?.ratio ? `가장 많은 업종: ${INDUSTRY_CATEGORY_META[top.code].label} (${top.ratio}%)` : "" } });
+    });
     return () => {
       cancelled = true;
     };
   }, [aptId, radiusKm]);
 
-  // 자료를 못 받았는데 0개·0세대로 적으면 없는 곳으로 읽힌다
-  if (!loading && !data) return null;
+  // 셋 다 못 받았으면 카드를 숨긴다
+  if (redev === null && supply === null && shops === null) return null;
 
   return (
     <div className="bg-gradient-to-br from-slate-900 via-slate-850 to-slate-800 rounded-3xl p-6 sm:p-7 text-white shadow-xl border border-slate-750">
@@ -138,14 +127,12 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
               <span className="text-blue-400 font-semibold">반경 {radiusKm}km</span>
             </div>
             <div className="text-2xl font-black text-white">
-              {loading ? <Skeleton className="h-6 w-24" /> : `${data?.redevCount ?? 0}개 구역`}
+              {big(redev && `${redev.count}개 구역`)}
             </div>
             <p className="text-xs text-slate-300 mt-1.5">
-              {data && data.redevCount > 0
-                ? data.redevTotalUnits > 0
-                  ? `계획 세대수 합계 약 ${data.redevTotalUnits.toLocaleString()}세대`
-                  : `진행 단계 ${data.redevActiveStage}`
-                : loading ? null : "인근 추진 중인 정비사업 없음"}
+              {!redev ? null : !redev.count ? "인근 추진 중인 정비사업 없음"
+                : redev.units > 0 ? `계획 세대수 합계 약 ${redev.units.toLocaleString()}세대`
+                : redev.stage ? `가장 빠른 단계 ${redev.stage}` : null}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-700/50 flex items-center justify-between text-xs">
@@ -180,12 +167,10 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
               <span className="text-emerald-400 font-semibold">인허가 기준</span>
             </div>
             <div className="text-2xl font-black text-white">
-              {loading ? <Skeleton className="h-6 w-24" /> : `${data?.supplyUnits.toLocaleString() ?? 0}세대`}
+              {big(supply && `${supply.units.toLocaleString()}세대`)}
             </div>
             <p className="text-xs text-slate-300 mt-1.5 truncate">
-              {data?.topSupplyProject
-                ? `주요 단지: ${data.topSupplyProject}`
-                : loading ? null : "예정된 신규 입주가 적어요"}
+              {!supply ? null : supply.top ? `주요 단지: ${supply.top}` : "예정된 신규 입주가 없어요"}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-700/50 flex flex-col gap-1.5 text-xs">
@@ -220,10 +205,10 @@ export function NearbyLocationSummaryCard({ aptId, aptName, lat, lng, region }: 
               <span className="text-orange-400 font-semibold">카카오 장소 기준</span>
             </div>
             <div className="text-2xl font-black text-white">
-              {loading ? <Skeleton className="h-6 w-24" /> : data?.storeCount == null ? "확인 중" : `점포 ${data.storeCount.toLocaleString()}곳`}
+              {big(shops && `점포 ${shops.count.toLocaleString()}곳`)}
             </div>
             <p className="text-xs text-slate-300 mt-1.5">
-              {loading || !data ? null : data.storeCount == null ? "잠시 뒤 다시 확인해 주세요" : data.topCategory || "반경 안에 등록된 점포가 없어요"}
+              {shops ? shops.top || "반경 안에 등록된 점포가 없어요" : null}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-700/50 flex items-center justify-between text-xs">

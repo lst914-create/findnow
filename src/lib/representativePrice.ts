@@ -65,7 +65,8 @@ export function representativeAreaRows<T>(rows: T[], targetAreaSqm: number, area
   if (targetAreaSqm > 0 && candidates.length) {
     const areaTolerance = Math.max(2.5, targetAreaSqm * 0.06);
     const sameArea = candidates.filter((row) => Math.abs(area(row) - targetAreaSqm) <= areaTolerance);
-    if (sameArea.length) candidates = sameArea;
+    // 단지 자료의 면적이 기본값(84㎡)이거나 거의 거래되지 않는 평형이면(예: 236건 중 7건) 대표로 쓰지 않는다
+    if (sameArea.length >= candidates.length * 0.1 && sameArea.length) candidates = sameArea;
     else {
       const closestArea = Math.min(...candidates.map((row) => Math.abs(area(row) - targetAreaSqm)));
       const closest = candidates.filter((row) => Math.abs(area(row) - targetAreaSqm) === closestArea);

@@ -134,7 +134,8 @@ async function fetchAll(recheck = false) {
  * K-apt에서 아직 못 받은 단지는 국토부 실거래에 적힌 건축연도(scripts/data/trade-build-years.json)만 쓴다.
  */
 function apply() {
-  const cache = loadCache();
+  // K-apt에 따로 등록되지 않아 건축물대장으로 확인한 단지를 함께 쓴다
+  const cache = { ...loadCache(), ...JSON.parse(fs.readFileSync(path.join(CACHE_DIR, "building-register-facts.json"), "utf8")) };
   const yearsFile = path.join(CACHE_DIR, "trade-build-years.json");
   const tradeYears = fs.existsSync(yearsFile) ? JSON.parse(fs.readFileSync(yearsFile, "utf8")) : {};
   const facts = {};

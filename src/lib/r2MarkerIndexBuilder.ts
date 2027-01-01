@@ -4,6 +4,7 @@ import apartmentOverrides from "@/lib/apartment-overrides.json";
 import { APARTMENTS_DATA, getApartmentIdsForCanonicalId } from "@/lib/apartments";
 import { MAP_OVERVIEW_KEY, buildMapOverview } from "@/lib/mapOverview";
 import { hasVerifiedSales } from "@/lib/verifiedSales";
+import { sharedArchivesOf } from "@/lib/sharedLots";
 import {repairImports, siteAliases as apartmentIdAliases, transactionSites} from "@/lib/transactionSites";
 import {
   buildR2MarkerPriceForApartment,
@@ -80,7 +81,7 @@ export async function buildR2MarkerIndexes(
   }
 
   for (const id of byId.keys()) {
-    if (repairImports[id] || hasVerifiedSales(id)) yearsByApartment.set(id,new Set(getDateWindow(60).years));
+    if (repairImports[id] || hasVerifiedSales(id) || sharedArchivesOf(id).length) yearsByApartment.set(id,new Set(getDateWindow(60).years));
   }
   // 시군구별로 읽기 묶음 하나를 열고 닫으므로, 같은 시군구 단지끼리 모아서 처리한다
   const targetsByLawd = new Map<string, [string, Set<number>][]>();

@@ -1,6 +1,6 @@
 "use client";
 
-import { fetchKaptDetails } from "@/lib/kaptDetailsClient";
+import { fetchKaptDetails, withKaptBasics } from "@/lib/kaptDetailsClient";
 import AptSummaryCard from "@/components/apt-detail/AptSummaryCard";
 import Skeleton from "@/components/apt-detail/Skeleton";
 import type { BusRoutes } from "@/lib/tagoBus";
@@ -1311,6 +1311,13 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                         : `국토교통부 실거래가 공개시스템 기준 · 최근 신고 내역 없음`))}
                 </p>
               )}
+              {/* 위 가격은 고른 평형의 값이라, 더 최근에 다른 평형이 거래됐으면 함께 알린다 */}
+              {tradeType === "매매" && !txLoadingNow && !isRentalOnly && !hasManuallySelectedArea && summary?.price && summary.sales[0]
+                && summary.sales[0].date > summary.price.date && Math.abs(summary.sales[0].areaSqm - summary.price.areaSqm) > 3 && (
+                <p className="mt-1 break-keep text-xs text-slate-500">
+                  다른 평형 최근 매매 <strong className="text-slate-700">{manwonText(summary.sales[0].amount)}</strong> · {areaText(summary.sales[0].areaSqm)} · {dotDate(summary.sales[0].date)}
+                </p>
+              )}
             </div>
 
             {/* ===== 가격 추이 그래프 ===== */}
@@ -2467,7 +2474,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
                     </div>
 
                     {busPending ? (
-                      <div className="h-11 animate-pulse rounded-xl bg-slate-100" aria-hidden />
+                      <p className="animate-pulse rounded-xl bg-slate-50 px-3 py-3 text-xs text-slate-500">버스 노선을 불러오는 중이에요.</p>
                     ) : busGroups.length > 0 ? (
                       <div className="space-y-4">
                         {busGroups.map((group, gIdx) => (
@@ -2863,7 +2870,7 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
         <HomeCareSection aptId={apt.id} aptName={apt.name} lat={Number(apt.lat) || undefined} lng={Number(apt.lng) || undefined} dong={String(apt.umd_nm || apt.district || "").split(" ").pop()} />
 
         {/* ===== 단지 요약: 검색엔진이 첫 HTML에서 읽는 핵심 정보. 위 내용과 겹치므로 맨 아래에 둔다 ===== */}
-        <AptSummaryCard apt={apt} summary={summary} regionCode={regionCode} />
+        <AptSummaryCard apt={{ ...withKaptBasics(apt, liveKapt) }} summary={summary} regionCode={regionCode} />
 
       </div>
     </div>

@@ -1,5 +1,6 @@
 import links from "./verified-sale-links.json";
 import repairs from "./site-repairs.json";
+import { sharedArchivesOf, sharedLotOwner } from "./sharedLots";
 import type { SiteMatcher } from "./siteArchiveMatch";
 import { getApartmentTransactionsFromR2, getUnmatchedTransactionsFromR2, getR2JsonObject } from "./r2TransactionArchive";
 
@@ -19,7 +20,7 @@ export async function readApartmentRowsWith(matchesSite: SiteMatcher, id: string
   offline?: (key:string)=>Awaited<ReturnType<typeof getApartmentTransactionsFromR2>>) {
   const original = new Set([id, ...aliases]);
   const entries = hasVerifiedSales(id) ? ledger[id] : [];
-  const keys = new Set([...original, ...entries.flatMap(e => e.archives)]);
+  const keys = new Set([...original, ...entries.flatMap(e => e.archives), ...sharedArchivesOf(id)]);
   const supplementary = new Set<string>();
   const groups = await Promise.all([...keys].map(async key => {
     if (key.startsWith("site-") && key === id) return [];
@@ -31,6 +32,8 @@ export async function readApartmentRowsWith(matchesSite: SiteMatcher, id: string
       ? (await Promise.all(years.map(year => getUnmatchedTransactionsFromR2(key.slice(10), String(year))))).flat()
       : await getApartmentTransactionsFromR2(key, years);
     return rows.flatMap(row => {
+      const lotOwner = sharedLotOwner(key, row.apt_name_raw);
+      if (lotOwner) return lotOwner === id ? [{ ...row, verifiedSaleTarget: id }] : [];
       if (allowed.size && row.trade_type === "매매" && !row.is_canceled && Number(row.price) > 0 &&
           allowed.has(JSON.stringify([row.lawd_code,row.umd_name,row.jibun_raw,row.apt_name_raw,row.build_year,row.apt_seq]))) {
         if (key === "verified:" + id) supplementary.add(row.id);

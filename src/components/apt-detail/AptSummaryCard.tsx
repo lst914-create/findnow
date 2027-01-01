@@ -1,5 +1,6 @@
 import {dongPath} from "@/lib/dongUrl";
 import Link from "next/link";
+import { priceBasisText } from "@/lib/representativePrice";
 import { areaText, dotDate, manwonText, type AptSummary, type SummaryDeal } from "@/lib/aptSummaryTypes";
 
 const dealText = (d: SummaryDeal) => `${manwonText(d.amount)} (${areaText(d.areaSqm)}${d.floor ? ` ${d.floor}층` : ""}, ${dotDate(d.date)})`;
@@ -15,6 +16,9 @@ export default function AptSummaryCard({ apt, summary, regionCode }: { apt: Reco
   if (address) rows.push(["주소", address]);
   if (households) rows.push(["세대수", `${households.toLocaleString()}세대${apt.dong_count ? ` · ${apt.dong_count}개 동` : ""}${apt.floor_top ? ` · 최고 ${apt.floor_top}층` : ""}`]);
   if (apt.approval_date || apt.built_year) rows.push([apt.approval_date ? "사용승인일" : "준공연도", apt.approval_date ? String(apt.approval_date) : `${apt.built_year}년`]);
+  // 상단 가격은 대표 평형, 최근 매매는 평형을 가리지 않은 마지막 계약이라 두 금액이 다를 수 있다. 다르면 둘 다 적는다
+  const rep = summary?.price, last = summary?.sales[0];
+  if (rep && last && Math.abs(rep.areaSqm - last.areaSqm) > 3) rows.push(["대표 평형", `${manwonText(rep.amount)} · ${areaText(rep.areaSqm)} · ${priceBasisText(dotDate(rep.date), rep.count)}`]);
   if (summary?.sales[0]) rows.push(["최근 매매", dealText(summary.sales[0])]);
   if (summary?.jeonse[0]) rows.push(["최근 전세", dealText(summary.jeonse[0])]);
   if (!rows.length) return null;

@@ -3,6 +3,7 @@
 import { normalizeAptName } from "@/lib/normalizeAptName";
 import { matchesApartmentTransactionName, matchesApartmentTransactionParcel } from "@/lib/apartmentTransactionAliases";
 import { equivalentTransactionDong } from "./transactionDong";
+import { isDemolishedBuilding } from "./sharedLots";
 
 export type TransactionRow = Record<string, any> & {
   deal_date: string;
@@ -34,6 +35,7 @@ export function normalizeJibun(value: unknown): string {
 }
 
 export function matchesApartmentIdentity(row: TransactionRow, apartment: Record<string, any>, lawdCode: string): boolean {
+  if (isDemolishedBuilding(apartment.id, row.build_year)) return false;
   if (row.verifiedSaleTarget && row.verifiedSaleTarget === apartment.id) return true;
   const apartmentDong = normalizeDong(apartment.umd_nm || apartment.district);
   const transactionDong = normalizeDong(row.umd_name);

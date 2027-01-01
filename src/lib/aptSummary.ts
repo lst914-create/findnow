@@ -77,7 +77,7 @@ const loadSummary = unstable_cache(async (id: string): Promise<AptSummary> => {
     lastDeal: lastDealOf([...data.trades, ...data.rents, ...data.rights]),
     asOf: received ? new Date(new Date(received).getTime() + 9 * 3600_000).toISOString().slice(0, 10) : null,
   };
-}, ["apt-summary-v3"], { revalidate: DAY });
+}, ["apt-summary-v4"], { revalidate: DAY });
 
 /** 단지의 최근 실거래 요약. 저장소를 못 읽으면 null (거래가 없는 것과 구분한다). */
 export const getAptSummary = cache(async (id: string): Promise<AptSummary | null> => {

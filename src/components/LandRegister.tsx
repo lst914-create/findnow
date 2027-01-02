@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useMembership } from "@/lib/membershipClient";
 import { useEffect, useRef, useState } from "react";
-import { areaM2, buildingRows, floorsText, otherArea, registerText, wonText, type ParcelCandidate, type ParcelMap, type RegisterResult, type UnitResult } from "@/lib/landRegisterTypes";
+import { areaM2, buildingRows, floorsText, otherArea, registerText, wonText, type ParcelCandidate, type ParcelMap, type RegisterComplex, type RegisterResult, type UnitResult } from "@/lib/landRegisterTypes";
 
 const SAMPLES = ["은마아파트", "서울 강남구 테헤란로 152", "경기 안양시 동안구 호계동 1296"];
 const ORIGINALS = [["정부24 (대장 발급)", "https://www.gov.kr"], ["일사편리 (통합 열람)", "https://www.kras.go.kr"], ["토지이음 (이용계획)", "https://www.eum.go.kr"], ["공시가격 알리미", "https://www.realtyprice.kr"], ["인터넷등기소 (등기부)", "https://www.iros.go.kr"]];
 
-async function post<T>(body: Record<string, unknown>): Promise<T> {
-  const res = await fetch("/api/land-register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+async function post<T>(body: Record<string, unknown>, url = "/api/land-register"): Promise<T> {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   const json = await res?.json().catch(() => null);
   if (!res?.ok || !json) throw new Error(json?.error || "연결이 끊겼습니다. 잠시 뒤 다시 시도해 주세요.");
   return json;
@@ -95,6 +95,21 @@ function copyOldWay(text: string) {
   return ok;
 }
 
+/** 이 지번의 우리 단지 실거래. 전국 단지 목록을 읽어야 해 느릴 수 있으므로 대장을 먼저 보여 준 뒤 따로 부른다 */
+function ComplexDeals({ r }: { r: RegisterResult }) {
+  const [complex, setComplex] = useState<RegisterComplex | null>(null);
+  useEffect(() => {
+    let alive = true;
+    post<{ complex: RegisterComplex | null }>({ pnu: r.pnu, address: r.address }, "/api/land-register/complex").then((x) => alive && setComplex(x.complex), () => undefined);
+    return () => { alive = false; };
+  }, [r]);
+  return complex && <Link href={`/apt/${encodeURIComponent(complex.id)}`} className="block rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm">
+    <b className="text-blue-900">{complex.name} 실거래가 보기 →</b>
+    {complex.sale && <span className="mt-1 block text-slate-700">최근 매매 {complex.sale}</span>}
+    {complex.jeonse && <span className="block text-slate-700">최근 전세 {complex.jeonse}</span>}
+  </Link>;
+}
+
 function Result({ r, embedded, agent }: { r: RegisterResult; embedded: boolean; agent: boolean }) {
   const [unit, setUnit] = useState<UnitResult | null>(null), [copied, setCopied] = useState(""), [all, setAll] = useState(false);
   const text = registerText(r, unit);
@@ -118,11 +133,7 @@ function Result({ r, embedded, agent }: { r: RegisterResult; embedded: boolean; 
         </div>
       </div>
       {r.failed.length > 0 && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{r.failed.join(", ")} 자료를 잠시 불러오지 못했습니다. 잠시 뒤 다시 조회해 주세요.</p>}
-      {!embedded && r.complex && <Link href={`/apt/${encodeURIComponent(r.complex.id)}`} className="block rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm">
-        <b className="text-blue-900">{r.complex.name} 실거래가 보기 →</b>
-        {r.complex.sale && <span className="mt-1 block text-slate-700">최근 매매 {r.complex.sale}</span>}
-        {r.complex.jeonse && <span className="block text-slate-700">최근 전세 {r.complex.jeonse}</span>}
-      </Link>}
+      {!embedded && <ComplexDeals r={r} />}
       {r.hasUnitPrices && <UnitLookup r={r} unit={unit} onUnit={setUnit} />}
       <Card title="건축물대장">
         {r.building && <Rows rows={buildingRows(r.building)} />}

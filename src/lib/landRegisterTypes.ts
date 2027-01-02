@@ -28,9 +28,10 @@ export interface RegisterResult {
   hasUnitPrices: boolean;
   /** 잠시 조회하지 못한 장부 이름. '없음'과 구분해 알린다 */
   failed: string[];
-  complex: { id: string; name: string; sale: string | null; jeonse: string | null } | null;
   checkedAt: string;
 }
+
+export interface RegisterComplex { id: string; name: string; sale: string | null; jeonse: string | null }
 
 export interface UnitResult {
   dong: string; ho: string; floor: string | null; exclusive: number | null; shared: number | null; /** 공시가격에 적힌 전용면적. 대장과 다른 집이 있다 */ priceArea: number | null; purpose: string | null;

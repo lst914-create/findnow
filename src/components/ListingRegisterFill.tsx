@@ -1,15 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { areaM2, floorsText, otherArea, type RegisterResult, type UnitResult } from "@/lib/landRegisterTypes";
+import { areaM2, floorsText, otherArea, type ParcelCandidate, type RegisterResult, type UnitResult } from "@/lib/landRegisterTypes";
 
 export type RegisterFill = { area_m2: string; dong: string; floor: string };
 
-async function post<T>(body: Record<string, unknown>): Promise<T> {
-  const res = await fetch("/api/land-register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+async function post<T>(body: Record<string, unknown>, url = "/api/land-register"): Promise<T> {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   const json = await res?.json().catch(() => null);
   if (!res?.ok || !json) throw new Error(json?.error || "연결이 끊겼습니다. 잠시 뒤 다시 시도해 주세요.");
   return json;
+}
+
+async function registerOfApt(apt: string): Promise<RegisterResult> {
+  const { address } = await post<{ address: string | null }>({ apt }, "/api/land-register/complex");
+  const found = address ? await post<{ parcels: ParcelCandidate[]; exact: boolean }>({ q: address }) : null;
+  if (!found?.exact || found.parcels.length !== 1) throw new Error("이 단지의 대장 주소를 찾지 못했습니다.");
+  return (await post<{ register: RegisterResult }>({ pnu: found.parcels[0].pnu })).register;
 }
 
 /** 매물 등록: 고른 단지의 대장에서 전용면적·동·층을 채우고, 건물 정보를 설명에 붙인다. 호수는 조회에만 쓰고 저장하지 않는다. */
@@ -19,7 +26,7 @@ export default function ListingRegisterFill({ aptId, onFill, onDescribe }: { apt
   const turn = useRef(0);
   useEffect(() => {
     let alive = true;
-    post<{ register: RegisterResult }>({ apt: aptId }).then(({ register }) => {
+    registerOfApt(aptId).then((register) => {
       if (!alive) return;
       setReg(register);
       setDong(register.buildings.find((b) => b.dong)?.dong || register.building?.dong || "");

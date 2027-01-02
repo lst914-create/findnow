@@ -1,8 +1,6 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { APARTMENTS_DATA } from "@/lib/apartments";
-import { getAptSummary } from "@/lib/aptSummary";
-import { manwonText } from "@/lib/aptSummaryTypes";
+// 전국 단지 목록(apartments.ts)은 읽는 데 몇 초 걸려 첫 조회를 늦추므로 여기서 import하지 않는다. 단지 연결은 landRegisterComplex.ts가 맡는다.
 import type { BuildingInfo, LandUse, ParcelCandidate, ParcelMap, RegisterResult, UnitResult } from "@/lib/landRegisterTypes";
 import { landUseHelp } from "@/lib/landUseHelp";
 
@@ -16,12 +14,6 @@ const list = (v: unknown): Row[] => (v ? ([] as Row[]).concat(v as Row) : []);
 const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 
 export const isPnu = (v: unknown): v is string => typeof v === "string" && /^\d{10}[12]\d{8}$/.test(v);
-
-/** 단지 상세와 매물 등록이 함께 쓰는 대장 조회 주소 */
-export function addressOfApt(id: string): string | null {
-  const a = APARTMENTS_DATA.find((x) => x.id === id);
-  return a?.jibun_address || a?.road_address || (a?.jibun ? `${a.region} ${a.district} ${a.jibun}` : null);
-}
 
 /** 오류 문구에 인증키가 든 주소가 섞이지 않도록 이름만 남긴다. 잠깐 끊기는 일이 있어 한 번 더 시도한다. */
 async function getJson(name: string, url: string, init?: RequestInit): Promise<Record<string, unknown>> {
@@ -143,7 +135,7 @@ const loadRegister = unstable_cache(async (pnu: string): Promise<RegisterResult>
     } : null,
     zones: [...new Set(zones)], uses: landUses,
     landPrices: byYear(landPrice, "pblntfPclnd").slice(0, 5), housePrices: byYear(house, "housePc").slice(0, 5),
-    hasUnitPrices: unit.length > 0, failed: [...new Set(failed)], complex: null, checkedAt: today(),
+    hasUnitPrices: unit.length > 0, failed: [...new Set(failed)], checkedAt: today(),
   };
   // 못 읽은 장부가 있는 결과는 저장하지 않는다 (잠깐의 장애가 하루 동안 굳지 않게)
   if (failed.length) throw new PartialRegister(result);
@@ -152,27 +144,13 @@ const loadRegister = unstable_cache(async (pnu: string): Promise<RegisterResult>
 
 const jibunOf = (pnu: string) => `${Number(pnu.slice(11, 15))}${Number(pnu.slice(15)) ? `-${Number(pnu.slice(15))}` : ""}`;
 
-/** 같은 시군구·동·지번의 우리 단지를 찾아 최근 실거래를 함께 보여 준다 */
-async function complexAt(pnu: string, address: string): Promise<RegisterResult["complex"]> {
-  if (pnu[10] === "2") return null;
-  const jibun = jibunOf(pnu), sgg = pnu.slice(0, 5);
-  const apt = APARTMENTS_DATA.find((a) => (a.jibun || a.jibun_address?.trim().split(" ").at(-1)) === jibun
-    && String(a.bjd_code || a.sgg_cd || "").slice(0, 5) === sgg && !!a.district && address.endsWith(` ${a.district} ${jibun}`));
-  if (!apt) return null;
-  const s = await getAptSummary(apt.id).catch(() => null);
-  const text = (d?: { amount: number; areaSqm: number; date: string }) => (d ? `${manwonText(d.amount)} (전용 ${Number(d.areaSqm.toFixed(1))}㎡, ${d.date.replaceAll("-", ".")})` : null);
-  return { id: apt.id, name: apt.name, sale: text(s?.sales[0]), jeonse: text(s?.jeonse[0]) };
-}
-
 export async function getRegister(pnu: string): Promise<RegisterResult> {
-  let result: RegisterResult;
   try {
-    result = await loadRegister(pnu);
+    return await loadRegister(pnu);
   } catch (e) {
     if (!(e instanceof PartialRegister)) throw e;
-    result = e.result;
+    return e.result;
   }
-  return { ...result, complex: await complexAt(pnu, result.address) };
 }
 
 const unitKey = (v: unknown) => String(v ?? "").replace(/\s/g, "").replace(/^제/, "").replace(/(동|호)$/, "").toUpperCase();

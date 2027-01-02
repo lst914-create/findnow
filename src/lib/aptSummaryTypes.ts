@@ -20,6 +20,8 @@ export interface AptSummary {
   hasDeals: boolean;
   /** 취소되지 않은 거래 중 가장 최근 계약일. 예전에 저장된 요약에는 없을 수 있다 */
   lastDeal?: string | null;
+  /** 신고 거래를 계산해 만든 단지별 설명 (aptInsights.ts) */
+  insights?: string[];
   /** 이 지역 실거래를 국토교통부에서 마지막으로 받은 날 (YYYY-MM-DD) */
   asOf: string | null;
 }

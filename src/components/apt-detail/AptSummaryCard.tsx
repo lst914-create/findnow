@@ -34,6 +34,13 @@ export default function AptSummaryCard({ apt, summary, regionCode }: { apt: Reco
           </div>
         ))}
       </dl>
+      {!!summary?.insights?.length && <div className="mt-5 border-t border-slate-100 pt-4">
+        <h3 className="font-bold text-slate-900">실거래로 본 {String(apt.name)}</h3>
+        <div className="mt-2 space-y-2 break-keep text-sm leading-relaxed text-slate-700">
+          {summary.insights.map((line) => <p key={line}>{line}</p>)}
+        </div>
+        <p className="mt-2 text-xs text-slate-500">신고 기한(계약 후 30일)이 지난 달까지의 국토교통부 신고 거래로 계산했으며, 취소된 거래는 뺐습니다.</p>
+      </div>}
       {summary?.range&&<div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm">
         <h3 className="font-bold">전용 {summary.range.area}㎡ 매매 분석</h3>
         <p className="mt-1 text-xs text-slate-500">{summary.range.first} ~ {summary.range.last} · 일반매매 {summary.range.count}건 · 취소 제외</p>

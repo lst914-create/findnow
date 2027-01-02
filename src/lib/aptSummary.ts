@@ -9,6 +9,8 @@ import { getApartmentTransactionsFromDatabase } from "@/lib/transactionDatabase"
 import { calculateRepresentativePrice, representativeAreaRows } from "@/lib/representativePrice";
 import { findTransactionTarget } from "@/lib/transactionTarget";
 import { matchesSiteArchive } from "@/lib/transactionSites";
+import { dealInsights, dongRank } from "@/lib/aptInsights";
+import { findRegion, getRegionPrices, regionCodeOf } from "@/lib/aptIndex";
 
 const DAY = 86400;
 
@@ -59,12 +61,25 @@ function lastDealOf(rows: Record<string, unknown>[]): string | null {
     .sort().at(-1) || null;
 }
 
+async function rankInDong(id: string) {
+  const apt = byId.get(id);
+  const region = apt && findRegion(regionCodeOf({ ...apt }) || "");
+  if (!apt?.district || !region) return null;
+  try {
+    const prices = await getRegionPrices(region.codes);
+    return dongRank(id, apt.district, region.apts.filter((a) => a.district === apt.district).map((a) => ({ id: a.id, sale: prices[a.id]?.sale })));
+  } catch {
+    return null; // 순위 한 줄만 빠진다
+  }
+}
+
 const loadSummary = unstable_cache(async (id: string): Promise<AptSummary> => {
   const target = findTransactionTarget(id);
   const lawdCode = target ? resolveLawdCode(target) : "";
-  const [data, coverage] = await Promise.all([
+  const [data, coverage, rank] = await Promise.all([
     getApartmentTransactionsFromDatabase(id, 60, target, getApartmentIdsForCanonicalId(id), matchesSiteArchive),
     lawdCode ? getTransactionCoverageFromR2(lawdCode) : Promise.resolve<TransactionCoverage>({}),
+    rankInDong(id),
   ]);
   if (!data.ok) throw new Error(`실거래 저장소를 읽지 못했습니다: ${id}`);
   const received = Object.values(coverage).flatMap((month) => Object.values(month).map((entry) => entry.completed_at)).filter(Boolean).sort().at(-1);
@@ -73,11 +88,12 @@ const loadSummary = unstable_cache(async (id: string): Promise<AptSummary> => {
     range: saleRange(data.trades),
     sales: recent(data.trades, "dealAmount"),
     jeonse: recent(data.rents.filter((r) => !Number(r.monthlyRent)), "depositAmount"),
+    insights: dealInsights({ name: byId.get(id)?.name || "이 단지", trades: data.trades, rents: data.rents, households: Number(byId.get(id)?.household_count) || 0, rank }),
     hasDeals: data.trades.length + data.rents.length + data.rights.length > 0,
     lastDeal: lastDealOf([...data.trades, ...data.rents, ...data.rights]),
     asOf: received ? new Date(new Date(received).getTime() + 9 * 3600_000).toISOString().slice(0, 10) : null,
   };
-}, ["apt-summary-v4"], { revalidate: DAY });
+}, ["apt-summary-v5"], { revalidate: DAY });
 
 /** 단지의 최근 실거래 요약. 저장소를 못 읽으면 null (거래가 없는 것과 구분한다). */
 export const getAptSummary = cache(async (id: string): Promise<AptSummary | null> => {

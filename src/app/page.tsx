@@ -63,6 +63,7 @@ const NAV_ITEMS = [
 ];
 
 import { KNOWN_STATIONS } from "@/lib/searchGeoHelper";
+import { openWatchlist } from "@/lib/watchlistStore";
 
 const STOP_WORDS = new Set([
   "아파트", "단지", "가장", "가까운", "근처", "주변", "어디", "정보", "시세",
@@ -691,6 +692,9 @@ export default function Home() {
             </nav>
 
             <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+              <button type="button" onClick={openWatchlist} title="관심 단지" aria-label="관심 단지" className="hidden h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-lg hover:bg-slate-100 xl:flex">
+                ❤️
+              </button>
               <a href="/inquiries" title="내 문의함" aria-label="내 문의함" className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg hover:bg-slate-100 xl:flex">
                 📩<InquiryBadge className="absolute -right-1 -top-1" />
               </a>
@@ -776,6 +780,15 @@ export default function Home() {
         {mobileMenuOpen && (
           <div className="xl:hidden bg-white/97 backdrop-blur-xl border-t border-gray-100 shadow-xl animate-fade-in">
             <div className="px-4 py-3 space-y-1">
+              <button
+                type="button"
+                onClick={() => { setMobileMenuOpen(false); openWatchlist(); }}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-gray-700 transition-all hover:bg-brand-50 hover:text-brand-600 active:bg-brand-100"
+              >
+                <span className="text-lg">❤️</span>
+                <span>관심 단지</span>
+                <span className="ml-auto text-gray-300">→</span>
+              </button>
               {NAV_ITEMS.map((item) => (
                 <a
                   key={item.label}

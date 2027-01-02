@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { openWatchlist } from "@/lib/watchlistStore";
 
 /** compact: 홈 지도 화면 왼쪽 패널 아래에 넣는 한 줄 폭 버전 (전역 푸터 대신) */
 export default function SiteFooter({ compact = false }: { compact?: boolean } = {}) {
@@ -17,6 +18,7 @@ export default function SiteFooter({ compact = false }: { compact?: boolean } = 
           <nav aria-label="정책 및 데이터 안내" className="mt-3">
             <ul className="space-y-2 text-xs">
               <li><Link className="hover:text-blue-700" href="/about">찾아줘 소개</Link></li>
+              <li><button type="button" className="hover:text-blue-700" onClick={openWatchlist}>관심 단지</button></li>
               <li><Link className="hover:text-blue-700" href="/inquiries">내 문의함</Link></li>
               <li><Link className="hover:text-blue-700" href="/contact">문의하기</Link></li>
               <li><Link className="hover:text-blue-700" href="/data">데이터 출처·갱신 기준</Link></li>

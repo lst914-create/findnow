@@ -25,6 +25,8 @@ import CompareTray from "@/components/compare/CompareTray";
 const HIDDEN_KEY = "findnow_watch_notice_hidden";
 /** 저장한 뒤 알림을 권하는 안내는 한 번 닫으면 다시 띄우지 않는다 */
 const ASKED_KEY = "findnow_push_asked";
+/** 오른쪽 아래 관심단지 버튼을 숨겼다. 다시 보이게 할 때까지 이 브라우저에서 유지한다 */
+const BUTTON_HIDDEN_KEY = "findnow_watch_button_hidden";
 
 function NewSaleRow({ sale }: { sale: NewSale }) {
   const [, month, day] = sale.date.split("-");
@@ -57,6 +59,8 @@ export default function WatchlistComparePanel() {
   const [hiddenCount, setHiddenCount] = useState(() => { try { return Number(sessionStorage.getItem(HIDDEN_KEY)) || 0; } catch { return 0; } });
   const unreadInquiries = useUnreadInquiries();
   const [askPush, setAskPush] = useState(false);
+  const [buttonHidden, setButtonHidden] = useState(() => { try { return localStorage.getItem(BUTTON_HIDDEN_KEY) === "1"; } catch { return false; } });
+  const [hiddenTip, setHiddenTip] = useState(false);
   const [askMessage, setAskMessage] = useState("");
 
   const togglePriceAlert = async (item: (typeof watchlist)[number]) => {
@@ -162,6 +166,16 @@ export default function WatchlistComparePanel() {
     setHiddenCount(newsCount);
     try { sessionStorage.setItem(HIDDEN_KEY, String(newsCount)); } catch { /* 저장소를 쓸 수 없는 브라우저 */ }
   };
+  const toggleButton = (hide: boolean) => {
+    setButtonHidden(hide);
+    setHiddenTip(hide);
+    try { if (hide) localStorage.setItem(BUTTON_HIDDEN_KEY, "1"); else localStorage.removeItem(BUTTON_HIDDEN_KEY); } catch { /* 저장소를 쓸 수 없는 브라우저 */ }
+  };
+  useEffect(() => {
+    if (!hiddenTip) return;
+    const timer = setTimeout(() => setHiddenTip(false), 6000);
+    return () => clearTimeout(timer);
+  }, [hiddenTip]);
   const closeAsk = () => {
     setAskPush(false);
     try { localStorage.setItem(ASKED_KEY, "1"); } catch { /* 저장소를 쓸 수 없는 브라우저 */ }
@@ -187,12 +201,12 @@ export default function WatchlistComparePanel() {
   return (
     <>
       <CompareTray />
-      {watchlistCount > 0 && !(onMap && mapCard) && (
-      <div className={`fixed right-4 z-40 ${bottom}`}>
+      {watchlistCount > 0 && !buttonHidden && !(onMap && mapCard) && (
+      <div className={`fixed right-4 z-40 flex items-center rounded-full bg-rose-500 text-white shadow-lg ${bottom}`}>
         {/* 관심단지 FAB */}
         <button
           onClick={openPanel}
-          className="flex items-center gap-2 bg-rose-500 text-white text-sm font-bold px-4 py-2.5 rounded-full shadow-lg hover:bg-rose-600 transition-all active:scale-95"
+          className="flex items-center gap-2 rounded-l-full py-2.5 pl-4 pr-1 text-sm font-bold"
         >
           <span>❤️ 관심단지</span>
           <span className="bg-white text-rose-500 rounded-full w-5 h-5 flex items-center justify-center text-xs font-extrabold">
@@ -200,7 +214,16 @@ export default function WatchlistComparePanel() {
           </span>
           {newsCount > 0 && <span className="rounded-full bg-amber-300 px-1.5 py-0.5 text-[11px] font-black leading-none text-slate-900">새 거래 {newsCount}</span>}
         </button>
+        <button type="button" onClick={() => toggleButton(true)} aria-label="관심단지 버튼 숨기기" className="flex h-10 w-9 items-center justify-center rounded-r-full pr-1 text-white/80 hover:text-white">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
       </div>
+      )}
+      {hiddenTip && !panelOpen && (
+        <div role="status" className={`fixed inset-x-4 z-40 mx-auto flex max-w-sm items-center gap-2 rounded-2xl bg-slate-900 py-2.5 pl-4 pr-2 text-xs leading-relaxed text-white shadow-xl ${bottom}`}>
+          <span className="flex-1">버튼을 숨겼어요. 홈 화면 메뉴의 &lsquo;관심 단지&rsquo;에서 볼 수 있어요.</span>
+          <button type="button" onClick={() => toggleButton(false)} className="h-9 shrink-0 rounded-xl px-3 font-bold text-blue-300 hover:text-white">되돌리기</button>
+        </div>
       )}
 
       {showNotice && (
@@ -254,6 +277,11 @@ export default function WatchlistComparePanel() {
             <div className="flex-1 overflow-y-auto px-5 pb-6">
 
               <div className="space-y-3">
+                {buttonHidden && watchlistCount > 0 && (
+                  <button type="button" onClick={() => toggleButton(false)} className="flex w-full items-center justify-between rounded-2xl border border-slate-200 px-4 py-2.5 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                    오른쪽 아래 관심단지 버튼을 숨긴 상태예요. <span className="shrink-0 font-black text-blue-700">다시 보이기</span>
+                  </button>
+                )}
                 {loggedIn ? (
                   <WatchPushSwitch />
                 ) : (

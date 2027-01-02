@@ -82,7 +82,9 @@ const overlaps = (k) => new Set(buckets(k)).size < buckets(k).length;
 function households(k) {
   // 호수를 아직 못 받았는데 겹쳐 적힌 것으로 보이면, 같은 값은 한 번만 더한다 (호수를 받은 91곳 중 87곳이 이 값과 같았다)
   if (k.ho === undefined) return overlaps(k) ? Math.min([...new Set(buckets(k))].reduce((a, b) => a + b, 0), k.hh || Infinity) : k.hh || 0;
-  return k.ho > 0 && (!k.hh || k.ho < k.hh) ? k.ho : k.hh || 0;
+  // 호수가 한 평형 구간의 세대수보다 5% 넘게 적으면 호수를 잘못 적은 것이다 (173세대인데 호수 13).
+  // 몇 세대 차이는 흔하다 (열매마을4단지: 가장 큰 구간 1,086, 호수 1,084)
+  return k.ho > 0 && (!k.hh || k.ho < k.hh) && k.ho >= 0.95 * Math.max(0, ...buckets(k)) ? k.ho : k.hh || 0;
 }
 
 /** recheck: 이미 받은 단지의 호수를 채운다. 구간이 하나뿐이면 겹칠 수 없어 건너뛴다. */

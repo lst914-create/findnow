@@ -88,8 +88,10 @@ async function handleGet(req: NextRequest) {
     // 호수가 더 작으면 호수를 실제 세대수로 쓴다. scripts/refresh-kapt-basics.cjs와 같은 규칙.
     const reportedHouseholds = Number(baseItem?.kaptdaCnt) || 0;
     const roomCount = Number(baseItem?.hoCnt) || 0;
+    // 호수가 한 평형 구간의 세대수보다 5% 넘게 적으면 호수를 잘못 적은 것이라 쓰지 않는다 (173세대인데 호수 13).
+    const largestBucket = Math.max(...[baseItem?.kaptMparea60, baseItem?.kaptMparea85, baseItem?.kaptMparea135, baseItem?.kaptMparea136].map((v) => Number(v) || 0));
     const households =
-      roomCount > 0 && (!reportedHouseholds || roomCount < reportedHouseholds)
+      roomCount > 0 && (!reportedHouseholds || roomCount < reportedHouseholds) && roomCount >= 0.95 * largestBucket
         ? roomCount
         : reportedHouseholds;
     const parkingRatio =

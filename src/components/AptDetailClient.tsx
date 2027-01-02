@@ -37,6 +37,7 @@ import ProReportPreviewSection from "@/components/apt-detail/ProReportPreviewSec
 import NearbyLocationSummaryCard from "@/components/apt-detail/NearbyLocationSummaryCard";
 import DevelopmentSection from "@/components/apt-detail/DevelopmentSection";
 import RegionPriceSection from "@/components/apt-detail/RegionPriceSection";
+import LandRegister from "@/components/LandRegister";
 import RealEstateCalculator from "@/components/apt-detail/RealEstateCalculator";
 import HomeCareSection from "@/components/apt-detail/HomeCareSection";
 import { registerApartment } from "@/lib/aptCatalog";
@@ -196,6 +197,7 @@ function HeartIcon({ filled, className }: { filled: boolean; className: string }
 
 export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY_TRANSACTIONS, initialRents = EMPTY_TRANSACTIONS, initialCoverageAvailable = false, initialCoverageComplete = false, initialNearbyApts = [], summary = null, regionCode = null }: { apt: any; summary?: AptSummary | null; regionCode?: string | null; initialTrades?: any[]; initialRents?: any[]; initialCoverageAvailable?: boolean; initialCoverageComplete?: boolean; initialNearbyApts?: Array<{ id: string; a: any; dist: number }>; }) {
   const apt = initialApt;
+  const registerAddress = String(apt.jibun_address || apt.road_address || (apt.jibun ? `${apt.apiRegion || apt.region} ${apt.district || ""} ${apt.jibun}` : "")).trim();
 
   // 비교 담기·관심단지가 이 단지 이름을 다시 찾으러 가지 않게 한다 (화면용으로 바뀐 지역 이름은 원래대로)
   useEffect(() => { registerApartment({ ...initialApt, region: initialApt.apiRegion || initialApt.region }); }, [initialApt]);
@@ -2876,6 +2878,13 @@ export default function AptDetailClient({ apt: initialApt, initialTrades = EMPTY
 
         {/* ===== 지역 평당가 비교: 이 아파트·동·시군구·시도 ===== */}
         <RegionPriceSection aptId={apt.id} region={String(apt.region || "")} district={String(apt.district || apt.umd_nm || "")} areaSqm={Number(apt.area_sqm) || undefined} />
+
+        {/* ===== 대장·공시가격: 누를 때만 공공 자료를 조회한다 ===== */}
+        {registerAddress && <section aria-labelledby="apt-register-title" className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <h2 id="apt-register-title" className="text-lg font-bold text-slate-900">대장·공시가격 한눈에 보기</h2>
+          <p className="mb-4 mt-1 break-keep text-sm text-slate-600">건축물대장, 토지대장, 지적도, 토지이용계획과 우리 집 공시가격을 로그인 없이 확인하세요.</p>
+          <LandRegister fixedAddress={registerAddress} />
+        </section>}
 
         {/* ===== 부동산 계산기 (상세정보 맨 끝): 최근 실거래가 기준 중개보수·취득세·등기비용 ===== */}
         <RealEstateCalculator

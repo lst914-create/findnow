@@ -14,6 +14,7 @@ const PATHS = [
   "/insights",
   "/market-sentiment",
   "/land-permits",
+  "/land-register",
   "/about",
   "/contact",
   "/data",

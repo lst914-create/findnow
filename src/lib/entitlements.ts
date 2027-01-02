@@ -12,7 +12,7 @@ export type FeatureKey =
   | "full_history" | "pro_reports" | "renewal_ranking" | "compare_3" | "map_layers" | "price_alerts"
   | "report_download" | "field_briefing"
   | "partner_profile" | "partner_priority" | "partner_listings" | "partner_chat" | "partner_weekly_report"
-  | "partner_dashboard" | "partner_customer_db"
+  | "partner_dashboard" | "partner_customer_db" | "partner_register"
   | "local_exposure" | "local_coupons" | "local_stats" | "local_map_pin" | "local_shop_badge" | "local_banner" | "local_qna";
 
 export type Feature = { key: FeatureKey; label: string; plans: PlanId[]; status: FeatureStatus; highlight?: boolean; note?: string };
@@ -43,6 +43,7 @@ export const FEATURES: Feature[] = [
   { key: "partner_dashboard", label: "매물 관리 및 조회·클릭·문의 통계 대시보드", plans: ["realtor"], status: "live" },
   { key: "partner_chat", label: "잠재 매수자와 1:1 안심 채팅 상담", plans: ["realtor"], status: "live" },
   { key: "partner_weekly_report", label: "지역 실거래 주간 동향 리포트", plans: ["realtor"], status: "live" },
+  { key: "partner_register", label: "확인설명서용 대장 정보 복사 · 매물 면적·층 자동 입력", plans: ["realtor"], status: "live" },
   { key: "partner_customer_db", label: "고객 DB 관리", plans: ["realtor"], status: "live" },
 
   { key: "local_exposure", label: "아파트 상세 '우리동네 학원·맛집'·로컬 파트너 지도 우선 노출", plans: ["business"], status: "live", highlight: true },

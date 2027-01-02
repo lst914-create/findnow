@@ -9,6 +9,8 @@ export const metadata = {
 
 const SOURCES = [
   { name: "아파트 매매·전월세 실거래", source: "국토교통부 실거래가 공개자료", href: "https://www.data.go.kr/" },
+  { name: "건축물대장", source: "국토교통부 건축물대장정보(공공데이터포털)", href: "https://www.data.go.kr/" },
+  { name: "토지대장·지적도·토지이용계획·공시가격", source: "국토교통부 국가공간정보(브이월드)", href: "https://www.vworld.kr/" },
   { name: "공동주택 기본·관리 정보", source: "공동주택관리정보시스템(K-apt)", href: "https://www.k-apt.go.kr/" },
   { name: "분양·청약 공고", source: "한국부동산원 청약홈", href: "https://www.applyhome.co.kr/" },
   { name: "주소·장소·주변 시설", source: "카카오 로컬 검색 결과 및 내부 거리 계산", href: "https://developers.kakao.com/" },

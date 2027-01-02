@@ -29,6 +29,11 @@
         "icn1"
       ]
     },
+    "src/app/api/land-register/route.ts": {
+      "regions": [
+        "icn1"
+      ]
+    },
     "src/app/api/lost-found/route.ts": {
       "regions": [
         "icn1"

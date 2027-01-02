@@ -21,6 +21,7 @@ export const HOME_SHORTCUTS = [
   { href: "/redevelopment", icon: "🔨", label: "재개발 지도" },
   { href: "/redevelopment/recommend", icon: "🎯", label: "구역 추천", hot: true },
   { href: "/subscriptions", icon: "🏗️", label: "분양·청약" },
+  { href: "/land-register", icon: "📚", label: "대장 조회", hot: true },
   { href: "/land-permits", icon: "📑", label: "토허제 현황", hot: true },
   { href: "/upgrade", icon: "🪜", label: "상급지 갈아타기", hot: true },
   { href: "/field-visit", icon: "📸", label: "임장 요청", hot: true },

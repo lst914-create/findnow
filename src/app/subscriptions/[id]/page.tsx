@@ -3,7 +3,7 @@ import Link from "next/link";
 import SearchTrail from "@/components/SearchTrail";
 import {officialNotices} from "@/lib/subscriptionIndex";
 import {pageMetadata} from "@/lib/seo";
-import {isRecentNotice,NOINDEX} from "@/lib/indexability";
+import {isOpenNotice,NOINDEX} from "@/lib/indexability";
 import NoticeSupply from "@/components/NoticeSupply";
 import {computeStatusAndDDay} from "@/lib/applyhome";
 
@@ -26,7 +26,7 @@ export async function generateMetadata({params}:Props){
  const {n,path}=await lookup(params);
  const label=/임대/.test(n.rentType+" "+n.name)?"공급금액":"분양가";
  return {...pageMetadata(path,n.name+" "+n.detailType+" "+label+"·청약 일정 · "+n.recruitDate,
-   [n.address,"주택형별 최고 공급금액 "+priceLabel(n.models),n.totalUnits+"세대",n.receptStartDate+" ~ "+n.receptEndDate,"주택형별 공급금액과 당첨자 발표 일정"].join(" · ")),...(isRecentNotice(n)?{}:NOINDEX)};
+   [n.address,"주택형별 최고 공급금액 "+priceLabel(n.models),n.totalUnits+"세대",n.receptStartDate+" ~ "+n.receptEndDate,"주택형별 공급금액과 당첨자 발표 일정"].join(" · ")),...(isOpenNotice(n)?{}:NOINDEX)};
 }
 export default async function Page({params}:Props){
  const {n,path,rows}=await lookup(params);

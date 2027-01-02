@@ -9,17 +9,17 @@ import type { LedgerProject } from "./renewalLedger";
  */
 export const NOINDEX: Pick<Metadata, "robots"> = { robots: { index: false, follow: true } };
 
-/** 고시 원문이 있거나 공식 자료 두 곳 이상에서 단계가 확인된 정비사업 */
-export function isRichProject(project: LedgerProject, reportLabels: Record<string, string>): boolean {
-  if (project.notices.length > 0) return true;
-  return (project.reports || []).filter((r) => reportLabels[r.source] && r.stage).length >= 2;
+/** 고시 원문이 이만큼은 있어야 사업이 걸어온 과정을 읽을 수 있다. 한두 건이면 본문이 300자 안팎이라 색인에서 뺀다. */
+const MIN_PROJECT_NOTICES = 3;
+export function isRichProject(project: Pick<LedgerProject, "notices">): boolean {
+  return new Set(project.notices).size >= MIN_PROJECT_NOTICES;
 }
 
 /** 최근 5년 거래가 있는 단지가 이만큼은 있어야 동네 시세를 비교할 수 있다 */
-export const MIN_DONG_APTS = 5;
+export const MIN_DONG_APTS = 10;
 
-/** 접수가 끝난 지 1년이 안 된 공고 */
-export function isRecentNotice(notice: Pick<SubscriptionNotice, "receptEndDate" | "recruitDate">, now = Date.now()): boolean {
+/** 접수가 아직 끝나지 않은 공고. 지난 공고는 청약홈 원문과 다를 것이 없어 색인에서 뺀다. 마감일 당일까지 넣는다. */
+export function isOpenNotice(notice: Pick<SubscriptionNotice, "receptEndDate" | "recruitDate">, now = Date.now()): boolean {
   const end = Date.parse(notice.receptEndDate || notice.recruitDate || "");
-  return Number.isFinite(end) && now - end < 365 * 86400000;
+  return Number.isFinite(end) && now - end < 86400000;
 }

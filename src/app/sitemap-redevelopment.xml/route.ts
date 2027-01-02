@@ -1,4 +1,4 @@
-import { ledger, reportLabels } from "@/lib/renewalLedger";
+import { ledger } from "@/lib/renewalLedger";
 import { isRichProject } from "@/lib/indexability";
 import { projectPath } from "@/lib/renewalUrl";
 import { sitemapUnavailable, urlset } from "@/lib/sitemapXml";
@@ -13,7 +13,7 @@ export async function GET() {
     if (!ids.length || ids.some(id => !/^project:[a-f0-9]{32}$/.test(id))) {
       throw new Error("Invalid project index");
     }
-    return urlset(ids.filter(id => isRichProject(db.projects[id], reportLabels)).map(id => ({ path: projectPath(id) })));
+    return urlset(ids.filter(id => isRichProject(db.projects[id])).map(id => ({ path: projectPath(id) })));
   } catch (error) {
     return sitemapUnavailable(error);
   }

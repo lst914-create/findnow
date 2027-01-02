@@ -16,7 +16,7 @@
 3. 캐러셀(최대 10장) + caption.txt 로 게시하고 history.json 에 게시 링크를 기록
 토큰 값은 화면에 출력하지 않습니다.
 """
-import datetime as dt, hashlib, hmac, io, json, pathlib, sys, time, urllib.error, urllib.parse, urllib.request
+import re, datetime as dt, hashlib, hmac, io, json, pathlib, sys, time, urllib.error, urllib.parse, urllib.request
 
 sys.stdout.reconfigure(encoding='utf-8')
 HERE = pathlib.Path(__file__).resolve().parent
@@ -127,6 +127,15 @@ def to_jpeg(png):
     return b.getvalue()
 
 
+def on_instagram(ig, caption, video):
+    """최근 게시물에 같은 캡션이 이미 있으면 그 링크 (기록 저장이 실패해 다시 올리는 사고 방지)."""
+    key = re.sub(r'\s+', ' ', caption)[:150]
+    for m in ig.call('GET', f'{ig.uid}/media', fields='caption,media_type,permalink', limit=15).get('data', []):
+        if (m.get('media_type') == 'VIDEO') == video and re.sub(r'\s+', ' ', m.get('caption') or '')[:150] == key:
+            return m.get('permalink')
+    return None
+
+
 def reel(e, post, d, caption, hist, hist_p, rec):
     """릴스: 팔로워가 없어도 추천 탭(비팔로워)에 노출되는 형식. 캐러셀과 같은 캡션을 씁니다."""
     mp4 = d / 'shorts.mp4'
@@ -134,6 +143,10 @@ def reel(e, post, d, caption, hist, hist_p, rec):
         raise SystemExit(f'{mp4} 가 없습니다. build.py 를 --no-video 없이 돌려 주세요.')
     if rec and rec.get('reel') and '--force' not in sys.argv:
         raise SystemExit(f"릴스도 이미 게시했습니다: {rec['reel'].get('permalink')}")
+    if '--force' not in sys.argv and '--dry-run' not in sys.argv:
+        dup = on_instagram(IG(e), caption, video=True)
+        if dup:
+            raise SystemExit(f'릴스도 이미 게시했습니다 (인스타에 같은 글이 있음): {dup}')
     r2 = R2(e)
     key = f"sns/{post['slug']}/shorts.mp4"
     r2.put(key, mp4.read_bytes(), 'video/mp4')
@@ -189,6 +202,10 @@ def main():
         return reel(e, post, d, caption, hist, hist_p, rec)
     if rec and rec.get('uploaded') and '--force' not in sys.argv:
         raise SystemExit(f"이미 게시했습니다: {rec.get('permalink')} (다시 올리려면 --force)")
+    if '--force' not in sys.argv and '--dry-run' not in sys.argv:
+        dup = on_instagram(IG(e), caption, video=False)
+        if dup:
+            raise SystemExit(f'이미 게시했습니다 (인스타에 같은 글이 있음): {dup}')
 
     r2 = R2(e)
     urls = []

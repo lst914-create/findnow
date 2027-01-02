@@ -144,4 +144,4 @@ jobs:
           git add posts history.json daily/queue.json daily/quick_topics.json 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -m "sns: daily card news $(date -u +%F)"
-          git pull --rebase --quiet && git push
+          for i in 1 2 3 4 5; do git pull --rebase --quiet && git push && exit 0; sleep $((i * 5)); done; exit 1  # 다른 작업이 동시에 저장하면 다시 시도

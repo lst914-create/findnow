@@ -58,6 +58,17 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
         run: npm run sync:transactions-r2 -- --all --months=2 --concurrency=4
+      - name: Recheck sales of months 3 to 6 once a month for late cancellations
+        # 매일 불러도 지역마다 한 달에 한 번만 받는다. 이번 달 확인을 마쳤으면 바로 끝난다.
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'incremental')
+        timeout-minutes: 90
+        env:
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+        run: npm run sync:transactions-r2 -- --all --months=6 --recheck --concurrency=4
       - name: Relink unmatched transactions
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rematch'
         env:

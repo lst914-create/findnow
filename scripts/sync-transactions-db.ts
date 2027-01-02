@@ -56,6 +56,8 @@ const MAX_CONSECUTIVE_NETWORK_FAILURES = 6;
 const OUTAGE_RETRY_MINUTES = [5, 15, 30, 45];
 // 지역별 마지막 최신화 시각. 오래된 지역부터 처리해, 하루에 다 못 돌아도 다음 날 이어서 돌게 한다.
 const REFRESH_STATE_KEY = "transactions/sync-state/v1/refresh.json";
+/** 지난 달 매매를 다시 확인한 달 (지역별 "YYYY-MM"). 못 받은 지역만 다음 날 이어서 한다. */
+const RECHECK_STATE_KEY = "transactions/sync-state/v1/recheck.json";
 
 type SourceType = "매매" | "전월세" | "입주권" | "연립다세대매매" | "연립다세대전월세";
 const isRowhouseType = (type: SourceType) => type === "연립다세대매매" || type === "연립다세대전월세";
@@ -722,6 +724,8 @@ async function main() {
   const skipHistoryScan = args.includes("--skip-history-scan");
   const rightsOnly = args.includes("--rights-only");
   const rowhouseOnly = args.includes("--rowhouse-only");
+  // 계약하고 두 달이 지나 취소되는 거래가 있다. 매일 수집은 최근 두 달만 보므로 한 달에 한 번 그 앞 달의 매매를 다시 받는다.
+  const recheck = args.includes("--recheck");
   // 연립다세대 전월세 API는 data.go.kr 활용신청이 따로 필요해 명시적으로 켤 때만 부른다.
   const rowhouseRent = args.includes("--rowhouse-rent");
   if (codes.length === 0) throw new Error("실행 범위를 지정하세요: --all 또는 5자리 시군구 코드");
@@ -740,7 +744,7 @@ async function main() {
     ...(molitSourceApartments as MasterApartment[]),
   ].filter((apartment) => !(apartmentIdAliases as Record<string, string>)[apartment.id]);
   const validAptIds = new Set(master.map((apartment) => apartment.id));
-  const monthsList = getMonthsBack(months);
+  const monthsList = getMonthsBack(months).slice(recheck ? 2 : 0);
   const yearsList = [...new Set(monthsList.map((month) => month.slice(0, 4)))];
   const allEndpoints: { type: SourceType; url: string }[] = [
     { type: "매매", url: TRADE_ENDPOINT },
@@ -749,7 +753,9 @@ async function main() {
     { type: "연립다세대매매", url: ROWHOUSE_TRADE_ENDPOINT },
     ...(rowhouseRent ? [{ type: "연립다세대전월세" as const, url: ROWHOUSE_RENT_ENDPOINT }] : []),
   ];
-  const endpoints = rightsOnly
+  const endpoints = recheck
+    ? allEndpoints.filter((endpoint) => endpoint.type === "매매")
+    : rightsOnly
     ? allEndpoints.filter((endpoint) => endpoint.type === "입주권")
     : rowhouseOnly
       ? allEndpoints.filter((endpoint) => isRowhouseType(endpoint.type))
@@ -802,7 +808,7 @@ async function main() {
     const candidates = master.filter((apt) =>
       apt.sgg_cd === lawdCode || String(apt.bjd_code || "").startsWith(lawdCode) || apt.region === lawdEntry?.region
     );
-    console.log(`[${lawdCode}] ${months}개월 수집 시작 · 후보 단지 ${candidates.length}개`);
+    console.log(`[${lawdCode}] ${monthsList.length}개월 수집 시작 · 후보 단지 ${candidates.length}개`);
     const identityRegistry = await getApartmentIdentityRegistry(lawdCode);
     if (rematchOnly) {
       const relinked = await rematchUnmatchedTransactions(lawdCode, yearsList, candidates, validAptIds, identityRegistry, matchedObjectKeys);
@@ -855,7 +861,7 @@ async function main() {
               apartment_match_at: new Date().toISOString(),
             }] : [];
           });
-          const storedRowhouse = linkedRows.length ? await upsertTransactionsToR2(linkedRows) : 0;
+          const storedRowhouse = linkedRows.length ? await upsertTransactionsToR2(linkedRows, { fullMonth: true }) : 0;
           // 원본 대비 저장 건수가 다른 것이 정상이므로(일반 빌라 제외) 별도 거래유형 키로 기록한다.
           await mark(dealMonth, endpoint.type, {
             total_count: result.totalCount,
@@ -904,7 +910,7 @@ async function main() {
         }
 
         if (registryContent(identityRegistry) !== registryBefore) await saveApartmentIdentityRegistry(identityRegistry);
-        const storedCount = await upsertTransactionsToR2(result.records);
+        const storedCount = await upsertTransactionsToR2(result.records, { fullMonth: true });
         await mark(dealMonth, endpoint.type, {
           total_count: result.totalCount,
           stored_count: storedCount,
@@ -923,16 +929,19 @@ async function main() {
 
   // 최근 N개월 최신화(--resume·재연결이 아닌 일상 수집)는 마지막으로 성공한 지 오래된 지역부터 처리한다.
   const trackRefresh = !rematchOnly && !resume;
+  const stateKey = recheck ? RECHECK_STATE_KEY : REFRESH_STATE_KEY;
   const refreshState: Record<string, string> = trackRefresh
-    ? await getR2JsonObject<Record<string, string>>(REFRESH_STATE_KEY, {}).catch(() => ({}))
+    ? await getR2JsonObject<Record<string, string>>(stateKey, {}).catch(() => ({}))
     : {};
+  const thisMonth = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 7);
   // --stale-hours=12: 그 시간 안에 이미 최신화한 지역은 건너뛴다 (손으로 다시 돌릴 때)
   const staleHours = Number(args.find((arg) => arg.startsWith("--stale-hours="))?.split("=")[1] || 0);
-  const isFresh = (code: string) => staleHours > 0 && !!refreshState[code] && Date.now() - Date.parse(refreshState[code]) < staleHours * 3600_000;
+  const isFresh = (code: string) => recheck ? refreshState[code] === thisMonth : staleHours > 0 && !!refreshState[code] && Date.now() - Date.parse(refreshState[code]) < staleHours * 3600_000;
   const queue = trackRefresh
     ? codes.filter((code) => !isFresh(code)).sort((a, b) => (refreshState[a] || "").localeCompare(refreshState[b] || ""))
     : [...codes];
-  if (trackRefresh) {
+  if (recheck) console.log(`지난 달 매매 재확인(${monthsList.at(-1)}~${monthsList[0]}): 남은 지역 ${queue.length}/${codes.length}곳`);
+  else if (trackRefresh) {
     const never = queue.filter((code) => !refreshState[code]).length;
     const oldest = queue.find((code) => refreshState[code]);
     console.log(`처리 순서: 최신화 기록 없는 지역 ${never}곳 먼저, 그다음 오래된 순 (가장 오래된 기록 ${oldest ? refreshState[oldest] : "없음"})`);
@@ -941,7 +950,7 @@ async function main() {
   const saveRefreshState = async () => {
     if (!trackRefresh || refreshStateDirty === 0) return;
     refreshStateDirty = 0;
-    await putR2JsonObject(REFRESH_STATE_KEY, refreshState).catch((error) => console.warn(`최신화 기록 저장 실패: ${error?.message || error}`));
+    await putR2JsonObject(stateKey, refreshState).catch((error) => console.warn(`최신화 기록 저장 실패: ${error?.message || error}`));
   };
 
   let refreshedCount = 0;
@@ -958,7 +967,7 @@ async function main() {
         await syncLawdCode(lawdCode);
         consecutiveNetworkFailures = 0;
         if (trackRefresh && !storageLimitHit) {
-          refreshState[lawdCode] = new Date().toISOString();
+          refreshState[lawdCode] = recheck ? thisMonth : new Date().toISOString();
           refreshedCount++;
           if (++refreshStateDirty >= 10) await saveRefreshState();
         }
@@ -988,8 +997,8 @@ async function main() {
     await runWorkers();
     await saveRefreshState();
   }
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `refreshed=${refreshedCount}\n`);
-  if (trackRefresh) {
+  if (process.env.GITHUB_OUTPUT && !recheck) fs.appendFileSync(process.env.GITHUB_OUTPUT, `refreshed=${refreshedCount}\n`);
+  if (trackRefresh && !recheck) {
     const done = codes.filter((code) => refreshState[code] && Date.now() - Date.parse(refreshState[code]) < 24 * 3600_000).length;
     console.log(`최근 24시간 안에 최신화된 지역: ${done}/${codes.length}곳`);
   }

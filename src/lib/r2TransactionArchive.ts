@@ -369,11 +369,47 @@ export function applyRowUpdates(merged: Map<string, TransactionRow>, updates: Tr
   return changed;
 }
 
-async function mergeRows(key: string, updates: TransactionRow[]): Promise<void> {
+/** 계약 내용이 같은지 본다. 등기가 끝나면 원본에 동이 추가돼 식별번호가 바뀌므로 번호 대신 내용으로 비교한다. */
+function dealKey(row: TransactionRow): string {
+  return [row.trade_type, row.deal_date, Number(row.area_sqm), row.floor ?? "", Number(row.price), Number(row.monthly_rent) || 0].join("|");
+}
+const placeKey = (row: TransactionRow) => [row.umd_name, row.jibun_raw, row.apt_name_raw, dealKey(row)].join("|");
+
+/**
+ * 한 달치를 모두 받았을 때만 쓴다. 이번에 온 거래와 내용이 같은데 번호가 다른 저장본은 번호가 바뀌기 전의 같은 거래이므로 지운다.
+ * 처음 수집한 날짜는 새 번호로 옮겨 '새 거래'로 다시 알리지 않게 한다. 원본에 같은 내용이 두 건이면 둘 다 번호가 와서 그대로 남는다.
+ */
+export function dropRenumberedCopies(merged: Map<string, TransactionRow>, updates: TransactionRow[], keyOf = dealKey): boolean {
+  const incoming = new Set(updates.map(rowIdentity));
+  const fresh = new Map<string, TransactionRow[]>();
+  for (const row of updates) fresh.set(keyOf(row), [...(fresh.get(keyOf(row)) || []), row]);
+  let dropped = false;
+  for (const [id, old] of [...merged] as [string, TransactionRow & { seen_at?: string }][]) {
+    const same = incoming.has(id) ? undefined : fresh.get(keyOf(old));
+    if (!same) continue;
+    merged.delete(id);
+    dropped = true;
+    for (const row of same) {
+      const stored = merged.get(rowIdentity(row)) as (TransactionRow & { seen_at?: string }) | undefined;
+      if (stored) {
+        // 이미 두 벌이면 먼저 수집한 날짜를 남긴다 (없으면 기능 도입 전 수집분)
+        if (!old.seen_at || (stored.seen_at && old.seen_at < stored.seen_at)) {
+          const next = { ...stored };
+          if (old.seen_at) next.seen_at = old.seen_at; else delete next.seen_at;
+          merged.set(rowIdentity(row), next);
+        }
+      } else merged.set(rowIdentity(row), { ...old, id: row.id, source_record_id: row.source_record_id });
+    }
+  }
+  return dropped;
+}
+
+async function mergeRows(key: string, updates: TransactionRow[], fullMonth = false): Promise<void> {
   const existing = await readJsonObject<TransactionRow[]>(key, []);
   const merged = new Map(existing.map((row) => [rowIdentity(row), row]));
   // 최근 두 달을 매일 다시 받으므로 대부분은 어제와 같다. 바뀐 파일만 써야 저장소 쓰기 한도를 넘지 않는다.
-  if (!applyRowUpdates(merged, updates)) return;
+  const dropped = fullMonth && dropRenumberedCopies(merged, updates);
+  if (!applyRowUpdates(merged, updates) && !dropped) return;
   const sorted = [...merged.values()].sort((a, b) =>
     String(b.deal_date).localeCompare(String(a.deal_date)) || String(a.id).localeCompare(String(b.id))
   );
@@ -391,8 +427,11 @@ async function runLimited<T>(items: T[], limit: number, task: (item: T) => Promi
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
 }
 
-/** Stores apartment histories as compressed apartment/year objects and keeps unmatched records for later rematching. */
-export async function upsertTransactionsToR2(rows: TransactionRow[]): Promise<number> {
+/**
+ * Stores apartment histories as compressed apartment/year objects and keeps unmatched records for later rematching.
+ * fullMonth: rows가 한 지역·한 거래유형의 한 달치 전부일 때만 켠다.
+ */
+export async function upsertTransactionsToR2(rows: TransactionRow[], { fullMonth = false } = {}): Promise<number> {
   assertR2TransactionArchiveConfigured();
   const matched = new Map<string, TransactionRow[]>();
   const unmatched = new Map<string, TransactionRow[]>();
@@ -425,8 +464,16 @@ export async function upsertTransactionsToR2(rows: TransactionRow[]): Promise<nu
     const existing = await readJsonObject<TransactionRow[]>(objectKey, []);
     const resolvedIds = matchedIdsByLawdYear.get(groupKey) || new Set<string>();
     const merged = new Map(existing.filter((row) => !resolvedIds.has(rowIdentity(row))).map((row) => [rowIdentity(row), row]));
+    const updates = unmatched.get(groupKey) || [];
+    if (fullMonth) {
+      // 번호가 바뀌면서 단지에 연결된 거래의 옛 미연결 사본도 지운다
+      const linked = new Set(rows.filter((row) => row.apartment_id && `${row.lawd_code || "unknown"}/${yearOf(row)}` === groupKey).map(placeKey));
+      const pending = new Set(updates.map(placeKey));
+      for (const [id, row] of merged) if (linked.has(placeKey(row)) && !pending.has(placeKey(row))) merged.delete(id);
+    }
     const removed = merged.size !== existing.length;
-    if (!applyRowUpdates(merged, unmatched.get(groupKey) || []) && !removed) return;
+    const dropped = fullMonth && dropRenumberedCopies(merged, updates, placeKey);
+    if (!applyRowUpdates(merged, updates) && !removed && !dropped) return;
     const records = [...merged.values()].sort((a, b) =>
       String(b.deal_date).localeCompare(String(a.deal_date)) || String(a.id).localeCompare(String(b.id))
     );
@@ -440,7 +487,7 @@ export async function upsertTransactionsToR2(rows: TransactionRow[]): Promise<nu
     const slash = groupKey.lastIndexOf("/");
     const apartmentId = groupKey.slice(0, slash);
     const year = groupKey.slice(slash + 1);
-    await mergeRows(`transactions/apartments/${safeAptId(apartmentId)}/${year}.json.gz`, groupRows);
+    await mergeRows(`transactions/apartments/${safeAptId(apartmentId)}/${year}.json.gz`, groupRows, fullMonth);
   });
 
   return rows.length;

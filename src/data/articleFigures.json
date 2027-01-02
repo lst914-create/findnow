@@ -1,4 +1,12 @@
 {
+  "data-canceled-apartment-deals": {
+    "section": 1,
+    "src": "/images/insights/data-canceled-apartment-deals.png",
+    "width": 1280,
+    "height": 1984,
+    "alt": "취소율은 출렁여도 깨진 계약은 1%. 계약한 분기별 아파트 매매 취소 비율: 2024년 3분기 취소 전체 5.83%, 짝이 없는 취소 0.96%; 2024년 4분기 취소 전체 6.79%, 짝이 없는 취소 1.13%; 2025년 1분기 취소 전체 7.09%, 짝이 없는 취소 0.93%; 2025년 2분기 취소 전체 8.18%, 짝이 없는 취소 0.99%; 2025년 3분기 취소 전체 6.57%, 짝이 없는 취소 0.92%; 2025년 4분기 취소 전체 5.20%, 짝이 없는 취소 0.83%",
+    "caption": "취소 전체는 4.45%에서 8.18%까지 움직였지만, 다시 신고된 것을 빼면 0.81~1.13%였습니다."
+  },
   "data-jeonse-renewal-increase": {
     "section": 1,
     "src": "/images/insights/data-jeonse-renewal-increase.png",

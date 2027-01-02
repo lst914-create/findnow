@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata(
   "/redevelopment",
   "전국 재개발·재건축 구역 지도 — 단계별 분석·초기투자금 비교",
-  "전국 220여 개 재개발·재건축 정비구역을 지도에서 한눈에 비교하세요. 사업 진행 단계, 대지지분 평당가, 초기투자금, 내 조건에 맞는 구역 추천까지 바로 확인할 수 있습니다.",
+  "서울·경기·부산 등 전국 재개발·재건축 구역을 지도에서 찾아보세요. 정비구역 지정부터 착공까지 지금 어느 단계인지, 고시 내용과 주변 실거래가, 초기투자금을 함께 확인할 수 있습니다.",
 );
 
 export default function RedevelopmentLayout({ children }: { children: ReactNode }) {

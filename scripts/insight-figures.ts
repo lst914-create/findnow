@@ -60,6 +60,7 @@ const rows = (slug: string, section: number, cols: number[], o: { take?: number;
   }));
 
 const F: Fig[] = [
+  { slug: "data-canceled-apartment-deals", section: 1, title: "취소율은 출렁여도 깨진 계약은 1%", sub: "계약한 분기별 아파트 매매 취소 비율", series: ["취소 전체", "짝이 없는 취소"], rows: rows("data-canceled-apartment-deals", 1, [1, 2]), source: REAL, caption: "취소 전체는 4.45%에서 8.18%까지 움직였지만, 다시 신고된 것을 빼면 0.81~1.13%였습니다." },
   { slug: "data-jeonse-renewal-increase", section: 1, title: "요구권을 쓰면 5% 넘는 인상이 없었다", sub: "재계약 때 보증금 변화별 비율, 2026년 6~11월", series: ["갱신요구권 씀", "표시 없음"], rows: rows("data-jeonse-renewal-increase", 1, [1, 2], { take: 5 }), source: RENT, caption: "갱신요구권을 쓴 재계약은 5% 안팎에 몰렸고, 표시가 없는 재계약은 44.1%가 5%를 넘겼습니다." },
   { slug: "data-first-floor-discount", section: 0, title: "1층은 8.4%, 4층은 2.5% 쌌다", sub: "같은 단지·면적의 5층 이상 거래와 비교", rows: rows("data-first-floor-discount", 0, [1]), source: REAL, caption: "층이 낮을수록 할인 폭이 커집니다. 값은 중앙값입니다." },
   { slug: "data-high-floor-and-price-gap", section: 1, title: "층보다 같은 달의 가격 차이가 컸다", sub: "층에 따른 차이와 한 달 안의 최고·최저가 차이", rows: [...rows("data-high-floor-and-price-gap", 0, [1], { label: (r) => `${r[0]} (5~14층 대비)` }), { label: "같은 달 최고가와 최저가", values: [9.2], texts: ["9.2%"] }], source: REAL, caption: "고층의 웃돈은 1~2%였지만, 같은 면적이 한 달에 네 건 이상 팔린 경우 최고가와 최저가는 9.2% 벌어졌습니다." },

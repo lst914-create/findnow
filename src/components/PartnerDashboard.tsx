@@ -1,6 +1,8 @@
 "use client";
 
-import { formatManwon, listingSpecLabel, type ListingDetail } from "@/lib/partnerListing";
+import ListingRegisterFill from "@/components/ListingRegisterFill";
+import { manwonText } from "@/lib/aptSummaryTypes";
+import { listingSpecLabel, type ListingDetail } from "@/lib/partnerListing";
 import { checkoutEnabled } from "@/lib/tossCheckout";
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -450,9 +452,10 @@ export default function PartnerDashboard({ role }: { role: PartnerRole }) {
               <p className="text-xs font-bold text-slate-500">단지 상세의 &apos;이 단지 매물&apos; 카드에 이대로 표시됩니다</p>
               <div className="grid grid-cols-3 gap-2">{(["매매", "전세", "월세"] as const).map((deal) => <button key={deal} type="button" onClick={() => setListingForm({ ...listingForm, deal })} className={`rounded-xl py-2.5 text-sm font-bold ${listingForm.deal === deal ? "bg-blue-600 text-white" : "border border-slate-200 bg-white text-slate-600"}`}>{deal}</button>)}</div>
               <div className={`grid gap-2 ${listingForm.deal === "월세" ? "grid-cols-2" : "grid-cols-1"}`}>
-                <label className="text-xs text-slate-500">{listingForm.deal === "매매" ? "매매가" : listingForm.deal === "전세" ? "전세가" : "보증금"} (만원)<input required inputMode="numeric" placeholder="예: 105000" value={listingForm.price} onChange={(e) => setListingForm({ ...listingForm, price: e.target.value.replace(/[^\d]/g, "") })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900" />{Number(listingForm.price) > 0 && <span className="mt-1 block font-bold text-blue-700">{formatManwon(Number(listingForm.price))}만원</span>}</label>
+                <label className="text-xs text-slate-500">{listingForm.deal === "매매" ? "매매가" : listingForm.deal === "전세" ? "전세가" : "보증금"} (만원)<input required inputMode="numeric" placeholder="예: 105000" value={listingForm.price} onChange={(e) => setListingForm({ ...listingForm, price: e.target.value.replace(/[^\d]/g, "") })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900" />{Number(listingForm.price) > 0 && <span className="mt-1 block font-bold text-blue-700">{manwonText(Number(listingForm.price))}</span>}</label>
                 {listingForm.deal === "월세" && <label className="text-xs text-slate-500">월세 (만원)<input required inputMode="numeric" placeholder="예: 100" value={listingForm.rent} onChange={(e) => setListingForm({ ...listingForm, rent: e.target.value.replace(/[^\d]/g, "") })} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900" /></label>}
               </div>
+              {pickedApt && partnerData.live && <ListingRegisterFill key={pickedApt.id} aptId={pickedApt.id} onFill={(v) => setListingForm((old) => ({ ...old, ...v }))} onDescribe={(info) => setPostForm((old) => ({ ...old, body: old.body.trim() ? `${old.body.trimEnd()}\n\n${info}` : info }))} />}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <input inputMode="decimal" placeholder="전용 ㎡ (예: 84)" value={listingForm.area_m2} onChange={(e) => setListingForm({ ...listingForm, area_m2: e.target.value.replace(/[^\d.]/g, "") })} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm" />
                 <input placeholder="타입 (예: 111A)" value={listingForm.type_label} onChange={(e) => setListingForm({ ...listingForm, type_label: e.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm" />

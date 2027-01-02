@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import type { WeeklyReport } from "@/lib/partnerWeeklyReport";
+import LandRegister from "@/components/LandRegister";
 import FieldVisitDesk from "@/components/FieldVisitDesk";
 import { pickFromRegion, regionQuery, ReportBody, ReportRegionPicker, type RegionPick } from "@/components/PartnerReportView";
 
@@ -31,6 +32,7 @@ const TOOLS = {
   inbox: { label: "상담함", desc: "손님이 보낸 1:1 상담에 답변해요.", icon: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" },
   visits: { label: "임장 요청", desc: "우리 지역의 임장 요청을 맡고 보고서를 보내요.", icon: "M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" },
   customers: { label: "고객 관리", desc: "상담 단계와 다음 연락일을 한곳에서 챙겨요.", icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.3M18 14.5a6.5 6.5 0 0 1 3.5 5.5" },
+  register: { label: "대장 조회", desc: "주소 하나로 대장 5종을 보고, 확인설명서에 옮길 내용을 복사해요.", icon: "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7M9 8h3" },
   report: { label: "주간 리포트", desc: "지역 실거래를 모아 보고, 인쇄해 손님에게 건네세요.", icon: "M5 20V11M11 20V4M17 20v-6M3 20h18" },
   office: { label: "사무소 정보", desc: "매물과 함께 공개되는 연락처와 소개예요.", icon: "M5 21V4h10v17M15 9h4v12M3 21h18M8.5 8h3M8.5 12h3M8.5 16h3" },
   pin: { label: "가게 정보", desc: "지도와 단지 화면에 보이는 연락처·위치·소개예요.", icon: "M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" },
@@ -40,7 +42,7 @@ type ToolKey = keyof typeof TOOLS;
 
 /** 유료 파트너 운영 도구: 문의함, 고객 DB·주간 리포트(중개사), 지도 핀(로컬), 커뮤니티 인증 뱃지 안내. */
 export default function PartnerTools({ role, credentials, profile, live, onProfile, onUnread }: { role: "realtor" | "business"; credentials: Credentials; profile: Profile; live: boolean; onProfile: (profile: Profile) => void; onUnread?: (count: number) => void }) {
-  const tabs = role === "realtor" ? ["inbox", "visits", "customers", "report", "office", "community"] as const : ["inbox", "pin", "community"] as const;
+  const tabs = role === "realtor" ? ["inbox", "visits", "customers", "register", "report", "office", "community"] as const : ["inbox", "pin", "community"] as const;
   const [tab, setTab] = useState<ToolKey>("inbox");
   const [unread, setUnread] = useState(0);
   useEffect(() => { onUnread?.(unread); }, [unread, onUnread]);
@@ -49,10 +51,10 @@ export default function PartnerTools({ role, credentials, profile, live, onProfi
     <section id="partner-tools" className={`${card} scroll-mt-6`} data-flat>
       <h2 className="text-xl font-black">{role === "realtor" ? "사무소 운영" : "가게 운영"}</h2>
       {!live && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">유료 이용 기간이 아니어서 조회만 할 수 있습니다. 답변·수정·노출은 결제 확인 후 다시 열립니다.</p>}
-      <nav aria-label="운영 메뉴" className={`mt-4 grid grid-cols-3 gap-2 ${role === "realtor" ? "sm:grid-cols-6" : ""}`}>
+      <nav aria-label="운영 메뉴" className={`mt-4 grid gap-2 ${role === "realtor" ? "grid-cols-4 sm:grid-cols-7" : "grid-cols-3"}`}>
         {tabs.map((key) => (
           <button key={key} type="button" aria-current={tab === key ? "page" : undefined} onClick={() => setTab(key)}
-            className={`relative flex flex-col items-center gap-1.5 rounded-2xl border px-1 py-3 text-xs font-bold transition ${tab === key ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+            className={`relative flex flex-col items-center gap-1.5 whitespace-nowrap rounded-2xl border px-0.5 py-3 text-[11px] font-bold tracking-tight transition sm:text-xs ${tab === key ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"><path d={TOOLS[key].icon} /></svg>
             {label(key)}
             {key === "inbox" && unread > 0 && <span className="absolute right-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] text-white" aria-label={`새 문의 ${unread}건`}>{unread}</span>}
@@ -66,6 +68,7 @@ export default function PartnerTools({ role, credentials, profile, live, onProfi
         {tab === "office" && <OfficeEditor credentials={credentials} profile={profile} onSaved={onProfile} />}
         {tab === "visits" && <FieldVisitDesk credentials={credentials} live={live} />}
         {tab === "customers" && <Customers credentials={credentials} />}
+        {tab === "register" && <LandRegister agent={live} />}
         {tab === "report" && <Report credentials={credentials} region={String(profile.region || "")} />}
         {tab === "pin" && <PinEditor credentials={credentials} profile={profile} onSaved={onProfile} />}
         {tab === "community" && (
